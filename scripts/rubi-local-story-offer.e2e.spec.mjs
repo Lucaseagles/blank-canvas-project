@@ -122,7 +122,13 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
     // Only a top-level document navigation proves the consumer is being redirected.
     // A fetch, XHR, image or other subresource to an allowlisted host must not pass.
     const request=route.request();
-    if(request.isNavigationRequest()&&request.resourceType()==="document"&&requestUrl.protocol==="https:"&&requestUrl.port===""&&requestUrl.username===""&&requestUrl.password===""&&allowedCheckoutHosts.includes(requestUrl.hostname.toLowerCase())&&!outboundCheckout)outboundCheckout=requestUrl;
+    if(request.isNavigationRequest()&&request.resourceType()==="document"&&requestUrl.protocol==="https:"&&requestUrl.port===""&&requestUrl.username===""&&requestUrl.password===""&&allowedCheckoutHosts.includes(requestUrl.hostname.toLowerCase())&&!outboundCheckout){
+     outboundCheckout=requestUrl;
+     // A 204 response cancels the external document navigation without producing
+     // Chromium's chrome-error page, while guaranteeing no provider request/session.
+     await route.fulfill({status:204,body:""});
+     return;
+    }
     await route.abort();
    });
    await checkoutButton.click();
