@@ -124,8 +124,8 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
     const request=route.request();
     if(request.isNavigationRequest()&&request.resourceType()==="document"&&requestUrl.protocol==="https:"&&requestUrl.port===""&&requestUrl.username===""&&requestUrl.password===""&&allowedCheckoutHosts.includes(requestUrl.hostname.toLowerCase())&&!outboundCheckout){
      outboundCheckout=requestUrl;
-     // A 204 response cancels the external document navigation without producing
-     // Chromium's chrome-error page, while guaranteeing no provider request/session.
+     // Fulfill locally with 204: Playwright observes the requested destination,
+     // but no network request reaches the provider and no session can be created.
      await route.fulfill({status:204,body:""});
      return;
     }
