@@ -51,3 +51,8 @@ Operational aggregate remains **39.0/48 = 81.3%**. The 39.5/48 = 82.3% target re
 ## Local E2E fixture boundary
 
 The authenticated local E2E uses the reserved synthetic hostname `checkout.example.test` created by `scripts/rubi-local-story-fixture.mjs`. The test asserts that the app itself is served from loopback and accepts only that fixture hostname, then intercepts the outbound document request with a local empty HTTP 204 response; no request reaches the provider. This local fixture is not a real provider hostname and must never be reused as hosted staging configuration. The hosted staging workflow continues to require its own explicit HTTPS origin, exact provider sandbox allowlist, disposable credentials and confirmation gates.
+
+
+## 28 Nov 2026 — authenticated E2E report contract correction
+
+The authenticated local Playwright run executed all 24 tests successfully (24 passed, zero test failures). The workflow's final evidence gate nevertheless failed because its required-scenario string still referenced the previous Story test title. The test had been deliberately strengthened and renamed to assert the authorized HTTPS checkout-navigation boundary. Updated the report validator to match the current test title; no test assertion was weakened. Sprint 33 QA and Hub V1 Integration QA passed on the same prior HEAD. The authenticated E2E gate must be rerun after this workflow-only correction before PR integration.
