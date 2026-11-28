@@ -136,3 +136,16 @@ test("duplicate aggregate rows are never selected by return order",()=>{
  assert.equal(reverse.intentPerViewPercent,null);
  assert.equal(forward.viewEvents,reverse.viewEvents);
 });
+
+test("period comparison rejects duplicate aggregate keys in either window",()=>{
+ const base={productId:product,channel:"instagram",campaign:"duplicate-period",viewEvents:100,viewSessions:70,checkoutIntents:20};
+ const recent={...base,viewEvents:30,viewSessions:20,checkoutIntents:6};
+ const duplicatedMonth=compareRubiMovementPeriods([base,{...base,viewEvents:999}],[recent],product,false)[0];
+ const duplicatedWeek=compareRubiMovementPeriods([base],[recent,{...recent,viewEvents:999}],product,false)[0];
+ assert.equal(duplicatedMonth.quality,"invalid");
+ assert.equal(duplicatedMonth.recentRate,null);
+ assert.equal(duplicatedMonth.priorRate,null);
+ assert.equal(duplicatedWeek.quality,"invalid");
+ assert.equal(duplicatedWeek.recentRate,null);
+ assert.equal(duplicatedWeek.priorRate,null);
+});
