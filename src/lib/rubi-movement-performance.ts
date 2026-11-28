@@ -15,7 +15,7 @@ export function percentOfIntentToView(intents:number,views:number):number|null {
  if(!Number.isFinite(views)||views<=0||!Number.isFinite(intents)||intents<0)return null;
  return Math.round((intents/views)*1000)/10;
 }
-/** Same channel/campaign label in several variants cannot reliably identify the winning creative. */
+/** Duplicate plans OR duplicate aggregate rows cannot identify a trustworthy campaign result. */
 export function correlateMovementTraffic(
  productId:string,plans:RubiMovementCampaignPlan[],traffic:RubiMovementTrafficRow[],
 ):RubiMovementPerformanceRow[] {
@@ -25,8 +25,12 @@ export function correlateMovementTraffic(
   occurrences.set(key,(occurrences.get(key)??0)+1);
  }
  return plans.map(plan=>{
-  const matched=traffic.find(row=>row.productId===productId&&row.channel===plan.channel&&row.campaign===plan.campaign);
-  const ambiguousAttribution=(occurrences.get(plan.channel+"::"+plan.campaign)??0)>1;
+  const matching=traffic.filter(row=>row.productId===productId&&row.channel===plan.channel&&row.campaign===plan.campaign);
+  const duplicatePlan=(occurrences.get(plan.channel+"::"+plan.campaign)??0)>1;
+  const duplicateAggregate=matching.length>1;
+  const ambiguousAttribution=duplicatePlan||duplicateAggregate;
+  // Fail closed: do not select the first duplicate row or expose its counts as if attributable.
+  const matched=ambiguousAttribution?undefined:matching[0];
   const viewEvents=matched?.viewEvents??0,viewSessions=matched?.viewSessions??0,checkoutIntents=matched?.checkoutIntents??0;
   return {
    planId:plan.id,variantId:plan.variant_id,channel:plan.channel,campaign:plan.campaign,
@@ -146,15 +150,24 @@ export function compareRubiMovementPeriods(
  thirtyDay:RubiMovementTrafficRow[],sevenDay:RubiMovementTrafficRow[],
  productId:string,partial:boolean
 ){
- const byKey=(rows:RubiMovementTrafficRow[])=>new Map(rows.filter(x=>x.productId===productId)
-  .map(x=>[x.channel+"::"+x.campaign,x]));
- const month=byKey(thirtyDay),recent=byKey(sevenDay);
+ const byKey=(rows:RubiMovementTrafficRow[])=>{
+  const map=new Map<string,RubiMovementTrafficRow>(),duplicates=new Set<string>();
+  for(const row of rows.filter(x=>x.productId===productId)){
+   const key=row.channel+"::"+row.campaign;
+   if(map.has(key))duplicates.add(key);
+   else map.set(key,row);
+  }
+  return {map,duplicates};
+ };
+ const monthResult=byKey(thirtyDay),recentResult=byKey(sevenDay);
+ const month=monthResult.map,recent=recentResult.map;
  const result: Array<{channel:string;campaign:string;recentViews:number;priorViews:number;recentIntents:number;priorIntents:number;recentRate:number|null;priorRate:number|null;quality:"comparable"|"invalid"}>=[];
  for(const [key,m] of month){
   const w=recent.get(key);
   const rv=w?.viewEvents??0,ri=w?.checkoutIntents??0;
   const pv=m.viewEvents-rv,pi=m.checkoutIntents-ri;
-  const valid=!partial&&[rv,ri,pv,pi].every(n=>Number.isFinite(n)&&n>=0)
+  const duplicate=monthResult.duplicates.has(key)||recentResult.duplicates.has(key);
+  const valid=!partial&&!duplicate&&[rv,ri,pv,pi].every(n=>Number.isFinite(n)&&n>=0)
    && Number.isFinite(m.viewEvents)&&Number.isFinite(m.checkoutIntents);
   result.push({
    channel:m.channel,campaign:m.campaign,recentViews:rv,priorViews:pv,
