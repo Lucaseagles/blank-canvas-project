@@ -150,15 +150,24 @@ export function compareRubiMovementPeriods(
  thirtyDay:RubiMovementTrafficRow[],sevenDay:RubiMovementTrafficRow[],
  productId:string,partial:boolean
 ){
- const byKey=(rows:RubiMovementTrafficRow[])=>new Map(rows.filter(x=>x.productId===productId)
-  .map(x=>[x.channel+"::"+x.campaign,x]));
- const month=byKey(thirtyDay),recent=byKey(sevenDay);
+ const byKey=(rows:RubiMovementTrafficRow[])=>{
+  const map=new Map<string,RubiMovementTrafficRow>(),duplicates=new Set<string>();
+  for(const row of rows.filter(x=>x.productId===productId)){
+   const key=row.channel+"::"+row.campaign;
+   if(map.has(key))duplicates.add(key);
+   else map.set(key,row);
+  }
+  return {map,duplicates};
+ };
+ const monthResult=byKey(thirtyDay),recentResult=byKey(sevenDay);
+ const month=monthResult.map,recent=recentResult.map;
  const result: Array<{channel:string;campaign:string;recentViews:number;priorViews:number;recentIntents:number;priorIntents:number;recentRate:number|null;priorRate:number|null;quality:"comparable"|"invalid"}>=[];
  for(const [key,m] of month){
   const w=recent.get(key);
   const rv=w?.viewEvents??0,ri=w?.checkoutIntents??0;
   const pv=m.viewEvents-rv,pi=m.checkoutIntents-ri;
-  const valid=!partial&&[rv,ri,pv,pi].every(n=>Number.isFinite(n)&&n>=0)
+  const duplicate=monthResult.duplicates.has(key)||recentResult.duplicates.has(key);
+  const valid=!partial&&!duplicate&&[rv,ri,pv,pi].every(n=>Number.isFinite(n)&&n>=0)
    && Number.isFinite(m.viewEvents)&&Number.isFinite(m.checkoutIntents);
   result.push({
    channel:m.channel,campaign:m.campaign,recentViews:rv,priorViews:pv,
