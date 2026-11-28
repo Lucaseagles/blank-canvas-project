@@ -36,7 +36,7 @@ Use dedicated test identities with least privilege. Do not reuse a real user's c
 4. Select `I_CONFIRM_DISPOSABLE_STAGING` only after the checks above.
 5. Inspect the sanitized artifact `rubi-story-staging-evidence` after completion.
 
-The workflow validates Story → same product → pre-checkout, then intercepts and aborts the outbound browser navigation after confirming it targets HTTPS and an exact hostname in `RUBI_QA_CHECKOUT_ALLOWED_HOSTS`. It deliberately does not contact the payment page, create a checkout session, make a purchase, verify provider callback/round-trip, or prove a completed sale. This is redirect-intent evidence only; it is not a provider round-trip.
+The workflow validates Story → same product → pre-checkout, then intercepts the outbound browser navigation after confirming HTTPS and an exact hostname in `RUBI_QA_CHECKOUT_ALLOWED_HOSTS`, then fulfills it locally with HTTP 204 without contacting the provider. It deliberately does not contact the payment page, create a checkout session, make a purchase, verify provider callback/round-trip, or prove a completed sale. This is redirect-intent evidence only; it is not a provider round-trip.
 
 ## Acceptance and score
 
