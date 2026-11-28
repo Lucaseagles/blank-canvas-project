@@ -110,3 +110,29 @@ test("7-day versus preceding 23-day event comparison never invents a growth rate
  assert.equal(compareRubiMovementPeriods([old],[{...week,viewEvents:101}],product,false)[0].quality,"invalid");
  assert.equal(compareRubiMovementPeriods([{...old,productId:"other"}],[week],product,false).length,0);
 });
+
+test("duplicate aggregate rows for one product/channel/campaign fail closed",()=>{
+ const plans=[{id:"p1",variant_id:"v1",channel:"instagram",campaign:"dup",status:"manually_published"}];
+ const duplicateRows=[
+  {productId:product,channel:"instagram",campaign:"dup",viewEvents:10,viewSessions:8,checkoutIntents:1},
+  {productId:product,channel:"instagram",campaign:"dup",viewEvents:999,viewSessions:700,checkoutIntents:600}
+ ];
+ const row=correlateMovementTraffic(product,plans,duplicateRows)[0];
+ assert.equal(row.ambiguousAttribution,true);
+ assert.equal(row.viewEvents,0);
+ assert.equal(row.viewSessions,0);
+ assert.equal(row.checkoutIntents,0);
+ assert.equal(row.intentPerViewPercent,null);
+});
+test("duplicate aggregate rows are never selected by return order",()=>{
+ const plans=[{id:"p1",variant_id:"v1",channel:"instagram",campaign:"dup",status:"manually_published"}];
+ const first={productId:product,channel:"instagram",campaign:"dup",viewEvents:10,viewSessions:8,checkoutIntents:1};
+ const second={...first,viewEvents:999,viewSessions:700,checkoutIntents:600};
+ const forward=correlateMovementTraffic(product,plans,[first,second])[0];
+ const reverse=correlateMovementTraffic(product,plans,[second,first])[0];
+ assert.equal(forward.ambiguousAttribution,true);
+ assert.equal(reverse.ambiguousAttribution,true);
+ assert.equal(forward.intentPerViewPercent,null);
+ assert.equal(reverse.intentPerViewPercent,null);
+ assert.equal(forward.viewEvents,reverse.viewEvents);
+});
