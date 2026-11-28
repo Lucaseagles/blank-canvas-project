@@ -459,7 +459,7 @@ jobs:
             "authenticated non-owner cannot enter the Master dashboard",
             "Master não publica Story quando produto não possui checkout oficial verificado",
             "Master não publica Story sem confirmação de direitos mesmo com produto e checkout elegíveis",
-            "Master aprova o Story persistido e consumidor encontra a mesma oferta sem sair para pagamento",
+            "Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado",
             "Consumidor não recebe Story cuja revisão do movimento ficou obsoleta",
             "Master não publica Story com produto inativo",
             "Master não publica Story com fornecedor inativo"
