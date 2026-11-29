@@ -1,5 +1,5 @@
 import {test,expect} from "@playwright/test";
-import {resolveRubiCheckoutAllowedHosts} from "./rubi-staging-story-target.mjs";
+import {assertRubiStoryE2EOrigin,resolveRubiCheckoutAllowedHosts} from "./rubi-staging-story-target.mjs";
 
 const allowedCheckoutHosts=resolveRubiCheckoutAllowedHosts();
 const productId=process.env.RUBI_QA_STORY_PRODUCT_ID;
@@ -114,8 +114,7 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    // This spec runs only against the disposable local Supabase/Vite fixture.
    // The fixture intentionally uses the reserved .test hostname; never reuse it
    // as a real provider allowlist or in the separately gated hosted-staging workflow.
-   const appOrigin=new URL(consumerPage.url());
-   if(!["127.0.0.1","localhost","::1"].includes(appOrigin.hostname))throw new Error("Local Story E2E must run against the loopback app origin only.");
+   const appOrigin=new URL(assertRubiStoryE2EOrigin(consumerPage.url(),process.env.RUBI_STORY_E2E_TARGET));
    let outboundCheckout=null;
    await consumerPage.route("**/*",async route=>{
     const requestUrl=new URL(route.request().url());
