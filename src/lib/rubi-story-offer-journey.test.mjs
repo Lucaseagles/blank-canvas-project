@@ -155,3 +155,9 @@ test("admin audit schema includes optional actor email metadata required by audi
  assert.match(migration,/actor_email[\s\S]*Never used for authorization/);
  assert.doesNotMatch(migration,/enable row level security|grant |revoke |create policy/i);
 });
+
+test("Story browser E2E consumes the configured provider checkout allowlist instead of a hardcoded host",()=>{
+ const e2e=source("../../scripts/rubi-local-story-offer.e2e.spec.mjs");
+ assert.match(e2e,/resolveRubiCheckoutAllowedHosts\(\)/);
+ assert.doesNotMatch(e2e,/checkout\.example\.test/);
+});

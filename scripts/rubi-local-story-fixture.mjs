@@ -15,6 +15,7 @@ async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(erro
 const supplierName=`RUBI QA Story Supplier ${run}`;
 const supplierRows=await rpc("rubi_save_supplier_audited",{p_id:null,p_revision:null,p_name:supplierName,p_mode:"supplier",p_active:true,p_host:"checkout.example.test",p_actor:masterId});
 const supplierId=supplierRows?.[0]?.saved_id;
+await setEnv("RUBI_QA_CHECKOUT_ALLOWED_HOSTS","checkout.example.test");
 if(!supplierId)throw new Error("Disposable Story supplier was not created.");
 const productTitle=`RUBI QA Story Product ${run}`;
 const productRows=await rpc("rubi_save_hub_product_audited",{p_id:null,p_expected_revision:null,p_actor:masterId,p_values:{

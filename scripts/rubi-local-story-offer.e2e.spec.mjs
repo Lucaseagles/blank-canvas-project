@@ -1,5 +1,7 @@
 import {test,expect} from "@playwright/test";
+import {resolveRubiCheckoutAllowedHosts} from "./rubi-staging-story-target.mjs";
 
+const allowedCheckoutHosts=resolveRubiCheckoutAllowedHosts();
 const productId=process.env.RUBI_QA_STORY_PRODUCT_ID;
 const storyTitle=process.env.RUBI_QA_STORY_TITLE;
 if(!productId||!storyTitle)throw new Error("Disposable local Story fixture environment is missing.");
@@ -114,7 +116,6 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    // as a real provider allowlist or in the separately gated hosted-staging workflow.
    const appOrigin=new URL(consumerPage.url());
    if(!["127.0.0.1","localhost","::1"].includes(appOrigin.hostname))throw new Error("Local Story E2E must run against the loopback app origin only.");
-   const allowedCheckoutHosts=["checkout.example.test"];
    let outboundCheckout=null;
    await consumerPage.route("**/*",async route=>{
     const requestUrl=new URL(route.request().url());
