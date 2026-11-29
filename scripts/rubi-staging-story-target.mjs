@@ -109,3 +109,38 @@ export function resolveRubiStagingTarget(env = process.env) {
 
   return target.origin;
 }
+
+/**
+ * Enforce the expected browser origin for the selected Story E2E environment.
+ * Local tests are loopback-only; hosted tests must match the fully authorized
+ * disposable HTTPS staging origin (including its exact port, if any).
+ */
+export function assertRubiStoryE2EOrigin(actualUrl, mode, env = process.env) {
+  let actual;
+  try {
+    actual = new URL(actualUrl);
+  } catch {
+    throw new Error("Story E2E browser origin must be a valid absolute URL.");
+  }
+  if (actual.username || actual.password) {
+    throw new Error("Story E2E browser origin must not contain credentials.");
+  }
+
+  if (mode === "local") {
+    const loopback = ["127.0.0.1", "localhost", "::1"].includes(actual.hostname);
+    if (!loopback || actual.protocol !== "http:" || actual.port !== "4173") {
+      throw new Error("Local Story E2E must remain on the HTTP loopback app origin at port 4173.");
+    }
+    return actual.origin;
+  }
+
+  if (mode === "staging") {
+    const expectedOrigin = resolveRubiStagingTarget(env);
+    if (actual.protocol !== "https:" || actual.origin !== expectedOrigin) {
+      throw new Error("Hosted Story E2E browser origin must exactly match the authorized HTTPS staging origin.");
+    }
+    return actual.origin;
+  }
+
+  throw new Error("Story E2E target mode must be explicitly set to local or staging.");
+}

@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+process.env.RUBI_STORY_E2E_TARGET = "local";
+
 export default defineConfig({
   testDir: "./scripts",
   testMatch: /rubi-local-(?:authenticated|story-offer)\.e2e\.spec\.mjs/,
