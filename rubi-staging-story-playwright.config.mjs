@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { resolveRubiStagingTarget } from "./scripts/rubi-staging-story-target.mjs";
 
+process.env.RUBI_STORY_E2E_TARGET = "staging";
+
 const baseURL = resolveRubiStagingTarget();
 
 export default defineConfig({
