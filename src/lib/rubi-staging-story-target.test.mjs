@@ -141,3 +141,24 @@ test("staging target requires an explicit provider checkout allowlist", () => {
   delete env.RUBI_QA_CHECKOUT_ALLOWED_HOSTS;
   assert.throws(() => resolveRubiStagingTarget(env), /RUBI_QA_CHECKOUT_ALLOWED_HOSTS/);
 });
+
+test("local Story E2E accepts only the expected HTTP loopback app origin", async () => {
+  const { assertRubiStoryE2EOrigin } = await import("../../scripts/rubi-staging-story-target.mjs");
+  assert.equal(assertRubiStoryE2EOrigin("http://127.0.0.1:4173/hub-shop", "local", {}), "http://127.0.0.1:4173");
+  for (const url of ["https://127.0.0.1:4173", "http://localhost:3000", "https://staging.rubieagles.example"]) {
+    assert.throws(() => assertRubiStoryE2EOrigin(url, "local", {}), /loopback app origin at port 4173/);
+  }
+});
+
+test("hosted Story E2E accepts only the exact authorized HTTPS staging origin", async () => {
+  const { assertRubiStoryE2EOrigin } = await import("../../scripts/rubi-staging-story-target.mjs");
+  assert.equal(assertRubiStoryE2EOrigin("https://staging.rubieagles.example/hub-shop", "staging", fixtureEnv), "https://staging.rubieagles.example");
+  for (const url of ["http://staging.rubieagles.example", "https://other-staging.rubieagles.example", "https://staging.rubieagles.example:8443", "https://rubieagles.example"]) {
+    assert.throws(() => assertRubiStoryE2EOrigin(url, "staging", fixtureEnv), /exactly match the authorized HTTPS staging origin/);
+  }
+});
+
+test("Story E2E refuses an absent or unknown target mode", async () => {
+  const { assertRubiStoryE2EOrigin } = await import("../../scripts/rubi-staging-story-target.mjs");
+  assert.throws(() => assertRubiStoryE2EOrigin("http://127.0.0.1:4173", undefined, {}), /explicitly set to local or staging/);
+});
