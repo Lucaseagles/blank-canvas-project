@@ -46,6 +46,7 @@ set search_path = ''
 as $$
 begin
   raise exception 'Story version history is append-only';
+  return null;
 end;
 $$;
 
