@@ -24,7 +24,7 @@ The UI's success copy says “Rascunho retirado” / “Variante removida”, bu
 - `supabase/migrations/20261111050000_rubi_movements.sql`: movement table, revision counter and RLS/grants.
 - `supabase/migrations/20261111060000_rubi_movement_variants.sql`: variant table and cascading FK.
 - `supabase/migrations/20261113062000_rubi_movement_atomic_audit.sql`: transactional movement mutation and metadata audit.
-- `supabase/migrations/20261113070000_rubi_movement_variant_atomic_audit.sql`: transactional variant mutation and metadata audit.
+- `supabase/migrations/20261113073000_rubi_variant_atomic_audit.sql`: transactional variant mutation and metadata audit.
 
 ## Required target behavior
 
