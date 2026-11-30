@@ -115,6 +115,9 @@ jobs:
       - name: Sprint 374 destructive Story deletion disclosure regression
         run: node --test src/lib/rubi-movement-destructive-copy.test.mjs
 
+      - name: Sprint 375 Owner-only Story version history read regression
+        run: node --test src/lib/rubi-movement-versions.functions.test.mjs
+
       - name: TypeScript
         run: npx tsc --noEmit
 
