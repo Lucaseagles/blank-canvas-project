@@ -161,20 +161,26 @@ export function compareRubiMovementPeriods(
  };
  const monthResult=byKey(thirtyDay),recentResult=byKey(sevenDay);
  const month=monthResult.map,recent=recentResult.map;
- const result: Array<{channel:string;campaign:string;recentViews:number;priorViews:number;recentIntents:number;priorIntents:number;recentRate:number|null;priorRate:number|null;quality:"comparable"|"invalid"}>=[];
- for(const [key,m] of month){
-  const w=recent.get(key);
+ const result: Array<{channel:string;campaign:string;recentViews:number;priorViews:number;recentIntents:number;priorIntents:number;recentRate:number|null;priorRate:number|null;quality:"comparable"|"invalid"|"unobserved"}>=[];
+ // Compare the union so a campaign present in only one window is visible as a
+ // data gap. Missing aggregate rows are not evidence of zero activity.
+ const keys=new Set([...month.keys(),...recent.keys()]);
+ for(const key of keys){
+  const m=month.get(key),w=recent.get(key);
+  const source=m??w;
+  if(!source)continue;
+  const missingWindow=!m||!w;
   const rv=w?.viewEvents??0,ri=w?.checkoutIntents??0;
-  const pv=m.viewEvents-rv,pi=m.checkoutIntents-ri;
+  const pv=m?m.viewEvents-rv:0,pi=m?m.checkoutIntents-ri:0;
   const duplicate=monthResult.duplicates.has(key)||recentResult.duplicates.has(key);
-  const valid=!partial&&!duplicate&&[rv,ri,pv,pi].every(n=>Number.isFinite(n)&&n>=0)
-   && Number.isFinite(m.viewEvents)&&Number.isFinite(m.checkoutIntents);
+  const valid=!partial&&!missingWindow&&!duplicate&&[rv,ri,pv,pi].every(n=>Number.isFinite(n)&&n>=0)
+   && Number.isFinite(m?.viewEvents)&&Number.isFinite(m?.checkoutIntents);
   result.push({
-   channel:m.channel,campaign:m.campaign,recentViews:rv,priorViews:pv,
+   channel:source.channel,campaign:source.campaign,recentViews:rv,priorViews:pv,
    recentIntents:ri,priorIntents:pi,
    recentRate:valid?percentOfIntentToView(ri,rv):null,
    priorRate:valid?percentOfIntentToView(pi,pv):null,
-   quality:valid?"comparable":"invalid"
+   quality:missingWindow?"unobserved":valid?"comparable":"invalid"
   });
  }
  return result;
