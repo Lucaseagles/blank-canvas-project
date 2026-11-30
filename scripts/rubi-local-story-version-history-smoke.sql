@@ -32,6 +32,19 @@ declare
   v_before integer;
   v_after integer;
 begin
+  if has_table_privilege('anon','public.rubi_movement_versions','SELECT')
+     or has_table_privilege('authenticated','public.rubi_movement_versions','SELECT')
+     or has_table_privilege('anon','public.rubi_movement_variant_versions','SELECT')
+     or has_table_privilege('authenticated','public.rubi_movement_variant_versions','SELECT') then
+    raise exception 'QA failure: public browser roles can read private Story history';
+  end if;
+  if not has_table_privilege('service_role','public.rubi_movement_versions','SELECT')
+     or has_table_privilege('service_role','public.rubi_movement_versions','UPDATE')
+     or not has_table_privilege('service_role','public.rubi_movement_variant_versions','SELECT')
+     or has_table_privilege('service_role','public.rubi_movement_variant_versions','DELETE') then
+    raise exception 'QA failure: history server-role grants are not read-only';
+  end if;
+
   if not exists (
     select 1 from public.rubi_movement_versions
     where movement_id=v_movement_id and revision=v_revision and operation='insert'
