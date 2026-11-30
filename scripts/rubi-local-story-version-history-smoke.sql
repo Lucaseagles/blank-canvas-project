@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 begin;
 select set_config('rubi.qa.movement_id', :'movement_id', true);
 select set_config('rubi.qa.movement_revision', :'movement_revision', true);
@@ -74,6 +74,47 @@ begin
 
   select count(*) into v_before from public.rubi_movement_versions
     where movement_id=v_movement_id;
+
+  create function pg_temp.rubi_qa_fail_movement_version_audit()
+  returns trigger language plpgsql security definer set search_path='' as $fn$
+  begin
+    if new.action_type='RUBI_MOVEMENT_UPDATED' then
+      raise exception 'QA forced Story audit failure';
+    end if;
+    return new;
+  end;
+  $fn$;
+  create trigger rubi_qa_fail_movement_version_audit
+    before insert on public.admin_audit_log
+    for each row execute function pg_temp.rubi_qa_fail_movement_version_audit();
+
+  begin
+    perform public.rubi_mutate_movement_audited(
+      'update',v_movement_id,
+      (select product_id from public.rubi_movements where id=v_movement_id),
+      v_revision+1,
+      jsonb_build_object(
+        'name','This update must roll back','audience','consumer',
+        'buyer_persona','x','problem','x','desired_outcome','x',
+        'truthful_promise','x','differentiator','x','narrative','x',
+        'evidence_notes','x','status','draft'
+      ),v_master_id
+    );
+    raise exception 'QA failure: update survived forced audit failure';
+  exception when others then
+    if sqlerrm='QA failure: update survived forced audit failure' then raise; end if;
+    if position('QA forced Story audit failure' in sqlerrm)=0 then raise; end if;
+  end;
+  drop trigger rubi_qa_fail_movement_version_audit on public.admin_audit_log;
+
+  select count(*) into v_after from public.rubi_movement_versions
+    where movement_id=v_movement_id;
+  if v_after<>v_before then raise exception 'QA failure: snapshot remained after audit rollback'; end if;
+  if not exists(select 1 from public.rubi_movements
+    where id=v_movement_id and revision=v_revision+1
+      and name='RUBI QA — revisão de evidência atualizada') then
+    raise exception 'QA failure: current movement did not roll back with audit failure';
+  end if;
 
   begin
     update public.rubi_movement_versions set snapshot='{}'::jsonb
