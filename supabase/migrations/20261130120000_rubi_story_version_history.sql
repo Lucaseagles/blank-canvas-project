@@ -34,7 +34,7 @@ create index if not exists rubi_movement_variant_versions_parent_idx
 alter table public.rubi_movement_versions enable row level security;
 alter table public.rubi_movement_variant_versions enable row level security;
 revoke all on public.rubi_movement_versions, public.rubi_movement_variant_versions
-  from public, anon, authenticated;
+  from public, anon, authenticated, service_role;
 grant select on public.rubi_movement_versions, public.rubi_movement_variant_versions
   to service_role;
 
