@@ -25,7 +25,7 @@ export function RubiMovementVariantsAdmin({movementId,movementName,movementStatu
  });
  const deletion=useMutation({
   mutationFn:async()=>{if(!draft?.id||!draft.revision)throw new Error("Variante não salva.");return remove({data:{movementId,id:draft.id,revision:draft.revision}});},
-  onSuccess:()=>{toast.success("Variante removida.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-movement-variants",movementId]});},
+  onSuccess:()=>{toast.success("Variante excluída permanentemente.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-movement-variants",movementId]});},
   onError:(e:Error)=>toast.error(e.message)
  });
  const change=<K extends keyof RubiMovementVariant>(key:K,value:RubiMovementVariant[K])=>{setDraft(prev=>prev?{...prev,[key]:value}:prev);setDirty(true);};
@@ -80,7 +80,7 @@ export function RubiMovementVariantsAdmin({movementId,movementName,movementStatu
    <div className="flex flex-wrap gap-2">
     <Button disabled={mutation.isPending||!draft.name.trim()||(!dirty&&!!draft.id)} onClick={()=>mutation.mutate()}>{mutation.isPending?"Salvando...":"Salvar variante"}</Button>
     <Button variant="outline" onClick={()=>{void navigator.clipboard.writeText(text).then(()=>toast.success("Material copiado."),()=>toast.error("Não foi possível copiar."));}}>Copiar material</Button>
-    {draft.id&&<Button variant="outline" disabled={deletion.isPending} onClick={()=>{if(window.confirm("Excluir esta variante privada?"))deletion.mutate();}}>Excluir</Button>}
+    {draft.id&&<Button variant="outline" disabled={deletion.isPending} onClick={()=>{if(window.confirm("Excluir permanentemente esta variante privada? Esta ação não pode ser desfeita."))deletion.mutate();}}>Excluir</Button>}
     <Button variant="outline" onClick={()=>{if(dirty&&!window.confirm("Descartar alterações?"))return;setDraft(null);setDirty(false);}}>Fechar</Button>
    </div>
    {draft.id&&draft.format==="short_video"&&draft.status==="review"&&!dirty&&<RubiVariantVideoLinksAdmin variantId={draft.id}/>}
