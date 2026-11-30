@@ -31,7 +31,7 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
  });
  const remove=useMutation({
   mutationFn:async()=>{if(!draft?.id||!draft.revision)throw new Error("Salve primeiro.");return archive({data:{productId:draft.product_id,id:draft.id,revision:draft.revision}});},
-  onSuccess:()=>{toast.success("Rascunho retirado.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-movements-admin",productId]});},
+  onSuccess:()=>{toast.success("Movimento excluído permanentemente; as variantes vinculadas também são excluídas.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-movements-admin",productId]});},
   onError:(error:Error)=>toast.error(error.message),
  });
  const field=(key:"name"|"buyer_persona"|"problem"|"desired_outcome"|"truthful_promise"|"differentiator"|"narrative"|"evidence_notes",label:string,placeholder:string,rows=2)=>
@@ -104,7 +104,7 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
    <div className="flex flex-wrap gap-2">
     <Button disabled={mutation.isPending||remove.isPending||(!dirty&&!!draft.id)||draft.name.trim().length<3} onClick={()=>mutation.mutate()}>{mutation.isPending?"Salvando...":"Salvar movimento privado"}</Button>
     {draft.id&&<Button variant="outline" disabled={mutation.isPending||remove.isPending} onClick={()=>{
-      if(window.confirm("Excluir este movimento privado? Esta ação não altera o checkout."))remove.mutate();
+      if(window.confirm("Excluir permanentemente este movimento privado? Todas as variantes vinculadas também serão excluídas. Esta ação não pode ser desfeita."))remove.mutate();
     }}>Excluir rascunho</Button>}
     <Button variant="outline" onClick={()=>{if(dirty&&!window.confirm("Descartar alterações?"))return;setDraft(null);setDirty(false);}}>Fechar editor</Button>
    </div>
