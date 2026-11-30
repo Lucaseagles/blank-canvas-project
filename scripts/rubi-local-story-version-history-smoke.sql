@@ -9,7 +9,7 @@ create function pg_temp.rubi_qa_fail_movement_version_audit()
 returns trigger language plpgsql security definer set search_path='' as $fn$
 begin
   if new.action_type='RUBI_MOVEMENT_UPDATED'
-     and new.new_value->>'name'='This update must roll back' then
+     and new.new_value->>'revision'='3' then
     raise exception 'QA forced Story audit failure';
   end if;
   return new;
