@@ -28,6 +28,7 @@ declare
   v_non_owner_id uuid := current_setting('rubi.qa.non_owner_id')::uuid;
   v_variant_id uuid;
   v_variant_revision integer;
+  v_cascade_variant_id uuid;
   v_before integer;
   v_after integer;
 begin
@@ -199,6 +200,18 @@ begin
       and operation='delete' and snapshot->>'name'='RUBI QA Story variant updated'
   ) then raise exception 'QA failure: variant delete snapshot missing'; end if;
 
+  select variant_id into v_cascade_variant_id
+    from public.rubi_mutate_variant_audited(
+      'create',null,v_movement_id,null,
+      jsonb_build_object(
+        'name','RUBI QA cascade Story variant','format','story',
+        'creative_hook','Hook cascade','creative_script','Roteiro cascade',
+        'page_headline','Título cascade','page_body','Conteúdo cascade',
+        'call_to_action','Conhecer','media_notes','Mídia sintética',
+        'proof_notes','Sem prova comercial','media_rights_confirmed',false,'status','draft'
+      ),v_master_id
+    );
+
   perform public.rubi_mutate_movement_audited(
     'archive',v_movement_id,
     (select (snapshot->>'product_id')::uuid from public.rubi_movement_versions
@@ -214,6 +227,11 @@ begin
     select 1 from public.rubi_movement_variant_versions
     where movement_id=v_movement_id and variant_id=v_variant_id and operation='delete'
   ) then raise exception 'QA failure: variant history was not retained'; end if;
+  if not exists (
+    select 1 from public.rubi_movement_variant_versions
+    where movement_id=v_movement_id and variant_id=v_cascade_variant_id and operation='delete'
+      and snapshot->>'name'='RUBI QA cascade Story variant'
+  ) then raise exception 'QA failure: cascading variant delete snapshot was not retained'; end if;
 
   select count(*) into v_after from public.rubi_movement_versions
     where movement_id=v_movement_id;
