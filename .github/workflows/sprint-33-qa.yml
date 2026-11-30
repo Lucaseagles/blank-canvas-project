@@ -112,6 +112,9 @@ jobs:
       - name: Sprint 365 SECURITY DEFINER execution grants regression
         run: node --test src/lib/rubi-definer-function-execute-grants.test.mjs
 
+      - name: Sprint 374 destructive Story deletion disclosure regression
+        run: node --test src/lib/rubi-movement-destructive-copy.test.mjs
+
       - name: TypeScript
         run: npx tsc --noEmit
 
