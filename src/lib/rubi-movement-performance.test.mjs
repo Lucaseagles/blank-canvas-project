@@ -108,7 +108,11 @@ test("7-day versus preceding 23-day event comparison never invents a growth rate
  assert.equal(result.priorRate,20);
  assert.equal(compareRubiMovementPeriods([old],[week],product,true)[0].quality,"invalid");
  assert.equal(compareRubiMovementPeriods([old],[{...week,viewEvents:101}],product,false)[0].quality,"invalid");
- assert.equal(compareRubiMovementPeriods([{...old,productId:"other"}],[week],product,false).length,0);
+ const recentOnly=compareRubiMovementPeriods([{...old,productId:"other"}],[week],product,false);
+ assert.equal(recentOnly.length,1);
+ assert.equal(recentOnly[0].quality,"unobserved");
+ assert.equal(recentOnly[0].recentRate,null);
+ assert.equal(recentOnly[0].priorRate,null);
 });
 
 test("duplicate aggregate rows for one product/channel/campaign fail closed",()=>{
