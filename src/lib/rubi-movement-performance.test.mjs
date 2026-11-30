@@ -149,3 +149,28 @@ test("period comparison rejects duplicate aggregate keys in either window",()=>{
  assert.equal(duplicatedWeek.recentRate,null);
  assert.equal(duplicatedWeek.priorRate,null);
 });
+
+test("period comparison treats a missing recent aggregate as unobserved, not zero",()=>{
+ const month={productId:product,channel:"instagram",campaign:"missing-recent",viewEvents:100,viewSessions:70,checkoutIntents:20};
+ const result=compareRubiMovementPeriods([month],[],product,false)[0];
+ assert.equal(result.quality,"unobserved");
+ assert.equal(result.recentRate,null);
+ assert.equal(result.priorRate,null);
+});
+
+test("period comparison surfaces recent-only campaigns as unobserved",()=>{
+ const recent={productId:product,channel:"tiktok",campaign:"recent-only",viewEvents:30,viewSessions:20,checkoutIntents:6};
+ const result=compareRubiMovementPeriods([], [recent], product, false)[0];
+ assert.equal(result.quality,"unobserved");
+ assert.equal(result.recentRate,null);
+ assert.equal(result.priorRate,null);
+});
+
+test("period comparison preserves comparable results when both windows contain the campaign",()=>{
+ const month={productId:product,channel:"instagram",campaign:"fully-observed",viewEvents:100,viewSessions:70,checkoutIntents:20};
+ const recent={...month,viewEvents:30,viewSessions:20,checkoutIntents:6};
+ const result=compareRubiMovementPeriods([month],[recent],product,false)[0];
+ assert.equal(result.quality,"comparable");
+ assert.equal(result.recentRate,20);
+ assert.equal(result.priorRate,20);
+});
