@@ -5,6 +5,20 @@ select set_config('rubi.qa.movement_revision', :'movement_revision', true);
 select set_config('rubi.qa.master_id', :'master_id', true);
 select set_config('rubi.qa.non_owner_id', :'non_owner_id', true);
 
+create function pg_temp.rubi_qa_fail_movement_version_audit()
+returns trigger language plpgsql security definer set search_path='' as $fn$
+begin
+  if new.action_type='RUBI_MOVEMENT_UPDATED'
+     and new.new_value->>'name'='This update must roll back' then
+    raise exception 'QA forced Story audit failure';
+  end if;
+  return new;
+end;
+$fn$;
+create trigger rubi_qa_fail_movement_version_audit
+  before insert on public.admin_audit_log
+  for each row execute function pg_temp.rubi_qa_fail_movement_version_audit();
+
 set local role service_role;
 do $qa$
 declare
@@ -75,19 +89,6 @@ begin
   select count(*) into v_before from public.rubi_movement_versions
     where movement_id=v_movement_id;
 
-  create function pg_temp.rubi_qa_fail_movement_version_audit()
-  returns trigger language plpgsql security definer set search_path='' as $fn$
-  begin
-    if new.action_type='RUBI_MOVEMENT_UPDATED' then
-      raise exception 'QA forced Story audit failure';
-    end if;
-    return new;
-  end;
-  $fn$;
-  create trigger rubi_qa_fail_movement_version_audit
-    before insert on public.admin_audit_log
-    for each row execute function pg_temp.rubi_qa_fail_movement_version_audit();
-
   begin
     perform public.rubi_mutate_movement_audited(
       'update',v_movement_id,
@@ -105,8 +106,6 @@ begin
     if sqlerrm='QA failure: update survived forced audit failure' then raise; end if;
     if position('QA forced Story audit failure' in sqlerrm)=0 then raise; end if;
   end;
-  drop trigger rubi_qa_fail_movement_version_audit on public.admin_audit_log;
-
   select count(*) into v_after from public.rubi_movement_versions
     where movement_id=v_movement_id;
   if v_after<>v_before then raise exception 'QA failure: snapshot remained after audit rollback'; end if;
@@ -223,4 +222,6 @@ begin
   raise notice 'PASS: full movement/variant snapshots survive update and cascade deletion; non-owner denied; history append-only.';
 end;
 $qa$;
+reset role;
+drop trigger rubi_qa_fail_movement_version_audit on public.admin_audit_log;
 rollback;
