@@ -161,9 +161,8 @@ begin
 
   perform public.rubi_mutate_movement_audited(
     'archive',v_movement_id,
-    (select product_id from public.rubi_movement_versions
-      where movement_id=v_movement_id order by captured_at desc limit 1
-      offset 0),v_revision+1,'{}'::jsonb,v_master_id
+    (select (snapshot->>'product_id')::uuid from public.rubi_movement_versions
+      where movement_id=v_movement_id order by captured_at desc limit 1),v_revision+1,'{}'::jsonb,v_master_id
   );
   if not exists (
     select 1 from public.rubi_movement_versions
