@@ -93,7 +93,7 @@ The historical Sprint 122 matrix lists 02.3 “Movimentos Story versionados” a
 
 - Treat 02.3 as a **historical candidate**, not a currently re-certified row value.
 - Do not award +0.5 or +1.0 from this design document, a merged PR, or passing static tests alone.
-- Before score conversion, reconcile the exact 02.3 rubric and confirm whether the repeated consumer/organic matrix entries represent one shared criterion or separate acceptance rows.
+- The Sprint 122 matrix contains one 02.3 row under Story / Marca própria. Do not count that shared Movement Engine capability again under another module unless a separately versioned rubric defines another independent acceptance row.
 - Record the actual database, Owner isolation, restore, cascade and browser evidence before requesting acceptance.
 
 ## Out of scope
