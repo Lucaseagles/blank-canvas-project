@@ -362,6 +362,14 @@ jobs:
           -v master_id="$RUBI_QA_MASTER_USER_ID"
           -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
           -f scripts/rubi-local-audience-review-smoke.sql
+      - name: Prove immutable Story movement and variant history on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v movement_id="$RUBI_QA_AUDIENCE_REVIEW_MOVEMENT_ID"
+          -v movement_revision="$RUBI_QA_AUDIENCE_REVIEW_REVISION"
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-story-version-history-smoke.sql
       - name: Prove Telegram manual and test send outbox authorization, atomicity and idempotency
         run: >-
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
