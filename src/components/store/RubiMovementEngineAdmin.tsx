@@ -89,8 +89,10 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
     {archivedQuery.data?.map((item:{id:string;name:string;audience:string;revision:number;archived_at:string;restoreVersionId:string|null})=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 p-3">
       <div><p className="font-semibold text-sm">{item.name}</p><p className="text-xs text-muted-foreground">{item.audience} · revisão {item.revision} · arquivado em {new Date(item.archived_at).toLocaleString("pt-BR")}</p></div>
       <Button size="sm" variant="outline" disabled={!item.restoreVersionId||restoreMutation.isPending} onClick={()=>{
+       const versionId=item.restoreVersionId;
+       if(!versionId)return;
        if(window.confirm("Restaurar este movimento e suas variantes como novas revisões? O histórico anterior será preservado.")){
-        restoreMutation.mutate({movementId:item.id,versionId:item.restoreVersionId,expectedRevision:item.revision});
+        restoreMutation.mutate({movementId:item.id,versionId,expectedRevision:item.revision});
        }
       }}>Restaurar</Button>
     </div>)}
