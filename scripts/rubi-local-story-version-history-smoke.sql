@@ -12,6 +12,10 @@ begin
      and new.new_value->>'revision'='3' then
     raise exception 'QA forced Story audit failure';
   end if;
+  if new.action_type='RUBI_MOVEMENT_RESTORED'
+     and current_setting('rubi.qa.fail_restore_audit',true)='on' then
+    raise exception 'QA forced Story restore audit failure';
+  end if;
   return new;
 end;
 $fn$;
@@ -278,6 +282,28 @@ begin
     if sqlerrm='QA failure: non-owner restore unexpectedly succeeded' then raise; end if;
     if position('Owner role required' in sqlerrm)=0 then raise; end if;
   end;
+
+  select set_config('rubi.qa.fail_restore_audit','on',true);
+  begin
+    perform public.rubi_restore_movement_version(v_movement_id,v_archive_version_id,v_revision+2,v_master_id);
+    raise exception 'QA failure: restore survived forced audit failure';
+  exception when others then
+    if sqlerrm='QA failure: restore survived forced audit failure' then raise; end if;
+    if position('QA forced Story restore audit failure' in sqlerrm)=0 then raise; end if;
+  end;
+  select set_config('rubi.qa.fail_restore_audit','off',true);
+  if not exists(select 1 from public.rubi_movements
+    where id=v_movement_id and archived_at is not null and revision=v_revision+2) then
+    raise exception 'QA failure: failed restore changed archived movement state';
+  end if;
+  if not exists(select 1 from public.rubi_movement_variants
+    where id=v_cascade_variant_id and movement_id=v_movement_id) then
+    raise exception 'QA failure: failed restore removed linked variant';
+  end if;
+  if exists(select 1 from public.rubi_movement_versions
+    where movement_id=v_movement_id and operation='restore') then
+    raise exception 'QA failure: failed restore left a movement snapshot behind';
+  end if;
 
   select revision,restored_variants into v_restored_revision,v_restored_variants
     from public.rubi_restore_movement_version(v_movement_id,v_archive_version_id,v_revision+2,v_master_id);
