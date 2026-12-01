@@ -49,7 +49,7 @@ export const getMyRubiCampaignOpportunities=createServerFn({method:"POST"})
    db.from("rubi_master_campaign_plans").select("id,product_id,campaign_code,status,mode,audience")
     .in("id",[...new Set((assignments.data??[]).map((a:any)=>a.campaign_plan_id))]).eq("status","approved").eq("mode","creator_team").eq("audience","consumer").limit(limit),
    db.from("rubi_movements").select("id,product_id,name,audience,status")
-    .in("id",[...new Set((assignments.data??[]).map((a:any)=>a.movement_id))]).eq("status","review").eq("audience","consumer").limit(limit),
+    .in("id",[...new Set((assignments.data??[]).map((a:any)=>a.movement_id))]).eq("status","review").eq("audience","consumer").is("archived_at",null).limit(limit),
    db.from("rubi_movement_variants").select("id,movement_id,name,status,revision,media_rights_confirmed,creative_hook,creative_script,page_headline,page_body,call_to_action")
     .in("id",[...new Set((assignments.data??[]).map((a:any)=>a.variant_id))]).eq("status","review").eq("media_rights_confirmed",true).limit(limit)
   ]);
