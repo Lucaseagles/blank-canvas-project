@@ -326,3 +326,99 @@ grant execute on function public.rubi_restore_movement_version(uuid,uuid,integer
 
 comment on column public.rubi_movements.archived_at is
  'Owner-only logical archive timestamp; archived movement and variants remain stored and restorable.';
+
+
+-- Database-level fail-closed guards: server preflights are not the concurrency boundary.
+create or replace function public.rubi_guard_active_movement_variant()
+returns trigger language plpgsql security invoker set search_path=''
+as $$
+declare parent_archived_at timestamptz;
+begin
+ select archived_at into parent_archived_at
+  from public.rubi_movements where id=new.movement_id for share;
+ if not found or parent_archived_at is not null then
+  raise exception 'Movement not found or archived';
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists rubi_movement_variants_require_active_parent
+ on public.rubi_movement_variants;
+create trigger rubi_movement_variants_require_active_parent
+ before insert or update on public.rubi_movement_variants
+ for each row execute function public.rubi_guard_active_movement_variant();
+
+create or replace function public.rubi_guard_active_movement_story_approval()
+returns trigger language plpgsql security invoker set search_path=''
+as $$
+declare parent_archived_at timestamptz;
+begin
+ if new.status='approved' and new.movement_id is not null then
+  select archived_at into parent_archived_at
+   from public.rubi_movements where id=new.movement_id for share;
+  if not found or parent_archived_at is not null then
+   raise exception 'An active movement is required to approve a Story';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists rubi_product_stories_require_active_movement
+ on public.rubi_product_stories;
+create trigger rubi_product_stories_require_active_movement
+ before insert or update on public.rubi_product_stories
+ for each row execute function public.rubi_guard_active_movement_story_approval();
+
+create or replace function public.rubi_guard_active_movement_page_publication()
+returns trigger language plpgsql security invoker set search_path=''
+as $$
+declare parent_archived_at timestamptz;
+begin
+ if new.page_published_at is not null then
+  select m.archived_at into parent_archived_at
+   from public.rubi_movement_variants v
+   join public.rubi_movements m on m.id=v.movement_id
+   where v.id=new.variant_id
+   for share of m;
+  if not found or parent_archived_at is not null then
+   raise exception 'An active movement is required to publish its page';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists rubi_movement_distribution_require_active_parent
+ on public.rubi_movement_distribution;
+create trigger rubi_movement_distribution_require_active_parent
+ before insert or update on public.rubi_movement_distribution
+ for each row execute function public.rubi_guard_active_movement_page_publication();
+
+create or replace function public.rubi_guard_active_movement_team_assignment()
+returns trigger language plpgsql security invoker set search_path=''
+as $$
+declare parent_archived_at timestamptz;
+begin
+ if tg_op='INSERT' or new.status='ready' then
+  select archived_at into parent_archived_at
+   from public.rubi_movements where id=new.movement_id for share;
+  if not found or parent_archived_at is not null then
+   raise exception 'An active movement is required for creator-team assignments';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+drop trigger if exists rubi_team_campaign_assignments_require_active_movement
+ on public.rubi_creator_team_campaign_assignments;
+create trigger rubi_team_campaign_assignments_require_active_movement
+ before insert or update on public.rubi_creator_team_campaign_assignments
+ for each row execute function public.rubi_guard_active_movement_team_assignment();
+
+revoke all on function public.rubi_guard_active_movement_variant()
+ from public,anon,authenticated;
+revoke all on function public.rubi_guard_active_movement_story_approval()
+ from public,anon,authenticated;
+revoke all on function public.rubi_guard_active_movement_page_publication()
+ from public,anon,authenticated;
+revoke all on function public.rubi_guard_active_movement_team_assignment()
+ from public,anon,authenticated;
