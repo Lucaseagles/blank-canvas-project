@@ -133,8 +133,8 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
    <div className="flex flex-wrap gap-2">
     <Button disabled={mutation.isPending||remove.isPending||(!dirty&&!!draft.id)||draft.name.trim().length<3} onClick={()=>mutation.mutate()}>{mutation.isPending?"Salvando...":"Salvar movimento privado"}</Button>
     {draft.id&&<Button variant="outline" disabled={mutation.isPending||remove.isPending} onClick={()=>{
-      if(window.confirm("Excluir permanentemente este movimento privado? Todas as variantes vinculadas também serão excluídas. Esta ação não pode ser desfeita."))remove.mutate();
-    }}>Excluir rascunho</Button>}
+      if(window.confirm("Arquivar este movimento privado? O movimento e todas as variantes serão preservados e poderão ser restaurados pelo arquivo."))remove.mutate();
+    }}>Arquivar movimento</Button>}
     <Button variant="outline" onClick={()=>{if(dirty&&!window.confirm("Descartar alterações?"))return;setDraft(null);setDirty(false);}}>Fechar editor</Button>
    </div>
   </div>}
