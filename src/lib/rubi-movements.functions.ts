@@ -24,7 +24,7 @@ export const listRubiMovementsAdmin=createServerFn({method:"POST"}).middleware([
  .handler(async({data})=>{
    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
    const {data:rows,error}=await (supabaseAdmin as any).from("rubi_movements").select(fields)
-     .eq("product_id",data.productId).order("updated_at",{ascending:false}).limit(100);
+     .eq("product_id",data.productId).is("archived_at",null).order("updated_at",{ascending:false}).limit(100);
    if(error)throw error;
    return (rows??[]) as RubiMovement[];
  });
