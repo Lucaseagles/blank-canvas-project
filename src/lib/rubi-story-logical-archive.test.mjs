@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+
+const read=(name)=>readFileSync(new URL("./"+name,import.meta.url),"utf8");
+const activeFilter=/\.is\("archived_at",\s*null\)/;
+
+test("archived movements cannot be approved, published, or served as public Story content",()=>{
+ for(const file of [
+  "rubi-product-stories.functions.ts",
+  "rubi-movement-publishing.functions.ts",
+  "rubi-movement-feed.functions.ts",
+  "rubi-movement-distribution.functions.ts"
+ ]){
+  assert.match(read(file),activeFilter,file+" must fail closed for archived movements");
+ }
+});
+
+test("archived movements are excluded from creative, partner and campaign surfaces",()=>{
+ for(const file of [
+  "rubi-creative-library.functions.ts",
+  "rubi-licensed-partner-assets.functions.ts",
+  "rubi-partner-campaign-opportunities.functions.ts",
+  "rubi-team-campaign-assignments.functions.ts",
+  "rubi-movement-ab.functions.ts",
+  "rubi-audience-movement-summary.functions.ts",
+  "rubi-launch-readiness.functions.ts",
+  "rubi-audience-review.functions.ts"
+ ]){
+  assert.match(read(file),activeFilter,file+" must exclude archived movements");
+ }
+});
+
+test("the Owner interface offers archive, immutable history and explicit restore",()=>{
+ const ui=read("components/store/RubiMovementEngineAdmin.tsx");
+ assert.match(ui,/Arquivar este movimento privado/);
+ assert.match(ui,/restoreMutation\.mutate/);
+ assert.match(ui,/RubiMovementVersionHistoryAdmin/);
+});
