@@ -12,6 +12,8 @@ import {RubiAudienceEvidenceReviewAdmin} from "@/components/store/RubiAudienceEv
 import {assessRubiAudienceEvidenceStatus} from "@/lib/rubi-audience-evidence-status";
 import {emptyRubiMovement,rubiMovementChecklist,rubiMovementEditorialQuality,type RubiMovement} from "@/lib/rubi-movements";
 import {listRubiMovementsAdmin,saveRubiMovementAdmin,archiveRubiMovementAdmin} from "@/lib/rubi-movements.functions";
+import {listRubiArchivedMovementsAdmin,restoreRubiMovementAdmin} from "@/lib/rubi-movement-versions.functions";
+import {RubiMovementVersionHistoryAdmin} from "@/components/store/RubiMovementVersionHistoryAdmin";
 
 type Product={id:string;title:string};
 export function RubiMovementEngineAdmin({products}:{products:Product[]}){
@@ -22,6 +24,18 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
  const list=useServerFn(listRubiMovementsAdmin);
  const save=useServerFn(saveRubiMovementAdmin);
  const archive=useServerFn(archiveRubiMovementAdmin);
+ const listArchived=useServerFn(listRubiArchivedMovementsAdmin);
+ const restore=useServerFn(restoreRubiMovementAdmin);
+ const archivedQuery=useQuery({queryKey:["rubi-movements-archived-admin",productId],queryFn:()=>listArchived({data:{productId}}),enabled:!!productId,retry:false});
+ const restoreMutation=useMutation({
+  mutationFn:async(input:{movementId:string;versionId:string;expectedRevision:number})=>restore({data:input}),
+  onSuccess:result=>{
+   toast.success("Movimento restaurado como nova revisão "+result.revision+"; variantes recuperadas: "+result.restoredVariants+".");
+   void client.invalidateQueries({queryKey:["rubi-movements-admin",productId]});
+   void client.invalidateQueries({queryKey:["rubi-movements-archived-admin",productId]});
+  },
+  onError:(error:Error)=>toast.error(error.message),
+ });
  const query=useQuery({queryKey:["rubi-movements-admin",productId],queryFn:()=>list({data:{productId}}),enabled:!!productId,retry:false});
  const change=<K extends keyof RubiMovement>(key:K,value:RubiMovement[K])=>{setDraft(previous=>previous?{...previous,[key]:value}:previous);setDirty(true);};
  const mutation=useMutation({
@@ -31,7 +45,7 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
  });
  const remove=useMutation({
   mutationFn:async()=>{if(!draft?.id||!draft.revision)throw new Error("Salve primeiro.");return archive({data:{productId:draft.product_id,id:draft.id,revision:draft.revision}});},
-  onSuccess:()=>{toast.success("Movimento excluído permanentemente; as variantes vinculadas também são excluídas.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-movements-admin",productId]});},
+  onSuccess:()=>{toast.success("Movimento arquivado. Ele e suas variantes foram preservados e podem ser restaurados.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-movements-admin",productId]});void client.invalidateQueries({queryKey:["rubi-movements-archived-admin",productId]});},
   onError:(error:Error)=>toast.error(error.message),
  });
  const field=(key:"name"|"buyer_persona"|"problem"|"desired_outcome"|"truthful_promise"|"differentiator"|"narrative"|"evidence_notes",label:string,placeholder:string,rows=2)=>
@@ -65,7 +79,22 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
       setDraft({...m});setDirty(false);
      }}><span className="block font-bold">{m.name}</span><span className="text-xs text-muted-foreground">{m.audience} · {m.status==="review"?"Pronto para revisão":"Rascunho"} · revisão {m.revision}</span></button>)}
    </div>
-   {query.data?.length===0&&<p className="text-sm text-muted-foreground">Nenhum movimento. Crie o primeiro para este produto.</p>}
+   {query.data?.length===0&&<p className="text-sm text-muted-foreground">Nenhum movimento ativo. Crie um novo ou restaure um arquivado.</p>}
+   <div className="space-y-2 rounded-xl border p-3">
+    <h3 className="font-bold">Arquivo de movimentos</h3>
+    <p className="text-xs text-muted-foreground">Movimentos arquivados ficam privados e preservam suas variantes. A restauração cria uma nova revisão, sem reescrever o histórico.</p>
+    {archivedQuery.isLoading&&<p role="status" className="text-xs">Carregando arquivo...</p>}
+    {archivedQuery.isError&&<p role="alert" className="text-xs text-destructive">Não foi possível carregar o arquivo.</p>}
+    {archivedQuery.data?.length===0&&<p className="text-xs text-muted-foreground">Nenhum movimento arquivado para este produto.</p>}
+    {archivedQuery.data?.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/30 p-3">
+      <div><p className="font-semibold text-sm">{item.name}</p><p className="text-xs text-muted-foreground">{item.audience} · revisão {item.revision} · arquivado em {new Date(item.archived_at).toLocaleString("pt-BR")}</p></div>
+      <Button size="sm" variant="outline" disabled={!item.restoreVersionId||restoreMutation.isPending} onClick={()=>{
+       if(window.confirm("Restaurar este movimento e suas variantes como novas revisões? O histórico anterior será preservado.")){
+        restoreMutation.mutate({movementId:item.id,versionId:item.restoreVersionId,expectedRevision:item.revision});
+       }
+      }}>Restaurar</Button>
+    </div>)}
+   </div>
   </div>}
   {productId&&<RubiAudienceMovementSummaryAdmin productId={productId}/>}
   {draft&&<div className="space-y-4 rounded-xl border p-4">
@@ -109,6 +138,7 @@ export function RubiMovementEngineAdmin({products}:{products:Product[]}){
     <Button variant="outline" onClick={()=>{if(dirty&&!window.confirm("Descartar alterações?"))return;setDraft(null);setDirty(false);}}>Fechar editor</Button>
    </div>
   </div>}
+  {draft?.id&&<RubiMovementVersionHistoryAdmin movementId={draft.id}/>}
   {draft?.id&&draft.revision&&!dirty&&<RubiAudienceEvidenceReviewAdmin movementId={draft.id} movementRevision={draft.revision} evidenceNotes={draft.evidence_notes}/>}
   {draft?.id&&<RubiMovementVariantsAdmin key={draft.id} movementId={draft.id} movementName={draft.name} movementStatus={draft.status} productId={draft.product_id}/>}
   {draft?.id&&<RubiMovementPerformanceAdmin key={draft.id} movementId={draft.id}/>}
