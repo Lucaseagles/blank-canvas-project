@@ -243,8 +243,7 @@ begin
  select snapshot,captured_at into v_snapshot,v_captured_at
   from public.rubi_movement_versions
   where id=p_version_id and movement_id=p_movement_id
-    and operation in ('insert','update','archive','restore')
-  for share;
+    and operation in ('insert','update','archive','restore');
  if not found then raise exception 'Selected movement version not found'; end if;
  if not exists(select 1 from public.hub_products where id=(v_snapshot->>'product_id')::uuid) then
   raise exception 'Original product no longer exists';
