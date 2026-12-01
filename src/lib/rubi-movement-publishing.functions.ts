@@ -37,7 +37,7 @@ export const setRubiMovementPagePublishedAdmin=createServerFn({method:"POST"})
  if(!variant||variant.status!=="review"||!canReviewRubiVariant(variant as RubiMovementVariant))
   throw new Error("Criativo ou página ainda não revisado.");
  const {data:movement,error:movementError}=await admin.from("rubi_movements")
-  .select("*").eq("id",variant.movement_id).maybeSingle();
+  .select("*").eq("id",variant.movement_id).is("archived_at",null).maybeSingle();
  if(movementError)throw movementError;
  if(!movement||movement.status!=="review"||movement.audience!=="consumer"||!canReviewRubiMovement(movement as RubiMovement))
   throw new Error("Movimento de consumidor não está pronto para revisão.");
@@ -76,7 +76,7 @@ export const getRubiMovementPublishedPage=createServerFn({method:"POST"})
  if(!variant)return null;
  const {data:movement,error:movementError}=await admin.from("rubi_movements")
   .select("id,product_id,revision,status,audience,truthful_promise")
-  .eq("id",variant.movement_id).maybeSingle();
+  .eq("id",variant.movement_id).is("archived_at",null).maybeSingle();
  if(movementError)throw movementError;
  if(!movement || !canServeApprovedMovementPage({
   variantStatus:variant.status,movementStatus:movement.status,movementAudience:movement.audience,
