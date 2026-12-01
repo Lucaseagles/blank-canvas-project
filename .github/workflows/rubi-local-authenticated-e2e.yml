@@ -8,6 +8,7 @@ on:
     paths:
       - "src/integrations/supabase/client.ts"
       - "src/routes/**"
+      - "src/components/store/**"
       - "src/lib/**"
       - "scripts/rubi-local-auth-fixtures.mjs"
       - "scripts/rubi-local-authenticated.e2e.spec.mjs"
