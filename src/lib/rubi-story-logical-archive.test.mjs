@@ -32,7 +32,7 @@ test("archived movements are excluded from creative, partner and campaign surfac
 });
 
 test("the Owner interface offers archive, immutable history and explicit restore",()=>{
- const ui=read("components/store/RubiMovementEngineAdmin.tsx");
+ const ui=read("../components/store/RubiMovementEngineAdmin.tsx");
  assert.match(ui,/Arquivar este movimento privado/);
  assert.match(ui,/restoreMutation\.mutate/);
  assert.match(ui,/RubiMovementVersionHistoryAdmin/);
