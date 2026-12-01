@@ -26,13 +26,18 @@ begin
   if tg_op='DELETE' then
     row_data:=to_jsonb(old);
     operation_name:='delete';
+  elsif tg_op='UPDATE' then
+    row_data:=to_jsonb(new);
+    if old.archived_at is null and new.archived_at is not null then
+      operation_name:='archive';
+    elsif old.archived_at is not null and new.archived_at is null then
+      operation_name:='restore';
+    else
+      operation_name:='update';
+    end if;
   else
     row_data:=to_jsonb(new);
-    operation_name:=case
-      when tg_op='UPDATE' and old.archived_at is null and new.archived_at is not null then 'archive'
-      when tg_op='UPDATE' and old.archived_at is not null and new.archived_at is null then 'restore'
-      else lower(tg_op)
-    end;
+    operation_name:='insert';
   end if;
   actor_text:=nullif(current_setting('request.jwt.claim.sub',true),'');
   insert into public.rubi_movement_versions(
@@ -227,11 +232,9 @@ declare
  v_captured_at timestamptz;
  v_current public.rubi_movements%rowtype;
  v_revision integer;
- v_actor uuid;
  v_variant record;
  v_variant_revision integer;
  v_restored integer:=0;
- v_exists boolean;
 begin
  if p_actor is null or not exists(select 1 from public.user_roles
    where user_id=p_actor and role='owner') then
