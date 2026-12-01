@@ -283,7 +283,7 @@ begin
     if position('Owner role required' in sqlerrm)=0 then raise; end if;
   end;
 
-  select set_config('rubi.qa.fail_restore_audit','on',true);
+  perform set_config('rubi.qa.fail_restore_audit','on',true);
   begin
     perform public.rubi_restore_movement_version(v_movement_id,v_archive_version_id,v_revision+2,v_master_id);
     raise exception 'QA failure: restore survived forced audit failure';
@@ -291,7 +291,7 @@ begin
     if sqlerrm='QA failure: restore survived forced audit failure' then raise; end if;
     if position('QA forced Story restore audit failure' in sqlerrm)=0 then raise; end if;
   end;
-  select set_config('rubi.qa.fail_restore_audit','off',true);
+  perform set_config('rubi.qa.fail_restore_audit','off',true);
   if not exists(select 1 from public.rubi_movements
     where id=v_movement_id and archived_at is not null and revision=v_revision+2) then
     raise exception 'QA failure: failed restore changed archived movement state';
