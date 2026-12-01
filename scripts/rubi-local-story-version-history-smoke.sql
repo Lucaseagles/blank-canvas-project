@@ -1,0 +1,258 @@
+\set ON_ERROR_STOP on
+begin;
+select set_config('rubi.qa.movement_id', :'movement_id', true);
+select set_config('rubi.qa.movement_revision', :'movement_revision', true);
+select set_config('rubi.qa.master_id', :'master_id', true);
+select set_config('rubi.qa.non_owner_id', :'non_owner_id', true);
+
+create function pg_temp.rubi_qa_fail_movement_version_audit()
+returns trigger language plpgsql security definer set search_path='' as $fn$
+begin
+  if new.action_type='RUBI_MOVEMENT_UPDATED'
+     and new.new_value->>'revision'='3' then
+    raise exception 'QA forced Story audit failure';
+  end if;
+  return new;
+end;
+$fn$;
+create trigger rubi_qa_fail_movement_version_audit
+  before insert on public.admin_audit_log
+  for each row execute function pg_temp.rubi_qa_fail_movement_version_audit();
+
+set local role service_role;
+do $qa$
+declare
+  v_movement_id uuid := current_setting('rubi.qa.movement_id')::uuid;
+  v_revision integer := current_setting('rubi.qa.movement_revision')::integer;
+  v_master_id uuid := current_setting('rubi.qa.master_id')::uuid;
+  v_non_owner_id uuid := current_setting('rubi.qa.non_owner_id')::uuid;
+  v_variant_id uuid;
+  v_variant_revision integer;
+  v_cascade_variant_id uuid;
+  v_before integer;
+  v_after integer;
+begin
+  if has_table_privilege('anon','public.rubi_movement_versions','SELECT')
+     or has_table_privilege('authenticated','public.rubi_movement_versions','SELECT')
+     or has_table_privilege('anon','public.rubi_movement_variant_versions','SELECT')
+     or has_table_privilege('authenticated','public.rubi_movement_variant_versions','SELECT') then
+    raise exception 'QA failure: public browser roles can read private Story history';
+  end if;
+  if not has_table_privilege('service_role','public.rubi_movement_versions','SELECT')
+     or has_table_privilege('service_role','public.rubi_movement_versions','UPDATE')
+     or not has_table_privilege('service_role','public.rubi_movement_variant_versions','SELECT')
+     or has_table_privilege('service_role','public.rubi_movement_variant_versions','DELETE') then
+    raise exception 'QA failure: history server-role grants are not read-only';
+  end if;
+
+  if not exists (
+    select 1 from public.rubi_movement_versions
+    where movement_id=v_movement_id and revision=v_revision and operation='insert'
+      and snapshot->>'name'='RUBI QA — revisão de evidência'
+      and snapshot ? 'truthful_promise' and snapshot ? 'evidence_notes'
+  ) then
+    raise exception 'QA failure: complete initial movement snapshot missing';
+  end if;
+
+  begin
+    perform public.rubi_mutate_movement_audited(
+      'update',v_movement_id,
+      (select product_id from public.rubi_movements where id=v_movement_id),
+      v_revision,
+      jsonb_build_object(
+        'name','Unauthorized Story update','audience','consumer',
+        'buyer_persona','x','problem','x','desired_outcome','x',
+        'truthful_promise','x','differentiator','x','narrative','x',
+        'evidence_notes','x','status','draft'
+      ),v_non_owner_id
+    );
+    raise exception 'QA failure: non-owner movement update unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='QA failure: non-owner movement update unexpectedly succeeded' then raise; end if;
+    if position('Owner role required' in sqlerrm)=0 then raise; end if;
+  end;
+
+  perform public.rubi_mutate_movement_audited(
+    'update',v_movement_id,
+    (select product_id from public.rubi_movements where id=v_movement_id),
+    v_revision,
+    jsonb_build_object(
+      'name','RUBI QA — revisão de evidência atualizada','audience','consumer',
+      'buyer_persona','Pessoa adulta avaliando uma oferta sintética em ambiente local de teste.',
+      'problem','Precisa entender as características descritas antes de decidir se deseja conhecer a oferta.',
+      'desired_outcome','Consultar informações claras e verificáveis sobre o produto.',
+      'truthful_promise','A ficha técnica descreve somente características fornecidas pelo fabricante.',
+      'differentiator','Registro documental sintético, privado e isolado para testar revisão Master.',
+      'narrative','Fixture automatizada para comprovar autorização, controle de versão, trilha auditável e rollback da revisão documental.',
+      'evidence_notes','Fixture local; sem dados de consumidores.',
+      'status','draft'
+    ),v_master_id
+  );
+
+  if not exists (
+    select 1 from public.rubi_movement_versions
+    where movement_id=v_movement_id and revision=v_revision
+      and operation='insert' and snapshot->>'name'='RUBI QA — revisão de evidência'
+  ) then raise exception 'QA failure: original movement snapshot changed or disappeared'; end if;
+  if not exists (
+    select 1 from public.rubi_movement_versions
+    where movement_id=v_movement_id and revision=v_revision+1
+      and operation='update' and snapshot->>'name'='RUBI QA — revisão de evidência atualizada'
+  ) then raise exception 'QA failure: updated movement snapshot missing'; end if;
+
+  select count(*) into v_before from public.rubi_movement_versions
+    where movement_id=v_movement_id;
+
+  begin
+    perform public.rubi_mutate_movement_audited(
+      'update',v_movement_id,
+      (select product_id from public.rubi_movements where id=v_movement_id),
+      v_revision+1,
+      jsonb_build_object(
+        'name','This update must roll back','audience','consumer',
+        'buyer_persona','x','problem','x','desired_outcome','x',
+        'truthful_promise','x','differentiator','x','narrative','x',
+        'evidence_notes','x','status','draft'
+      ),v_master_id
+    );
+    raise exception 'QA failure: update survived forced audit failure';
+  exception when others then
+    if sqlerrm='QA failure: update survived forced audit failure' then raise; end if;
+    if position('QA forced Story audit failure' in sqlerrm)=0 then raise; end if;
+  end;
+  select count(*) into v_after from public.rubi_movement_versions
+    where movement_id=v_movement_id;
+  if v_after<>v_before then raise exception 'QA failure: snapshot remained after audit rollback'; end if;
+  if not exists(select 1 from public.rubi_movements
+    where id=v_movement_id and revision=v_revision+1
+      and name='RUBI QA — revisão de evidência atualizada') then
+    raise exception 'QA failure: current movement did not roll back with audit failure';
+  end if;
+
+  begin
+    update public.rubi_movement_versions set snapshot='{}'::jsonb
+      where movement_id=v_movement_id;
+    raise exception 'QA failure: movement history update unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='QA failure: movement history update unexpectedly succeeded' then raise; end if;
+    if position('append-only' in sqlerrm)=0 and position('permission denied' in sqlerrm)=0 then raise; end if;
+  end;
+
+  begin
+    delete from public.rubi_movement_versions where movement_id=v_movement_id;
+    raise exception 'QA failure: movement history deletion unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='QA failure: movement history deletion unexpectedly succeeded' then raise; end if;
+    if position('append-only' in sqlerrm)=0 and position('permission denied' in sqlerrm)=0 then raise; end if;
+  end;
+
+  begin
+    perform public.rubi_mutate_variant_audited(
+      'create',null,v_movement_id,null,
+      jsonb_build_object(
+        'name','RUBI QA Story variant','format','story',
+        'creative_hook','Hook sintético de teste','creative_script','Roteiro sintético de teste',
+        'page_headline','Título de teste','page_body','Conteúdo de teste',
+        'call_to_action','Conhecer','media_notes','Mídia sintética',
+        'proof_notes','Sem prova comercial','media_rights_confirmed',false,'status','draft'
+      ),v_non_owner_id
+    );
+    raise exception 'QA failure: non-owner variant create unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='QA failure: non-owner variant create unexpectedly succeeded' then raise; end if;
+    if position('Owner required' in sqlerrm)=0 then raise; end if;
+  end;
+
+  select variant_id,new_revision into v_variant_id,v_variant_revision
+    from public.rubi_mutate_variant_audited(
+      'create',null,v_movement_id,null,
+      jsonb_build_object(
+        'name','RUBI QA Story variant','format','story',
+        'creative_hook','Hook sintético de teste','creative_script','Roteiro sintético de teste',
+        'page_headline','Título de teste','page_body','Conteúdo de teste',
+        'call_to_action','Conhecer','media_notes','Mídia sintética',
+        'proof_notes','Sem prova comercial','media_rights_confirmed',false,'status','draft'
+      ),v_master_id
+    );
+
+  if not exists (
+    select 1 from public.rubi_movement_variant_versions
+    where variant_id=v_variant_id and revision=v_variant_revision and operation='insert'
+      and snapshot->>'creative_script'='Roteiro sintético de teste'
+      and snapshot->>'movement_id'=v_movement_id::text
+  ) then raise exception 'QA failure: complete initial variant snapshot missing'; end if;
+
+  perform public.rubi_mutate_variant_audited(
+    'update',v_variant_id,v_movement_id,v_variant_revision,
+    jsonb_build_object(
+      'name','RUBI QA Story variant updated','format','story',
+      'creative_hook','Hook atualizado','creative_script','Roteiro atualizado',
+      'page_headline','Título atualizado','page_body','Conteúdo atualizado',
+      'call_to_action','Conhecer','media_notes','Mídia sintética',
+      'proof_notes','Sem prova comercial','media_rights_confirmed',false,'status','draft'
+    ),v_master_id
+  );
+
+  if not exists (
+    select 1 from public.rubi_movement_variant_versions
+    where variant_id=v_variant_id and revision=v_variant_revision
+      and operation='insert' and snapshot->>'creative_script'='Roteiro sintético de teste'
+  ) then raise exception 'QA failure: original variant snapshot changed or disappeared'; end if;
+  if not exists (
+    select 1 from public.rubi_movement_variant_versions
+    where variant_id=v_variant_id and revision=v_variant_revision+1
+      and operation='update' and snapshot->>'creative_script'='Roteiro atualizado'
+  ) then raise exception 'QA failure: updated variant snapshot missing'; end if;
+
+  perform public.rubi_mutate_variant_audited(
+    'delete',v_variant_id,v_movement_id,v_variant_revision+1,'{}'::jsonb,v_master_id
+  );
+  if not exists (
+    select 1 from public.rubi_movement_variant_versions
+    where variant_id=v_variant_id and revision=v_variant_revision+1
+      and operation='delete' and snapshot->>'name'='RUBI QA Story variant updated'
+  ) then raise exception 'QA failure: variant delete snapshot missing'; end if;
+
+  select variant_id into v_cascade_variant_id
+    from public.rubi_mutate_variant_audited(
+      'create',null,v_movement_id,null,
+      jsonb_build_object(
+        'name','RUBI QA cascade Story variant','format','story',
+        'creative_hook','Hook cascade','creative_script','Roteiro cascade',
+        'page_headline','Título cascade','page_body','Conteúdo cascade',
+        'call_to_action','Conhecer','media_notes','Mídia sintética',
+        'proof_notes','Sem prova comercial','media_rights_confirmed',false,'status','draft'
+      ),v_master_id
+    );
+
+  perform public.rubi_mutate_movement_audited(
+    'archive',v_movement_id,
+    (select (snapshot->>'product_id')::uuid from public.rubi_movement_versions
+      where movement_id=v_movement_id order by captured_at desc limit 1),v_revision+1,'{}'::jsonb,v_master_id
+  );
+  if not exists (
+    select 1 from public.rubi_movement_versions
+    where movement_id=v_movement_id and revision=v_revision+1 and operation='delete'
+      and snapshot->>'name'='RUBI QA — revisão de evidência atualizada'
+  ) then raise exception 'QA failure: movement archive/delete snapshot missing'; end if;
+
+  if not exists (
+    select 1 from public.rubi_movement_variant_versions
+    where movement_id=v_movement_id and variant_id=v_variant_id and operation='delete'
+  ) then raise exception 'QA failure: variant history was not retained'; end if;
+  if not exists (
+    select 1 from public.rubi_movement_variant_versions
+    where movement_id=v_movement_id and variant_id=v_cascade_variant_id and operation='delete'
+      and snapshot->>'name'='RUBI QA cascade Story variant'
+  ) then raise exception 'QA failure: cascading variant delete snapshot was not retained'; end if;
+
+  select count(*) into v_after from public.rubi_movement_versions
+    where movement_id=v_movement_id;
+  if v_after<=v_before then raise exception 'QA failure: delete snapshot was not appended'; end if;
+
+  raise notice 'PASS: full movement/variant snapshots survive update and cascade deletion; non-owner denied; history append-only.';
+end;
+$qa$;
+reset role;
+drop trigger rubi_qa_fail_movement_version_audit on public.admin_audit_log;
+rollback;
