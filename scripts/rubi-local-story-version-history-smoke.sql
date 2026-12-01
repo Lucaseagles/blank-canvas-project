@@ -304,6 +304,10 @@ begin
     where movement_id=v_movement_id and operation='restore') then
     raise exception 'QA failure: failed restore left a movement snapshot behind';
   end if;
+  if exists(select 1 from public.rubi_movement_variant_versions
+    where variant_id=v_cascade_variant_id and operation='update') then
+    raise exception 'QA failure: failed restore left a variant snapshot behind';
+  end if;
 
   select revision,restored_variants into v_restored_revision,v_restored_variants
     from public.rubi_restore_movement_version(v_movement_id,v_archive_version_id,v_revision+2,v_master_id);
