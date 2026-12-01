@@ -240,10 +240,10 @@ begin
    where user_id=p_actor and role='owner') then
   raise exception 'Owner role required';
  end if;
- select snapshot,captured_at into v_snapshot,v_captured_at
-  from public.rubi_movement_versions
-  where id=p_version_id and movement_id=p_movement_id
-    and operation in ('insert','update','archive','restore');
+ select mv.snapshot,mv.captured_at into v_snapshot,v_captured_at
+  from public.rubi_movement_versions as mv
+  where mv.id=p_version_id and mv.movement_id=p_movement_id
+    and mv.operation in ('insert','update','archive','restore');
  if not found then raise exception 'Selected movement version not found'; end if;
  if not exists(select 1 from public.hub_products where id=(v_snapshot->>'product_id')::uuid) then
   raise exception 'Original product no longer exists';
