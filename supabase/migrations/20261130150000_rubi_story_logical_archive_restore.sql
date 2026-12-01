@@ -252,8 +252,8 @@ begin
  if found and v_current.archived_at is null then
   raise exception 'Movement is already active';
  end if;
- select greatest(coalesce(max(revision),0),(v_snapshot->>'revision')::integer)+1
-  into v_revision from public.rubi_movement_versions where movement_id=p_movement_id;
+ select greatest(coalesce(max(mvh.revision),0),(v_snapshot->>'revision')::integer)+1
+  into v_revision from public.rubi_movement_versions as mvh where mvh.movement_id=p_movement_id;
  if v_current.id is null then
   insert into public.rubi_movements(
    id,product_id,name,audience,buyer_persona,problem,desired_outcome,
@@ -270,7 +270,7 @@ begin
   if v_current.revision is distinct from p_expected_revision then
    raise exception 'Movement changed; reload before restore';
   end if;
-  update public.rubi_movements set
+  update public.rubi_movements as rm set
    product_id=(v_snapshot->>'product_id')::uuid,name=v_snapshot->>'name',
    audience=v_snapshot->>'audience',buyer_persona=coalesce(v_snapshot->>'buyer_persona',''),
    problem=coalesce(v_snapshot->>'problem',''),desired_outcome=coalesce(v_snapshot->>'desired_outcome',''),
@@ -278,7 +278,7 @@ begin
    differentiator=coalesce(v_snapshot->>'differentiator',''),
    narrative=coalesce(v_snapshot->>'narrative',''),evidence_notes=coalesce(v_snapshot->>'evidence_notes',''),
    status=v_snapshot->>'status',revision=v_revision,archived_at=null,updated_at=now()
-   where rubi_movements.id=p_movement_id;
+   where rm.id=p_movement_id;
  end if;
 
  for v_variant in
@@ -288,9 +288,9 @@ begin
    order by vv.variant_id,vv.captured_at desc,vv.id desc
  loop
   if v_variant.operation='delete' then continue; end if;
-  select greatest(coalesce(max(revision),0),(v_variant.snapshot->>'revision')::integer)+1
-   into v_variant_revision from public.rubi_movement_variant_versions
-   where variant_id=v_variant.variant_id;
+  select greatest(coalesce(max(vvh.revision),0),(v_variant.snapshot->>'revision')::integer)+1
+   into v_variant_revision from public.rubi_movement_variant_versions as vvh
+   where vvh.variant_id=v_variant.variant_id;
   insert into public.rubi_movement_variants(
    id,movement_id,name,format,creative_hook,creative_script,page_headline,page_body,
    call_to_action,media_notes,proof_notes,media_rights_confirmed,status,revision
