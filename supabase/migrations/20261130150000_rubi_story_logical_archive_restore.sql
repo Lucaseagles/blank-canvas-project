@@ -245,10 +245,10 @@ begin
   where mv.id=p_version_id and mv.movement_id=p_movement_id
     and mv.operation in ('insert','update','archive','restore');
  if not found then raise exception 'Selected movement version not found'; end if;
- if not exists(select 1 from public.hub_products where id=(v_snapshot->>'product_id')::uuid) then
+ if not exists(select 1 from public.hub_products as hp where hp.id=(v_snapshot->>'product_id')::uuid) then
   raise exception 'Original product no longer exists';
  end if;
- select * into v_current from public.rubi_movements where id=p_movement_id for update;
+ select * into v_current from public.rubi_movements as rm where rm.id=p_movement_id for update;
  if found and v_current.archived_at is null then
   raise exception 'Movement is already active';
  end if;
@@ -278,14 +278,14 @@ begin
    differentiator=coalesce(v_snapshot->>'differentiator',''),
    narrative=coalesce(v_snapshot->>'narrative',''),evidence_notes=coalesce(v_snapshot->>'evidence_notes',''),
    status=v_snapshot->>'status',revision=v_revision,archived_at=null,updated_at=now()
-   where id=p_movement_id;
+   where rubi_movements.id=p_movement_id;
  end if;
 
  for v_variant in
-  select distinct on (variant_id) variant_id,snapshot,operation
-   from public.rubi_movement_variant_versions
-   where movement_id=p_movement_id and captured_at<=v_captured_at
-   order by variant_id,captured_at desc,id desc
+  select distinct on (vv.variant_id) vv.variant_id,vv.snapshot,vv.operation
+   from public.rubi_movement_variant_versions as vv
+   where vv.movement_id=p_movement_id and vv.captured_at<=v_captured_at
+   order by vv.variant_id,vv.captured_at desc,vv.id desc
  loop
   if v_variant.operation='delete' then continue; end if;
   select greatest(coalesce(max(revision),0),(v_variant.snapshot->>'revision')::integer)+1
