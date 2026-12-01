@@ -33,7 +33,7 @@ export const getMyLicensedRubiCreativeAssets=createServerFn({method:"POST"})
   const eligible=new Map<string,any>((products??[]).filter((p:any)=>approvedRubiCheckout(p)).map((p:any)=>[p.id,p]));
   if(!eligible.size)return {items:[],partial:false};
   const {data:movements,error:movementError}=await db.from("rubi_movements")
-   .select("id,product_id,status").in("product_id",[...eligible.keys()]).eq("status","review").limit(201);
+   .select("id,product_id,status").in("product_id",[...eligible.keys()]).eq("status","review").is("archived_at",null).limit(201);
   if(movementError)throw movementError;
   if((movements??[]).length>=201)return {items:[],partial:true};
   const movementProduct=new Map<string,string>((movements??[]).map((m:{id:string;product_id:string})=>[m.id,m.product_id]));
