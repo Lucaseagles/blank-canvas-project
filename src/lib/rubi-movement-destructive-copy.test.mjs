@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 const movement = readFileSync(new URL("../components/store/RubiMovementEngineAdmin.tsx", import.meta.url), "utf8");
 const variants = readFileSync(new URL("../components/store/RubiMovementVariantsAdmin.tsx", import.meta.url), "utf8");
 
-test("movement delete confirmation discloses permanent deletion and cascading variant loss", () => {
-  assert.match(movement, /Excluir permanentemente este movimento privado\?/);
-  assert.match(movement, /Todas as variantes vinculadas também serão excluídas/);
-  assert.match(movement, /Movimento excluído permanentemente; as variantes vinculadas também são excluídas/);
+test("movement archive confirmation discloses reversibility and retained variants", () => {
+  assert.match(movement, /Arquivar este movimento privado\?/);
+  assert.match(movement, /movimento e todas as variantes serão preservados e poderão ser restaurados/);
+  assert.match(movement, /Movimento arquivado\. Ele e suas variantes foram preservados e podem ser restaurados/);
+  assert.doesNotMatch(movement, /Excluir permanentemente este movimento privado/);
   assert.doesNotMatch(movement, /Rascunho retirado\./);
 });
 
