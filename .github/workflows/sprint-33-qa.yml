@@ -118,6 +118,9 @@ jobs:
       - name: Sprint 375 Owner-only Story version history read regression
         run: node --test src/lib/rubi-movement-versions.functions.test.mjs
 
+      - name: Sprint 376 logical archive active-surface regression
+        run: node --test src/lib/rubi-story-logical-archive.test.mjs
+
       - name: TypeScript
         run: npx tsc --noEmit
 
