@@ -30,7 +30,7 @@ export const recordRubiAudienceEvidenceReviewAdmin=createServerFn({method:"POST"
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const db=supabaseAdmin as any;
   const {data:movement,error:movementError}=await db.from("rubi_movements")
-   .select("id,revision,evidence_notes").eq("id",data.movementId).maybeSingle();
+   .select("id,revision,evidence_notes").eq("id",data.movementId).is("archived_at",null).maybeSingle();
   if(movementError)throw movementError;
   if(!movement)throw new Error("Movimento não localizado.");
   if(movement.revision!==data.movementRevision)
