@@ -245,6 +245,15 @@ begin
     where id=v_cascade_variant_id and movement_id=v_movement_id) then
     raise exception 'QA failure: logical archive removed a linked variant';
   end if;
+
+  begin
+    insert into public.rubi_movement_variants(movement_id,name,format)
+    values(v_movement_id,'Forbidden archived variant','story');
+    raise exception 'QA failure: archived movement accepted a new variant';
+  exception when others then
+    if sqlerrm='QA failure: archived movement accepted a new variant' then raise; end if;
+    if position('Movement not found or archived' in sqlerrm)=0 then raise; end if;
+  end;
   if exists(select 1 from public.rubi_movement_variant_versions
     where movement_id=v_movement_id and variant_id=v_cascade_variant_id and operation='delete') then
     raise exception 'QA failure: logical archive emitted a cascading variant deletion';
