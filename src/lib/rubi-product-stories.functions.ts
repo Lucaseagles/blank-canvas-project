@@ -62,7 +62,7 @@ export const setRubiProductStoryApprovalAdmin=createServerFn({method:"POST"})
    if(!story.movement_id)throw new Error("Vincule um movimento comercial antes de aprovar o Story.");
    const {data:movement,error:movementError}=await db.from("rubi_movements")
     .select("id,product_id,status,audience,revision")
-    .eq("id",story.movement_id).eq("product_id",data.productId).maybeSingle();
+    .eq("id",story.movement_id).eq("product_id",data.productId).is("archived_at",null).maybeSingle();
    if(movementError)throw movementError;
    if(!movement||movement.status!=="review"||movement.audience!=="consumer")
     throw new Error("O Story exige movimento revisado do público consumidor e do mesmo produto.");
@@ -101,7 +101,7 @@ export const listRubiApprovedProductStories=createServerFn({method:"POST"})
   const movementIds=[...new Set((rows??[]).map((row:{movement_id:string})=>row.movement_id))];
   if(!movementIds.length)return [];
   const {data:movements,error:movementsError}=await db.from("rubi_movements")
-   .select("id,product_id,status,audience,revision").in("id",movementIds).eq("product_id",data.productId);
+   .select("id,product_id,status,audience,revision").in("id",movementIds).eq("product_id",data.productId).is("archived_at",null);
   if(movementsError)throw movementsError;
   const byId=new Map<string,{id:string;product_id:string;status:string;audience:string;revision:number}>(
    (movements??[]).map((m:{id:string;product_id:string;status:string;audience:string;revision:number})=>[m.id,m])
