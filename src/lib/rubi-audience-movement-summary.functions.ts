@@ -13,7 +13,7 @@ export const getRubiAudienceMovementSummaryAdmin=createServerFn({method:"POST"})
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const db=supabaseAdmin as any;
   const {data:movementRows,error:movementError}=await db.from("rubi_movements")
-   .select("id,name,audience").eq("product_id",data.productId).limit(101);
+   .select("id,name,audience").eq("product_id",data.productId).is("archived_at",null).limit(101);
   if(movementError)throw movementError;
   const movements=(movementRows??[]) as RubiAudienceMovement[];
   if(!movements.length)return {rows:[],partial:false,days:30};
