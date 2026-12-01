@@ -15,6 +15,7 @@ Migration: `20261130150000_rubi_story_logical_archive_restore.sql`
 - Linked variants remain intact during archive; the existing `ON DELETE CASCADE` is no longer invoked by the normal archive action.
 - Active movement reads filter out archived rows.
 - Variant create/update/delete RPC rejects archived parents, preventing edits while the movement is archived.
+- Database triggers independently serialize variant writes, Story approval, page publication and creator-team assignment writes against the parent movement row, closing the race between server preflight and concurrent archive.
 - Version capture distinguishes `archive` and `restore` events. Snapshots remain append-only.
 
 ### Restore as a new revision
