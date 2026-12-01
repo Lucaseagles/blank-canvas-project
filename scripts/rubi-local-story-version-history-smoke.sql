@@ -48,6 +48,18 @@ begin
     raise exception 'QA failure: history server-role grants are not read-only';
   end if;
 
+  if (
+    select count(*) from pg_trigger
+    where not tgisinternal and tgname in (
+      'rubi_movement_variants_require_active_parent',
+      'rubi_product_stories_require_active_movement',
+      'rubi_movement_distribution_require_active_parent',
+      'rubi_team_campaign_assignments_require_active_movement'
+    )
+  )<>4 then
+    raise exception 'QA failure: archived-movement database guards are not all installed';
+  end if;
+
   if not exists (
     select 1 from public.rubi_movement_versions
     where movement_id=v_movement_id and revision=v_revision and operation='insert'
