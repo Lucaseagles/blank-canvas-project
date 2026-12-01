@@ -37,3 +37,19 @@ test("the Owner interface offers archive, immutable history and explicit restore
  assert.match(ui,/restoreMutation\.mutate/);
  assert.match(ui,/RubiMovementVersionHistoryAdmin/);
 });
+
+test("database guards serialize Story, variant, page and partner writes against archive",()=>{
+ const migration=readFileSync(new URL("../../supabase/migrations/20261130150000_rubi_story_logical_archive_restore.sql",import.meta.url),"utf8");
+ for(const name of [
+  "rubi_guard_active_movement_variant",
+  "rubi_guard_active_movement_story_approval",
+  "rubi_guard_active_movement_page_publication",
+  "rubi_guard_active_movement_team_assignment"
+ ]){
+  assert.match(migration,new RegExp("create or replace function public\\."+name));
+ }
+ assert.match(migration,/for share of m/);
+ assert.match(migration,/An active movement is required to approve a Story/);
+ assert.match(migration,/An active movement is required to publish its page/);
+ assert.match(migration,/An active movement is required for creator-team assignments/);
+});
