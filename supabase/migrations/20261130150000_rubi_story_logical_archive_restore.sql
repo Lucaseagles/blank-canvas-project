@@ -302,7 +302,7 @@ begin
    coalesce(v_variant.snapshot->>'proof_notes',''),
    coalesce((v_variant.snapshot->>'media_rights_confirmed')::boolean,false),
    v_variant.snapshot->>'status',v_variant_revision
-  ) on conflict(id) do update set
+  ) on conflict on constraint rubi_movement_variants_pkey do update set
    movement_id=excluded.movement_id,name=excluded.name,format=excluded.format,
    creative_hook=excluded.creative_hook,creative_script=excluded.creative_script,
    page_headline=excluded.page_headline,page_body=excluded.page_body,
