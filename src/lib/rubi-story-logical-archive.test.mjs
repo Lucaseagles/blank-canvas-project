@@ -53,3 +53,11 @@ test("database guards serialize Story, variant, page and partner writes against 
  assert.match(migration,/An active movement is required to publish its page/);
  assert.match(migration,/An active movement is required for creator-team assignments/);
 });
+
+test("Master variant editor exposes its immutable snapshot history",()=>{
+ const ui=read("../components/store/RubiMovementVariantsAdmin.tsx");
+ const history=read("../components/store/RubiMovementVariantVersionHistoryAdmin.tsx");
+ assert.match(ui,/RubiMovementVariantVersionHistoryAdmin/);
+ assert.match(history,/listRubiMovementVariantVersionsAdmin/);
+ assert.match(history,/creative_script/);
+});
