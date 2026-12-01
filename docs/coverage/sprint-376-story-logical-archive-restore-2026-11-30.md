@@ -52,7 +52,8 @@ The existing disposable PostgreSQL smoke is extended to verify:
 6. Variant active at the selected archive snapshot is restored.
 7. A variant explicitly deleted before archive is not resurrected.
 8. Restore appends a new immutable `restore` snapshot.
-9. Existing append-only and atomic audit rollback assertions continue to run.
+9. Forced restore-audit failure rolls back the movement, variant changes and both snapshots.
+10. Existing append-only and atomic update-audit rollback assertions continue to run.
 
 The workflow runs this smoke only against its disposable local Supabase database.
 
