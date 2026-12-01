@@ -2,6 +2,13 @@
 alter table public.rubi_movements
   add column if not exists archived_at timestamptz;
 
+-- Preserve real event ordering inside one transaction: now() is transaction-stable
+-- and would give movement/variant snapshots identical timestamps.
+alter table public.rubi_movement_versions
+  alter column captured_at set default clock_timestamp();
+alter table public.rubi_movement_variant_versions
+  alter column captured_at set default clock_timestamp();
+
 create index if not exists rubi_movements_active_product_idx
   on public.rubi_movements(product_id,updated_at desc)
   where archived_at is null;
