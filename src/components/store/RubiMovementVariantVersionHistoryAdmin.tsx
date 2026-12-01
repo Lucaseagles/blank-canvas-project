@@ -20,6 +20,7 @@ export function RubiMovementVariantVersionHistoryAdmin({movementId,variantId}:{m
    <p className="text-sm font-semibold">{labels[version.operation]??version.operation} · revisão {version.revision}</p>
    <p className="text-xs text-muted-foreground">{version.snapshot?.name??"Variante"} · {new Date(version.captured_at).toLocaleString("pt-BR")}</p>
    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{version.snapshot?.creative_hook??""}</p>
+   <p className="line-clamp-2 text-xs text-muted-foreground">{version.snapshot?.creative_script??""}</p>
   </li>)}</ol>
  </section>;
 }
