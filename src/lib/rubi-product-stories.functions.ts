@@ -68,7 +68,7 @@ export const setRubiProductStoryApprovalAdmin=createServerFn({method:"POST"})
     throw new Error("O Story exige movimento revisado do público consumidor e do mesmo produto.");
   }
   const {data:pinned,error:pinnedError}=data.approved
-   ?await db.from("rubi_movements").select("revision").eq("id",story.movement_id).eq("product_id",data.productId).eq("status","review").maybeSingle()
+   ?await db.from("rubi_movements").select("revision").eq("id",story.movement_id).eq("product_id",data.productId).eq("status","review").is("archived_at",null).maybeSingle()
    :{data:null,error:null};
   if(pinnedError)throw pinnedError;
   if(data.approved&&!pinned)throw new Error("O movimento perdeu a revisão antes da aprovação.");
