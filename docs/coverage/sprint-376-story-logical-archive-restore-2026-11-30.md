@@ -38,6 +38,7 @@ The new `rubi_restore_movement_version` RPC:
 - Restore requires an explicit confirmation.
 - The success message reports the new movement revision and number of restored variants.
 - The selected movement editor displays its immutable version history.
+- The selected variant editor also displays its own immutable creative/page snapshot history.
 - Archive confirmation now accurately says the operation is reversible and preserves linked variants.
 
 ### Automated evidence
