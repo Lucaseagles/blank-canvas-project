@@ -15,6 +15,7 @@ on:
       - "scripts/rubi-local-distribution-publication-reference-smoke.mjs"
       - "src/lib/rubi-distribution-campaign-uniqueness.test.mjs"
       - "scripts/rubi-local-story-fixture.mjs"
+      - "scripts/rubi-local-story-version-history-smoke.sql"
       - "scripts/rubi-local-smart-collection-grants-smoke.sql"
       - "scripts/rubi-local-analytics-privacy-smoke.sql"
       - "scripts/rubi-local-public-table-privilege-hardening-smoke.sql"
