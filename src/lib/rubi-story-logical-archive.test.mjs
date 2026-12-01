@@ -61,3 +61,16 @@ test("Master variant editor exposes its immutable snapshot history",()=>{
  assert.match(history,/listRubiMovementVariantVersionsAdmin/);
  assert.match(history,/creative_script/);
 });
+
+test("restore RPC qualifies identifiers that collide with its OUT parameters",()=>{
+ const migration=read("../..//supabase/migrations/20261130150000_rubi_story_logical_archive_restore.sql");
+ const start=migration.indexOf("create or replace function public.rubi_restore_movement_version");
+ const end=migration.indexOf("$$;",start+10);
+ const restore=migration.slice(start,end);
+ assert.match(restore,/mv\.id=p_version_id/);
+ assert.match(restore,/rm\.id=p_movement_id/);
+ assert.match(restore,/max\(mvh\.revision\)/);
+ assert.match(restore,/max\(vvh\.revision\)/);
+ assert.match(restore,/vv\.id desc/);
+ assert.doesNotMatch(restore,/where id=p_version_id/);
+});
