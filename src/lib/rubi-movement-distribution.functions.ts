@@ -32,7 +32,7 @@ export const saveRubiDistributionAdmin=createServerFn({method:"POST"}).middlewar
  if(!variant)throw new Error("Variante não encontrada.");
  if(data.status==="manually_published"&&variant.status!=="review")throw new Error("Revise o material antes de registrar publicação.");
  const {data:movement,error:movementError}=await (supabaseAdmin as any).from("rubi_movements")
-  .select("id,product_id").eq("id",variant.movement_id).maybeSingle();
+  .select("id,product_id").eq("id",variant.movement_id).is("archived_at",null).maybeSingle();
  if(movementError)throw movementError;
  if(!movement)throw new Error("Movimento ausente.");
  movementCampaignPath(movement.product_id,data.channel,data.campaign);
