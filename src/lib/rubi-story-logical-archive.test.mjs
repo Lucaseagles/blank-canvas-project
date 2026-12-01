@@ -72,5 +72,7 @@ test("restore RPC qualifies identifiers that collide with its OUT parameters",()
  assert.match(restore,/max\(mvh\.revision\)/);
  assert.match(restore,/max\(vvh\.revision\)/);
  assert.match(restore,/vv\.id desc/);
+ assert.match(restore,/on conflict on constraint rubi_movement_variants_pkey/);
+ assert.doesNotMatch(restore,/on conflict\\s*\\(id\\)/i);
  assert.doesNotMatch(restore,/where id=p_version_id/);
 });
