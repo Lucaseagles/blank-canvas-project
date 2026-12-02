@@ -14,7 +14,7 @@ test("editorial review transition is gated by the exact latest Master-reviewed e
  assert.match(migration,/old\.status<>'draft'/);
  assert.match(migration,/old\.revision/);
  assert.match(migration,/r\.movement_revision=old\.revision/);
- assert.match(migration,/r\.outcome<>'document_reviewed'/);
+ assert.match(migration,/latest_outcome<>'document_reviewed'/);
  assert.match(migration,/latest_snapshot is distinct from old\.evidence_notes/);
  assert.match(migration,/new\.evidence_notes is distinct from old\.evidence_notes/);
  assert.match(migration,/Return movement to draft before editing reviewed content/);
