@@ -18,11 +18,11 @@ as $$
   where cv.movement_id=p_movement_id and cv.status='review'
  ), event_users as (
   select e.metadata->>'video_id' as video_key,e.user_id,
-   min(e.created_at) filter(where e.event_type='video_start') as first_started_at,
-   max(e.created_at) filter(where e.event_type='video_complete') as last_completed_at
+   min(e.created_at) filter(where e.event_type in ('video_start','VIDEO_START')) as first_started_at,
+   max(e.created_at) filter(where e.event_type in ('video_complete','VIDEO_COMPLETE')) as last_completed_at
   from public.analytics_events e
   where e.user_id is not null
-   and e.event_type in ('video_start','video_complete')
+   and e.event_type in ('video_start','video_complete','VIDEO_START','VIDEO_COMPLETE')
    and e.created_at>=now()-make_interval(days=>greatest(1,least(coalesce(p_days,30),90)))
    and exists(select 1 from eligible x where x.video_id::text=e.metadata->>'video_id')
   group by e.metadata->>'video_id',e.user_id
