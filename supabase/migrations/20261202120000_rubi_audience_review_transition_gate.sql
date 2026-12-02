@@ -1,4 +1,9 @@
 -- Sprint 378: only the exact, latest Master-reviewed evidence version may enter editorial review.
+-- A monotonic identity orders decisions even when transaction timestamps tie.
+alter table public.rubi_audience_evidence_reviews
+ add column if not exists decision_sequence bigint generated always as identity;
+create unique index if not exists rubi_audience_evidence_reviews_decision_sequence_uidx
+ on public.rubi_audience_evidence_reviews(decision_sequence);
 -- The review ledger is documentary; this gate does not claim market validation.
 create or replace function public.rubi_guard_audience_review_transition()
 returns trigger language plpgsql security invoker set search_path=''
@@ -38,7 +43,7 @@ begin
    into latest_outcome,latest_snapshot
    from public.rubi_audience_evidence_reviews r
    where r.movement_id=old.id and r.movement_revision=old.revision
-   order by r.created_at desc,r.id desc
+   order by r.decision_sequence desc
    limit 1;
   if not found or latest_outcome<>'document_reviewed'
    or latest_snapshot is distinct from old.evidence_notes then
