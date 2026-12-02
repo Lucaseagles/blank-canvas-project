@@ -12,6 +12,12 @@ declare
  latest_outcome text;
  latest_snapshot text;
 begin
+ if tg_op='UPDATE' and old.archived_at is not null
+   and new.archived_at is null and new.status='review' then
+  -- Restoring a historical snapshot must not resurrect editorial approval.
+  new.status:='draft';
+ end if;
+
  if tg_op='INSERT' then
   if new.status='review' then
    raise exception 'Create movement as draft before requesting editorial review';
