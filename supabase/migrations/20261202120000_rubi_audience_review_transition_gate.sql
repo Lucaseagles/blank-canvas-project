@@ -53,7 +53,7 @@ begin
    into latest_outcome,latest_snapshot
    from public.rubi_audience_evidence_reviews r
    where r.movement_id=old.id and r.movement_revision=old.revision
-   order by r.created_at desc,r.decision_sequence desc
+   order by r.decision_sequence desc
    limit 1;
   if not found or latest_outcome<>'document_reviewed'
    or latest_snapshot is distinct from old.evidence_notes then
