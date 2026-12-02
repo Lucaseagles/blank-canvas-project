@@ -3,6 +3,7 @@
 begin;
 create temp table rubi_retention_fixture_ids(master_id uuid not null,consumer_id uuid not null,supplier_id uuid,product_id uuid,movement_id uuid,variant_id uuid) on commit drop;
 insert into rubi_retention_fixture_ids(master_id,consumer_id) values (:'master_id'::uuid,:'consumer_id'::uuid);
+grant select,update on rubi_retention_fixture_ids to service_role;
 set local role service_role;
 do $fixture$
 declare i record;s uuid;p uuid;m uuid;v uuid;rev integer;
