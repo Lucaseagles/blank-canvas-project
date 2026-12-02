@@ -136,7 +136,9 @@ const staleMovementRows=await createReviewedMovement(approvedProductId,{
  narrative:"Fixture para provar que a Story some da vitrine quando a revisão do movimento muda.",
  evidence_notes:"Fixture fictícia de QA local descartável; sem dados pessoais, mídia comercial ou validação de mercado."});
 const staleMovementId=staleMovementRows?.[0]?.id;
-if(!staleMovementId)throw new Error("Stale-revision movement was not created.");
+const staleMovementRevision=Number(staleMovementRows?.[0]?.revision);
+if(!staleMovementId||!Number.isInteger(staleMovementRevision)||staleMovementRevision<1)
+ throw new Error("Stale-revision movement was not created with a valid revision.");
 const staleStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:approvedProductId,p_movement:staleMovementId,
  p_title:"Story com revisão editorial obsoleta — QA",p_description:"Story sintético para comprovar remoção automática da vitrine após alteração do movimento revisado.",
  p_video_url:"https://cdn.example.test/rubi-qa-stale-story.mp4",p_poster_url:null,
@@ -145,14 +147,15 @@ const staleStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId
 const staleStoryId=staleStoryRows?.[0]?.saved_id;
 if(!staleStoryId)throw new Error("Stale-revision Story draft was not created.");
 await rpc("rubi_set_story_approval_audited",{p_story_id:staleStoryId,p_product_id:approvedProductId,p_expected_revision:1,p_approved:true,p_actor:masterId});
-const editedMovementRows=await rpc("rubi_mutate_movement_audited",{p_action:"update",p_id:staleMovementId,p_product_id:approvedProductId,p_expected_revision:1,p_actor:masterId,p_values:{
+const editedMovementRows=await rpc("rubi_mutate_movement_audited",{p_action:"update",p_id:staleMovementId,p_product_id:approvedProductId,p_expected_revision:staleMovementRevision,p_actor:masterId,p_values:{
  name:"Movimento QA revisão alterada",audience:"consumer",buyer_persona:"Pessoa avaliando uma oferta sintética local.",
  problem:"Precisa conferir a apresentação atualizada antes de conhecer a oferta.",desired_outcome:"Visualizar apenas conteúdo ainda revisado.",
  truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste local isolado.",
  narrative:"Revisão alterada depois da aprovação para invalidar a versão anteriormente fixada pela Story.",
  evidence_notes:"Fixture fictícia de QA local descartável; sem dados pessoais, mídia comercial ou validação de mercado.",status:"draft"
 }});
-if(Number(editedMovementRows?.[0]?.revision)!==2)throw new Error("Movement revision did not advance after editorial update.");
+if(Number(editedMovementRows?.[0]?.revision)!==staleMovementRevision+1)
+ throw new Error("Movement revision did not advance exactly once after editorial update.");
 await setEnv("RUBI_QA_STALE_STORY_TITLE","Story com revisão editorial obsoleta — QA");
 
 process.stdout.write("Disposable supplier, unpublished product without verified checkout, reviewed consumer movement and private Story draft created in local Supabase. No checkout or payment evidence was fabricated.\n");
