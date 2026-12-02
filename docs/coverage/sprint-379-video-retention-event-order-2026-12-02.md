@@ -26,17 +26,25 @@ This remains a user-level observed completion measure, not session-level watch r
 
 ## Regression coverage
 
-The existing contract test now verifies:
+The existing contract test verifies:
 - chronological first-start / last-completion semantics;
 - rejection of the previous order-insensitive boolean aggregation;
 - authenticated-only aggregation and the existing Owner/server boundary;
 - preservation of the historical migration rather than editing applied migration history.
 
-A dedicated npm script was added and wired into Sprint 33 QA.
+A dedicated npm script is wired into Sprint 33 QA.
 
-## Required remaining validation
+## Final PR validation
 
-The PR must pass Hub V1 Integration QA, Sprint 33 QA, and authenticated four-profile E2E on the exact PR HEAD. The disposable PostgreSQL fixture creates its own synthetic movement, records the exact Master document review, creates a reviewed short-video variant, links four disposable videos through the audited Owner RPC, and rolls every row back. It asserts event ordering, both event-name casings, missing-start rejection, cross-user isolation, and aggregate-only output. This behavioral proof remains pending until the workflow executes successfully on the final PR HEAD.
+The disposable PostgreSQL behavioral fixture and all three required workflows passed on the exact release PR HEAD `cd729b2af4930b01b63e57dc50b52a0311247333`:
+
+- Hub V1 Integration QA — run **1193**: SUCCESS.
+- Sprint 33 QA — run **2260**: SUCCESS.
+- RUBI Local Authenticated E2E — Four Profiles — run **637**: SUCCESS.
+- The E2E fixture step **“Prove Sprint 379 video retention event ordering and user isolation on disposable PostgreSQL”**: SUCCESS.
+- Build, TypeScript, ESLint and production build steps: SUCCESS.
+
+The fixture uses synthetic records in disposable local PostgreSQL and rolls back its transaction. It covers out-of-order completion, valid completion, missing start, cross-user isolation, both event-name casings and aggregate-only output. These results are CI evidence, not real-user or commercial evidence.
 
 ## Criterion impact
 
@@ -51,11 +59,4 @@ No production Supabase operation, remote migration, real user event, purchase, c
 
 ## Next gate
 
-Add a disposable PostgreSQL behavioral fixture proving:
-1. completion before first start is not counted;
-2. completion after first start is counted;
-3. completion without a start is not counted;
-4. another user's events do not change the first user's counts;
-5. output contains only aggregate counts and no user identifier.
-
-Then reassess 10.3 without treating this correction as a completed criterion.
+Release integration into `main`, followed by formal review of the 48-row V1 rubric. Reassess 10.3 only against its complete acceptance requirements; this correction alone does not close the criterion.
