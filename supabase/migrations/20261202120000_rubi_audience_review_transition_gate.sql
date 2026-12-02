@@ -4,6 +4,10 @@
 alter table public.rubi_audience_evidence_reviews
  add column if not exists decision_sequence bigint;
 create sequence if not exists public.rubi_audience_evidence_reviews_decision_sequence_seq;
+-- Backfill is a one-time migration operation; temporarily suspend the
+-- append-only trigger, then restore it before the migration completes.
+alter table public.rubi_audience_evidence_reviews
+ disable trigger rubi_audience_review_immutable_trg;
 with ranked as (
  select id,nextval('public.rubi_audience_evidence_reviews_decision_sequence_seq') as sequence_value
  from public.rubi_audience_evidence_reviews
@@ -13,6 +17,8 @@ with ranked as (
 update public.rubi_audience_evidence_reviews r
  set decision_sequence=ranked.sequence_value
  from ranked where r.id=ranked.id;
+alter table public.rubi_audience_evidence_reviews
+ enable trigger rubi_audience_review_immutable_trg;
 select setval(
  'public.rubi_audience_evidence_reviews_decision_sequence_seq',
  coalesce((select max(decision_sequence) from public.rubi_audience_evidence_reviews),0)+1,
@@ -23,6 +29,8 @@ alter table public.rubi_audience_evidence_reviews
  alter column decision_sequence set not null;
 alter sequence public.rubi_audience_evidence_reviews_decision_sequence_seq
  owned by public.rubi_audience_evidence_reviews.decision_sequence;
+grant usage,select on sequence public.rubi_audience_evidence_reviews_decision_sequence_seq
+ to service_role;
 create unique index if not exists rubi_audience_evidence_reviews_decision_sequence_uidx
  on public.rubi_audience_evidence_reviews(decision_sequence);
 -- The review ledger is documentary; this gate does not claim market validation.
