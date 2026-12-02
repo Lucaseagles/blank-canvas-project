@@ -13,6 +13,7 @@ test("editorial review transition is gated by the exact latest Master-reviewed e
  assert.match(migration,/new\.status='review'/);
  assert.match(migration,/old\.status<>'draft'/);
  assert.match(migration,/old\.revision/);
+ assert.match(migration,/from public\.rubi_audience_evidence_reviews r/);
  assert.match(migration,/r\.movement_revision=old\.revision/);
  assert.match(migration,/latest_outcome<>'document_reviewed'/);
  assert.match(migration,/latest_snapshot is distinct from old\.evidence_notes/);
