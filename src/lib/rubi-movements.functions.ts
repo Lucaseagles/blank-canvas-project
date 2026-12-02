@@ -41,14 +41,22 @@ export const saveRubiMovementAdmin=createServerFn({method:"POST"}).middleware([r
    if(data.status==="review"){
      if(!id||!revision)throw new Error("Salve o movimento como rascunho e registre a revisão documental Master antes de solicitar revisão editorial.");
      const db=supabaseAdmin as any;
-     const {data:reviews,error:reviewError}=await db.from("rubi_audience_evidence_reviews")
-       .select("outcome,evidence_snapshot,decision_sequence")
-       .eq("movement_id",id).eq("movement_revision",revision)
-       .order("decision_sequence",{ascending:false}).limit(1);
-     if(reviewError)throw reviewError;
-     const latest=reviews?.[0];
-     if(latest?.outcome!=="document_reviewed"||latest.evidence_snapshot!==data.evidence_notes)
-       throw new Error("A versão atual precisa de revisão documental Master correspondente às evidências exatas antes de entrar em revisão editorial.");
+     const {data:current,error:currentError}=await db.from("rubi_movements")
+       .select("status,revision,evidence_notes").eq("id",id).maybeSingle();
+     if(currentError)throw currentError;
+     if(!current||current.revision!==revision)throw new Error("O movimento mudou. Recarregue a versão atual antes de solicitar revisão.");
+     // A movement already in editorial review may receive a metadata-only save.
+     // The database trigger still rejects any content change while preserving that status.
+     if(current.status!=="review"){
+       const {data:reviews,error:reviewError}=await db.from("rubi_audience_evidence_reviews")
+         .select("outcome,evidence_snapshot,decision_sequence")
+         .eq("movement_id",id).eq("movement_revision",revision)
+         .order("decision_sequence",{ascending:false}).limit(1);
+       if(reviewError)throw reviewError;
+       const latest=reviews?.[0];
+       if(latest?.outcome!=="document_reviewed"||latest.evidence_snapshot!==data.evidence_notes||current.evidence_notes!==data.evidence_notes)
+         throw new Error("A versão atual precisa de revisão documental Master correspondente às evidências exatas antes de entrar em revisão editorial.");
+     }
    }
    if(id&&!revision)throw new Error("Informe a versão atual para editar o movimento.");
    const {data:rows,error}=await (supabaseAdmin as any).rpc("rubi_mutate_movement_audited",{
