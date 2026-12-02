@@ -7,7 +7,9 @@ select set_config('rubi.qa.master_id', :'master_id', true);
 create function pg_temp.rubi_qa_fail_story_approval_audit()
 returns trigger language plpgsql set search_path='' as $fn$
 begin
-  if new.action_type='RUBI_STORY_APPROVED'
+  if new.entity_type='rubi_product_story'
+     and new.entity_id=current_setting('rubi.qa.story_id',true)::uuid
+     and new.action_type='RUBI_STORY_APPROVED'
      and current_setting('rubi.qa.fail_story_approval_audit',true)='on' then
     raise exception 'QA forced Story approval audit failure';
   end if;
@@ -35,7 +37,7 @@ begin
   select * into v_story from public.rubi_product_stories
     where id=v_story_id and product_id=v_product_id for update;
   if not found or v_story.status<>'draft' or v_story.revision<>1 then
-    raise exception 'QA failure: fixture must start as a persisted Story draft at revision 1';
+    raise exception 'QA failure: eligible fixture must start as a persisted Story draft at revision 1';
   end if;
   select * into v_movement from public.rubi_movements
     where id=v_story.movement_id and product_id=v_product_id and archived_at is null;
@@ -117,7 +119,7 @@ begin
     raise exception 'QA failure: failed approval left a Story mutation or audit row behind';
   end if;
 
-  raise notice 'PASS: Story approval pins movement revision; revocation and edit clear approval; audit events persist; forced audit failure rolls back both state and audit.';
+  raise notice 'PASS: Story approval pins movement revision; revocation and edit clear approval; audit events persist; forced audit failure rolls back state and audit together.';
 end;
 $qa$;
 reset role;
