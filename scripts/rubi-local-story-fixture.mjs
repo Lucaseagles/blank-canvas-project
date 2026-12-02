@@ -12,6 +12,32 @@ const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToke
 const run=(process.env.GITHUB_RUN_ID||randomBytes(6).toString("hex")).replace(/[^a-zA-Z0-9]/g,"");
 async function setEnv(key,value){if(/[\r\n]/.test(String(value)))throw new Error("Invalid fixture environment value.");await appendFile(envFile,`${key}=${value}\n`,{encoding:"utf8",mode:0o600});}
 async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw new Error(`${name} failed: ${error.message}`);return data;}
+async function createReviewedMovement(productId,values){
+ const evidence=values.evidence_notes;
+ if(typeof evidence!=="string"||evidence.trim().length<40||evidence.trim().length>1400)
+  throw new Error("Story fixture evidence must satisfy the Master review contract.");
+ const draftRows=await rpc("rubi_mutate_movement_audited",{
+  p_action:"create",p_id:null,p_product_id:productId,p_expected_revision:null,p_actor:masterId,
+  p_values:{...values,status:"draft"}
+ });
+ const movementId=draftRows?.[0]?.id;
+ const draftRevision=Number(draftRows?.[0]?.revision);
+ if(!movementId||!Number.isInteger(draftRevision)||draftRevision<1)
+  throw new Error("Disposable draft movement was not created with a valid revision.");
+ await rpc("rubi_record_audience_review_audited",{
+  p_movement_id:movementId,p_expected_revision:draftRevision,p_outcome:"document_reviewed",
+  p_reviewer_note:"Revisão documental sintética do fixture local de QA; não representa validação de mercado.",
+  p_source_reference:"fixture://rubi-local-story-qa",p_actor:masterId
+ });
+ const reviewedRows=await rpc("rubi_mutate_movement_audited",{
+  p_action:"update",p_id:movementId,p_product_id:productId,p_expected_revision:draftRevision,p_actor:masterId,
+  p_values:{...values,status:"review"}
+ });
+ if(reviewedRows?.[0]?.id!==movementId||Number(reviewedRows?.[0]?.revision)!==draftRevision+1)
+  throw new Error("Disposable movement did not enter editorial review at the reviewed revision.");
+ return reviewedRows;
+}
+
 const supplierName=`RUBI QA Story Supplier ${run}`;
 const supplierRows=await rpc("rubi_save_supplier_audited",{p_id:null,p_revision:null,p_name:supplierName,p_mode:"supplier",p_active:true,p_host:"checkout.example.test",p_actor:masterId});
 const supplierId=supplierRows?.[0]?.saved_id;
@@ -25,15 +51,14 @@ const productRows=await rpc("rubi_save_hub_product_audited",{p_id:null,p_expecte
 }});
 const productId=productRows?.[0]?.product_id;
 if(!productId)throw new Error("Disposable Story product was not created.");
-const movementRows=await rpc("rubi_mutate_movement_audited",{p_action:"create",p_id:null,p_product_id:productId,p_expected_revision:null,p_actor:masterId,p_values:{
+const movementRows=await createReviewedMovement(productId,{
  name:"Movimento QA consumidor",audience:"consumer",buyer_persona:"Pessoa avaliando uma oferta de demonstração em ambiente isolado.",
  problem:"Precisa conferir a apresentação do produto antes de decidir se deseja conhecer a oferta.",
  desired_outcome:"Visualizar a história do produto e chegar à mesma oferta oficial da vitrine.",
  truthful_promise:"O Story apresenta somente informações sintéticas de teste, sem alegações de resultado comercial.",
  differentiator:"Percurso automatizado e descartável, separado de clientes e dados reais.",
  narrative:"Jornada sintética de qualidade para verificar a exibição do Story aprovado e a navegação até a pré-compra do produto correspondente.",
- evidence_notes:"Dados fictícios criados exclusivamente no Supabase local descartável para validação automatizada.",status:"review"
-}});
+ evidence_notes:"Dados fictícios criados exclusivamente no Supabase local descartável para validação automatizada."});
 const movementId=movementRows?.[0]?.id;
 if(!movementId)throw new Error("Disposable reviewed movement was not created.");
 const storyRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:productId,p_movement:movementId,
@@ -55,15 +80,14 @@ const approvedProductRows=await rpc("rubi_save_hub_product_audited",{p_id:null,p
 }});
 const approvedProductId=approvedProductRows?.[0]?.product_id;
 if(!approvedProductId)throw new Error("Disposable approved Story product was not created.");
-const approvedMovementRows=await rpc("rubi_mutate_movement_audited",{p_action:"create",p_id:null,p_product_id:approvedProductId,p_expected_revision:null,p_actor:masterId,p_values:{
+const approvedMovementRows=await createReviewedMovement(approvedProductId,{
  name:"Movimento QA aprovado consumidor",audience:"consumer",buyer_persona:"Pessoa avaliando uma oferta sintética em ambiente local.",
  problem:"Precisa conferir a apresentação do produto antes de decidir se deseja conhecer a oferta.",
  desired_outcome:"Visualizar o Story aprovado e chegar à pré-compra do mesmo produto.",
  truthful_promise:"Conteúdo inteiramente sintético de teste, sem alegações comerciais ou promessa de resultado.",
  differentiator:"Percurso local isolado, sem interação com clientes ou pagamentos reais.",
  narrative:"Story sintético aprovado apenas para validar a jornada interna Story → produto → pré-checkout.",
- evidence_notes:"Dados fictícios locais; domínio example.test reservado para documentação e não representa fornecedor real.",status:"review"
-}});
+ evidence_notes:"Dados fictícios locais; domínio example.test reservado para documentação e não representa fornecedor real."});
 const approvedMovementId=approvedMovementRows?.[0]?.id;
 if(!approvedMovementId)throw new Error("Disposable approved Story movement was not created.");
 const approvedStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:approvedProductId,p_movement:approvedMovementId,
@@ -86,13 +110,12 @@ const rightsProductRows=await rpc("rubi_save_hub_product_audited",{p_id:null,p_e
 }});
 const rightsProductId=rightsProductRows?.[0]?.product_id;
 if(!rightsProductId)throw new Error("Disposable rights-gate product was not created.");
-const rightsMovementRows=await rpc("rubi_mutate_movement_audited",{p_action:"create",p_id:null,p_product_id:rightsProductId,p_expected_revision:null,p_actor:masterId,p_values:{
+const rightsMovementRows=await createReviewedMovement(rightsProductId,{
  name:"Movimento QA direitos consumidor",audience:"consumer",buyer_persona:"Pessoa avaliando uma oferta sintética local.",
  problem:"Precisa conferir a apresentação antes de conhecer a oferta.",desired_outcome:"Visualizar o Story e chegar à pré-compra do mesmo produto.",
  truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste isolado sem clientes ou pagamentos reais.",
  narrative:"Movimento exclusivo para validar o bloqueio de publicação quando direitos não foram confirmados.",
- evidence_notes:"Fixture fictícia e descartável de QA local.",status:"review"
-}});
+ evidence_notes:"Fixture fictícia e descartável de QA local."});
 const rightsMovementId=rightsMovementRows?.[0]?.id;
 if(!rightsMovementId)throw new Error("Disposable rights-gate movement was not created.");
 const rightsStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:rightsProductId,p_movement:rightsMovementId,
@@ -106,13 +129,12 @@ await setEnv("RUBI_QA_RIGHTS_PRODUCT_ID",rightsProductId);
 await setEnv("RUBI_QA_RIGHTS_STORY_TITLE","Story sem direitos confirmados — QA");
 
 
-const staleMovementRows=await rpc("rubi_mutate_movement_audited",{p_action:"create",p_id:null,p_product_id:approvedProductId,p_expected_revision:null,p_actor:masterId,p_values:{
+const staleMovementRows=await createReviewedMovement(approvedProductId,{
  name:"Movimento QA revisão obsoleta",audience:"consumer",buyer_persona:"Pessoa avaliando uma oferta sintética local.",
  problem:"Precisa conferir a apresentação antes de conhecer a oferta.",desired_outcome:"Visualizar apenas conteúdo ainda revisado.",
  truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste local isolado.",
  narrative:"Fixture para provar que a Story some da vitrine quando a revisão do movimento muda.",
- evidence_notes:"Fixture fictícia de QA local.",status:"review"
-}});
+ evidence_notes:"Fixture fictícia de QA local."});
 const staleMovementId=staleMovementRows?.[0]?.id;
 if(!staleMovementId)throw new Error("Stale-revision movement was not created.");
 const staleStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:approvedProductId,p_movement:staleMovementId,
@@ -128,7 +150,7 @@ const editedMovementRows=await rpc("rubi_mutate_movement_audited",{p_action:"upd
  problem:"Precisa conferir a apresentação atualizada antes de conhecer a oferta.",desired_outcome:"Visualizar apenas conteúdo ainda revisado.",
  truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste local isolado.",
  narrative:"Revisão alterada depois da aprovação para invalidar a versão anteriormente fixada pela Story.",
- evidence_notes:"Fixture fictícia de QA local.",status:"review"
+ evidence_notes:"Fixture fictícia de QA local.",status:"draft"
 }});
 if(Number(editedMovementRows?.[0]?.revision)!==2)throw new Error("Movement revision did not advance after editorial update.");
 await setEnv("RUBI_QA_STALE_STORY_TITLE","Story com revisão editorial obsoleta — QA");
@@ -156,12 +178,11 @@ async function createPublicationGateFixture(kind,{supplierActive=true,productAct
   const deactivated=await rpc("rubi_save_supplier_audited",{p_id:gateSupplierId,p_revision:1,p_name:"RUBI QA "+suffix,p_mode:"supplier",p_active:false,p_host:"checkout.example.test",p_actor:masterId});
   if(Number(deactivated?.[0]?.saved_revision)!==2)throw new Error("Disposable supplier deactivation was not persisted.");
  }
- const movement=await rpc("rubi_mutate_movement_audited",{p_action:"create",p_id:null,p_product_id:gateProductId,p_expected_revision:null,p_actor:masterId,p_values:{
+ const movement=await createReviewedMovement(gateProductId,{
   name:"Movimento QA "+suffix,audience:"consumer",buyer_persona:"Pessoa avaliando uma oferta sintética local.",
   problem:"Precisa conferir a apresentação antes de conhecer a oferta.",desired_outcome:"Visualizar conteúdo autorizado e atual.",
   truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste local isolado.",
-  narrative:"Movimento descartável para validar os bloqueios de elegibilidade comercial.",evidence_notes:"Fixture fictícia de QA local.",status:"review"
- }});
+  narrative:"Movimento descartável para validar os bloqueios de elegibilidade comercial.",evidence_notes:"Fixture fictícia de QA local."});
  const gateMovementId=movement?.[0]?.id;
  if(!gateMovementId)throw new Error("Disposable "+kind+" movement was not created.");
  const story=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:gateProductId,p_movement:gateMovementId,
