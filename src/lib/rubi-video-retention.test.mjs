@@ -16,8 +16,9 @@ test("completion cohort rate rejects absent and impossible denominators",()=>{
 });
 
 test("latest retention SQL orders completion after the user's first start",()=>{
- assert.ok(latestSql.includes("min(e.created_at) filter(where e.event_type='video_start') as first_started_at"));
- assert.ok(latestSql.includes("max(e.created_at) filter(where e.event_type='video_complete') as last_completed_at"));
+ assert.ok(latestSql.includes("min(e.created_at) filter(where e.event_type in ('video_start','VIDEO_START')) as first_started_at"));
+ assert.ok(latestSql.includes("max(e.created_at) filter(where e.event_type in ('video_complete','VIDEO_COMPLETE')) as last_completed_at"));
+ assert.ok(latestSql.includes("e.event_type in ('video_start','video_complete','VIDEO_START','VIDEO_COMPLETE')") );
  assert.ok(latestSql.includes("u.last_completed_at>=u.first_started_at"));
  assert.ok(latestSql.includes("u.first_started_at is not null"));
  assert.doesNotMatch(latestSql,/bool_or\s*\(/);
