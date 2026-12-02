@@ -42,6 +42,9 @@ jobs:
       - name: Sprint 307 administrative video and compliance audit regression
         run: npm run test:rubi-video-atomic-audit
 
+      - name: Sprint 379 video retention completion ordering regression
+        run: npm run test:rubi-video-retention
+
       - name: Sprint 318 referral tier atomic audit regression
         run: npm run test:rubi-referral-tier-audit
 
@@ -120,9 +123,6 @@ jobs:
 
       - name: Sprint 376 logical archive active-surface regression
         run: node --test src/lib/rubi-story-logical-archive.test.mjs
-
-      - name: Sprint 379 video retention completion ordering regression
-        run: npm run test:rubi-video-retention
 
       - name: TypeScript
         run: npx tsc --noEmit
