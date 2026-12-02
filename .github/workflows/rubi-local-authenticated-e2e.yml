@@ -17,6 +17,7 @@ on:
       - "src/lib/rubi-distribution-campaign-uniqueness.test.mjs"
       - "scripts/rubi-local-story-fixture.mjs"
       - "scripts/rubi-local-story-version-history-smoke.sql"
+      - "scripts/rubi-local-story-lifecycle-smoke.sql"
       - "scripts/rubi-local-smart-collection-grants-smoke.sql"
       - "scripts/rubi-local-analytics-privacy-smoke.sql"
       - "scripts/rubi-local-public-table-privilege-hardening-smoke.sql"
@@ -357,8 +358,8 @@ jobs:
       - name: Prove Story approval, revocation, edit and audit rollback on disposable PostgreSQL
         run: >-
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
-          -v story_id="$RUBI_QA_STORY_ID"
-          -v product_id="$RUBI_QA_STORY_PRODUCT_ID"
+          -v story_id="$RUBI_QA_APPROVED_STORY_ID"
+          -v product_id="$RUBI_QA_APPROVED_STORY_PRODUCT_ID"
           -v master_id="$RUBI_QA_MASTER_USER_ID"
           -f scripts/rubi-local-story-lifecycle-smoke.sql
       - name: Create isolated audience evidence review fixture
