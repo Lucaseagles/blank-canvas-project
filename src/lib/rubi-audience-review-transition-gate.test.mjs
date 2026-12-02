@@ -20,6 +20,13 @@ test("editorial review transition is gated by the exact latest Master-reviewed e
  assert.match(migration,/Return movement to draft before editing reviewed content/);
  assert.match(migration,/Create movement as draft/);
  assert.match(migration,/security invoker set search_path=''/);
+ assert.match(migration,/row_number\(\) over\(order by created_at,id\)/);
+ assert.match(migration,/disable trigger rubi_audience_review_immutable_trg/);
+ assert.match(migration,/enable trigger rubi_audience_review_immutable_trg/);
+ assert.match(migration,/grant usage,select on sequence/);
+ assert.match(migration,/order by r\.decision_sequence desc/);
+ assert.match(migration,/new\.status:='draft'/);
+ assert.match(migration,/old\.status is distinct from 'review'/);
  assert.match(ledger,/before update or delete/);
  assert.match(server,/rubi_audience_evidence_reviews/);
  assert.match(server,/latest\?\.outcome!=="document_reviewed"/);
