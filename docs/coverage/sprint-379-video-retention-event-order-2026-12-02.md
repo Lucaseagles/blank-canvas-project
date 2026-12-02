@@ -20,7 +20,7 @@ Migration `20261202160000_rubi_video_retention_event_order.sql` replaces the RPC
 - `SECURITY INVOKER`, empty search path and least-privilege EXECUTE grants;
 - bounded reporting period and result limit.
 
-The revised aggregate computes each user's first start and last completion for the same video in the reporting window. A user is counted complete only when a start exists and the last completion is at or after the first start.
+The revised aggregate computes each user's first start and last completion for the same video in the reporting window. It accepts lowercase event names from the videos feed and uppercase VIDEO_START / VIDEO_COMPLETE names from the product-detail player. A user is counted complete only when a start exists and the last completion is at or after the first start.
 
 This remains a user-level observed completion measure, not session-level watch retention, watch-time coverage, causal A/B evidence, sales, or advertising performance. Events from multiple sessions can still contribute to one user's aggregate; the UI disclaimer must remain explicit.
 
