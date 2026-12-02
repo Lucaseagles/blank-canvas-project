@@ -55,7 +55,7 @@ begin
     raise exception 'QA failure: approval did not pin the current movement revision';
   end if;
   if not exists(select 1 from public.admin_audit_log
-    where entity_type='rubi_product_story' and entity_id=v_story_id
+    where entity_type='rubi_product_story' and entity_id=v_story_id::text
       and action_type='RUBI_STORY_APPROVED'
       and new_value->>'approved_movement_revision'=v_movement.revision::text) then
     raise exception 'QA failure: approval audit event or revision pin missing';
@@ -70,7 +70,7 @@ begin
     raise exception 'QA failure: revocation did not clear approval and advance revision';
   end if;
   if not exists(select 1 from public.admin_audit_log
-    where entity_type='rubi_product_story' and entity_id=v_story_id
+    where entity_type='rubi_product_story' and entity_id=v_story_id::text
       and action_type='RUBI_STORY_REVOKED'
       and new_value->>'approved_movement_revision' is null) then
     raise exception 'QA failure: revocation audit event missing';
@@ -89,14 +89,14 @@ begin
     raise exception 'QA failure: Story edit did not preserve draft state and clear approval pin';
   end if;
   if not exists(select 1 from public.admin_audit_log
-    where entity_type='rubi_product_story' and entity_id=v_story_id
+    where entity_type='rubi_product_story' and entity_id=v_story_id::text
       and action_type='RUBI_STORY_DRAFT_UPDATED'
       and new_value->>'revision'=v_new_revision::text) then
     raise exception 'QA failure: Story draft update audit event missing';
   end if;
 
   select count(*) into v_audit_before from public.admin_audit_log
-    where entity_type='rubi_product_story' and entity_id=v_story_id;
+    where entity_type='rubi_product_story' and entity_id=v_story_id::text;
   perform set_config('rubi.qa.fail_story_approval_audit','on',true);
   begin
     perform public.rubi_set_story_approval_audited(
@@ -113,7 +113,7 @@ begin
 
   select * into v_story from public.rubi_product_stories where id=v_story_id;
   select count(*) into v_audit_after from public.admin_audit_log
-    where entity_type='rubi_product_story' and entity_id=v_story_id;
+    where entity_type='rubi_product_story' and entity_id=v_story_id::text;
   if v_story.status<>'draft' or v_story.approved_movement_revision is not null
      or v_story.revision<>v_new_revision or v_audit_after<>v_audit_before then
     raise exception 'QA failure: failed approval left a Story mutation or audit row behind';
