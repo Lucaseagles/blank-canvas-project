@@ -1,0 +1,61 @@
+-- Sprint 378: only the exact, latest Master-reviewed evidence version may enter editorial review.
+-- The review ledger is documentary; this gate does not claim market validation.
+create or replace function public.rubi_guard_audience_review_transition()
+returns trigger language plpgsql security invoker set search_path=''
+as $guard$
+declare
+ latest_outcome text;
+ latest_snapshot text;
+begin
+ if tg_op='INSERT' then
+  if new.status='review' then
+   raise exception 'Create movement as draft before requesting editorial review';
+  end if;
+  return new;
+ end if;
+
+ if old.status='review' and new.status='review' then
+  raise exception 'Return movement to draft before editing reviewed content';
+ end if;
+
+ if new.status='review' then
+  if old.status<>'draft' then
+   raise exception 'Only a draft movement can enter editorial review';
+  end if;
+  if new.name is distinct from old.name
+   or new.audience is distinct from old.audience
+   or new.buyer_persona is distinct from old.buyer_persona
+   or new.problem is distinct from old.problem
+   or new.desired_outcome is distinct from old.desired_outcome
+   or new.truthful_promise is distinct from old.truthful_promise
+   or new.differentiator is distinct from old.differentiator
+   or new.narrative is distinct from old.narrative
+   or new.evidence_notes is distinct from old.evidence_notes then
+   raise exception 'Save movement changes and review that exact revision before requesting editorial review';
+  end if;
+
+  select r.outcome,r.evidence_snapshot
+   into latest_outcome,latest_snapshot
+   from public.rubi_audience_evidence_reviews r
+   where r.movement_id=old.id and r.movement_revision=old.revision
+   order by r.created_at desc,r.id desc
+   limit 1;
+  if not found or latest_outcome<>'document_reviewed'
+   or latest_snapshot is distinct from old.evidence_notes then
+   raise exception 'Current movement revision requires a matching Master document review';
+  end if;
+ end if;
+ return new;
+end;
+$guard$;
+
+revoke all on function public.rubi_guard_audience_review_transition()
+ from public,anon,authenticated;
+drop trigger if exists rubi_movements_require_audience_evidence_review
+ on public.rubi_movements;
+create trigger rubi_movements_require_audience_evidence_review
+ before insert or update on public.rubi_movements
+ for each row execute function public.rubi_guard_audience_review_transition();
+
+comment on function public.rubi_guard_audience_review_transition() is
+ 'Fail-closed transition guard: exact latest immutable Master document review is required; this is not market validation.';
