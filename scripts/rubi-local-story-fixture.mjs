@@ -134,7 +134,7 @@ const staleMovementRows=await createReviewedMovement(approvedProductId,{
  problem:"Precisa conferir a apresentação antes de conhecer a oferta.",desired_outcome:"Visualizar apenas conteúdo ainda revisado.",
  truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste local isolado.",
  narrative:"Fixture para provar que a Story some da vitrine quando a revisão do movimento muda.",
- evidence_notes:"Fixture fictícia de QA local."});
+ evidence_notes:"Fixture fictícia de QA local descartável; sem dados pessoais, mídia comercial ou validação de mercado."});
 const staleMovementId=staleMovementRows?.[0]?.id;
 if(!staleMovementId)throw new Error("Stale-revision movement was not created.");
 const staleStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:approvedProductId,p_movement:staleMovementId,
@@ -150,7 +150,7 @@ const editedMovementRows=await rpc("rubi_mutate_movement_audited",{p_action:"upd
  problem:"Precisa conferir a apresentação atualizada antes de conhecer a oferta.",desired_outcome:"Visualizar apenas conteúdo ainda revisado.",
  truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste local isolado.",
  narrative:"Revisão alterada depois da aprovação para invalidar a versão anteriormente fixada pela Story.",
- evidence_notes:"Fixture fictícia de QA local.",status:"draft"
+ evidence_notes:"Fixture fictícia de QA local descartável; sem dados pessoais, mídia comercial ou validação de mercado.",status:"draft"
 }});
 if(Number(editedMovementRows?.[0]?.revision)!==2)throw new Error("Movement revision did not advance after editorial update.");
 await setEnv("RUBI_QA_STALE_STORY_TITLE","Story com revisão editorial obsoleta — QA");
@@ -182,7 +182,7 @@ async function createPublicationGateFixture(kind,{supplierActive=true,productAct
   name:"Movimento QA "+suffix,audience:"consumer",buyer_persona:"Pessoa avaliando uma oferta sintética local.",
   problem:"Precisa conferir a apresentação antes de conhecer a oferta.",desired_outcome:"Visualizar conteúdo autorizado e atual.",
   truthful_promise:"Conteúdo sintético sem alegações comerciais.",differentiator:"Teste local isolado.",
-  narrative:"Movimento descartável para validar os bloqueios de elegibilidade comercial.",evidence_notes:"Fixture fictícia de QA local."});
+  narrative:"Movimento descartável para validar os bloqueios de elegibilidade comercial.",evidence_notes:"Fixture fictícia de QA local descartável; sem dados pessoais, mídia comercial ou validação de mercado."});
  const gateMovementId=movement?.[0]?.id;
  if(!gateMovementId)throw new Error("Disposable "+kind+" movement was not created.");
  const story=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:gateProductId,p_movement:gateMovementId,
