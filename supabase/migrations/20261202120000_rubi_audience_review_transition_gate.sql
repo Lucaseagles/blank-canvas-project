@@ -54,7 +54,8 @@ begin
  end if;
 
  if old.status='review' and new.status='review' then
-  if new.name is distinct from old.name
+  if new.product_id is distinct from old.product_id
+   or new.name is distinct from old.name
    or new.audience is distinct from old.audience
    or new.buyer_persona is distinct from old.buyer_persona
    or new.problem is distinct from old.problem
@@ -71,7 +72,8 @@ begin
   if old.status<>'draft' then
    raise exception 'Only a draft movement can enter editorial review';
   end if;
-  if new.name is distinct from old.name
+  if new.product_id is distinct from old.product_id
+   or new.name is distinct from old.name
    or new.audience is distinct from old.audience
    or new.buyer_persona is distinct from old.buyer_persona
    or new.problem is distinct from old.problem
