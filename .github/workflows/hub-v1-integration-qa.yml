@@ -24,6 +24,8 @@ on:
       - 'scripts/rubi-local-distribution-campaign-concurrency.mjs'
       - 'src/lib/rubi-distribution-campaign-uniqueness.test.mjs'
       - 'scripts/rubi-local-analytics-privacy-smoke.sql'
+      - 'scripts/rubi-local-story-lifecycle-smoke.sql'
+      - '.github/workflows/rubi-local-authenticated-e2e.yml'
       - 'src/routes/r/**'
       - '.github/workflows/hub-v1-integration-qa.yml'
       - '.github/workflows/sprint-33-qa.yml'
