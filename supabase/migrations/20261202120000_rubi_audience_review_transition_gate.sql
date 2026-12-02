@@ -1,7 +1,28 @@
 -- Sprint 378: only the exact, latest Master-reviewed evidence version may enter editorial review.
--- A monotonic identity orders decisions even when transaction timestamps tie.
+-- Backfill existing immutable decisions in timestamp/UUID order, then use a
+-- sequence so newly appended decisions always have an unambiguous total order.
 alter table public.rubi_audience_evidence_reviews
- add column if not exists decision_sequence bigint generated always as identity;
+ add column if not exists decision_sequence bigint;
+create sequence if not exists public.rubi_audience_evidence_reviews_decision_sequence_seq;
+with ranked as (
+ select id,nextval('public.rubi_audience_evidence_reviews_decision_sequence_seq') as sequence_value
+ from public.rubi_audience_evidence_reviews
+ where decision_sequence is null
+ order by created_at,id
+)
+update public.rubi_audience_evidence_reviews r
+ set decision_sequence=ranked.sequence_value
+ from ranked where r.id=ranked.id;
+select setval(
+ 'public.rubi_audience_evidence_reviews_decision_sequence_seq',
+ coalesce((select max(decision_sequence) from public.rubi_audience_evidence_reviews),0)+1,
+ false
+);
+alter table public.rubi_audience_evidence_reviews
+ alter column decision_sequence set default nextval('public.rubi_audience_evidence_reviews_decision_sequence_seq'),
+ alter column decision_sequence set not null;
+alter sequence public.rubi_audience_evidence_reviews_decision_sequence_seq
+ owned by public.rubi_audience_evidence_reviews.decision_sequence;
 create unique index if not exists rubi_audience_evidence_reviews_decision_sequence_uidx
  on public.rubi_audience_evidence_reviews(decision_sequence);
 -- The review ledger is documentary; this gate does not claim market validation.
@@ -39,7 +60,7 @@ begin
   end if;
  end if;
 
- if new.status='review' then
+ if new.status='review' and old.status is distinct from 'review' then
   if old.status<>'draft' then
    raise exception 'Only a draft movement can enter editorial review';
   end if;
