@@ -20,7 +20,17 @@ begin
  end if;
 
  if old.status='review' and new.status='review' then
-  raise exception 'Return movement to draft before editing reviewed content';
+  if new.name is distinct from old.name
+   or new.audience is distinct from old.audience
+   or new.buyer_persona is distinct from old.buyer_persona
+   or new.problem is distinct from old.problem
+   or new.desired_outcome is distinct from old.desired_outcome
+   or new.truthful_promise is distinct from old.truthful_promise
+   or new.differentiator is distinct from old.differentiator
+   or new.narrative is distinct from old.narrative
+   or new.evidence_notes is distinct from old.evidence_notes then
+   raise exception 'Return movement to draft before editing reviewed content';
+  end if;
  end if;
 
  if new.status='review' then
@@ -43,7 +53,7 @@ begin
    into latest_outcome,latest_snapshot
    from public.rubi_audience_evidence_reviews r
    where r.movement_id=old.id and r.movement_revision=old.revision
-   order by r.decision_sequence desc
+   order by r.created_at desc,r.decision_sequence desc
    limit 1;
   if not found or latest_outcome<>'document_reviewed'
    or latest_snapshot is distinct from old.evidence_notes then
