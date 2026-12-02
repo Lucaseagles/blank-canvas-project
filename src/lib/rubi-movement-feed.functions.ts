@@ -49,7 +49,8 @@ export const getRubiApprovedMovementFeed = createServerFn({ method: "POST" })
   .select("id,product_id,revision,status,audience,truthful_promise")
   .in("id", movementIds)
   // Public Store shelf is consumer-only; merchant and partner movements use separately authorized portals.
-  .eq("audience", "consumer");
+  .eq("audience", "consumer")
+  .is("archived_at", null);
  if (movementsError) throw movementsError;
  if (!movements?.length) return [];
  const byMovement = new Map<string,any>(movements.map((m: any) => [m.id,m]));

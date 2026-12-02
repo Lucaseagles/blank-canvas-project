@@ -8,6 +8,7 @@ on:
     paths:
       - "src/integrations/supabase/client.ts"
       - "src/routes/**"
+      - "src/components/store/**"
       - "src/lib/**"
       - "scripts/rubi-local-auth-fixtures.mjs"
       - "scripts/rubi-local-authenticated.e2e.spec.mjs"
@@ -15,6 +16,7 @@ on:
       - "scripts/rubi-local-distribution-publication-reference-smoke.mjs"
       - "src/lib/rubi-distribution-campaign-uniqueness.test.mjs"
       - "scripts/rubi-local-story-fixture.mjs"
+      - "scripts/rubi-local-story-version-history-smoke.sql"
       - "scripts/rubi-local-smart-collection-grants-smoke.sql"
       - "scripts/rubi-local-analytics-privacy-smoke.sql"
       - "scripts/rubi-local-public-table-privilege-hardening-smoke.sql"

@@ -9,6 +9,7 @@ import {RubiMovementABAdmin} from "@/components/store/RubiMovementABAdmin";
 import {emptyRubiMovementVariant,rubiVariantChecklist,type RubiMovementVariant} from "@/lib/rubi-movement-variants";
 import {assessRubiExperimentReadiness} from "@/lib/rubi-experiment-readiness";
 import {listRubiMovementVariantsAdmin,saveRubiMovementVariantAdmin,deleteRubiMovementVariantAdmin} from "@/lib/rubi-movement-variants.functions";
+import {RubiMovementVariantVersionHistoryAdmin} from "@/components/store/RubiMovementVariantVersionHistoryAdmin";
 
 export function RubiMovementVariantsAdmin({movementId,movementName,movementStatus,productId}:{movementId:string;movementName:string;movementStatus:"draft"|"review";productId:string}){
  const [draft,setDraft]=useState<RubiMovementVariant|null>(null);
@@ -50,6 +51,7 @@ export function RubiMovementVariantsAdmin({movementId,movementName,movementStatu
    <p className="text-xs text-muted-foreground">Este diagnóstico não executa testes nem declara vencedor. Nenhum tráfego ou orçamento é distribuído automaticamente.</p>
   </aside>}
   {draft&&<div className="space-y-3 rounded-xl border p-4">
+   {draft.id&&<RubiMovementVariantVersionHistoryAdmin movementId={movementId} variantId={draft.id}/>}
    {field("name","Nome da variante")}
    <div className="grid gap-2 sm:grid-cols-2">
     <label className="space-y-1 text-sm font-semibold">Formato<select className="w-full rounded-lg border bg-background p-2" value={draft.format} onChange={e=>change("format",e.target.value as RubiMovementVariant["format"])}>

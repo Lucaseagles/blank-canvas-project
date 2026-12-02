@@ -12,6 +12,10 @@ begin
      and new.new_value->>'revision'='3' then
     raise exception 'QA forced Story audit failure';
   end if;
+  if new.action_type='RUBI_MOVEMENT_RESTORED'
+     and current_setting('rubi.qa.fail_restore_audit',true)='on' then
+    raise exception 'QA forced Story restore audit failure';
+  end if;
   return new;
 end;
 $fn$;
@@ -29,6 +33,9 @@ declare
   v_variant_id uuid;
   v_variant_revision integer;
   v_cascade_variant_id uuid;
+  v_archive_version_id uuid;
+  v_restored_revision integer;
+  v_restored_variants integer;
   v_before integer;
   v_after integer;
 begin
@@ -43,6 +50,18 @@ begin
      or not has_table_privilege('service_role','public.rubi_movement_variant_versions','SELECT')
      or has_table_privilege('service_role','public.rubi_movement_variant_versions','DELETE') then
     raise exception 'QA failure: history server-role grants are not read-only';
+  end if;
+
+  if (
+    select count(*) from pg_trigger
+    where not tgisinternal and tgname in (
+      'rubi_movement_variants_require_active_parent',
+      'rubi_product_stories_require_active_movement',
+      'rubi_movement_distribution_require_active_parent',
+      'rubi_team_campaign_assignments_require_active_movement'
+    )
+  )<>4 then
+    raise exception 'QA failure: archived-movement database guards are not all installed';
   end if;
 
   if not exists (
@@ -230,27 +249,102 @@ begin
     (select (snapshot->>'product_id')::uuid from public.rubi_movement_versions
       where movement_id=v_movement_id order by captured_at desc limit 1),v_revision+1,'{}'::jsonb,v_master_id
   );
-  if not exists (
-    select 1 from public.rubi_movement_versions
-    where movement_id=v_movement_id and revision=v_revision+1 and operation='delete'
-      and snapshot->>'name'='RUBI QA — revisão de evidência atualizada'
-  ) then raise exception 'QA failure: movement archive/delete snapshot missing'; end if;
+  select id into v_archive_version_id from public.rubi_movement_versions
+    where movement_id=v_movement_id and revision=v_revision+2 and operation='archive'
+    order by captured_at desc limit 1;
+  if v_archive_version_id is null then raise exception 'QA failure: logical archive snapshot missing'; end if;
+  if not exists(select 1 from public.rubi_movements
+    where id=v_movement_id and archived_at is not null and revision=v_revision+2) then
+    raise exception 'QA failure: movement was physically deleted instead of logically archived';
+  end if;
+  if not exists(select 1 from public.rubi_movement_variants
+    where id=v_cascade_variant_id and movement_id=v_movement_id) then
+    raise exception 'QA failure: logical archive removed a linked variant';
+  end if;
+
+  begin
+    insert into public.rubi_movement_variants(movement_id,name,format)
+    values(v_movement_id,'Forbidden archived variant','story');
+    raise exception 'QA failure: archived movement accepted a new variant';
+  exception when others then
+    if sqlerrm='QA failure: archived movement accepted a new variant' then raise; end if;
+    if position('Movement not found or archived' in sqlerrm)=0 then raise; end if;
+  end;
+  if exists(select 1 from public.rubi_movement_variant_versions
+    where movement_id=v_movement_id and variant_id=v_cascade_variant_id and operation='delete') then
+    raise exception 'QA failure: logical archive emitted a cascading variant deletion';
+  end if;
+
+  begin
+    perform public.rubi_restore_movement_version(v_movement_id,v_archive_version_id,v_revision+2,v_non_owner_id);
+    raise exception 'QA failure: non-owner restore unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='QA failure: non-owner restore unexpectedly succeeded' then raise; end if;
+    if position('Owner role required' in sqlerrm)=0 then raise; end if;
+  end;
+
+  perform set_config('rubi.qa.fail_restore_audit','on',true);
+  begin
+    perform public.rubi_restore_movement_version(v_movement_id,v_archive_version_id,v_revision+2,v_master_id);
+    raise exception 'QA failure: restore survived forced audit failure';
+  exception when others then
+    if sqlerrm='QA failure: restore survived forced audit failure' then raise; end if;
+    if position('QA forced Story restore audit failure' in sqlerrm)=0 then raise; end if;
+  end;
+  perform set_config('rubi.qa.fail_restore_audit','off',true);
+  if not exists(select 1 from public.rubi_movements
+    where id=v_movement_id and archived_at is not null and revision=v_revision+2) then
+    raise exception 'QA failure: failed restore changed archived movement state';
+  end if;
+  if not exists(select 1 from public.rubi_movement_variants
+    where id=v_cascade_variant_id and movement_id=v_movement_id) then
+    raise exception 'QA failure: failed restore removed linked variant';
+  end if;
+  if exists(select 1 from public.rubi_movement_versions
+    where movement_id=v_movement_id and operation='restore') then
+    raise exception 'QA failure: failed restore left a movement snapshot behind';
+  end if;
+  if exists(select 1 from public.rubi_movement_variant_versions
+    where variant_id=v_cascade_variant_id and operation='update') then
+    raise exception 'QA failure: failed restore left a variant snapshot behind';
+  end if;
+
+  select revision,restored_variants into v_restored_revision,v_restored_variants
+    from public.rubi_restore_movement_version(v_movement_id,v_archive_version_id,v_revision+2,v_master_id);
+  if v_restored_revision<>v_revision+3 then
+    raise exception 'QA failure: restore did not create a strictly newer movement revision';
+  end if;
+  if v_restored_variants<>1 then
+    raise exception 'QA failure: restore did not recover exactly the variant active at archive time';
+  end if;
+  if not exists(select 1 from public.rubi_movements
+    where id=v_movement_id and archived_at is null and revision=v_restored_revision
+      and name='RUBI QA — revisão de evidência atualizada') then
+    raise exception 'QA failure: movement snapshot was not restored';
+  end if;
+  if not exists(select 1 from public.rubi_movement_variants
+    where id=v_cascade_variant_id and movement_id=v_movement_id
+      and name='RUBI QA cascade Story variant') then
+    raise exception 'QA failure: variant snapshot was not restored';
+  end if;
+  if exists(select 1 from public.rubi_movement_variants where id=v_variant_id) then
+    raise exception 'QA failure: variant deleted before archive was incorrectly resurrected';
+  end if;
+  if not exists(select 1 from public.rubi_movement_versions
+    where movement_id=v_movement_id and revision=v_restored_revision and operation='restore') then
+    raise exception 'QA failure: restoration did not append a new immutable version';
+  end if;
 
   if not exists (
     select 1 from public.rubi_movement_variant_versions
     where movement_id=v_movement_id and variant_id=v_variant_id and operation='delete'
-  ) then raise exception 'QA failure: variant history was not retained'; end if;
-  if not exists (
-    select 1 from public.rubi_movement_variant_versions
-    where movement_id=v_movement_id and variant_id=v_cascade_variant_id and operation='delete'
-      and snapshot->>'name'='RUBI QA cascade Story variant'
-  ) then raise exception 'QA failure: cascading variant delete snapshot was not retained'; end if;
+  ) then raise exception 'QA failure: explicit variant deletion history was not retained'; end if;
 
   select count(*) into v_after from public.rubi_movement_versions
     where movement_id=v_movement_id;
-  if v_after<=v_before then raise exception 'QA failure: delete snapshot was not appended'; end if;
+  if v_after<=v_before then raise exception 'QA failure: archive/restore snapshots were not appended'; end if;
 
-  raise notice 'PASS: full movement/variant snapshots survive update and cascade deletion; non-owner denied; history append-only.';
+  raise notice 'PASS: logical archive preserves variants; Owner restore creates a new revision and restores only variants active at the selected snapshot; non-owner denied; history append-only.';
 end;
 $qa$;
 reset role;

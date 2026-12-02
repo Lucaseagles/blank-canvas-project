@@ -56,7 +56,7 @@ export const getRubiActiveMovementAB=createServerFn({method:"POST"})
   if(!products||!approvedRubiCheckout(products))return null;
   const {data:movements,error:movementError}=await db.from("rubi_movements")
    .select("id,status,audience,revision").eq("product_id",data.productId)
-   .eq("status","review").eq("audience","consumer").limit(101);
+   .eq("status","review").eq("audience","consumer").is("archived_at",null).limit(101);
   if(movementError)throw movementError;
   if((movements??[]).length>=101)return null;
   const ids=(movements??[]).map((m:{id:string})=>m.id);

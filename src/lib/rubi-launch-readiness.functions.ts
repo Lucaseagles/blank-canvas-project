@@ -15,7 +15,7 @@ export const getRubiLaunchReadinessAdmin=createServerFn({method:"GET"})
   db.from("hub_products").select("id",{count:"exact",head:true}),
   db.from("hub_suppliers").select("id,name,active,checkout_host").order("name"),
   db.from("rubi_offer_playbooks").select("product_id,published_at").limit(2000),
-  db.from("rubi_movements").select("id,product_id").limit(2000),
+  db.from("rubi_movements").select("id,product_id").is("archived_at",null).limit(2000),
  ]);
  for(const response of [productsResult,productsCountResult,suppliersResult,playbooksResult,movementsResult])if(response.error)throw response.error;
  const products=(productsResult.data??[]) as Array<RubiLaunchProduct&{supplier_id:string}>;

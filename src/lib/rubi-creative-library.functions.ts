@@ -21,7 +21,7 @@ export const listRubiCreativeLibraryAdmin=createServerFn({method:"GET"})
   const movementIds=[...new Set<string>(variants.map((v:{movement_id:string})=>v.movement_id))];
   const movementsResult=await db.from("rubi_movements")
    .select("id,product_id,name,status,truthful_promise")
-   .in("id",movementIds).limit(201);
+   .in("id",movementIds).is("archived_at",null).limit(201);
   if(movementsResult.error)throw movementsResult.error;
   const movements=movementsResult.data??[];
   if(movements.length>=201)return {items:[],partial:true};
