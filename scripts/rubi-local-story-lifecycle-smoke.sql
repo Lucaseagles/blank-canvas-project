@@ -8,7 +8,7 @@ create function pg_temp.rubi_qa_fail_story_approval_audit()
 returns trigger language plpgsql set search_path='' as $fn$
 begin
   if new.entity_type='rubi_product_story'
-     and new.entity_id=current_setting('rubi.qa.story_id',true)::uuid
+     and new.entity_id=current_setting('rubi.qa.story_id',true)
      and new.action_type='RUBI_STORY_APPROVED'
      and current_setting('rubi.qa.fail_story_approval_audit',true)='on' then
     raise exception 'QA forced Story approval audit failure';
