@@ -2,7 +2,7 @@ name: Sprint 33 QA
 
 on:
   push:
-    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration]
+    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration, sprint/379-integration]
   pull_request:
     branches: [main, sprint/365-admin-audit-closure, sprint/378-integration]
 
@@ -120,6 +120,9 @@ jobs:
 
       - name: Sprint 376 logical archive active-surface regression
         run: node --test src/lib/rubi-story-logical-archive.test.mjs
+
+      - name: Sprint 379 video retention completion ordering regression
+        run: npm run test:rubi-video-retention
 
       - name: TypeScript
         run: npx tsc --noEmit
