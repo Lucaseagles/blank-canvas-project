@@ -174,12 +174,6 @@ jobs:
             -v master_id="$RUBI_QA_MASTER_USER_ID" \
             -v consumer_id="$RUBI_QA_CONSUMER_USER_ID" \
             -f scripts/rubi-local-video-retention-order-smoke.sql
-      - name: Install PostgreSQL client for isolated worker smoke
-        run: |
-          if ! command -v psql >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y postgresql-client
-          fi
       - name: Capture read-only administrative audit catalog from disposable PostgreSQL
         run: |
           set -euo pipefail
