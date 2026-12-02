@@ -42,9 +42,9 @@ export const saveRubiMovementAdmin=createServerFn({method:"POST"}).middleware([r
      if(!id||!revision)throw new Error("Salve o movimento como rascunho e registre a revisão documental Master antes de solicitar revisão editorial.");
      const db=supabaseAdmin as any;
      const {data:reviews,error:reviewError}=await db.from("rubi_audience_evidence_reviews")
-       .select("outcome,evidence_snapshot")
+       .select("outcome,evidence_snapshot,decision_sequence")
        .eq("movement_id",id).eq("movement_revision",revision)
-       .order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1);
+       .order("decision_sequence",{ascending:false}).limit(1);
      if(reviewError)throw reviewError;
      const latest=reviews?.[0];
      if(latest?.outcome!=="document_reviewed"||latest.evidence_snapshot!==data.evidence_notes)
