@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, sprint/365-admin-audit-closure, sprint/378-integration]
   pull_request:
-    branches: [main, sprint/365-admin-audit-closure]
+    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration]
 
 permissions:
   contents: read
