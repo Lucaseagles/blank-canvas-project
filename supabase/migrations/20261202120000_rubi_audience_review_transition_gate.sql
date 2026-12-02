@@ -9,10 +9,9 @@ create sequence if not exists public.rubi_audience_evidence_reviews_decision_seq
 alter table public.rubi_audience_evidence_reviews
  disable trigger rubi_audience_review_immutable_trg;
 with ranked as (
- select id,nextval('public.rubi_audience_evidence_reviews_decision_sequence_seq') as sequence_value
+ select id,row_number() over(order by created_at,id) as sequence_value
  from public.rubi_audience_evidence_reviews
  where decision_sequence is null
- order by created_at,id
 )
 update public.rubi_audience_evidence_reviews r
  set decision_sequence=ranked.sequence_value
