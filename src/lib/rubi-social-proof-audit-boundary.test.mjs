@@ -57,3 +57,12 @@ test("public Social Proof read enforces account opt-out before returning events"
   assert.match(smoke, /anonymous event without an account preference must be excluded/i);
   assert.match(smoke, /ROLLBACK;/);
 });
+
+test("referral Social Proof requires both participants to allow sharing", () => {
+  const sql = read("../../supabase/migrations/20261202180000_rubi_social_proof_optout_read_boundary.sql");
+  assert.match(sql, /invited_preference\.user_id = re\.invited_user_id/);
+  assert.match(sql, /referrer_preference\.user_id = referral\.referrer_user_id/);
+  assert.match(sql, /COALESCE\(invited_preference\.show_in_social_proof, true\)/);
+  assert.match(sql, /COALESCE\(referrer_preference\.show_in_social_proof, true\)/);
+  assert.match(sql, /re\.invited_user_id IS NOT NULL/);
+});
