@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireOwnerRole } from "./auth-guards.server";
+import { readAdminMetricCounts } from "./admin-metrics";
 
 const DashboardInputSchema = z.object({ days: z.coerce.number().int().refine((v) => [7, 30, 90].includes(v), "days must be 7, 30 or 90").default(7) });
 
@@ -16,7 +17,20 @@ export const getAdminIntelligenceData = createServerFn({ method: "GET" }).middle
   return { kpis: { users: { total: totalUsers ?? 0, new: newUsers ?? 0, prevNew: prevNewUsers ?? 0 }, products: { total: totalProducts ?? 0, published: publishedProducts ?? 0 }, videos: { published: publishedVideos ?? 0 }, clicks: { period: periodClicks ?? 0, prevPeriod: prevPeriodClicks ?? 0 }, favorites: { total: totalFavorites ?? 0 }, alerts: { active: activeAlerts ?? 0 }, ctr: productViews ? ((periodClicks ?? 0) / productViews) * 100 : 0, referrals: { total: totalReferrals ?? 0, activated: activatedReferrals ?? 0 } }, charts: { clickHistory: clickHistory ?? [], userGrowth: userGrowth ?? [], topProducts: topEvents ?? [], marketplaceDist: marketplaceEvents ?? [] }, timestamp: new Date().toISOString() };
 });
 
-export const getAdminMetrics = createServerFn({ method:"GET" }).middleware([requireOwnerRole]).handler(async()=>{ const {supabaseAdmin }=await import('@/integrations/supabase/client.server'); const [{count:users},{count:products},{count:videos},{count:favorites},{count:alerts},{count:clicks}]=await Promise.all([supabaseAdmin.from("profiles").select("*",{count:'exact',head:true}),supabaseAdmin.from("products").select("*",{count:'exact',head:true}),supabaseAdmin.from("videos").select("*",{count:'exact',head:true}),supabaseAdmin.from("favorites").select("*",{count:'exact',head:true}),supabaseAdmin.from("price_alerts").select("*",{count:'exact',head:true}),supabaseAdmin.from("analytics_events").select("*",{count:'exact',head:true}).eq("event_type","OUTBOUND_CLICK")]); return {users:users||0,products:products||0,videos:videos||0,favorites:favorites||0,alerts:alerts||0,clicks:clicks||0,timestamp:new Date().toISOString()}; });
+export const getAdminMetrics = createServerFn({ method:"GET" })
+.middleware([requireOwnerRole])
+.handler(async()=>{
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+ const queries=await Promise.all([
+  supabaseAdmin.from("profiles").select("*",{count:"exact",head:true}),
+  supabaseAdmin.from("products").select("*",{count:"exact",head:true}),
+  supabaseAdmin.from("videos").select("*",{count:"exact",head:true}),
+  supabaseAdmin.from("favorites").select("*",{count:"exact",head:true}),
+  supabaseAdmin.from("price_alerts").select("*",{count:"exact",head:true}),
+  supabaseAdmin.from("analytics_events").select("*",{count:"exact",head:true}).eq("event_type","OUTBOUND_CLICK")
+ ]);
+ return {...readAdminMetricCounts(queries),timestamp:new Date().toISOString()};
+});
 
 export const getCategoriesAdmin = createServerFn({ method:"GET" }).middleware([requireOwnerRole]).handler(async()=>{ const {supabaseAdmin}=await import('@/integrations/supabase/client.server'); const {data,error}=await supabaseAdmin.from("categories").select("*").order("display_order",{ascending:true}).order("name"); if(error)throw error; return data||[]; });
 
