@@ -247,6 +247,8 @@ jobs:
         run: npm run test:rubi-finance-operations
       - name: RUBI legacy finance migration readiness regression
         run: npm run test:rubi-legacy-finance-readiness
+      - name: RUBI partner acquisition-to-purchase attribution decision contract
+        run: npm run test:rubi-partner-attribution-decision
       - name: RUBI partner attribution, evidence, payouts and finance idempotency contracts
         run: >-
           node --test
