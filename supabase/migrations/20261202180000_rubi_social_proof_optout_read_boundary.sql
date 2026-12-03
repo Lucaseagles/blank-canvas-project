@@ -56,11 +56,15 @@ AS $function$
            NULL::uuid AS product_id, NULL::text AS badge_name
     FROM public.referral_events AS re
     JOIN public.referrals AS referral ON referral.id = re.referral_id
-    LEFT JOIN public.user_preferences AS preference
-      ON preference.user_id = re.invited_user_id
+    LEFT JOIN public.user_preferences AS invited_preference
+      ON invited_preference.user_id = re.invited_user_id
+    LEFT JOIN public.user_preferences AS referrer_preference
+      ON referrer_preference.user_id = referral.referrer_user_id
     WHERE 'REFERRAL_ACTIVATED' = ANY(COALESCE(p_event_types, ARRAY[]::text[]))
       AND re.status = 'activated'
-      AND COALESCE(preference.show_in_social_proof, true)
+      AND re.invited_user_id IS NOT NULL
+      AND COALESCE(invited_preference.show_in_social_proof, true)
+      AND COALESCE(referrer_preference.show_in_social_proof, true)
       AND re.created_at >= p_since
   ) AS eligible
   ORDER BY eligible.created_at DESC
