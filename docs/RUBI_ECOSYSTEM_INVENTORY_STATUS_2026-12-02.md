@@ -434,3 +434,57 @@ O smoke `scripts/rubi-local-social-proof-optout-smoke.sql` usa identidades desca
 - PR #419 (release da Sprint 380) continua aberta para `main`; branch de integração está 3 commits à frente e 0 atrás.
 - A pontuação V1 continua **39/48 = 81,3%**, delta **+0.0**. A correção aumenta maturidade/privacidade, não pontuação automática.
 - Nenhuma migration remota, produção, venda, pagamento ou evento comercial real foi executado.
+
+
+
+## 14. Release Sprint 380 integrada à main — reconciliação pós-merge — 2026-12-03
+
+### 14.1 Resultado verificável da release
+
+- PR #419: **MERGED** em 2026-12-03; merge commit `057d08768d24ac06f0f3fa725bf366992e614e25`.
+- HEAD consolidado testado antes do merge: `9c5216fd65c667064d9e3941f6f63d7072c5de07`.
+- Hub V1 Integration QA run `47005842534`: SUCCESS.
+- Sprint 33 QA run `47005842528`: SUCCESS.
+- RUBI Local Authenticated E2E — Four Profiles run `47005842539`: SUCCESS.
+- Os três workflows pertencem ao mesmo HEAD. A jornada autenticada mobile/desktop, smoke de opt-out, migrações e verificações de isolamento foram concluídas; Supabase local descartável foi parado e descartado.
+- PR #419 não tinha reviews nem threads inline pendentes no momento da integração.
+- Links: https://github.com/Lucaseagles/blank-canvas-project/pull/419 ; https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47005842534 ; https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47005842528 ; https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47005842539
+
+### 14.2 Decisão de pontuação
+
+- Baseline operacional mantida: **39,0/48 = 81,3%**.
+- Delta Sprint 380: **+0,0**.
+- A correção de privacidade da prova social é uma entrega válida de segurança/privacidade e maturidade, mas não foi demonstrado que satisfaz um critério V1 ainda sem pontuação. Não converter hardening em ponto por inferência.
+- O score ledger row-by-row continua incompleto: manter os valores individuais já formalmente aceitos (02.4 = 0,5/1; 07.4 = 1/1; 08.3 = 1/1; 11.3 = 1/1; 12.3 = 1/1) e não redistribuir o agregado restante sem reconciliação documentada.
+
+### 14.3 O que a Sprint 380 efetivamente fecha — e o que não fecha
+
+- 🟢 Opt-out individual de Social Proof aplicado no servidor, filtro antes do limite, eventos anônimos sem preferência excluídos, referral activation exige consentimento dos dois participantes, RPC restrita a `service_role`, sem exposição de user ID.
+- 🟢 Migração e smoke SQL executados em banco local descartável e ligados ao E2E.
+- 🟡 Homologação hospedada e alteração de banco remoto não executadas.
+- 🟡 Consentimento geral de analytics, política de retenção, exportação e exclusão seletiva continuam sendo decisões e gates separados.
+- Não houve pagamento, venda, payout, refund, webhook real, integração externa ou operação de produção.
+
+### 14.4 Próxima conversão de ponto — prioridade e bloqueio real
+
+**Candidato mais próximo identificado: critério 02.4 — Story journey E2E (0,5/1,0; potencial +0,5).**
+
+O código e E2E local já demonstram Story persistido → mesmo produto → pré-checkout interno, mobile e desktop. Isso não basta para o ponto restante. O fechamento depende cumulativamente de:
+1. ambiente HTTPS de staging isolado e autorizado;
+2. identidades QA e fixtures descartáveis de Story/produto;
+3. hostname(s) oficiais do sandbox do provedor autorizados no gate hospedado;
+4. integração sandbox aprovada e round-trip/callback verificável;
+5. artefato sanitizado e aceite formal do critério.
+
+**Decisão operacional:** não abrir uma sprint de código que apenas simule o provedor ou repita o E2E local. Enquanto os pré-requisitos hospedados/provedor não estiverem disponíveis, manter 02.4 amarelo e preparar um pacote de preflight sem executar operações remotas. O próximo trabalho code-controlled deve ser escolhido somente após auditar a main para uma lacuna de aceite fechável por teste de banco/browser local, sem duplicar os módulos já entregues.
+
+### 14.5 Regras para a próxima sprint
+
+- Começar pelo ledger atual e pela main pós-merge, não por snapshots históricos.
+- Cada PR filha deve declarar: critério exato, score aceito atual, delta máximo possível, lacuna objetiva, evidência preexistente, dependências externas, gates e artefato.
+- Separar upgrade-only, habilitador, parcial e cobertura completa.
+- Integrar PRs filhas à branch da sprint; executar todos os gates no mesmo HEAD da PR final; só então mergear na main.
+- Pontuar somente após aceite formal da rubrica e evidência correspondente. Não inventar tráfego, venda, pagamento, callback, alcance, consentimento ou operação.
+- Não tocar Supabase remoto, produção, credenciais, checkout ou custos externos sem autorização específica.
+
+**Este bloco 14 supersede o status pré-merge descrito nas seções 12.7 e 13.** O histórico dessas seções foi preservado para rastreabilidade.
