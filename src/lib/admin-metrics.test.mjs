@@ -24,8 +24,22 @@ for (const [index, key] of ["users", "products", "videos", "favorites", "alerts"
     queries[index] = { count: null, error: { message: "synthetic database failure" } };
     assert.throws(() => readAdminMetricCounts(queries), new RegExp(`Admin metrics query failed: ${key}`));
   });
+
+  test(`admin metrics reject a missing ${key} count instead of reporting zero`, () => {
+    const queries = results();
+    queries[index] = success(null);
+    assert.throws(() => readAdminMetricCounts(queries), new RegExp(`Admin metrics count unavailable: ${key}`));
+  });
 }
 
 test("admin metrics reject an incomplete query set instead of returning a partial snapshot", () => {
   assert.throws(() => readAdminMetricCounts(results().slice(0, 5)), /contract mismatch/);
+});
+
+test("admin metrics reject negative and unsafe integer counts", () => {
+  for (const count of [-1, Number.MAX_SAFE_INTEGER + 1, 1.5]) {
+    const queries = results();
+    queries[0] = success(count);
+    assert.throws(() => readAdminMetricCounts(queries), /count unavailable: users/);
+  }
 });
