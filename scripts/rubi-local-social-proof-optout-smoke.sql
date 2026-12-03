@@ -7,11 +7,11 @@ VALUES (:'consumer_id'::uuid, true), (:'merchant_id'::uuid, false)
 ON CONFLICT (user_id) DO UPDATE
 SET show_in_social_proof = EXCLUDED.show_in_social_proof;
 
-INSERT INTO public.analytics_events(user_id, event_type, event_name, metadata, created_at)
+INSERT INTO public.analytics_events(user_id, event_type, metadata, created_at)
 VALUES
- (:'consumer_id'::uuid, 'PRODUCT_VIEW', 'PRODUCT_VIEW', '{"product_id":"social-proof-opt-in"}'::jsonb, now()),
- (:'merchant_id'::uuid, 'PRODUCT_VIEW', 'PRODUCT_VIEW', '{"product_id":"social-proof-opt-out"}'::jsonb, now()),
- (NULL, 'PRODUCT_VIEW', 'PRODUCT_VIEW', '{"product_id":"social-proof-anonymous"}'::jsonb, now());
+ (:'consumer_id'::uuid, 'PRODUCT_VIEW', '{"product_id":"social-proof-opt-in"}'::jsonb, now()),
+ (:'merchant_id'::uuid, 'PRODUCT_VIEW', '{"product_id":"social-proof-opt-out"}'::jsonb, now()),
+ (NULL, 'PRODUCT_VIEW', '{"product_id":"social-proof-anonymous"}'::jsonb, now());
 
 DO $assert$
 DECLARE
