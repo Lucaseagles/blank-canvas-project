@@ -282,11 +282,15 @@ Objetivo final: 48/48 na V1 e conclusão operacional verificável de todos os do
 | `src/lib/rubi-onboarding-quiz.functions.ts` | Registra `RUBI_AFFILIATE_APPLICATION_SUBMITTED` via service role após onboarding concluído | Funil de candidatura de afiliado | Telemetria direta; deve ser classificada por finalidade e necessidade, sem bloquear onboarding |
 | `src/lib/social-cross-promo.functions.ts::trackFollowIntent` | Registra `FOLLOW_CLICK` via service role para usuário autenticado | Intenção de seguir canal social | Evento direto fora do writer canônico; precisa de classificação de finalidade |
 | Rotas/componentes que chamam `trackEvent` | Exemplos encontrados: busca, perfil, produto, pré-checkout, Stories, convite RUBI Indica, guia de conversão, kit Partner | Eventos de descoberta, intenção, UX e atribuição | A cobertura de chamadores precisa ser enumerada de forma exaustiva antes de mudar comportamento comum |
+| `src/lib/social-proof.functions.ts::updateSocialProofOptOut` | Persiste `show_in_social_proof` por upsert para o usuário autenticado | Preferência individual de compartilhamento em pop-ups | Não é consentimento geral de analytics nem preferência de retenção |
+| `src/lib/social-proof.functions.ts::getSocialProofEvents` | Lê a RPC `rubi_get_social_proof_events` | Analytics elegíveis, badges e referral activation | RPC SQL filtra opt-out antes do limite; execução apenas `service_role`; evento anônimo sem preferência verificável é excluído |
 
 ### 11.2 Controles de banco efetivamente encontrados
 
 - Migration `20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql`: RLS habilitada; SELECT pessoal restrito a `auth.uid() = user_id`; preserva política de leitura Owner; INSERT autenticado limitado ao próprio usuário; INSERT anônimo exige `user_id IS NULL`; revoga grants amplos de `PUBLIC/anon/authenticated`, deixando para anon apenas INSERT e para authenticated SELECT/INSERT.
 - `scripts/rubi-local-analytics-privacy-smoke.sql` verifica, em PostgreSQL descartável, RLS, leitura pessoal, leitura Owner, inserção autenticada própria, negação de atribuição cruzada, inserção anônima sem user_id e grants mínimos; a fixture termina com ROLLBACK.
+- Migration `20261202180000_rubi_social_proof_optout_read_boundary.sql` adiciona a preferência individual com default compatível e centraliza a leitura pública em `rubi_get_social_proof_events`, `SECURITY INVOKER`, com execução somente por `service_role`; filtra analytics, badges e referral activation antes do limite.
+- `scripts/rubi-local-social-proof-optout-smoke.sql` verifica em PostgreSQL descartável evento opt-in, opt-out, anônimo, opt-in de ambos os participantes de referral e grants da RPC; termina com ROLLBACK e está ligado ao E2E autenticado.
 - `src/lib/rubi-analytics-privacy-hardening.test.mjs` liga o contrato da migration, o smoke SQL e o workflow E2E local.
 - `profiles.whatsapp_opt_in` e a RPC `set_whatsapp_opt_in` são consentimento de canal WhatsApp; não representam preferência geral de analytics.
 - `getPersonalizedFeed` usa categorias explicitamente escolhidas e não deriva categoria de comportamento quando não há preferência explícita. Esse guardrail de personalização não interrompe por si só a coleta de telemetria.
@@ -370,7 +374,7 @@ Esses documentos são fontes existentes; esta atualização complementa a trilha
 | `src/lib/rubi-growth-funnel.functions.ts` | Eventos de Store, signup, activation e canais orgânicos | `requireOwnerRole`; contagem de eventos | Comentário/contrato esclarece que contagens não são pessoas, vendas ou receita |
 | `src/lib/rubi-audience-conversion-pulse.functions.ts` | Guia de conversão e kit Partner | `requireOwnerRole`; limite 1.000 linhas e flag parcial | Eventos são abertura/cópia, não resultado comercial |
 | `src/lib/rubi-store-activity-proof.functions.ts` | Views e intents agregados por produto | Sem user ID no retorno; limite mínimo de eventos e janela | Views/intents não são compradores nem checkouts concluídos |
-| `src/lib/social-proof.functions.ts::getSocialProofEvents` | Eventos recentes elegíveis de `analytics_events` | Endpoint público; payload omite identificadores e usa rótulo genérico | **Não aplica o campo individual `show_in_social_proof` na query auditada** |
+| `src/lib/social-proof.functions.ts::getSocialProofEvents` | RPC `rubi_get_social_proof_events` para analytics, badges e referral activation | Endpoint público mediado por função server-side; payload omite identificadores | Opt-out filtrado no servidor antes do limite; RPC restrita a `service_role`; eventos anônimos excluídos |
 | `src/lib/social-proof.functions.ts::getAggregatedSocialProof` | Contagens de views/favoritos por produto | Contagem agregada e mínimo configurável | O contrato do opt-out da Sprint 12 cita pop-ups; decidir separadamente se counters agregados também devem respeitá-lo |
 | `src/lib/rubi-affiliate-invitation.functions.ts` | Eventos do próprio usuário nos últimos 60 dias | Consulta autenticada e limitada a 201 eventos | Alimenta readiness/invites; finalidade e retenção devem ser classificadas |
 | `src/lib/seller-center.functions.ts` / `src/routes/trending.tsx` | Eventos de produto por período | Analytics de produto/tendências | Precisam de denominadores e limites de amostra explícitos |
@@ -380,13 +384,11 @@ Esses documentos são fontes existentes; esta atualização complementa a trilha
 
 O contrato original de Sprint 12 exige expressamente: desativar `show_in_social_proof` deve excluir a atividade daquele usuário dos pop-ups mostrados a outras pessoas.
 
-Na implementação atual:
-1. `src/routes/profile.tsx` exibe a preferência e chama `updateSocialProofOptOut`.
-2. `src/lib/social-proof.functions.ts::updateSocialProofOptOut` grava `user_preferences.show_in_social_proof` para o usuário autenticado.
-3. `getSocialProofEvents` consulta `analytics_events` selecionando `id,event_type,created_at,metadata,product_id`; não seleciona `user_id`, não consulta `user_preferences` e não exclui usuários que desligaram a preferência.
-4. Portanto, a existência do toggle e a gravação da preferência não comprovam que o opt-out seja aplicado no consumidor público. O teste `rubi-social-proof-audit-boundary.test.mjs` confirma separação das APIs, mas não contém uma asserção que prove a exclusão do usuário opt-out.
+**Achado no corte inicial da auditoria:** `src/routes/profile.tsx` já exibia o toggle e `updateSocialProofOptOut` persistia a preferência, mas `getSocialProofEvents` ainda não a aplicava ao consultar analytics, badges e indicações. A primeira auditoria identificou corretamente essa lacuna; a correção foi entregue pela PR #420.
 
-**Classificação no corte inicial:** 🔴 lacuna confirmada no requisito específico de opt-out dos pop-ups. **Status após PR #420:** 🟢 correção implementada e integrada à branch da Sprint 380; evidência automatizada local descartável concluída.
+**Estado atual após PR #420:** a leitura pública usa a RPC `rubi_get_social_proof_events`; a função aplica o filtro de preferência no servidor antes do limite, exclui eventos anônimos sem preferência verificável e, para referral activation, exige conta convidada identificável e opt-in de ambos os participantes. A RPC não retorna `user_id` e só pode ser executada por `service_role`. O smoke SQL de banco descartável cobre os casos e está conectado ao E2E local.
+
+**Classificação:** 🟢 correção integrada à branch Sprint 380 e validada em ambiente descartável; homologação hospedada e mudança remota não executadas.
 
 A migração `20261202180000_rubi_social_proof_optout_read_boundary.sql` adiciona `show_in_social_proof NOT NULL DEFAULT true` e a RPC `rubi_get_social_proof_events`, `SECURITY INVOKER`, com execução restrita a `service_role`. A consulta filtra antes do limite eventos de analytics, badges e indicações. Para indicação, exige conta convidada e consentimento de ambos os participantes. Eventos anônimos sem preferência verificável são excluídos. O retorno não expõe `user_id`.
 
