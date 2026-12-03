@@ -2,9 +2,9 @@ name: Sprint 33 QA
 
 on:
   push:
-    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration]
+    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration, sprint/379-integration]
   pull_request:
-    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration]
+    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration, sprint/379-integration]
 
 permissions:
   contents: read
@@ -41,6 +41,9 @@ jobs:
 
       - name: Sprint 307 administrative video and compliance audit regression
         run: npm run test:rubi-video-atomic-audit
+
+      - name: Sprint 379 video retention completion ordering regression
+        run: npm run test:rubi-video-retention
 
       - name: Sprint 318 referral tier atomic audit regression
         run: npm run test:rubi-referral-tier-audit
