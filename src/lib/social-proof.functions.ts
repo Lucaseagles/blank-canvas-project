@@ -10,13 +10,17 @@ const ConfigSchema = z.object({ is_enabled: z.boolean(), allowed_event_types: z.
 export const getSocialProofEvents = createServerFn({ method: "GET" }).handler(async () => {
  const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); const { data: config, error: ce } = await supabaseAdmin.from("social_proof_config").select("is_enabled,allowed_event_types,recency_window_minutes").eq("is_enabled", true).single(); if (ce || !config) return [];
  const start = new Date(Date.now() - (config.recency_window_minutes || 120) * 60000).toISOString(); const types = Array.isArray(config.allowed_event_types) && config.allowed_event_types.length ? config.allowed_event_types : DEFAULT_EVENT_TYPES;
- const { data: events, error } = await supabaseAdmin.from("analytics_events").select("id,event_type,created_at,metadata,product_id").in("event_type", types).gte("created_at", start).order("created_at", { ascending: false }).limit(100); if (error) throw error;
- const analyticsEvents = (events || []).map((e: any) => { const m = e.metadata && typeof e.metadata === "object" ? e.metadata : {}; return { id:e.id,type:e.event_type,userName:"Um cliente",productId:e.product_id || m.product_id || m.productId || undefined,badgeName:m.badge_name || m.badgeName || undefined,timestamp:e.created_at }; });
- const badgeEvents = types.includes("BADGE_UNLOCKED") ? await supabaseAdmin.from("user_badges").select("id,earned_at,badges(name)").gte("earned_at", start).order("earned_at", { ascending:false }).limit(25) : {data:[],error:null}; if (badgeEvents.error) throw badgeEvents.error;
- const badges = (badgeEvents.data || []).map((b:any)=>({id:`badge-${b.id}`,type:"BADGE_UNLOCKED",userName:"Um cliente",badgeName:b.badges?.name || "uma conquista",timestamp:b.earned_at}));
- const referralEvents = types.includes("REFERRAL_ACTIVATED") ? await supabaseAdmin.from("referral_events").select("id,created_at").eq("status","activated").gte("created_at",start).order("created_at",{ascending:false}).limit(25) : {data:[],error:null}; if (referralEvents.error) throw referralEvents.error;
- const referrals = (referralEvents.data || []).map((r:any)=>({id:`referral-${r.id}`,type:"REFERRAL_ACTIVATED",userName:"Um cliente",timestamp:r.created_at}));
- return [...analyticsEvents,...badges,...referrals].filter((e:any)=>e.type === "SESSION_START" || e.type === "BADGE_UNLOCKED" || e.type === "REFERRAL_ACTIVATED" || Boolean(e.productId));
+ const { data: eligibleEvents, error } = await (supabaseAdmin as any).rpc("rubi_get_social_proof_events", {
+  p_since: start, p_event_types: types, p_limit: 150,
+ }); if (error) throw error;
+ return (eligibleEvents || []).map((e: any) => ({
+  id: e.event_type === "BADGE_UNLOCKED" ? `badge-${e.event_id}` : e.event_type === "REFERRAL_ACTIVATED" ? `referral-${e.event_id}` : e.event_id,
+  type: e.event_type,
+  userName: "Um cliente",
+  productId: e.product_id || e.metadata?.product_id || e.metadata?.productId || undefined,
+  badgeName: e.badge_name || e.metadata?.badge_name || e.metadata?.badgeName || undefined,
+  timestamp: e.created_at,
+ })).filter((event: any) => event.type === "SESSION_START" || event.type === "BADGE_UNLOCKED" || event.type === "REFERRAL_ACTIVATED" || Boolean(event.productId));
 });
 
 export const getSocialProofPublicConfig = createServerFn({ method: "GET" }).handler(async () => { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); const { data, error } = await supabaseAdmin.from("social_proof_config").select("is_enabled,allowed_event_types,enabled_formats,show_aggregated_counters,min_events_for_counter,counter_window_hours").single(); if (error) return null; return data; });
@@ -32,5 +36,5 @@ export const updateSocialProofConfig = createServerFn({ method: "POST" }).middle
  if(!row)throw new Error("Configuração de prova social não atualizada.");
  return {success:true};
 });
-export const updateSocialProofOptOut = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data: unknown)=>z.object({enabled:z.boolean()}).parse(data)).handler(async ({data,context})=>{ const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {error}=await supabaseAdmin.from("user_preferences").update({show_in_social_proof:data.enabled} as any).eq("user_id",context.userId); if(error) throw error; return {success:true}; });
+export const updateSocialProofOptOut = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data: unknown)=>z.object({enabled:z.boolean()}).parse(data)).handler(async ({data,context})=>{ const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {error}=await (supabaseAdmin as any).from("user_preferences").upsert({user_id:context.userId,show_in_social_proof:data.enabled},{onConflict:"user_id"}); if(error) throw error; return {success:true}; });
 export const getAggregatedSocialProof = createServerFn({ method: "GET" }).inputValidator((data: unknown)=>z.object({productId:z.string().uuid()}).parse(data)).handler(async ({data})=>{ const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {data:config,error:configError}=await supabaseAdmin.from("social_proof_config").select("is_enabled,show_aggregated_counters,min_events_for_counter,counter_window_hours").single(); if(configError||!config||!config.is_enabled||!config.show_aggregated_counters)return null; const start=new Date(Date.now()-(config.counter_window_hours||24)*3600000).toISOString(); const min=config.min_events_for_counter||1; const [views,favorites]=await Promise.all([supabaseAdmin.from("analytics_events").select("id",{count:"exact",head:true}).eq("event_type","PRODUCT_VIEW").eq("product_id",data.productId).gte("created_at",start),supabaseAdmin.from("analytics_events").select("id",{count:"exact",head:true}).eq("event_type","ADD_FAVORITE").eq("product_id",data.productId).gte("created_at",start)]); if(views.error)throw views.error;if(favorites.error)throw favorites.error; return {views:(views.count||0)>=min?views.count||0:0,favorites:(favorites.count||0)>=min?favorites.count||0:0,windowHours:config.counter_window_hours||24}; });

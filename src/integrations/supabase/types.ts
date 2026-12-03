@@ -3001,6 +3001,7 @@ export type Database = {
       }
       user_preferences: {
         Row: {
+          show_in_social_proof: boolean
           created_at: string
           id: string
           preferred_categories: string[] | null
@@ -3012,6 +3013,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          show_in_social_proof?: boolean
           preferred_categories?: string[] | null
           preferred_marketplaces?: string[] | null
           price_range_max?: number | null
@@ -3021,6 +3023,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          show_in_social_proof?: boolean
           preferred_categories?: string[] | null
           preferred_marketplaces?: string[] | null
           price_range_max?: number | null
