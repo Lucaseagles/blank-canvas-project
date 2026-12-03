@@ -75,6 +75,7 @@
     "test:rubi-partner-growth-academy": "node --test src/lib/rubi-partner-growth-academy.test.mjs",
     "test:rubi-partner-creator-studio": "node --test src/lib/rubi-partner-creator-studio.test.mjs",
     "test:rubi-partner-customer-acquisition": "node --test src/lib/rubi-partner-customer-acquisition.test.mjs",
+    "test:rubi-partner-attribution-decision": "node --experimental-strip-types --test src/lib/rubi-partner-attribution-decision.test.mjs",
     "test:rubi-public-creator-profile": "node --test src/lib/rubi-public-creator-profile.test.mjs",
     "test:rubi-public-creator-directory": "node --test src/lib/rubi-public-creator-directory.test.mjs",
     "test:rubi-story-staging": "node --test src/lib/rubi-staging-story-target.test.mjs",
