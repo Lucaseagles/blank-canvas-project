@@ -57,7 +57,7 @@ AS $function$
     FROM public.referral_events AS re
     JOIN public.referrals AS referral ON referral.id = re.referral_id
     LEFT JOIN public.user_preferences AS preference
-      ON preference.user_id = referral.referrer_user_id
+      ON preference.user_id = re.invited_user_id
     WHERE 'REFERRAL_ACTIVATED' = ANY(COALESCE(p_event_types, ARRAY[]::text[]))
       AND re.status = 'activated'
       AND COALESCE(preference.show_in_social_proof, true)
@@ -73,4 +73,4 @@ GRANT EXECUTE ON FUNCTION public.rubi_get_social_proof_events(timestamptz, text[
   TO service_role;
 
 COMMENT ON FUNCTION public.rubi_get_social_proof_events(timestamptz, text[], integer) IS
-  'Returns recent Social Proof events only for opted-in account holders. Anonymous analytics events are excluded because they have no account preference.';
+  'Returns recent Social Proof events only for opted-in activity owners. Anonymous events and referrals without an invited account are excluded because no account preference can be verified.';
