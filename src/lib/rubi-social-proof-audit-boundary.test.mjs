@@ -35,3 +35,25 @@ test("Social Proof public reads, user opt-out and analytics remain separate from
   assert.match(api, /requireSupabaseAuth/);
   assert.match(api, /getAggregatedSocialProof/);
 });
+
+test("public Social Proof read enforces account opt-out before returning events", () => {
+  const api = read("./social-proof.functions.ts");
+  const sql = read("../../supabase/migrations/20261202180000_rubi_social_proof_optout_read_boundary.sql");
+  const smoke = read("../../scripts/rubi-local-social-proof-optout-smoke.sql");
+  const reader = api.slice(api.indexOf("export const getSocialProofEvents"), api.indexOf("export const getSocialProofPublicConfig"));
+  const optOut = api.slice(api.indexOf("export const updateSocialProofOptOut"), api.indexOf("export const getAggregatedSocialProof"));
+  assert.match(reader, /rpc\("rubi_get_social_proof_events"/);
+  assert.doesNotMatch(reader, /from\("analytics_events"\)/);
+  assert.match(optOut, /upsert\(\{user_id:context\.userId,show_in_social_proof:data\.enabled\}/);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS show_in_social_proof boolean NOT NULL DEFAULT true/i);
+  assert.match(sql, /SECURITY INVOKER/i);
+  assert.match(sql, /e\.user_id IS NOT NULL/i);
+  assert.match(sql, /COALESCE\(preference\.show_in_social_proof, true\)/i);
+  assert.match(sql, /FROM public\.user_badges/i);
+  assert.match(sql, /FROM public\.referral_events/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.rubi_get_social_proof_events/i);
+  assert.match(sql, /TO service_role/i);
+  assert.match(smoke, /opt-out event leaked into public Social Proof/i);
+  assert.match(smoke, /anonymous event without an account preference must be excluded/i);
+  assert.match(smoke, /ROLLBACK;/);
+});
