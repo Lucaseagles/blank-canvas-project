@@ -98,6 +98,8 @@ jobs:
         run: npm run test:rubi-checkout
       - name: RUBI organic campaign UTM tests
         run: npm run test:rubi-organic
+      - name: Sprint 381 Shadow Master admin metrics trust contract
+        run: node --experimental-strip-types --test src/lib/admin-metrics.test.mjs
       - name: RUBI Business quote calculation tests
         run: npm run test:rubi-business
       - name: RUBI Business retention tests
