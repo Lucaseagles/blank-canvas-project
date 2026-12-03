@@ -7,7 +7,7 @@ const acquisition = {
   commercialProfileId: "partner-a",
   referralLinkId: "link-a",
   acquiredProductId: "product-a",
-  attributedAt: "2026-12-01T10:00:00.000Z",
+  attributedAt: "2025-12-01T10:00:00.000Z",
   expiresAt: "2026-03-01T10:00:00.000Z",
 };
 const purchase = {
@@ -127,7 +127,7 @@ test("requires payment evidence and rejects a purchase before acquisition", () =
   assert.deepEqual(
     resolvePartnerPurchaseAttribution({
       acquisition,
-      purchase: { ...purchase, occurredAt: "2026-11-30T23:59:59.999Z" },
+      purchase: { ...purchase, occurredAt: "2025-11-30T23:59:59.999Z" },
       eligibility,
     }),
     { attributed: false, reason: "purchase_before_acquisition" },
