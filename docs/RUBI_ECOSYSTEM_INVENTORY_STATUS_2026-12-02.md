@@ -326,3 +326,94 @@ Objetivo final: 48/48 na V1 e conclusão operacional verificável de todos os do
 - **10.3 / 08.4:** a retenção temporal da Sprint 379 foi corrigida e os painéis de movimento já incorporam o componente de retenção; faltam dados operacionais válidos, amostra, exposição/atribuição e evidência hospedada. Não duplicar dashboards nem criar eventos sintéticos.
 - **03.3:** publicação manual com permalink específico por plataforma é validada; ainda não comprova entrega, alcance ou publicação confirmada pelo canal.
 - **03.4 / 06.4 / 04.4 / 09.3 / 09.4 / 12.4:** dependem de integração/documentação/sandbox oficial e evidência financeira externa; manter em bloqueio explícito até haver fonte autorizada.
+
+
+## 12. Mapa ampliado de escritores, leitores e jornadas — 2026-12-03
+
+### 12.1 Auditoria anterior reutilizada (sem duplicar investigação)
+
+A investigação atual foi confrontada com:
+- `docs/coverage/sprint-309-v1-48-row-reconciliation.md`, que já documenta writers, duas assinaturas de `track_event`, RLS/grants e o risco de não confundir consentimento WhatsApp com analytics.
+- `docs/RUBI_COMPLETE_PRODUCT_INVENTORY_2026-11-24.md`, que já registra a ausência de gate global visível no writer canônico, a necessidade de inventariar chamadores e os limites de retenção/exportação/exclusão.
+- `.lovable/plan/sprint-12-parte-1-3-prova-social-real-pop-ups-2026-08-23.md`, cujo requisito explícito de aceite determina que `show_in_social_proof=false` exclua a atividade daquele usuário dos pop-ups públicos.
+
+Esses documentos são fontes existentes; esta atualização complementa a trilha, não substitui nem duplica seus inventários históricos.
+
+### 12.2 Escritores confirmados
+
+| Writer / origem | Jornada e evento | Dados / efeitos | Controle observado | Próximo gate |
+|---|---|---|---|---|
+| `src/routes/__root.tsx` | Shell global → `SESSION_START` via RPC `track_event` | Gera/recupera session ID e anonymous ID no browser | Não consulta preferência geral antes de emitir | Classificar como essencial/opcional e decidir tratamento de visitante |
+| `src/components/PopupTimingController.tsx` | Entrada, retorno, produto e intenção de saída → `POPUP_TIMING_TRIGGER` | Path, dispositivo, gatilho e IDs de sessão/anônimo | Sem leitura de preferência geral no componente auditado | Distinguir telemetria funcional de marketing/personalização |
+| `src/lib/analytics.ts::trackEvent` | Feed, busca, produto, vídeo, favoritos, Stories, pré-checkout, parceiros e UX | Insere em `analytics_events`; cria/recupera IDs; exclui Owner | Writer canônico; sem gate global visível no arquivo auditado | Classificar evento a evento e manter falha de telemetria sem quebrar UX |
+| `src/lib/personalization.functions.ts::updateInterestScore` | view/click/favorite/video_start/video_complete | Grava analytics, altera `user_interests` e pode conceder pontos por conclusão | `verifyOptionalUser`; usa service role | Separar telemetria opcional de personalização/gamificação funcional; não bloquear toda a função por um opt-out de analytics |
+| `src/lib/rubi-onboarding-quiz.functions.ts::completeRubiOnboarding` | Candidatura afiliada concluída → `RUBI_AFFILIATE_APPLICATION_SUBMITTED` | Evento via service role após RPC de onboarding | Escrita best-effort; falha não bloqueia onboarding | Definir se é métrica de funil ou registro operacional necessário; não duplicar registro da candidatura |
+| `src/lib/social-cross-promo.functions.ts::trackFollowIntent` | Clique em canal social → `FOLLOW_CLICK` | Plataforma, ponto de exposição e channel ID | Auth obrigatório; service role; sem gate geral visível | Preservar semântica de intenção; nunca inferir follow/alcance externo |
+| `src/components/store/RubiMovementABOffer.tsx` | Exposição e CTA de variante → `RUBI_AB_EXPOSURE` / `RUBI_AB_CTA` | ID/revisão de experimento e variante | Reutiliza writer canônico e exposição única por sessão | Classificar como medição de experimento; evitar atribuição causal sem desenho/amostra |
+| `src/routes/product/$slug.tsx` | Visualização, início/conclusão/progresso de vídeo, outbound e downsell | Produto, vídeo, duração/progresso e clique externo | Writer canônico; progresso autenticado também persiste em `video_watch_progress`; personalização é chamada separadamente | Separar evento de analytics do estado funcional de progresso e da intenção comercial |
+| `src/routes/search.tsx` | Busca submetida → `SEARCH` | Termo e contagem de resultados | Writer canônico; histórico de busca autenticado é gravado separadamente em `search_history` | Definir minimização/retention para texto de busca e histórico pessoal |
+| `src/components/profile/RubiAffiliateMiniInvite.tsx` | Convite exibido/aberto → `RUBI_AFFILIATE_INVITE_SHOWN/OPENED` | Programa e readiness score | Writer canônico | Separar métricas de convite da decisão de elegibilidade |
+| `src/components/store/RubiProductStories.tsx` | Interesse em Story → `RUBI_STORY_OFFER_INTEREST` | Story/produto/source; declarado explicitamente como interest-only | Writer canônico | Manter evento distinto de checkout/venda |
+| `src/components/store/RubiPreCheckout.tsx` | Convite de cadastro exibido/ação → `RUBI_SIGNUP_INVITE_*` | Produto, origem e ação | Writer canônico | Não confundir com autenticação concluída ou pedido |
+| `src/routes/hub-product.$productId.tsx` | Visualização do produto da Store → `RUBI_STORE_PRODUCT_VIEW` | Source/UTM e produto | Writer canônico | Preservar atribuição sem persistir URL/token sensível |
+| `src/components/growth/RubiConversionGuide.tsx` | Guia aberto → `RUBI_CONVERSION_GUIDE_OPEN` | Audiência | Writer canônico | Evento é abertura, não conversão |
+| `src/components/partner/PartnerCreativeKit.tsx` | Kit copiado → `RUBI_PARTNER_KIT_COPIED` | Template escolhido | Writer canônico | Cópia não prova publicação ou venda |
+| `src/routes/admin/videos.tsx` | Publicação/remoção de vídeo | Evento administrativo via writer canônico | A rota também chama funções administrativas; não misturar trilha de auditoria administrativa com analytics | Garantir que audit log operacional continue obrigatório mesmo se analytics opcional for desativado |
+| `src/lib/rubi-video-retention.functions.ts` / RPC `rubi_variant_video_retention` | Leitura agregada de início/conclusão | Usuários distintos por vídeo/movimento, sem retornar user IDs | RPC mantém agregação privada; corrigida na Sprint 379 | Retenção de analytics continua distinta da janela de cálculo da métrica |
+
+### 12.3 Leitores e consumidores dos eventos
+
+| Consumidor | Dados consultados | Controle / finalidade | Limite |
+|---|---|---|---|
+| `src/lib/admin-analytics.functions.ts::getAdminMarketingAnalytics` | Até 5.000 eventos, sessões, IDs anônimos, campanhas, A/B e popups | `requireOwnerRole`; dashboard Master | Janela máxima 90 dias não equivale a política de retenção; truncamento de 5.000 linhas deve ser visível |
+| `src/lib/admin_intel.functions.ts` | Contagens de outbound clicks, product views e outros dados de operação | Server-side admin | Eventos não são receita nem compradores |
+| `src/lib/rubi-growth-funnel.functions.ts` | Eventos de Store, signup, activation e canais orgânicos | `requireOwnerRole`; contagem de eventos | Comentário/contrato esclarece que contagens não são pessoas, vendas ou receita |
+| `src/lib/rubi-audience-conversion-pulse.functions.ts` | Guia de conversão e kit Partner | `requireOwnerRole`; limite 1.000 linhas e flag parcial | Eventos são abertura/cópia, não resultado comercial |
+| `src/lib/rubi-store-activity-proof.functions.ts` | Views e intents agregados por produto | Sem user ID no retorno; limite mínimo de eventos e janela | Views/intents não são compradores nem checkouts concluídos |
+| `src/lib/social-proof.functions.ts::getSocialProofEvents` | Eventos recentes elegíveis de `analytics_events` | Endpoint público; payload omite identificadores e usa rótulo genérico | **Não aplica o campo individual `show_in_social_proof` na query auditada** |
+| `src/lib/social-proof.functions.ts::getAggregatedSocialProof` | Contagens de views/favoritos por produto | Contagem agregada e mínimo configurável | O contrato do opt-out da Sprint 12 cita pop-ups; decidir separadamente se counters agregados também devem respeitá-lo |
+| `src/lib/rubi-affiliate-invitation.functions.ts` | Eventos do próprio usuário nos últimos 60 dias | Consulta autenticada e limitada a 201 eventos | Alimenta readiness/invites; finalidade e retenção devem ser classificadas |
+| `src/lib/seller-center.functions.ts` / `src/routes/trending.tsx` | Eventos de produto por período | Analytics de produto/tendências | Precisam de denominadores e limites de amostra explícitos |
+| `src/components/profile/ProfileStorefront.tsx` | Últimos 8 eventos do próprio usuário | Filtro por `user_id`; atividade privada do perfil | É histórico de atividade, não prova social pública |
+
+### 12.4 Lacuna funcional concreta: opt-out da prova social
+
+O contrato original de Sprint 12 exige expressamente: desativar `show_in_social_proof` deve excluir a atividade daquele usuário dos pop-ups mostrados a outras pessoas.
+
+Na implementação atual:
+1. `src/routes/profile.tsx` exibe a preferência e chama `updateSocialProofOptOut`.
+2. `src/lib/social-proof.functions.ts::updateSocialProofOptOut` grava `user_preferences.show_in_social_proof` para o usuário autenticado.
+3. `getSocialProofEvents` consulta `analytics_events` selecionando `id,event_type,created_at,metadata,product_id`; não seleciona `user_id`, não consulta `user_preferences` e não exclui usuários que desligaram a preferência.
+4. Portanto, a existência do toggle e a gravação da preferência não comprovam que o opt-out seja aplicado no consumidor público. O teste `rubi-social-proof-audit-boundary.test.mjs` confirma separação das APIs, mas não contém uma asserção que prove a exclusão do usuário opt-out.
+
+**Classificação:** 🔴 lacuna confirmada no requisito específico de opt-out dos pop-ups (não é uma conclusão sobre conformidade jurídica geral). A preferência pode ser persistida, mas a leitura pública auditada não a aplica.
+
+**Próxima correção de menor risco:** PR filha focada no contrato de leitura pública, com teste de regressão que cria dois usuários/eventos em PostgreSQL descartável (opt-in e opt-out), verifica que apenas o opt-in é elegível e confirma que nenhum user ID sai no payload. Definir explicitamente o comportamento de eventos anônimos (`user_id IS NULL`) antes de os incluir/excluir; não presumir que preferência de perfil possa ser aplicada a um visitante sem conta. O filtro deve ocorrer no servidor, não no client.
+
+### 12.5 Fronteiras que não podem ser fundidas
+
+- `show_in_social_proof`: permissão para compartilhar atividade em pop-ups, conforme o requisito de Sprint 12; não é preferência geral de analytics.
+- `socialProofNoticesEnabled()`: preferência local do navegador para mostrar/ocultar pop-ups ao próprio usuário; não impede que a atividade dele seja mostrada a terceiros.
+- `profiles.whatsapp_opt_in`: autorização de canal de comunicação WhatsApp; não governa analytics.
+- `user_preferences.preferred_categories`: categorias escolhidas explicitamente; não é consentimento para telemetria.
+- `notification_preferences.retention_enabled`: controle de reengajamento/notificações; não é retenção de dados analytics.
+- `analytics_events.created_at` e janela de consultas (7/30/60/90 dias): limites de relatórios, não política de descarte dos dados.
+- `video_watch_progress`: estado funcional do progresso do vídeo; não deve ser apagado automaticamente junto com telemetria sem avaliar a finalidade do produto.
+
+### 12.6 Classificação de maturidade atualizada
+
+- 🟢 **M3:** RLS/grants de analytics_events e smoke PostgreSQL; dashboards Owner-only onde indicado; agregados de atividade com limites e contratos que negam semântica de venda.
+- 🟡 **M2:** writers canônicos e diretos existentes; journeys de consumidor, Store, Partner, A/B e canais sociais mapeadas parcialmente.
+- 🔴 **M1 / lacuna confirmada:** opt-out individual da prova social não é aplicado por `getSocialProofEvents` apesar de estar previsto no contrato e existir no perfil.
+- 🟡 **M0–M1:** política geral de analytics, retenção, exportação e exclusão seletiva ainda sem comprovação completa no mapa consultado.
+- ⚪ **Decisão Shadow Master:** semântica para eventos anônimos em prova social, finalidades e prazos de retenção, e se contadores agregados entram no mesmo escopo do opt-out.
+
+### 12.7 Plano híbrido refinado da Sprint 380
+
+1. **PR #419 — inventário e auditoria:** CI Sprint 33 SUCCESS no HEAD `b0c2ff9a85c373d58df76ce546b1c1c4bc4aacd7`; manter aberta até concluir a auditoria e a decisão de escopo. Esta PR documental não recebe pontos V1.
+2. **PR filha de correção — opt-out de prova social:** servidor aplica `show_in_social_proof`; teste DB descartável cobre opt-in, opt-out, sem preferência, anônimo e payload sem identidade. Sem alteração de schema se a consulta puder ser resolvida com as tabelas atuais.
+3. **PR filha de contrato — analytics preferences:** somente após classificar os eventos opcionais vs. operacionais e decidir default/consentimento. Não usar um único booleano para governar personalização, gamificação, segurança e auditoria.
+4. **PR filha de lifecycle — retenção/exportação/exclusão:** inventariar jobs, RPCs, migrations, backups e direitos; preservar trilhas financeiras/auditáveis e aplicar política apenas após decisão formal.
+5. **PR final de release:** consolidar as filhas, executar Hub V1 QA, Sprint 33 QA e E2E quatro perfis no mesmo HEAD; integrar na `main` somente com todos os gates e revisão concluídos.
+
+**Pontuação V1:** delta **+0.0** nesta etapa. O bug de opt-out pode melhorar segurança/privacidade e maturidade do ecossistema, mas não concede ponto automaticamente sem critério V1 correspondente e aceite formal.
