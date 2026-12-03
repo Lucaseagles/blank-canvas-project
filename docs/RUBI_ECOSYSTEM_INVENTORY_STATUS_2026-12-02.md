@@ -376,7 +376,7 @@ Esses documentos são fontes existentes; esta atualização complementa a trilha
 | `src/lib/seller-center.functions.ts` / `src/routes/trending.tsx` | Eventos de produto por período | Analytics de produto/tendências | Precisam de denominadores e limites de amostra explícitos |
 | `src/components/profile/ProfileStorefront.tsx` | Últimos 8 eventos do próprio usuário | Filtro por `user_id`; atividade privada do perfil | É histórico de atividade, não prova social pública |
 
-### 12.4 Lacuna funcional concreta: opt-out da prova social
+### 12.4 Lacuna funcional concreta: opt-out da prova social — corrigida na Sprint 380
 
 O contrato original de Sprint 12 exige expressamente: desativar `show_in_social_proof` deve excluir a atividade daquele usuário dos pop-ups mostrados a outras pessoas.
 
@@ -386,9 +386,13 @@ Na implementação atual:
 3. `getSocialProofEvents` consulta `analytics_events` selecionando `id,event_type,created_at,metadata,product_id`; não seleciona `user_id`, não consulta `user_preferences` e não exclui usuários que desligaram a preferência.
 4. Portanto, a existência do toggle e a gravação da preferência não comprovam que o opt-out seja aplicado no consumidor público. O teste `rubi-social-proof-audit-boundary.test.mjs` confirma separação das APIs, mas não contém uma asserção que prove a exclusão do usuário opt-out.
 
-**Classificação:** 🔴 lacuna confirmada no requisito específico de opt-out dos pop-ups (não é uma conclusão sobre conformidade jurídica geral). A preferência pode ser persistida, mas a leitura pública auditada não a aplica.
+**Classificação no corte inicial:** 🔴 lacuna confirmada no requisito específico de opt-out dos pop-ups. **Status após PR #420:** 🟢 correção implementada e integrada à branch da Sprint 380; evidência automatizada local descartável concluída.
 
-**Próxima correção de menor risco:** PR filha focada no contrato de leitura pública, com teste de regressão que cria dois usuários/eventos em PostgreSQL descartável (opt-in e opt-out), verifica que apenas o opt-in é elegível e confirma que nenhum user ID sai no payload. Definir explicitamente o comportamento de eventos anônimos (`user_id IS NULL`) antes de os incluir/excluir; não presumir que preferência de perfil possa ser aplicada a um visitante sem conta. O filtro deve ocorrer no servidor, não no client.
+A migração `20261202180000_rubi_social_proof_optout_read_boundary.sql` adiciona `show_in_social_proof NOT NULL DEFAULT true` e a RPC `rubi_get_social_proof_events`, `SECURITY INVOKER`, com execução restrita a `service_role`. A consulta filtra antes do limite eventos de analytics, badges e indicações. Para indicação, exige conta convidada e consentimento de ambos os participantes. Eventos anônimos sem preferência verificável são excluídos. O retorno não expõe `user_id`.
+
+O smoke `scripts/rubi-local-social-proof-optout-smoke.sql` usa identidades descartáveis, testa opt-in, opt-out, evento anônimo e privilégios, e termina em `ROLLBACK`. A fixture foi executada com sucesso no E2E local.
+
+**Limite remanescente:** não foi feita prova de UI/homologação hospedada nem alteração remota. Contadores agregados por produto continuam fora do escopo do aceite Sprint 12 e precisam de decisão separada.
 
 ### 12.5 Fronteiras que não podem ser fundidas
 
@@ -404,16 +408,27 @@ Na implementação atual:
 
 - 🟢 **M3:** RLS/grants de analytics_events e smoke PostgreSQL; dashboards Owner-only onde indicado; agregados de atividade com limites e contratos que negam semântica de venda.
 - 🟡 **M2:** writers canônicos e diretos existentes; journeys de consumidor, Store, Partner, A/B e canais sociais mapeadas parcialmente.
-- 🔴 **M1 / lacuna confirmada:** opt-out individual da prova social não é aplicado por `getSocialProofEvents` apesar de estar previsto no contrato e existir no perfil.
+- 🟢 **M3:** opt-out individual da prova social aplicado na camada SQL do servidor e validado em PostgreSQL descartável no E2E; homologação hospedada ainda não executada.
 - 🟡 **M0–M1:** política geral de analytics, retenção, exportação e exclusão seletiva ainda sem comprovação completa no mapa consultado.
 - ⚪ **Decisão Shadow Master:** semântica para eventos anônimos em prova social, finalidades e prazos de retenção, e se contadores agregados entram no mesmo escopo do opt-out.
 
 ### 12.7 Plano híbrido refinado da Sprint 380
 
-1. **PR #419 — inventário e auditoria:** CI Sprint 33 SUCCESS no HEAD `b0c2ff9a85c373d58df76ce546b1c1c4bc4aacd7`; manter aberta até concluir a auditoria e a decisão de escopo. Esta PR documental não recebe pontos V1.
-2. **PR filha de correção — opt-out de prova social:** servidor aplica `show_in_social_proof`; teste DB descartável cobre opt-in, opt-out, sem preferência, anônimo e payload sem identidade. Sem alteração de schema se a consulta puder ser resolvida com as tabelas atuais.
+1. **PR #419 — release Sprint 380:** agora reúne o inventário e a correção #420 integrada à branch `sprint/380-integration`; precisa de gates finais no mesmo HEAD antes da `main`.
+2. **PR #420 — correção opt-out:** merged na branch de integração; Hub V1 e E2E quatro perfis SUCCESS no HEAD `98c5289415143f0448b28b20471eb76bfb40de9e`; smoke SQL confirmou opt-in, opt-out, anônimo e grants no banco descartável.
 3. **PR filha de contrato — analytics preferences:** somente após classificar os eventos opcionais vs. operacionais e decidir default/consentimento. Não usar um único booleano para governar personalização, gamificação, segurança e auditoria.
 4. **PR filha de lifecycle — retenção/exportação/exclusão:** inventariar jobs, RPCs, migrations, backups e direitos; preservar trilhas financeiras/auditáveis e aplicar política apenas após decisão formal.
 5. **PR final de release:** consolidar as filhas, executar Hub V1 QA, Sprint 33 QA e E2E quatro perfis no mesmo HEAD; integrar na `main` somente com todos os gates e revisão concluídos.
 
 **Pontuação V1:** delta **+0.0** nesta etapa. O bug de opt-out pode melhorar segurança/privacidade e maturidade do ecossistema, mas não concede ponto automaticamente sem critério V1 correspondente e aceite formal.
+
+
+## 13. Fechamento da PR filha #420 e preparação da release — 2026-12-03
+
+- PR #420 merged em `sprint/380-integration` por squash; merge commit `c975d702a8147dd35430650e90cf2ee3fec15600`.
+- PR #420 HEAD validado: `98c5289415143f0448b28b20471eb76bfb40de9e`.
+- Hub V1 Integration QA #47004498488: SUCCESS; regressão Social Proof, TypeScript e ESLint passaram.
+- RUBI Local Authenticated E2E #47004498606: SUCCESS; migrations em Supabase descartável, isolamento analytics, smoke Social Proof opt-out e jornadas autenticadas mobile/desktop dos quatro perfis passaram; Supabase local foi descartado.
+- PR #419 (release da Sprint 380) continua aberta para `main`; branch de integração está 3 commits à frente e 0 atrás.
+- A pontuação V1 continua **39/48 = 81,3%**, delta **+0.0**. A correção aumenta maturidade/privacidade, não pontuação automática.
+- Nenhuma migration remota, produção, venda, pagamento ou evento comercial real foi executado.
