@@ -267,3 +267,62 @@ Objetivo final: 48/48 na V1 e conclusão operacional verificável de todos os do
 - A pontuação permanece **39.0/48 = 81.3%**, delta **+0.0** nesta release.
 - A branch de auditoria original permanece preservada como histórico. Esta branch atualizada parte da nova `main` para evitar divergência criada pelo squash merge da release.
 - O score ledger autoritativo é `docs/coverage/sprint-368-v1-score-ledger-reconciliation-2026-11-27.md`; a distribuição completa dos 48 valores ainda não está certificada e não será inventada.
+
+
+## 11. Auditoria aprofundada — telemetria, consentimento e ciclo de vida de dados (2026-12-03)
+
+### 11.1 Call graph confirmado na `main`
+
+| Origem / arquivo | Escrita observada | Destino / finalidade aparente | Limite identificado |
+|---|---|---|---|
+| `src/routes/__root.tsx` | Cria/recupera `analytics_session_id` e `analytics_anonymous_id`; chama RPC `track_event` com `SESSION_START` ao iniciar sessão | Instrumentação global da sessão | Não consulta uma preferência geral de analytics antes de criar IDs e emitir evento |
+| `src/components/PopupTimingController.tsx` | Chama `track_event` com `POPUP_TIMING_TRIGGER`; usa path, dispositivo e gatilho | Temporização de popup e comportamento de navegação | Não consulta preferência geral; cria/reutiliza session ID no browser |
+| `src/lib/analytics.ts::trackEvent` | Insere em `analytics_events`; cria/reutiliza IDs anônimo e de sessão | Writer canônico para eventos de produto, descoberta, feed e funil | Exclui Owner, mas não tem gate global de consentimento/opt-out visível no arquivo auditado |
+| `src/lib/personalization.functions.ts::updateInterestScore` | Após `verifyOptionalUser`, insere evento em `analytics_events`, altera `user_interests` e pode chamar `grant_points` em `video_complete` | Personalização/gamificação baseada em ações | Não há gate global de analytics visível no handler; a mutação de interesse precisa ser tratada separadamente de telemetria |
+| `src/lib/rubi-onboarding-quiz.functions.ts` | Registra `RUBI_AFFILIATE_APPLICATION_SUBMITTED` via service role após onboarding concluído | Funil de candidatura de afiliado | Telemetria direta; deve ser classificada por finalidade e necessidade, sem bloquear onboarding |
+| `src/lib/social-cross-promo.functions.ts::trackFollowIntent` | Registra `FOLLOW_CLICK` via service role para usuário autenticado | Intenção de seguir canal social | Evento direto fora do writer canônico; precisa de classificação de finalidade |
+| Rotas/componentes que chamam `trackEvent` | Exemplos encontrados: busca, perfil, produto, pré-checkout, Stories, convite RUBI Indica, guia de conversão, kit Partner | Eventos de descoberta, intenção, UX e atribuição | A cobertura de chamadores precisa ser enumerada de forma exaustiva antes de mudar comportamento comum |
+
+### 11.2 Controles de banco efetivamente encontrados
+
+- Migration `20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql`: RLS habilitada; SELECT pessoal restrito a `auth.uid() = user_id`; preserva política de leitura Owner; INSERT autenticado limitado ao próprio usuário; INSERT anônimo exige `user_id IS NULL`; revoga grants amplos de `PUBLIC/anon/authenticated`, deixando para anon apenas INSERT e para authenticated SELECT/INSERT.
+- `scripts/rubi-local-analytics-privacy-smoke.sql` verifica, em PostgreSQL descartável, RLS, leitura pessoal, leitura Owner, inserção autenticada própria, negação de atribuição cruzada, inserção anônima sem user_id e grants mínimos; a fixture termina com ROLLBACK.
+- `src/lib/rubi-analytics-privacy-hardening.test.mjs` liga o contrato da migration, o smoke SQL e o workflow E2E local.
+- `profiles.whatsapp_opt_in` e a RPC `set_whatsapp_opt_in` são consentimento de canal WhatsApp; não representam preferência geral de analytics.
+- `getPersonalizedFeed` usa categorias explicitamente escolhidas e não deriva categoria de comportamento quando não há preferência explícita. Esse guardrail de personalização não interrompe por si só a coleta de telemetria.
+
+**Conclusão técnica:** a camada de autorização/RLS para leitura e escrita de `analytics_events` recebeu hardening e tem smoke de banco descartável. Isso não equivale a consentimento geral, preferência granular, retenção, exportação, anonimização ou exclusão seletiva.
+
+### 11.3 Classificação visual e maturidade
+
+- 🟢 **Verde / M3:** isolamento RLS/grants de `analytics_events` e smoke PostgreSQL descartável ligado ao CI; leitura Owner preservada.
+- 🟡 **Amarelo / M1–M2:** writer canônico e writers diretos identificados; ausência de gate global visível nos arquivos auditados; call graph ainda precisa de busca exaustiva e classificação evento a evento.
+- 🟡 **Amarelo / M0–M1:** retenção, exportação, anonimização e exclusão seletiva não foram comprovadas nesta rodada; não classificar como inexistentes sem auditar todas as migrations, jobs, RPCs e fluxos de direitos.
+- ⚪ **Cinza:** base legal, finalidades, prazos de retenção e escolha de opt-in/opt-out dependem de decisão formal de produto/privacidade e revisão jurídica; não presumir que uma única política sirva para todos os eventos.
+- 🔴 **Vermelho:** nenhum estado vermelho declarado nesta etapa; a falta de localização em busca parcial não é prova de inexistência nem conclusão jurídica de não conformidade.
+
+### 11.4 Próxima sprint de maior retorno — Sprint 380
+
+**Tema escolhido:** Analytics Privacy & Consent Governance — inventário exaustivo, classificação de eventos e contrato técnico de preferências, sem interromper jornadas essenciais.
+
+**Por que esta é a prioridade:** a telemetria atravessa Eclipse, Store, Achadinhos, Partners, Business, Movement Engine e Intelligence. Um gate correto pode proteger múltiplos pilares de uma só vez; um gate aplicado sem classificar finalidades pode, por outro lado, interromper segurança, auditoria, operação ou jornadas comerciais. É necessário mapear antes de alterar.
+
+**Classificação inicial:** auditoria + habilitador de cobertura + upgrade transversal; pontuação V1 esperada nesta etapa: **+0.0**. Não existe critério V1 a pontuar automaticamente por adicionar preferências de privacidade.
+
+**Plano híbrido proposto:**
+1. PR filha de auditoria: enumerar todos os writers (client, RPC, server functions, workers e triggers), todos os chamadores, evento/campo, perfil, finalidade, dependência de produto e tabela; diferenciar telemetria opcional, personalização, antifraude/segurança, auditoria administrativa e eventos comerciais.
+2. PR filha de contrato: definir estados e versão de preferência, comportamento default, consentimento granular, revogação, falha de leitura e armazenamento local/servidor; preservar UX e não criar IDs antes da permissão aplicável.
+3. PR filha de integração: centralizar writers opcionais e aplicar a política na camada efetiva de gravação; manter writers de segurança/financeiro/auditoria separados e justificados; nenhuma mutação privilegiada baseada apenas em flag client-side.
+4. PR filha de ciclo de vida: mapear e provar exportação, retenção, anonimização/exclusão e exceções legais, sem apagar histórico financeiro/auditável indevidamente.
+5. PR final: CI, TypeScript, ESLint, testes de contrato, PostgreSQL descartável/RLS e E2E de visitante anônimo, usuário autenticado, recusa, aceite, revogação, falha de preferência, Owner e armazenamento indisponível; gates no mesmo HEAD.
+
+**Guardrails:** não alterar produção, não aplicar migration remota, não apagar eventos, não desligar telemetria operacional essencial, não inferir base legal, não escolher prazo de retenção por suposição e não prometer conformidade LGPD. O comportamento final de consentimento fica condicionado à decisão do Owner e à revisão de privacidade/jurídica.
+
+**Critério de entrada da sprint:** terminar a lista exaustiva de writers e separar eventos por finalidade antes de implementar o gate. Se a auditoria revelar que um mecanismo equivalente já existe, integrar/reutilizar em vez de criar outro.
+
+### 11.5 Próximas prioridades posteriores
+
+- **02.4 (+0.5 candidato):** é a conversão V1 mais próxima no ledger, mas bloqueada por HTTPS staging descartável, identidade/fixtures isoladas e sandbox oficial com round-trip verificável; redirect interceptado localmente não fecha o critério.
+- **10.3 / 08.4:** a retenção temporal da Sprint 379 foi corrigida e os painéis de movimento já incorporam o componente de retenção; faltam dados operacionais válidos, amostra, exposição/atribuição e evidência hospedada. Não duplicar dashboards nem criar eventos sintéticos.
+- **03.3:** publicação manual com permalink específico por plataforma é validada; ainda não comprova entrega, alcance ou publicação confirmada pelo canal.
+- **03.4 / 06.4 / 04.4 / 09.3 / 09.4 / 12.4:** dependem de integração/documentação/sandbox oficial e evidência financeira externa; manter em bloqueio explícito até haver fonte autorizada.
