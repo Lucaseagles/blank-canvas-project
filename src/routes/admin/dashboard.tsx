@@ -25,10 +25,10 @@ function AdminDashboard() {
   if (!mounted) return null;
 
   const kpiCards = [
-    { title: "Total Users", value: data.kpis.users.total, subValue: `${data.kpis.users.new} new`, icon: Users, color: "text-blue-500", trend: data.kpis.users.new >= data.kpis.users.prevNew ? 'up' : 'down' },
+    { title: "Total Users", value: data.kpis.users.total, subValue: `${data.kpis.users["new"]} new`, icon: Users, color: "text-blue-500", trend: data.kpis.users["new"] >= data.kpis.users["prevNew"] ? 'up' : 'down' },
     { title: "Products", value: data.kpis.products.total, subValue: `${data.kpis.products.published} active`, icon: ShoppingBag, color: "text-primary" },
     { title: "Videos", value: data.kpis.videos.published, subValue: "Active videos", icon: Play, color: "text-purple-500" },
-    { title: "Clicks", value: data.kpis.clicks.period, subValue: "Outbound", icon: MousePointer2, color: "text-green-500", trend: data.kpis.clicks.period >= data.kpis.clicks.prevPeriod ? 'up' : 'down' },
+    { title: "Clicks", value: data.kpis.clicks["period"], subValue: "Outbound", icon: MousePointer2, color: "text-green-500", trend: data.kpis.clicks["period"] >= data.kpis.clicks["prevPeriod"] ? 'up' : 'down' },
     { title: "Favorites", value: data.kpis.favorites.total, subValue: "New favorites", icon: Heart, color: "text-pink-500" },
     { title: "Click / Product View", value: `${data.kpis.clickToProductViewRatio.toFixed(2)}%`, subValue: "Outbound clicks ÷ product views · descriptive", icon: TrendingUp, color: "text-orange-500" },
     { title: "Referrals", value: (data as any).kpis.referrals.total, subValue: `${(data as any).kpis.referrals.activated} activated`, icon: UserPlus, color: "text-indigo-500" },
