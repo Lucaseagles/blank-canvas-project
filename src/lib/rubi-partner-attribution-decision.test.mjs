@@ -71,8 +71,8 @@ test("rejects missing acquisition and invalid or expired windows", () => {
   );
   assert.deepEqual(
     resolvePartnerPurchaseAttribution({
-      acquisition: { ...acquisition, expiresAt: "2026-01-01T00:00:00.000Z" },
-      purchase,
+      acquisition,
+      purchase: { ...purchase, occurredAt: "2025-11-30T23:59:59.999Z" },
       eligibility,
     }),
     { attributed: false, reason: "purchase_before_acquisition" },
