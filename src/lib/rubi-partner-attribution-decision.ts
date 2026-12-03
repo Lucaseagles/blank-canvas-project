@@ -56,6 +56,8 @@ export type PartnerAttributionDecision =
         | "payment_evidence_missing";
     };
 
+const MAX_ACQUISITION_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
+
 const timestamp = (value: string): number => {
   const parsed = Date.parse(value);
   return Number.isFinite(parsed) ? parsed : Number.NaN;
@@ -82,7 +84,11 @@ export function resolvePartnerPurchaseAttribution(input: {
   const acquiredAt = timestamp(acquisition.attributedAt);
   const expiresAt = timestamp(acquisition.expiresAt);
   const purchaseAt = timestamp(purchase.occurredAt);
-  if (![acquiredAt, expiresAt, purchaseAt].every(Number.isFinite) || expiresAt <= acquiredAt) {
+  if (
+    ![acquiredAt, expiresAt, purchaseAt].every(Number.isFinite) ||
+    expiresAt <= acquiredAt ||
+    expiresAt - acquiredAt > MAX_ACQUISITION_WINDOW_MS
+  ) {
     return { attributed: false, reason: "invalid_timestamp" };
   }
   if (purchaseAt < acquiredAt) {
