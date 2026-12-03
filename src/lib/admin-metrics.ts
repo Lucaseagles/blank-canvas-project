@@ -6,8 +6,9 @@ type CountQueryResult = {
 };
 
 /**
- * Converts the six Owner dashboard count queries into the stable response shape.
- * A legitimate zero remains zero; any failed query rejects the whole snapshot.
+ * Converts the six Owner dashboard count queries into a trustworthy snapshot.
+ * A legitimate zero remains zero; query errors, missing counts and invalid
+ * count values reject the entire snapshot instead of manufacturing zeros.
  */
 export function readAdminMetricCounts(results: readonly CountQueryResult[]) {
   if (results.length !== METRIC_KEYS.length) {
@@ -19,12 +20,19 @@ export function readAdminMetricCounts(results: readonly CountQueryResult[]) {
     throw new Error(`Admin metrics query failed: ${METRIC_KEYS[failedIndex]}`);
   }
 
+  const invalidIndex = results.findIndex(
+    (result) => !Number.isSafeInteger(result.count) || (result.count ?? -1) < 0,
+  );
+  if (invalidIndex >= 0) {
+    throw new Error(`Admin metrics count unavailable: ${METRIC_KEYS[invalidIndex]}`);
+  }
+
   return {
-    users: results[0].count ?? 0,
-    products: results[1].count ?? 0,
-    videos: results[2].count ?? 0,
-    favorites: results[3].count ?? 0,
-    alerts: results[4].count ?? 0,
-    clicks: results[5].count ?? 0,
+    users: results[0].count as number,
+    products: results[1].count as number,
+    videos: results[2].count as number,
+    favorites: results[3].count as number,
+    alerts: results[4].count as number,
+    clicks: results[5].count as number,
   };
 }
