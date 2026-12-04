@@ -20,7 +20,7 @@ export async function buildMigrationInventory({
     .map((entry) => entry.name)
     .sort();
 
-  const candidates = [];
+  const files = [];
   const malformed = [];
   const versions = new Map();
 
@@ -36,25 +36,29 @@ export async function buildMigrationInventory({
     group.push(file);
     versions.set(version, group);
 
-    if (version <= baselineVersion) continue;
-
     const fullPath = path.join(migrationDirectory, file);
     const [content, fileStats] = await Promise.all([
       readFile(fullPath),
       stat(fullPath),
     ]);
-    candidates.push({
+    const isAfterBaseline = version > baselineVersion;
+    files.push({
       version,
       file,
       sha256: createHash("sha256").update(content).digest("hex"),
       bytes: fileStats.size,
-      classification: "candidate_after_baseline_requires_history_and_catalog_equivalence_review",
+      relationToBaseline: isAfterBaseline ? "after" : "at_or_before",
+      classification: isAfterBaseline
+        ? "candidate_after_baseline_requires_history_and_catalog_equivalence_review"
+        : "at_or_before_baseline_identity_still_requires_provenance_review",
     });
   }
 
   const duplicateVersions = [...versions.entries()]
-    .filter(([, files]) => files.length > 1)
-    .map(([version, files]) => ({ version, files: [...files].sort() }));
+    .filter(([, names]) => names.length > 1)
+    .map(([version, names]) => ({ version, files: [...names].sort() }));
+
+  const candidates = files.filter((entry) => entry.relationToBaseline === "after");
 
   return {
     schema: "rubi-migration-release-inventory/v1",
@@ -65,11 +69,12 @@ export async function buildMigrationInventory({
     gitHead,
     counts: {
       sqlFiles: sqlNames.length,
-      timestampedFiles: sqlNames.length - malformed.length,
+      timestampedFiles: files.length,
       malformedSqlFiles: malformed.length,
       candidatesAfterBaseline: candidates.length,
       duplicateVersionGroups: duplicateVersions.length,
     },
+    files,
     candidates,
     duplicateVersions,
     malformedSqlFiles: malformed,
@@ -84,7 +89,7 @@ export async function buildMigrationInventory({
   };
 }
 
-if (import.meta.url === new URL(process.argv[1], "file:").href) {
+if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file:").href) {
   const baselineVersion = process.argv[2] ?? DEFAULT_BASELINE;
   const inventory = await buildMigrationInventory({ baselineVersion });
   process.stdout.write(`${JSON.stringify(inventory, null, 2)}\n`);
