@@ -97,4 +97,4 @@ A ordenação por versão é necessária, mas não substitui o teste de dependê
 
 Este manifesto melhora a rastreabilidade do release, mas não resolve a divergência histórica nem prova que a cadeia é implantável. Não executar `db push`, `migration repair`, SQL manual ou replay em produção com base apenas neste documento.
 
-Classificação: upgrade-only de governança de release. Cobertura V1 permanece 36,5/48 (76,0%); nenhum critério funcional foi concluído aqui.
+Classificação: upgrade-only de governança de release. Cobertura V1 permanece 39/48 (81,3%), conforme baseline estratégico vigente da Sprint 381; este manifesto é upgrade-only e não conclui critério funcional.
