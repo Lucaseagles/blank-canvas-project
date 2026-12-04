@@ -22,6 +22,24 @@ Os identificadores abaixo são **Git blob SHA-1** retornados pelo GitHub para os
 | 20261118070000 | `rubi_finance_source_idempotency_sprint273.sql` | `14047ffe201a74e4b86ac0dfdab24a549327866b` | `0173129599a6037b914270e5b07dda26f17b9179` | Índices dependem das tabelas Sprint 252, não encontradas | Bloqueada |
 | 20261119000100 | `rubi_partner_public_storefront.sql` | `726be6dd94eb84ece7ba4065bc8fd7159beee94d` | `98d9c2bb4b9644615f273f16cb9025502c667d51` | Coluna `commercial_profiles.public_store_code` não foi encontrada | Bloqueada |
 
+## Verificação de proveniência Git — Sprint 381
+
+Consulta ao histórico de commits por caminho no GitHub REST, realizada em 2026-12-04, confirmou que os nove caminhos atuais listados no manifesto retornam um commit de introdução/alteração cujo SHA coincide com a coluna "Commit de origem". Os nove commits retornados estão marcados pelo GitHub como assinatura verificada.
+
+| Arquivo | Commit confirmado | Mensagem do commit |
+|---|---|---|
+| 20261118010100 | `cb6f075d01f2678cb26cdaf6108917e0f6981b2e` | fix(db): align recent Supabase migration versions |
+| 20261118020100 | `cb6f075d01f2678cb26cdaf6108917e0f6981b2e` | fix(db): align recent Supabase migration versions |
+| 20261118020200 | `cb6f075d01f2678cb26cdaf6108917e0f6981b2e` | fix(db): align recent Supabase migration versions |
+| 20261118030000 | `93bd26463a1e8a79ac156f76145bd60ef2946833` | fix(finance): audit partner commission settlements atomically |
+| 20261118040000 | `fcf46c5074e838910c6db522c16f81e7e620093d` | fix(finance): partial partner commission payouts |
+| 20261118050000 | `f79c30deb268abc694d5b338183166797b934646` | feat(finance): canonical multi-provider finance schema |
+| 20261118060000 | `3fee1f3b97c1ac2eb5fa699ab6f0956705d32ebf` | feat(finance): atomic allocations and ledger reversals |
+| 20261118070000 | `0173129599a6037b914270e5b07dda26f17b9179` | fix(finance): enforce canonical source idempotency |
+| 20261119000100 | `98d9c2bb4b9644615f273f16cb9025502c667d51` | feat(partners): Sprint 278 — vitrine individual sincronizada |
+
+**Limite da evidência:** a consulta por caminho confirma a proveniência do nome atual e a correspondência do commit registrado; não é uma busca Git com `--follow` e, portanto, não prova ausência de renames anteriores, cópias ou caminhos históricos. Também não prova aplicação em produção nem equivalência do DDL com o catálogo. Esses pontos permanecem gates separados.
+
 ## Dependências e ordem mínima conhecida
 
 1. `20261118010100`, `20261118020100` e `20261118020200` dependem de objetos editoriais/vídeo, publicação agendada e auditoria que devem ser comparados ao baseline real antes do ensaio.
