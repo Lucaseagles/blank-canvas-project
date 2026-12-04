@@ -75,7 +75,30 @@ const PAYMENT_EVIDENCE = new Set([
   "none",
 ]);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+type RuntimeRecord = Record<string, unknown> & {
+  purchase?: RuntimeRecord;
+  eligibility?: RuntimeRecord;
+  acquisition?: RuntimeRecord | null;
+  customerUserId?: unknown;
+  commercialProfileId?: unknown;
+  referralLinkId?: unknown;
+  acquiredProductId?: unknown;
+  attributedAt?: unknown;
+  expiresAt?: unknown;
+  catalogType?: unknown;
+  productId?: unknown;
+  occurredAt?: unknown;
+  paymentStatus?: unknown;
+  paymentEvidence?: unknown;
+  partnerApproved?: unknown;
+  referralLinkActive?: unknown;
+  agreementActive?: unknown;
+  attributionConflict?: unknown;
+  productGrant?: RuntimeRecord;
+  active?: unknown;
+};
+
+const isRecord = (value: unknown): value is RuntimeRecord =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const nonEmptyString = (value: unknown): value is string =>
