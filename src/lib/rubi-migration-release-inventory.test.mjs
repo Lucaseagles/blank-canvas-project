@@ -45,3 +45,21 @@ test("inventory rejects malformed baseline versions", async () => {
     /14-digit migration version/,
   );
 });
+
+test("inventory reports malformed SQL names without hashing them as migrations", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "rubi-migrations-"));
+  try {
+    await writeFile(path.join(directory, "legacy_setup.sql"), "select 1;");
+    await writeFile(path.join(directory, "README.md"), "not a migration");
+    await writeFile(path.join(directory, "20261118010100_valid.sql"), "select 2;");
+    const result = await buildMigrationInventory({ migrationDirectory: directory });
+    assert.deepEqual(result.malformedSqlFiles, ["legacy_setup.sql"]);
+    assert.equal(result.counts.sqlFiles, 2);
+    assert.equal(result.counts.timestampedFiles, 1);
+    assert.equal(result.files.length, 1);
+    assert.equal(result.safety.requiresSchemaMigrationsAndCatalogComparison, true);
+    assert.equal(result.safety.requiresDisposablePostgresRehearsal, true);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
