@@ -103,6 +103,19 @@ Consulta somente leitura adicional às três tabelas legadas confirmou:
 ### Estado da matriz
 Integridade referencial e proteção contra duplicidade do fluxo legado: confirmadas por catálogo. Autorização RPC e triggers: mapeadas. Segurança dinâmica com JWT/roles, concorrência real e efeitos de notificação: ainda requer testes de integração em PostgreSQL descartável. O snapshot não prova comportamento em carga nem confirma dados reais de pagamentos.
 
+## Plano de aceite executável do fluxo financeiro legado — Sprint 381
+
+Issue #426 registra a matriz de validação para o ambiente descartável PostgreSQL 17.6:
+
+- Conciliação invoker: negar sem service_role; negar actor não-Owner; negar link/parceiro/grant/acordo inativo; aceitar Owner + evidência válida e confirmar exatamente uma venda + auditoria; repetição de `(source, external_order_id)` não duplica.
+- Payout SECURITY DEFINER: negar anon/authenticated; permitir apenas service_role; negar IDs duplicados, venda já liquidada, perfil incompatível e referência de pagamento repetida; falha intermediária deve reverter toda a transação.
+- Concorrência: duas liquidações simultâneas sobre a mesma venda resultam em no máximo um payout item.
+- RLS/ACL: exercitar anon, authenticated, service_role e postgres, grants por coluna e tabelas relacionadas.
+- Triggers: venda/payout válidos geram notificação; rollback não deixa notificação órfã; falha não gera estado financeiro parcial.
+- Hardening: testar resolução de objetos em funções SECURITY DEFINER com `search_path=public`; avaliar search_path vazio e objetos totalmente qualificados em ambiente isolado antes de qualquer mudança remota.
+
+Aceite exige resultados positivos e negativos, atomicidade e concorrência no mesmo PostgreSQL 17.6 descartável, sem dados reais e sem aplicar migrations na produção. Nenhuma alteração de produção autorizada.
+
 ## Dependências e ordem mínima conhecida
 
 1. `20261118010100`, `20261118020100` e `20261118020200` dependem de objetos editoriais/vídeo, publicação agendada e auditoria que devem ser comparados ao baseline real antes do ensaio.
