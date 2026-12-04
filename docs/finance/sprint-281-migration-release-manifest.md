@@ -79,6 +79,30 @@ No HEAD `92abe53ef7f62b84f5efd642277af1acd8db5740`, Hub V1 integration QA e Four
 
 O manifesto foi posteriormente atualizado para alinhar a pontuação vigente (39/48), e o teste de nomes SQL malformados foi acrescentado depois. O HEAD atual ainda não possui runs associados no momento deste registro; portanto, os gates precisam ser repetidos nesse novo HEAD. Não transferir a aprovação anterior para alterações posteriores.
 
+## Matriz de integridade, autorização e notificações — produção (2026-12-04)
+
+Consulta somente leitura adicional às três tabelas legadas confirmou:
+
+### Integridade relacional
+- `hub_partner_confirmed_sales`: PK, FK para referral link, unicidade `(source, external_order_id)`, check de fonte limitada a `verified_webhook/admin_reconciliation`, comissão entre 0 e 100, valor bruto não negativo e evidência obrigatória para conciliação administrativa.
+- `hub_partner_commission_payouts`: PK, FK para perfil comercial, unicidade de `payment_reference` e valor pago positivo.
+- `hub_partner_commission_payout_items`: PK composta `(payout_id, sale_id)`, FKs para payout e venda com ON DELETE RESTRICT, UNIQUE `sale_id` e comissão positiva. A unicidade de sale_id impede que a mesma venda seja incluída em mais de um payout.
+- Índices auxiliares presentes para perfil/data do payout e link/data da venda.
+
+### Autorização efetiva das RPCs
+- Ambas as RPCs legadas têm owner `postgres`; EXECUTE está concedido a `service_role` e `postgres`, não a `anon` ou `authenticated`.
+- `rubi_reconcile_partner_sale_audited` é invoker-security, não SECURITY DEFINER; exige contexto Owner dentro da função e é executada via service_role conforme ACL.
+- `hub_settle_partner_commissions` é SECURITY DEFINER, search_path fixado em `public`, executável somente por service_role/postgres; a definição exige service_role.
+- As tabelas têm RLS habilitado e não forçado; sem policies diretas no snapshot anterior e sem SELECT/INSERT direto para anon/authenticated. O acesso da aplicação deve permanecer mediado por RPCs/servidor autorizado.
+
+### Triggers e ponto de atenção
+- INSERT de venda dispara `hub_notify_partner_sale`; INSERT de payout dispara `hub_notify_partner_payout`.
+- Ambas as funções de trigger são SECURITY DEFINER com `search_path=public` e fazem INSERT em `hub_partner_financial_notifications`.
+- **Risco residual para revisão:** `search_path=public` em funções SECURITY DEFINER merece avaliação de hardening contra resolução de objetos não qualificados. Não alterar produção sem revisão de dependências, ownership, grants e teste em ambiente descartável. Avaliar qualificação explícita de objetos e `search_path` vazio, sem interromper notificações legítimas.
+
+### Estado da matriz
+Integridade referencial e proteção contra duplicidade do fluxo legado: confirmadas por catálogo. Autorização RPC e triggers: mapeadas. Segurança dinâmica com JWT/roles, concorrência real e efeitos de notificação: ainda requer testes de integração em PostgreSQL descartável. O snapshot não prova comportamento em carga nem confirma dados reais de pagamentos.
+
 ## Dependências e ordem mínima conhecida
 
 1. `20261118010100`, `20261118020100` e `20261118020200` dependem de objetos editoriais/vídeo, publicação agendada e auditoria que devem ser comparados ao baseline real antes do ensaio.
