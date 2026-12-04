@@ -40,6 +40,19 @@ Consulta ao histórico de commits por caminho no GitHub REST, realizada em 2026-
 
 **Limite da evidência:** a consulta por caminho confirma a proveniência do nome atual e a correspondência do commit registrado; não é uma busca Git com `--follow` e, portanto, não prova ausência de renames anteriores, cópias ou caminhos históricos. Também não prova aplicação em produção nem equivalência do DDL com o catálogo. Esses pontos permanecem gates separados.
 
+## Snapshot de equivalência no catálogo de produção — 2026-12-04
+
+Consulta somente leitura ao catálogo público do projeto Supabase associado ao release, filtrando os objetos explicitamente criados/alterados pelas migrations financeiras 20261118030000 a 20261118070000, retornou:
+
+- Tabelas presentes: `hub_partner_commission_payouts`, `hub_partner_commission_payout_items`, `hub_partner_confirmed_sales`.
+- Tabelas ausentes na consulta: `rubi_finance_providers`, `rubi_finance_accounts`, `rubi_finance_import_batches`, `rubi_finance_documents`, `rubi_finance_events`, `rubi_finance_obligations`, `rubi_finance_entries`, `rubi_finance_allocations`, `rubi_finance_reconciliation_matches`.
+
+A consulta das funções públicas de liquidação retornou somente a assinatura legada:
+`hub_settle_partner_commissions(uuid, uuid[], text, timestamptz, text) returns uuid`.
+Não foi encontrada a assinatura de seis argumentos com `p_actor` criada em 20261118030000, nem a assinatura JSONB de seis argumentos introduzida em 20261118040000. Também não foram encontradas as funções `rubi_finance_allocate_entry(uuid, uuid, numeric, uuid, text)` e `rubi_finance_reverse_entry(uuid, timestamptz, text, uuid)` esperadas por 20261118060000.
+
+**Classificação atual:** o subledger histórico de comissões/liquidações existe; o domínio financeiro canônico das migrations 252/253/273 não está presente no schema público consultado. As assinaturas RPC de payout são incompatíveis com a cadeia candidata. Isso sustenta o bloqueio de release dessas migrations; não autoriza aplicá-las diretamente. Antes de qualquer decisão final, comparar o schema completo, extensões, dependências, grants, RLS e todos os namespaces relevantes, além de investigar se objetos equivalentes existem sob nomes diferentes.
+
 ## Dependências e ordem mínima conhecida
 
 1. `20261118010100`, `20261118020100` e `20261118020200` dependem de objetos editoriais/vídeo, publicação agendada e auditoria que devem ser comparados ao baseline real antes do ensaio.
