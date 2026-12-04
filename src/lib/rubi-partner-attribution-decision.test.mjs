@@ -24,7 +24,7 @@ const eligibility = {
   productGrantActive: true,
 };
 
-test("attributes only same-customer, same-product confirmed purchase with trusted evidence", () => {
+test("attributes a confirmed purchase of an eligible partner storefront product for the acquired customer", () => {
   const decision = resolvePartnerPurchaseAttribution({ acquisition, purchase, eligibility });
   assert.deepEqual(decision, {
     attributed: true,
@@ -34,17 +34,24 @@ test("attributes only same-customer, same-product confirmed purchase with truste
     attributedAt: acquisition.attributedAt,
     purchaseAt: purchase.occurredAt,
     evidence: "provider_verified",
-    rule: "immutable_first_touch_same_product_90d",
+    rule: "immutable_first_touch_partner_storefront_90d",
   });
 });
 
-test("does not attribute a different product from the same acquired customer", () => {
+test("attributes a different product only when that exact product has an active partner grant", () => {
   const decision = resolvePartnerPurchaseAttribution({
     acquisition,
     purchase: { ...purchase, productId: "product-b" },
     eligibility,
   });
-  assert.deepEqual(decision, { attributed: false, reason: "product_mismatch" });
+  assert.equal(decision.attributed, true);
+  assert.equal(decision.productId, "product-b");
+  const denied = resolvePartnerPurchaseAttribution({
+    acquisition,
+    purchase: { ...purchase, productId: "product-b" },
+    eligibility: { ...eligibility, productGrantActive: false },
+  });
+  assert.deepEqual(denied, { attributed: false, reason: "product_grant_inactive" });
 });
 
 test("does not attribute another customer's purchase", () => {
