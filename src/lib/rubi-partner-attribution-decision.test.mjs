@@ -12,6 +12,7 @@ const acquisition = {
 };
 const purchase = {
   customerUserId: "customer-a",
+  catalogType: "hub",
   productId: "product-a",
   occurredAt: "2026-01-15T10:00:00.000Z",
   paymentStatus: "confirmed",
@@ -21,15 +22,16 @@ const eligibility = {
   partnerApproved: true,
   referralLinkActive: true,
   agreementActive: true,
-  productGrantActive: true,
+  productGrant: { catalogType: "hub", productId: "product-a", active: true },
+  attributionConflict: false,
 };
 
-test("attributes a confirmed purchase of an eligible partner storefront product for the acquired customer", () => {
-  const decision = resolvePartnerPurchaseAttribution({ acquisition, purchase, eligibility });
-  assert.deepEqual(decision, {
+test("attributes a confirmed purchase when the exact catalog/product grant is active", () => {
+  assert.deepEqual(resolvePartnerPurchaseAttribution({ acquisition, purchase, eligibility }), {
     attributed: true,
     commercialProfileId: "partner-a",
     referralLinkId: "link-a",
+    catalogType: "hub",
     productId: "product-a",
     attributedAt: acquisition.attributedAt,
     purchaseAt: purchase.occurredAt,
@@ -38,29 +40,67 @@ test("attributes a confirmed purchase of an eligible partner storefront product 
   });
 });
 
-test("attributes a different product only when that exact product has an active partner grant", () => {
-  const decision = resolvePartnerPurchaseAttribution({
-    acquisition,
-    purchase: { ...purchase, productId: "product-b" },
-    eligibility,
-  });
-  assert.equal(decision.attributed, true);
-  assert.equal(decision.productId, "product-b");
-  const denied = resolvePartnerPurchaseAttribution({
-    acquisition,
-    purchase: { ...purchase, productId: "product-b" },
-    eligibility: { ...eligibility, productGrantActive: false },
-  });
-  assert.deepEqual(denied, { attributed: false, reason: "product_grant_inactive" });
+test("allows a different product only with a grant for the exact catalog and product", () => {
+  const laterPurchase = { ...purchase, productId: "product-b" };
+  const matchingGrant = { ...eligibility, productGrant: { catalogType: "hub", productId: "product-b", active: true } };
+  assert.equal(resolvePartnerPurchaseAttribution({ acquisition, purchase: laterPurchase, eligibility: matchingGrant }).attributed, true);
+  for (const productGrant of [
+    { catalogType: "marketplace", productId: "product-b", active: true },
+    { catalogType: "hub", productId: "product-a", active: true },
+    { catalogType: "hub", productId: "product-b", active: false },
+  ]) {
+    assert.deepEqual(
+      resolvePartnerPurchaseAttribution({ acquisition, purchase: laterPurchase, eligibility: { ...eligibility, productGrant } }),
+      { attributed: false, reason: "product_grant_inactive" },
+    );
+  }
+});
+
+test("fails closed on malformed runtime payloads and unknown payment evidence", () => {
+  const cases = [
+    { purchase: { ...purchase, paymentEvidence: "invented_provider" } },
+    { purchase: { ...purchase, paymentEvidence: undefined } },
+    { purchase: { ...purchase, paymentStatus: "settled-ish" } },
+    { purchase: { ...purchase, customerUserId: " " } },
+    { purchase: { ...purchase, catalogType: "" } },
+    { purchase: { ...purchase, productId: null } },
+    { eligibility: { ...eligibility, partnerApproved: "true" } },
+    { eligibility: { ...eligibility, productGrant: { ...eligibility.productGrant, active: 1 } } },
+    { eligibility: { ...eligibility, productGrant: null } },
+    { acquisition: { ...acquisition, commercialProfileId: "" } },
+  ];
+  for (const override of cases) {
+    assert.deepEqual(
+      resolvePartnerPurchaseAttribution({ acquisition, purchase, eligibility, ...override }),
+      { attributed: false, reason: "invalid_input" },
+    );
+  }
+  assert.deepEqual(
+    resolvePartnerPurchaseAttribution({ acquisition, purchase: null, eligibility }),
+    { attributed: false, reason: "invalid_input" },
+  );
+});
+
+test("routes ambiguous multi-partner or coupon precedence to manual review", () => {
+  assert.deepEqual(
+    resolvePartnerPurchaseAttribution({
+      acquisition,
+      purchase,
+      eligibility: { ...eligibility, attributionConflict: true },
+    }),
+    { attributed: false, reason: "attribution_conflict" },
+  );
 });
 
 test("does not attribute another customer's purchase", () => {
-  const decision = resolvePartnerPurchaseAttribution({
-    acquisition,
-    purchase: { ...purchase, customerUserId: "customer-b" },
-    eligibility,
-  });
-  assert.deepEqual(decision, { attributed: false, reason: "customer_mismatch" });
+  assert.deepEqual(
+    resolvePartnerPurchaseAttribution({
+      acquisition,
+      purchase: { ...purchase, customerUserId: "customer-b" },
+      eligibility,
+    }),
+    { attributed: false, reason: "customer_mismatch" },
+  );
 });
 
 test("rejects missing acquisition and invalid or expired windows", () => {
@@ -94,35 +134,27 @@ test("rejects missing acquisition and invalid or expired windows", () => {
   );
 });
 
-test("requires current partner, link, agreement and product-grant eligibility", () => {
-  for (const key of Object.keys(eligibility)) {
-    const decision = resolvePartnerPurchaseAttribution({
-      acquisition,
-      purchase,
-      eligibility: { ...eligibility, [key]: false },
-    });
-    const reasons = {
-      partnerApproved: "partner_not_approved",
-      referralLinkActive: "referral_link_inactive",
-      agreementActive: "agreement_inactive",
-      productGrantActive: "product_grant_inactive",
-    };
-    assert.deepEqual(decision, { attributed: false, reason: reasons[key] });
+test("requires approved partner, active link, agreement and confirmed payment", () => {
+  for (const key of ["partnerApproved", "referralLinkActive", "agreementActive"]) {
+    assert.deepEqual(
+      resolvePartnerPurchaseAttribution({
+        acquisition,
+        purchase,
+        eligibility: { ...eligibility, [key]: false },
+      }),
+      { attributed: false, reason: key === "partnerApproved" ? "partner_not_approved" : key === "referralLinkActive" ? "referral_link_inactive" : "agreement_inactive" },
+    );
   }
-});
-
-test("never turns pending, cancelled, refunded or disputed purchases into commissions", () => {
   for (const paymentStatus of ["pending", "cancelled", "refunded", "disputed"]) {
-    const decision = resolvePartnerPurchaseAttribution({
-      acquisition,
-      purchase: { ...purchase, paymentStatus },
-      eligibility,
-    });
-    assert.deepEqual(decision, { attributed: false, reason: "payment_not_confirmed" });
+    assert.deepEqual(
+      resolvePartnerPurchaseAttribution({
+        acquisition,
+        purchase: { ...purchase, paymentStatus },
+        eligibility,
+      }),
+      { attributed: false, reason: "payment_not_confirmed" },
+    );
   }
-});
-
-test("requires payment evidence and rejects a purchase before acquisition", () => {
   assert.deepEqual(
     resolvePartnerPurchaseAttribution({
       acquisition,
@@ -131,20 +163,10 @@ test("requires payment evidence and rejects a purchase before acquisition", () =
     }),
     { attributed: false, reason: "payment_evidence_missing" },
   );
-  assert.deepEqual(
-    resolvePartnerPurchaseAttribution({
-      acquisition,
-      purchase: { ...purchase, occurredAt: "2025-11-30T23:59:59.999Z" },
-      eligibility,
-    }),
-    { attributed: false, reason: "purchase_before_acquisition" },
-  );
 });
 
-test("decision function is pure and does not mutate evidence snapshots", () => {
-  const beforeAcquisition = structuredClone(acquisition);
-  const beforePurchase = structuredClone(purchase);
+test("decision remains pure and does not mutate trusted snapshots", () => {
+  const before = structuredClone({ acquisition, purchase, eligibility });
   resolvePartnerPurchaseAttribution({ acquisition, purchase, eligibility });
-  assert.deepEqual(acquisition, beforeAcquisition);
-  assert.deepEqual(purchase, beforePurchase);
+  assert.deepEqual({ acquisition, purchase, eligibility }, before);
 });
