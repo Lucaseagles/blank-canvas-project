@@ -106,8 +106,8 @@ export function resolvePartnerPurchaseAttribution(input: {
   if (!eligibility.agreementActive) {
     return { attributed: false, reason: "agreement_inactive" };
   }
-  // The grant is resolved for purchase.productId, not acquisition.acquiredProductId.
-  // This permits a later eligible storefront product without granting blanket commission rights.
+  // Resolve the grant for purchase.productId, not acquisition.acquiredProductId.
+  // A later eligible storefront product is allowed without blanket commission rights.
   if (!eligibility.productGrantActive) {
     return { attributed: false, reason: "product_grant_inactive" };
   }
@@ -126,6 +126,6 @@ export function resolvePartnerPurchaseAttribution(input: {
     attributedAt: acquisition.attributedAt,
     purchaseAt: purchase.occurredAt,
     evidence: purchase.paymentEvidence,
-    rule: "immutable_first_touch_same_product_90d",
+    rule: "immutable_first_touch_partner_storefront_90d",
   };
 }
