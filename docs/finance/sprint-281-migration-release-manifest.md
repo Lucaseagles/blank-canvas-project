@@ -73,6 +73,12 @@ O fluxo existente de conciliação auditada de venda e o payout legado estão op
 
 A evidência de ACL/RLS é somente um snapshot de catálogo. Ainda requer revisão de grants por coluna, ownership, policies em tabelas relacionadas, chamadas RPC, cenários de execução com JWT/roles e testes de concorrência em ambiente descartável. Nenhuma escrita foi feita.
 
+## Resultado de teste de execução em CI — 2026-12-04
+
+No HEAD `92abe53ef7f62b84f5efd642277af1acd8db5740`, Hub V1 integration QA e Four Profiles E2E concluíram com sucesso. Esse resultado pertence exclusivamente àquele commit.
+
+O manifesto foi posteriormente atualizado para alinhar a pontuação vigente (39/48), e o teste de nomes SQL malformados foi acrescentado depois. O HEAD atual ainda não possui runs associados no momento deste registro; portanto, os gates precisam ser repetidos nesse novo HEAD. Não transferir a aprovação anterior para alterações posteriores.
+
 ## Dependências e ordem mínima conhecida
 
 1. `20261118010100`, `20261118020100` e `20261118020200` dependem de objetos editoriais/vídeo, publicação agendada e auditoria que devem ser comparados ao baseline real antes do ensaio.
