@@ -25,6 +25,7 @@ export type PartnerAttributionEligibility = {
   partnerApproved: boolean;
   referralLinkActive: boolean;
   agreementActive: boolean;
+  /** Server-verified grant for the exact product being purchased. */
   productGrantActive: boolean;
 };
 
@@ -37,7 +38,7 @@ export type PartnerAttributionDecision =
       attributedAt: string;
       purchaseAt: string;
       evidence: Exclude<PartnerPurchaseEvidence, "none">;
-      rule: "immutable_first_touch_same_product_90d";
+      rule: "immutable_first_touch_partner_storefront_90d";
     }
   | {
       attributed: false;
@@ -47,7 +48,6 @@ export type PartnerAttributionDecision =
         | "invalid_timestamp"
         | "purchase_before_acquisition"
         | "acquisition_expired"
-        | "product_mismatch"
         | "partner_not_approved"
         | "referral_link_inactive"
         | "agreement_inactive"
@@ -64,7 +64,7 @@ const timestamp = (value: string): number => {
 };
 
 /**
- * Pure decision contract for first-touch partner attribution.
+ * Pure decision contract for first-touch partner attribution across the partner storefront.
  *
  * It does not create an order, confirm provider payment, calculate commission,
  * write a sale, or perform a payout. Callers must supply trusted server-side
@@ -97,9 +97,6 @@ export function resolvePartnerPurchaseAttribution(input: {
   if (purchaseAt >= expiresAt) {
     return { attributed: false, reason: "acquisition_expired" };
   }
-  if (purchase.productId !== acquisition.acquiredProductId) {
-    return { attributed: false, reason: "product_mismatch" };
-  }
   if (!eligibility.partnerApproved) {
     return { attributed: false, reason: "partner_not_approved" };
   }
@@ -109,6 +106,8 @@ export function resolvePartnerPurchaseAttribution(input: {
   if (!eligibility.agreementActive) {
     return { attributed: false, reason: "agreement_inactive" };
   }
+  // The grant is resolved for purchase.productId, not acquisition.acquiredProductId.
+  // This permits a later eligible storefront product without granting blanket commission rights.
   if (!eligibility.productGrantActive) {
     return { attributed: false, reason: "product_grant_inactive" };
   }
