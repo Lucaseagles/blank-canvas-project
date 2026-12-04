@@ -239,6 +239,8 @@ jobs:
         run: npm run test:rubi-migration-versions
       - name: RUBI production migration release manifest safety regression
         run: npm run test:rubi-migration-release-manifest
+      - name: RUBI deterministic migration release inventory regression
+        run: npm run test:rubi-migration-inventory
       - name: RUBI unified finance schema security contracts
         run: npm run test:rubi-finance-schema
       - name: RUBI partner commission overpayment reconciliation regression
