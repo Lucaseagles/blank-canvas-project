@@ -16,6 +16,9 @@ test("inventory calculates SHA-256 for timestamped SQL after the explicit baseli
     assert.equal(result.counts.candidatesAfterBaseline, 1);
     assert.equal(result.candidates[0].sha256, createHash("sha256").update(sql).digest("hex"));
     assert.equal(result.candidates[0].classification, "candidate_after_baseline_requires_history_and_catalog_equivalence_review");
+    assert.equal(result.files.length, 2);
+    assert.equal(result.files.find((entry) => entry.version === "20261118001747").sha256, createHash("sha256").update("select 0;\\n").digest("hex"));
+    assert.equal(result.files[1].relationToBaseline, "after");
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
