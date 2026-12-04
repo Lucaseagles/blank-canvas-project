@@ -53,6 +53,26 @@ Não foi encontrada a assinatura de seis argumentos com `p_actor` criada em 2026
 
 **Classificação atual:** o subledger histórico de comissões/liquidações existe; o domínio financeiro canônico das migrations 252/253/273 não está presente no schema público consultado. As assinaturas RPC de payout são incompatíveis com a cadeia candidata. Isso sustenta o bloqueio de release dessas migrations; não autoriza aplicá-las diretamente. Antes de qualquer decisão final, comparar o schema completo, extensões, dependências, grants, RLS e todos os namespaces relevantes, além de investigar se objetos equivalentes existem sob nomes diferentes.
 
+## Refinamento do snapshot financeiro — 2026-12-04 (consulta somente leitura)
+
+A investigação adicional refinou a leitura inicial e corrige qualquer interpretação de que a RPC de conciliação de venda estivesse ausente:
+
+### Objetos e RPCs confirmados
+- `hub_partner_commission_payouts`, `hub_partner_commission_payout_items` e `hub_partner_confirmed_sales` existem.
+- `rubi_reconcile_partner_sale_audited(uuid, text, numeric, text, text, timestamptz, uuid) returns uuid` existe. Sua definição exige um `p_actor` com papel `owner`, valida link ativo, parceiro aprovado, concessão de produto e acordo ativo, insere venda confirmada e evento em `admin_audit_log` na mesma transação. A função é invoker (não SECURITY DEFINER) e fixa `search_path TO ''`.
+- `hub_settle_partner_commissions(uuid, uuid[], text, timestamptz, text) returns uuid` existe como SECURITY DEFINER com `search_path TO 'public'`; exige `service_role`, bloqueia linhas de venda com `FOR UPDATE`, recusa IDs duplicados e vendas já liquidadas, e grava payout e itens.
+- As três tabelas existentes têm RLS habilitado e não forçado. A consulta de políticas retornou zero políticas para essas tabelas. ACL consultada: postgres e service_role possuem privilégios; anon e authenticated não têm SELECT/INSERT direto.
+
+### Objetos ainda não encontrados
+- As nove tabelas `rubi_finance_*` do domínio financeiro canônico listadas no snapshot anterior.
+- RPCs `rubi_finance_allocate_entry(uuid, uuid, numeric, uuid, text)` e `rubi_finance_reverse_entry(uuid, timestamptz, text, uuid)`.
+- Overloads posteriores de `hub_settle_partner_commissions` esperados nas migrations 20261118030000 e 20261118040000.
+
+### Classificação refinada
+O fluxo existente de conciliação auditada de venda e o payout legado estão operacionais como objetos de banco e devem ser preservados/reutilizados. A ausência do subledger financeiro canônico é uma lacuna distinta; não se deve substituí-lo por uma segunda tabela de payout nem inferir que o fluxo legado cobre importação, alocação e reversão do novo domínio.
+
+A evidência de ACL/RLS é somente um snapshot de catálogo. Ainda requer revisão de grants por coluna, ownership, policies em tabelas relacionadas, chamadas RPC, cenários de execução com JWT/roles e testes de concorrência em ambiente descartável. Nenhuma escrita foi feita.
+
 ## Dependências e ordem mínima conhecida
 
 1. `20261118010100`, `20261118020100` e `20261118020200` dependem de objetos editoriais/vídeo, publicação agendada e auditoria que devem ser comparados ao baseline real antes do ensaio.
