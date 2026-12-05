@@ -126,7 +126,7 @@ jobs:
           NODE
       - name: Start isolated local Supabase
         run: |
-          supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          supabase start -x studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
           STATUS="$(supabase status --env --output-format text)"
           value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
           echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
