@@ -17,6 +17,7 @@ on:
       - "scripts/rubi-local-auth-fixtures.mjs"
       - "scripts/rubi-local-video-retention-order-smoke.sql"
       - "scripts/rubi-local-authenticated.e2e.spec.mjs"
+      - "scripts/rubi-migration-release-inventory.mjs"
       - "scripts/rubi-local-distribution-campaign-concurrency.mjs"
       - "scripts/rubi-local-distribution-publication-reference-smoke.mjs"
       - "src/lib/rubi-distribution-campaign-uniqueness.test.mjs"
@@ -78,6 +79,25 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Generate immutable migration SHA-256 inventory
+        run: |
+          set -euo pipefail
+          node scripts/rubi-migration-release-inventory.mjs 20261118001747 > "$RUNNER_TEMP/rubi-migration-release-inventory.json"
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const inventory = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/rubi-migration-release-inventory.json", "utf8"));
+          if (inventory.gitHead !== process.env.GITHUB_SHA) throw new Error("Inventory HEAD does not match workflow checkout");
+          if (!inventory.files.length || inventory.files.some(file => !/^[0-9a-f]{64}$/.test(file.sha256))) throw new Error("Migration inventory contains missing or invalid SHA-256 values");
+          if (inventory.counts.candidatesAfterBaseline !== inventory.candidates.length) throw new Error("Candidate count does not match candidate records");
+          console.log("SHA-256 inventory validated at " + inventory.gitHead + ": " + inventory.counts.timestampedFiles + " timestamped SQL files; " + inventory.counts.candidatesAfterBaseline + " candidates after baseline; " + inventory.counts.duplicateVersionGroups + " duplicate version groups. Prefixes remain non-conclusive.");
+          NODE
+      - name: Upload immutable migration SHA-256 inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-migration-release-inventory
+          path: ${{ runner.temp }}/rubi-migration-release-inventory.json
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
