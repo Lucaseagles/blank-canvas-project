@@ -1,0 +1,119 @@
+name: RUBI Production History Static Validation
+
+on:
+  push:
+    branches:
+      - sprint/381-production-history-replay
+    paths:
+      - ".github/workflows/rubi-production-history-static-validation.yml"
+      - ".github/workflows/rubi-production-history-replay.yml"
+      - "scripts/rubi-migration-release-inventory.mjs"
+      - "scripts/consolidate-local-migration-versions.mjs"
+      - "supabase/migrations/**"
+      - "docs/finance/sprint-281-migration-release-manifest.md"
+      - "src/lib/rubi-finance-*.test.mjs"
+      - "src/lib/rubi-partner-*.test.mjs"
+      - "src/lib/rubi-production-migration-release-manifest.test.mjs"
+  pull_request:
+    branches:
+      - sprint/381-integration
+    paths:
+      - ".github/workflows/rubi-production-history-static-validation.yml"
+      - ".github/workflows/rubi-production-history-replay.yml"
+      - "scripts/rubi-migration-release-inventory.mjs"
+      - "scripts/consolidate-local-migration-versions.mjs"
+      - "supabase/migrations/**"
+      - "docs/finance/sprint-281-migration-release-manifest.md"
+      - "src/lib/rubi-finance-*.test.mjs"
+      - "src/lib/rubi-partner-*.test.mjs"
+      - "src/lib/rubi-production-migration-release-manifest.test.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate deterministic migration inventory
+        run: |
+          set -euo pipefail
+          node scripts/rubi-migration-release-inventory.mjs 20261118001747 > "$RUNNER_TEMP/rubi-migration-inventory.json"
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const x = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/rubi-migration-inventory.json", "utf8"));
+          const expected = { sqlFiles: 294, timestampedFiles: 294, malformedSqlFiles: 0, candidatesAfterBaseline: 58, duplicateVersionGroups: 7 };
+          for (const [key,value] of Object.entries(expected)) {
+            if (x.counts[key] !== value) throw new Error(key + ": expected " + value + ", observed " + x.counts[key]);
+          }
+          if (x.candidates.length !== 58) throw new Error("Candidate array length mismatch");
+          if (new Set(x.candidates.map(y=>y.file)).size !== 58) throw new Error("Candidate file identity is not unique");
+          const duplicates = x.duplicateVersions.reduce((n,g)=>n+g.files.length,0);
+          if (duplicates !== 14) throw new Error("Expected 14 files across seven two-file collision groups; observed " + duplicates);
+          console.log(JSON.stringify({head:x.gitHead,counts:x.counts,uniqueCandidateVersions:new Set(x.candidates.map(y=>y.version)).size,duplicateFileCount:duplicates}));
+          NODE
+
+      - name: Validate the seven explicit local consolidation groups
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const source = await readFile("scripts/consolidate-local-migration-versions.mjs","utf8");
+          const expected = [
+            "20260902000002","20260903000000","20260911000000",
+            "20261114060000","20261114070000","20261114080000","20261114090000"
+          ];
+          for (const version of expected) {
+            if (!source.includes('"' + version + '"')) throw new Error("Missing explicit duplicate group " + version);
+          }
+          if ((source.match(/"2026\d{10}": \[/g) ?? []).length !== 7) throw new Error("Consolidation map must contain exactly seven reviewed groups");
+          console.log("Seven reviewed collision groups are explicitly allow-listed; unknown collisions fail closed.");
+          NODE
+
+      - name: Run migration release and finance static contracts
+        run: |
+          set -euo pipefail
+          node --test \
+            src/lib/rubi-production-migration-release-manifest.test.mjs \
+            src/lib/rubi-finance-domain-schema-sprint252.test.mjs \
+            src/lib/rubi-finance-operations-sprint253.test.mjs \
+            src/lib/rubi-finance-source-idempotency-sprint273.test.mjs \
+            src/lib/rubi-partner-payout-atomic-audit.test.mjs \
+            src/lib/rubi-partner-partial-payout-migration-safety.test.mjs \
+            src/lib/rubi-partner-finance-overpayment-guard.test.mjs
+
+      - name: Verify release workflow is fail-closed and production-read-only
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const workflow = await readFile(".github/workflows/rubi-production-history-replay.yml","utf8");
+          const required = [
+            "RUBI_PRODUCTION_READONLY_DB_URL",
+            "transaction_read_only",
+            "20261118001747",
+            "baselineEquivalent",
+            "migration up --local",
+            "supabase stop --no-backup"
+          ];
+          for (const term of required) if (!workflow.includes(term)) throw new Error("Replay workflow missing required fail-closed control: " + term);
+          for (const forbidden of ["supabase db push","migration repair","apply_migration"]) {
+            if (workflow.includes(forbidden)) throw new Error("Production replay workflow must not contain " + forbidden);
+          }
+          console.log("Replay workflow contains read-only, exact-baseline, local-replay and no-production-write gates.");
+          NODE
+
+      - name: Upload deterministic inventory summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-production-migration-inventory-static
+          path: ${{ runner.temp }}/rubi-migration-inventory.json
+          if-no-files-found: error
+          retention-days: 14
