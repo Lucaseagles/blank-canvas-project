@@ -1,6 +1,6 @@
 {
   "schema": "rubi-gate-freshness-snapshot/v1",
-  "checkedAt": "2026-12-04",
+  "checkedAt": "2026-12-05",
   "repository": "Lucaseagles/blank-canvas-project",
   "branchUnderReview": "sprint/381-integration",
   "prs": [
@@ -97,22 +97,22 @@
     },
     {
       "number": 430,
-      "headSha": "5958f064c03ebafa608ad33a037f8a193470498c",
+      "headSha": "73d7c271905cb7d1b99f724b146fada9f676735c",
       "requirement": "required",
       "gates": [
         {
           "name": "Hub V1 integration QA",
-          "headSha": "5958f064c03ebafa608ad33a037f8a193470498c",
-          "run": 47448151833,
+          "headSha": "73d7c271905cb7d1b99f724b146fada9f676735c",
+          "run": 47454788239,
           "conclusion": "success",
-          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47448151833"
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47454788239"
         },
         {
           "name": "RUBI Local Authenticated E2E — Four Profiles",
-          "headSha": "5958f064c03ebafa608ad33a037f8a193470498c",
-          "run": 47448151867,
+          "headSha": "73d7c271905cb7d1b99f724b146fada9f676735c",
+          "run": 47454788217,
           "conclusion": "success",
-          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47448151867"
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47454788217"
         }
       ]
     }
