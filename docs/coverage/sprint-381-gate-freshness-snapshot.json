@@ -1,0 +1,161 @@
+{
+  "schema": "rubi-gate-freshness-snapshot/v1",
+  "checkedAt": "2026-12-05",
+  "repository": "Lucaseagles/blank-canvas-project",
+  "branchUnderReview": "sprint/381-integration",
+  "prs": [
+    {
+      "number": 421,
+      "headSha": "fd44a1127694f2c5f6572156058da75182b7bd2c",
+      "requirement": "required",
+      "gates": [
+        {
+          "name": "Hub V1 integration QA",
+          "headSha": "fd44a1127694f2c5f6572156058da75182b7bd2c",
+          "run": 47014018004,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47014018004"
+        },
+        {
+          "name": "RUBI Local Authenticated E2E — Four Profiles",
+          "headSha": "fd44a1127694f2c5f6572156058da75182b7bd2c",
+          "run": 47014018115,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47014018115"
+        }
+      ]
+    },
+    {
+      "number": 422,
+      "headSha": "fd07d27ec9166c097dfd9d377fb6f3390b20a9c7",
+      "requirement": "documentation-only",
+      "gates": [],
+      "note": "PR altera somente docs/coverage/sprint-381-partner-attribution-financial-gap-audit.md; workflows por paths não foram disparados. Não declarar aprovação de gate."
+    },
+    {
+      "number": 430,
+      "headSha": "73d7c271905cb7d1b99f724b146fada9f676735c",
+      "requirement": "required",
+      "gates": [
+        {
+          "name": "Hub V1 integration QA",
+          "headSha": "73d7c271905cb7d1b99f724b146fada9f676735c",
+          "run": 47454788239,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47454788239"
+        },
+        {
+          "name": "RUBI Local Authenticated E2E — Four Profiles",
+          "headSha": "73d7c271905cb7d1b99f724b146fada9f676735c",
+          "run": 47454788217,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47454788217"
+        }
+      ]
+    },
+    {
+      "number": 432,
+      "headSha": "4e5302d3749de1d8426401dfcbb03d72697967d5",
+      "requirement": "required",
+      "gates": [
+        {
+          "name": "Hub V1 integration QA",
+          "headSha": "4e5302d3749de1d8426401dfcbb03d72697967d5",
+          "run": 47458166268,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47458166268"
+        },
+        {
+          "name": "RUBI Local Authenticated E2E — Four Profiles",
+          "headSha": "4e5302d3749de1d8426401dfcbb03d72697967d5",
+          "run": 47458166392,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47458166392"
+        }
+      ]
+    },
+    {
+      "number": 433,
+      "headSha": "88d699c54dbf0eed1d8a24b4d76afdb41141e4ce",
+      "requirement": "required",
+      "gates": [
+        {
+          "name": "Hub V1 integration QA",
+          "headSha": "88d699c54dbf0eed1d8a24b4d76afdb41141e4ce",
+          "run": 47459146008,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47459146008"
+        },
+        {
+          "name": "RUBI Local Authenticated E2E — Four Profiles",
+          "headSha": "88d699c54dbf0eed1d8a24b4d76afdb41141e4ce",
+          "run": 47459146025,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47459146025"
+        }
+      ]
+    },
+    {
+      "number": 434,
+      "headSha": "537611433416dfe39f625429655a180fd2f310de",
+      "requirement": "required",
+      "gates": [
+        {
+          "name": "Hub V1 integration QA",
+          "headSha": "537611433416dfe39f625429655a180fd2f310de",
+          "run": 47463050505,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47463050505"
+        },
+        {
+          "name": "RUBI Local Authenticated E2E — Four Profiles",
+          "headSha": "537611433416dfe39f625429655a180fd2f310de",
+          "run": 47463050484,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47463050484"
+        },
+        {
+          "name": "RUBI V1 score ledger integrity",
+          "headSha": "537611433416dfe39f625429655a180fd2f310de",
+          "run": 47463050472,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47463050472"
+        }
+      ]
+    }
+  ],
+  "integrationHead": {
+    "branch": "sprint/381-integration",
+    "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+    "gates": [
+      {
+        "name": "Hub V1 integration QA",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381326,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381326"
+      },
+      {
+        "name": "RUBI Local Authenticated E2E — Four Profiles",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381310,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381310"
+      },
+      {
+        "name": "Sprint 33 QA",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381299,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381299"
+      },
+      {
+        "name": "RUBI V1 score ledger integrity",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381264,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381264"
+      }
+    ]
+  }
+}

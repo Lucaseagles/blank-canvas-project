@@ -1,0 +1,544 @@
+{
+  "schema": "rubi-v1-score-ledger/v1",
+  "title": "RUBI Eagles V1 — ledger de cobertura por critério",
+  "denominator": 48,
+  "officialAggregate": {
+    "accepted": 39,
+    "maximum": 48,
+    "percent": 81.25,
+    "state": "official-carried-aggregate",
+    "authority": {
+      "type": "score-authority",
+      "pr": null,
+      "headSha": "ac3fa7914ffc37379fae73508f1d8cd6ad860f70",
+      "run": null,
+      "url": "https://github.com/Lucaseagles/blank-canvas-project/blob/sprint/381-integration/docs/coverage/sprint-368-v1-score-ledger-reconciliation-2026-11-27.md"
+    },
+    "note": "O agregado 39/48 é a referência operacional vigente. A distribuição individual completa não está reconciliada."
+  },
+  "reconciliation": {
+    "status": "partial",
+    "reconciledAcceptedRows": 4.5,
+    "unallocatedAcceptedAggregate": 34.5,
+    "unreconciledCriteria": 43,
+    "rule": "34.5 é apenas resíduo agregado não alocado; não representa pontuação atribuída a qualquer critério. Linhas não reconciliadas permanecem n/d."
+  },
+  "criteria": [
+    {
+      "id": "01.1",
+      "description": "Cadastro dos três públicos",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "01.2",
+      "description": "Feed de descoberta",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "01.3",
+      "description": "Personalização por audiência",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "01.4",
+      "description": "Coortes e recompra pagas",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "02.1",
+      "description": "Histórico de produtos e vídeos",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "02.2",
+      "description": "Narrativa e vídeos da marca",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "02.3",
+      "description": "Movimentos Story versionados",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "02.4",
+      "description": "Jornada Story E2E",
+      "maximum": 1,
+      "accepted": 0.5,
+      "state": "accepted-historically",
+      "evidence": [
+        {
+          "type": "accepted-score-decision",
+          "pr": 359,
+          "headSha": "4fe537d8951d25d2d4a339bc83828ff4e1b9c817",
+          "run": 45922075655,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/blob/sprint/381-integration/docs/coverage/sprint-359-criterion-02-4-partial-closure-2026-11-26.md"
+        },
+        {
+          "type": "authenticated-story-e2e",
+          "pr": null,
+          "headSha": "a878cbe4a4f584d959b73ce142f54f156573ce6a",
+          "run": 45750796298,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/45750796298"
+        }
+      ]
+    },
+    {
+      "id": "03.1",
+      "description": "Vitrine e vídeos",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "03.2",
+      "description": "UTM e roteamento",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "03.3",
+      "description": "Distribuição multicanal confirmada",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "03.4",
+      "description": "Comissões externas conciliadas",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "04.1",
+      "description": "Catálogo de produtos e fornecedores",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "04.2",
+      "description": "Pré-checkout validado",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "04.3",
+      "description": "Landing editorial aprovada",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "04.4",
+      "description": "Checkout/host externo preparado e conciliado",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "05.1",
+      "description": "Preços/quantidades no atacado",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "05.2",
+      "description": "Cotações e respostas",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "05.3",
+      "description": "Requisição de reposição",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "05.4",
+      "description": "Pedido B2B pago e frete auditado",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "06.1",
+      "description": "Grants aprovados",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "06.2",
+      "description": "Links e visitas individuais",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "06.3",
+      "description": "Comissões e relatórios",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "06.4",
+      "description": "Compra externa atribuída e conciliada",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "07.1",
+      "description": "Playbook de ofertas",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "07.2",
+      "description": "Publicação e revogação segura",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "07.3",
+      "description": "Variantes persistidas e comparáveis",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "07.4",
+      "description": "Biblioteca de ativos reutilizáveis e licenciados",
+      "maximum": 1,
+      "accepted": 1,
+      "state": "accepted-historically",
+      "evidence": [
+        {
+          "type": "accepted-score-decision",
+          "pr": 207,
+          "headSha": "0d8bf2d88dec3b5c9d5e7b12ae65b597299292f9",
+          "run": 43735626465,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/blob/sprint/381-integration/docs/rubi-coverage-v1-sprint207-license-review.md"
+        },
+        {
+          "type": "hub-v1-qa",
+          "pr": 207,
+          "headSha": "0d8bf2d88dec3b5c9d5e7b12ae65b597299292f9",
+          "run": 43735626465,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/43735626465"
+        },
+        {
+          "type": "sprint-33-qa",
+          "pr": 207,
+          "headSha": "0d8bf2d88dec3b5c9d5e7b12ae65b597299292f9",
+          "run": 43735626466,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/43735626466"
+        }
+      ]
+    },
+    {
+      "id": "08.1",
+      "description": "Múltiplos movimentos por SKU",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "08.2",
+      "description": "Público/ângulo validado",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "08.3",
+      "description": "Criativos/páginas e experimento A/B",
+      "maximum": 1,
+      "accepted": 1,
+      "state": "accepted-historically",
+      "evidence": [
+        {
+          "type": "accepted-score-decision",
+          "pr": 390,
+          "headSha": "f7b9c5a464d7eaf0a11743929735de597d0aba25",
+          "run": 46054631120,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/blob/sprint/381-integration/docs/coverage/sprint-363-score-conversion-08-3-2026-11-27.md"
+        },
+        {
+          "type": "hub-v1-qa",
+          "pr": 390,
+          "headSha": "f7b9c5a464d7eaf0a11743929735de597d0aba25",
+          "run": 46054631120,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/46054631120"
+        },
+        {
+          "type": "sprint-33-qa",
+          "pr": 390,
+          "headSha": "f7b9c5a464d7eaf0a11743929735de597d0aba25",
+          "run": 46054631118,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/46054631118"
+        },
+        {
+          "type": "four-profile-e2e",
+          "pr": 390,
+          "headSha": "f7b9c5a464d7eaf0a11743929735de597d0aba25",
+          "run": 46054631144,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/46054631144"
+        }
+      ]
+    },
+    {
+      "id": "08.4",
+      "description": "Desempenho por público e movimento",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "09.1",
+      "description": "Admin tipos de ofertas complementares",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "09.2",
+      "description": "Cross-sell e downsell separados",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "09.3",
+      "description": "Bump cobrado no checkout Kairos",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "09.4",
+      "description": "Upsell pós-compra confirmado",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "10.1",
+      "description": "Eventos de aquisição e pré-checkout",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "10.2",
+      "description": "Painel orgânico canal/campanha",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "10.3",
+      "description": "Comparação e retenção por variante",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "10.4",
+      "description": "Compra paga e LTV reais",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "11.1",
+      "description": "Proteção server-side do Master",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "11.2",
+      "description": "Gestão administrativa de catálogo",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "11.3",
+      "description": "Auditoria administrativa completa",
+      "maximum": 1,
+      "accepted": 1,
+      "state": "accepted-historically",
+      "evidence": [
+        {
+          "type": "accepted-score-decision",
+          "pr": 382,
+          "headSha": "48dc4faff870b532d378315ecbd11d3c71a92d62",
+          "run": 46027098985,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/blob/sprint/381-integration/docs/coverage/sprint-362-criterion-11-3-closeout-2026-11-27.md"
+        },
+        {
+          "type": "hub-v1-qa",
+          "pr": 382,
+          "headSha": "48dc4faff870b532d378315ecbd11d3c71a92d62",
+          "run": 46027098985,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/46027098985"
+        },
+        {
+          "type": "sprint-33-qa",
+          "pr": 382,
+          "headSha": "48dc4faff870b532d378315ecbd11d3c71a92d62",
+          "run": 46027098925,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/46027098925"
+        },
+        {
+          "type": "four-profile-e2e",
+          "pr": 382,
+          "headSha": "48dc4faff870b532d378315ecbd11d3c71a92d62",
+          "run": 46027098895,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/46027098895"
+        }
+      ]
+    },
+    {
+      "id": "11.4",
+      "description": "Múltiplos masters sem hardcode",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "12.1",
+      "description": "CI TypeScript lint build testes",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "12.2",
+      "description": "Migrações e RLS protegidas",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    },
+    {
+      "id": "12.3",
+      "description": "E2E mobile/desktop dos quatro perfis",
+      "maximum": 1,
+      "accepted": 1,
+      "state": "accepted-historically",
+      "evidence": [
+        {
+          "type": "accepted-score-decision",
+          "pr": 329,
+          "headSha": "7cb2c848f4ed08af03039b2c365a1ca28233cda9",
+          "run": 45854911734,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/blob/sprint/381-integration/docs/coverage/criterion-12-3-four-profile-e2e-closure-2026-11-26.md"
+        },
+        {
+          "type": "hub-v1-qa",
+          "pr": 328,
+          "headSha": "53b7c5a3fb5e1039e45512219cdc864b86c27a73",
+          "run": 45844952587,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/45844952587"
+        },
+        {
+          "type": "sprint-33-qa",
+          "pr": 328,
+          "headSha": "53b7c5a3fb5e1039e45512219cdc864b86c27a73",
+          "run": 45844951760,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/45844951760"
+        },
+        {
+          "type": "four-profile-e2e",
+          "pr": 328,
+          "headSha": "53b7c5a3fb5e1039e45512219cdc864b86c27a73",
+          "run": 45844951884,
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/45844951884"
+        }
+      ]
+    },
+    {
+      "id": "12.4",
+      "description": "Pedido real, repasse e estorno",
+      "maximum": 1,
+      "accepted": "n/d",
+      "state": "unreconciled",
+      "evidence": []
+    }
+  ],
+  "invariants": [
+    "hub_products e products são catálogos distintos",
+    "aquisição de cliente não é venda, pagamento ou comissão",
+    "first-touch de aquisição mantém janela de 90 dias",
+    "Shadow Master permanece único e privado",
+    "não criar segundo ledger nem tabelas paralelas de comissão",
+    "nenhuma migration é aplicada em produção por este ledger"
+  ]
+}
