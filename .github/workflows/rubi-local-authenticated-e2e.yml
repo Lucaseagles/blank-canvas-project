@@ -197,7 +197,7 @@ jobs:
           if (!Array.isArray(report.tables) || !Array.isArray(report.functions) || !Array.isArray(report.triggers) || !Array.isArray(report.unrestricted_public_write_policies)) {
             throw new Error("Catalog snapshot collections are invalid");
           }
-          if (!/^17\\.6(?:\\.|$)/.test(String(report.postgres_version)) || Number(report.postgres_version_num) !== 170006) {
+          if (!String(report.postgres_version).startsWith("17.6") || Number(report.postgres_version_num) !== 170006) {
             throw new Error("Migration rehearsal requires exact PostgreSQL 17.6 (server_version_num 170006); observed " + report.postgres_version + " (" + report.postgres_version_num + ")");
           }
           if (!Number.isInteger(report.migration_history_count) || report.migration_history_count < 1 || !report.latest_migration_version) {
