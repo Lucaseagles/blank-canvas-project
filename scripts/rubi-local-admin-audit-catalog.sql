@@ -7,6 +7,10 @@
 select pg_catalog.jsonb_pretty(pg_catalog.jsonb_build_object(
   'generated_at', pg_catalog.clock_timestamp(),
   'database_scope', 'disposable local Supabase; public schema catalog metadata only',
+  'postgres_version', pg_catalog.current_setting('server_version'),
+  'postgres_version_num', pg_catalog.current_setting('server_version_num')::integer,
+  'migration_history_count', (select count(*) from supabase_migrations.schema_migrations),
+  'latest_migration_version', (select max(version) from supabase_migrations.schema_migrations),
   'limitations', pg_catalog.jsonb_build_array(
     'Catalog metadata does not prove application reachability or business-level audit completeness.',
     'Function names and grants do not prove that every caller validates the intended actor.',
