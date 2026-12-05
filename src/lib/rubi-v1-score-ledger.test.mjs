@@ -49,6 +49,12 @@ test("gate verifier accepts only evidence on the exact PR HEAD", async () => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("gate verifier rejects a stale integration HEAD run", async () => {
+  const result = await runWithTempJson(gateSource, data => { data.integrationHead.gates[0].headSha="0".repeat(40); }, freshness);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /integration HEAD: stale/);
+});
+
 test("gate verifier rejects a stale workflow run", async () => {
   const result = await runWithTempJson(gateSource, data => { data.prs.find(x=>x.number===421).gates[0].headSha="0".repeat(40); }, freshness);
   assert.notEqual(result.status, 0);

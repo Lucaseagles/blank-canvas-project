@@ -94,6 +94,68 @@
           "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47459146025"
         }
       ]
+    },
+    {
+      "number": 434,
+      "headSha": "537611433416dfe39f625429655a180fd2f310de",
+      "requirement": "required",
+      "gates": [
+        {
+          "name": "Hub V1 integration QA",
+          "headSha": "537611433416dfe39f625429655a180fd2f310de",
+          "run": 47463050505,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47463050505"
+        },
+        {
+          "name": "RUBI Local Authenticated E2E — Four Profiles",
+          "headSha": "537611433416dfe39f625429655a180fd2f310de",
+          "run": 47463050484,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47463050484"
+        },
+        {
+          "name": "RUBI V1 score ledger integrity",
+          "headSha": "537611433416dfe39f625429655a180fd2f310de",
+          "run": 47463050472,
+          "conclusion": "success",
+          "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47463050472"
+        }
+      ]
     }
-  ]
+  ],
+  "integrationHead": {
+    "branch": "sprint/381-integration",
+    "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+    "gates": [
+      {
+        "name": "Hub V1 integration QA",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381326,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381326"
+      },
+      {
+        "name": "RUBI Local Authenticated E2E — Four Profiles",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381310,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381310"
+      },
+      {
+        "name": "Sprint 33 QA",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381299,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381299"
+      },
+      {
+        "name": "RUBI V1 score ledger integrity",
+        "headSha": "f5f11cbc7bc391ff84a4ab55ecb06b09e00883c3",
+        "run": 47526381264,
+        "conclusion": "success",
+        "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47526381264"
+      }
+    ]
+  }
 }
