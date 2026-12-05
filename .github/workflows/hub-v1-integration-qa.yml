@@ -9,6 +9,7 @@ on:
       - feat/admin-hub-suppliers-2026-11-03
       - feat/admin-hub-product-edit-2026-11-03
       - feat/wholesale-catalog-ux-2026-11-03
+      - sprint/381-integration
   pull_request:
     paths:
       - 'src/lib/**'
