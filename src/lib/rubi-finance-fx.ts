@@ -69,7 +69,9 @@ export function formatMinorUnits(
   definitions: readonly CurrencyDefinition[],
 ): string {
   const currency = getCurrency(currencyCode, definitions);
-  if (!/^(?:0|[1-9]\d*)$/.test(amountMinor)) throw new Error("Minor-unit amount must be a non-negative integer string");
+  if (typeof amountMinor !== "string" || amountMinor.length > 80 || !/^(?:0|[1-9]\d*)$/.test(amountMinor)) {
+    throw new Error("Minor-unit amount must be a bounded non-negative integer string");
+  }
   const value = BigInt(amountMinor);
   const scale = currency.minorUnit;
   if (scale === 0) return value.toString();
@@ -104,8 +106,12 @@ export function convertMinorUnits(input: {
   const source = getCurrency(input.sourceCurrency, input.definitions);
   const target = getCurrency(input.targetCurrency, input.definitions);
   if (source.code === target.code) throw new Error("Source and target currencies must differ");
-  if (!/^(?:0|[1-9]\d*)$/.test(input.amountMinor)) {
-    throw new Error("Source amount must be a non-negative integer string");
+  if (
+    typeof input.amountMinor !== "string" ||
+    input.amountMinor.length > 80 ||
+    !/^(?:0|[1-9]\d*)$/.test(input.amountMinor)
+  ) {
+    throw new Error("Source amount must be a bounded non-negative integer string");
   }
   if (input.roundingMode !== undefined && input.roundingMode !== "half_up") {
     throw new Error("Unsupported rounding mode");
