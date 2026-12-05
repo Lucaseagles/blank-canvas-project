@@ -13,6 +13,7 @@ on:
     branches:
       - sprint/381-score-ledger-child
       - sprint/381-integration
+      - sprint/381-ledger-close-child
 
 permissions:
   contents: read
