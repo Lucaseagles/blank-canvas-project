@@ -208,3 +208,93 @@ A solicitação definitiva de execução somente poderá ser emitida após:
 **Estado atual:** os itens 1–6 ainda não estão integralmente comprovados; o replay descartável não foi executado nesta sessão por indisponibilidade de Docker/psql no runner disponível. Portanto, este registro é uma pré-solicitação formal e um bloqueio explícito, não uma autorização.
 
 **Proibição vigente:** não executar `db push`, `migration repair`, SQL manual, replay, alteração de schema ou deploy no Supabase de produção. Nenhuma aprovação tácita será inferida de CI verde ou merge de código.
+
+
+## Sprint 381 — inventário SHA-256 completo das 58 candidatas (2026-12-05)
+
+**Evidência reproduzível:** workflow Four Profiles E2E, execução PR #438, artefato `rubi-migration-release-inventory`, run [47541017683](https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47541017683). O inventário foi calculado no checkout do merge ref `f7f4e9bf0ace2ec2a4128ab83b923f719d833967`, antes da consolidação local de colisões, usando `scripts/rubi-migration-release-inventory.mjs`.
+
+Resultado: 294 arquivos SQL timestamped; zero nomes malformados; 58 candidatas posteriores ao baseline `20261118001747`; sete grupos de prefixos duplicados. Cada hash abaixo é SHA-256 do conteúdo exato do arquivo no checkout identificado. A classificação permanece deliberadamente **candidata / equivalência não demonstrada**; a lista não afirma que as migrations estejam pendentes ou ausentes em produção.
+
+| Versão | Arquivo | SHA-256 | Classificação |
+|---|---|---|---|
+| `20261118010100` | `20261118010100_rubi_video_launch_atomic_audit.sql` | `e40d2f2e7cfe767ef74e6264bf39f998cf9d898414071c3668977650f2d43915` | candidato; equivalência ainda não demonstrada |
+| `20261118020100` | `20261118020100_rubi_editorial_session_journey_uuid_fix.sql` | `78e02424a1316fdcf9713f8fe8e7eee9c0727c4e16587a1fe3084057b0f9bdd4` | candidato; equivalência ainda não demonstrada |
+| `20261118020200` | `20261118020200_rubi_scheduled_post_worker_atomic_audit.sql` | `36e93320251ce4329ba8e64d7d8bdd2f0cfce0750cc8be814ac1a3f4ac6cad15` | candidato; equivalência ainda não demonstrada |
+| `20261118030000` | `20261118030000_rubi_partner_payout_atomic_audit.sql` | `93e8e5976341b4596b711b2c775936a878dd6fab797b87569c2ea2affa403c95` | candidato; equivalência ainda não demonstrada |
+| `20261118040000` | `20261118040000_rubi_partner_partial_payouts.sql` | `5f8d04c0f3447f2f04101818567bda812237be16cc19bb00329387804111708a` | candidato; equivalência ainda não demonstrada |
+| `20261118050000` | `20261118050000_rubi_financial_domain_core_sprint252.sql` | `cbcc062f6cb005bf5dd4a920fe78f2d0d8fabb180e8877815e904badf3ae783a` | candidato; equivalência ainda não demonstrada |
+| `20261118060000` | `20261118060000_rubi_finance_atomic_operations_sprint253.sql` | `2ffd03533213c7a1a96abdb37498355244b5549791b613cd87830366b2fe96b1` | candidato; equivalência ainda não demonstrada |
+| `20261118070000` | `20261118070000_rubi_finance_source_idempotency_sprint273.sql` | `4f29f2d4ed121a1df3725fa9c378655385771a19bbad742ec8342aa226636e45` | candidato; equivalência ainda não demonstrada |
+| `20261119000100` | `20261119000100_rubi_partner_public_storefront.sql` | `3ca300ed311441a45b2691076eabbc89a7f45c40db77dfcedc8aa276a60dcd7f` | candidato; equivalência ainda não demonstrada |
+| `20261120190000` | `20261120190000_rubi_smart_collection_atomic_audit.sql` | `e8546710efc96308e91f7bbc814f51c3507c9f771357a713cf44c1d37b2a82e6` | candidato; equivalência ainda não demonstrada |
+| `20261120210000` | `20261120210000_rubi_product_lifecycle_atomic_audit.sql` | `39d7b8b2186756fdceca4c9250ce038c2770e712501a8f6b18e8c3fbd06c0987` | candidato; equivalência ainda não demonstrada |
+| `20261120220000` | `20261120220000_rubi_social_channel_atomic_audit.sql` | `f1ccb81bff94efe5157f4d47e58487b188f34d31d60378d0de7219bd7f700619` | candidato; equivalência ainda não demonstrada |
+| `20261120230000` | `20261120230000_rubi_social_proof_settings_allowlist.sql` | `ab5999f46b5595cabcfab8b0384c9c34a183e9681d0fd17bb0fc3e08c74d2e07` | candidato; equivalência ainda não demonstrada |
+| `20261121120000` | `20261121120000_restore_gamification_owner_policy.sql` | `32184659bf56728f608893b21018ce86ae4d84895eb7da2264d08ffabe1be588` | candidato; equivalência ainda não demonstrada |
+| `20261122160000` | `20261122160000_restore_scheduled_posts.sql` | `f5242e6773114af2a68e7f5c3a02fc3887dc2f67ae3c27c86c56b06999650b4f` | candidato; equivalência ainda não demonstrada |
+| `20261122170000` | `20261122170000_harden_rubi_audit_trigger_search_paths.sql` | `4fe02a4699cf2a26467d2a95026152bb9a9a57397ccf2c634a6ccc48dd0a6ea4` | candidato; equivalência ainda não demonstrada |
+| `20261124010000` | `20261124010000_sprint306_admin_audit_actor_email.sql` | `fee8a14ca640b66b57ff9b0130f948e83159f6025be270b40781699e3b88481f` | candidato; equivalência ainda não demonstrada |
+| `20261124020000` | `20261124020000_sprint306_atomic_story_checkout_eligibility.sql` | `88b836a7e2c48712efb94c3d97e2f20965da21cf9425be39d8e7ce41b14ea939` | candidato; equivalência ainda não demonstrada |
+| `20261124120000` | `20261124120000_sprint306_harden_content_notification_queue_temp_table.sql` | `b234a99984dec55fcf0427c617eb7fba8acc09f84a3b4b3f299263bdc39874c8` | candidato; equivalência ainda não demonstrada |
+| `20261125120000` | `20261125120000_rubi_strategy_orchestration_pause_audit.sql` | `c8c289ff384e75f5b989f62e5e4d9f3ed8deb089028735dee1af749df503a911` | candidato; equivalência ainda não demonstrada |
+| `20261125143000` | `20261125143000_rubi_strategy_orchestration_create_audit.sql` | `880a79f1da0c2af9ddb6fc72379991ffab1352ffce9edebc09e2790242be2ea0` | candidato; equivalência ainda não demonstrada |
+| `20261125160000` | `20261125160000_rubi_strategy_orchestration_plan_approval_audit.sql` | `36422c988c98c2371a275e26d9ed4bf17df78f1046170d614ae8da498f86b887` | candidato; equivalência ainda não demonstrada |
+| `20261125170000` | `20261125170000_rubi_strategy_orchestration_close_legacy_writes.sql` | `a053025b82d388a49a5b37a357f109ca4beb963f551aa4f6652fdcb5ad93979f` | candidato; equivalência ainda não demonstrada |
+| `20261125195000` | `20261125195000_rubi_smart_collection_server_only_grants.sql` | `19f1ca0070d03904233e06ac257fece188a299f97d3d1c22ff7e3c6cc90c1df3` | candidato; equivalência ainda não demonstrada |
+| `20261126011000` | `20261126011000_rubi_public_table_privilege_hardening.sql` | `7f8de8fc6a27cfc3ccc673acaf5516bc996853d74525ac612c2d1a16c0a0754b` | candidato; equivalência ainda não demonstrada |
+| `20261126020000` | `20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql` | `3c880cabe623476d0d09aa485683b58b644a41449a0547341b0d3610239deca7` | candidato; equivalência ainda não demonstrada |
+| `20261126083000` | `20261126083000_rubi_brand_identity_atomic_audit.sql` | `9bc6fc31fec9f72fe710adaf078699ae9ce08bd9eb9384c02825522ac2cd256a` | candidato; equivalência ainda não demonstrada |
+| `20261126100000` | `20261126100000_rubi_referral_tiers_atomic_audit.sql` | `1d610be6e59f69b41052612bcf7d9ac1ba6df11ceab12042b7584183203f90d8` | candidato; equivalência ainda não demonstrada |
+| `20261126113000` | `20261126113000_rubi_telegram_config_atomic_audit.sql` | `8aefda6f300877962349e84d00af7fe6136dbaaf0f41adff7ce747a5654ce385` | candidato; equivalência ainda não demonstrada |
+| `20261126123000` | `20261126123000_rubi_business_quote_admin_atomic_audit.sql` | `1b63206b24ee915a6fc75b433e2b7d72f669a395f6e0dcba52244c6be631dede` | candidato; equivalência ainda não demonstrada |
+| `20261126130000` | `20261126130000_rubi_partner_creator_submissions.sql` | `dfc59f4029b9f9eba1100a411be6701e39b48ecfd021d0002f28ab20bf28d387` | candidato; equivalência ainda não demonstrada |
+| `20261126140000` | `20261126140000_rubi_partner_customer_acquisition.sql` | `da38be47c08ab4dcc06c0993872c8828803712fff3e3d00ae47c2d2ec04dcd5d` | candidato; equivalência ainda não demonstrada |
+| `20261126141000` | `20261126141000_rubi_opportunity_alert_atomic_audit.sql` | `fbc4cbced5072a3045e347365d95af6412d1243950faeab7b1f6d7479d72b60d` | candidato; equivalência ainda não demonstrada |
+| `20261126142000` | `20261126142000_rubi_opportunity_refresh_atomic_audit.sql` | `3b087a581dc5adf8df351876939267135f271006bfb8b4fc535da5ae29aa2783` | candidato; equivalência ainda não demonstrada |
+| `20261126150000` | `20261126150000_rubi_partner_academy_progress.sql` | `9a95ebf46c084975bd55bcc5a361091fec5c746b9aac8014a89a78e2dce26b67` | candidato; equivalência ainda não demonstrada |
+| `20261127100000` | `20261127100000_rubi_customer_coupons_atomic_audit.sql` | `c6110a9fbc50a2cd8b0b277a55b89e03706709f810389fefcc1abeff52633722` | candidato; equivalência ainda não demonstrada |
+| `20261127110000` | `20261127110000_rubi_support_faq_atomic_audit.sql` | `56615c0f81fecff7ee2f586ed7ee14d41fdfdcffbe6eb5e02a34d1e6591005b1` | candidato; equivalência ainda não demonstrada |
+| `20261127120000` | `20261127120000_rubi_product_media_atomic_audit.sql` | `d20f5dd22a061a7d97d191ceae6b9ebbc0daab05f00f520b02cc13cc9c926859` | candidato; equivalência ainda não demonstrada |
+| `20261127130000` | `20261127130000_rubi_manual_automation_atomic_audit.sql` | `2de164e1c740628e44d1d475839bdc081b38687b0dfe1d38710fba5b54a4cf7b` | candidato; equivalência ainda não demonstrada |
+| `20261127150000` | `20261127150000_rubi_admin_user_ban_atomic_audit.sql` | `50dc3862d43ebf92fa465c144cc2fb3bb8811405264f1dabb8e948d366ba83ac` | candidato; equivalência ainda não demonstrada |
+| `20261127160000` | `20261127160000_rubi_manual_trending_atomic_audit.sql` | `b480f5e0d05afb51db63442b0e9fb4adb95f907a452ba6470605fd42643ed798` | candidato; equivalência ainda não demonstrada |
+| `20261127170000` | `20261127170000_rubi_telegram_manual_send_outbox.sql` | `2e206900c89abd421c39e3c247ffd9dac7d550f738fdef911114d4a2e9f33f0f` | candidato; equivalência ainda não demonstrada |
+| `20261127180000` | `20261127180000_rubi_social_channel_dml_hardening.sql` | `d1c9ccc4f94f5b276f079c1e09d82401cb13a932a43ed4b6773e71889a7cc001` | candidato; equivalência ainda não demonstrada |
+| `20261127210000` | `20261127210000_rubi_opportunity_alert_dml_hardening.sql` | `f3fe77c1c2a20b4b294826224a8ce5e328e2e1451ee3502a97325ea1c470dc46` | candidato; equivalência ainda não demonstrada |
+| `20261127220000` | `20261127220000_rubi_telegram_messages_dml_hardening.sql` | `1c49d7b2991f4e8b4c7ef0b14db75cdb0b21a3b8712d75a9dc660dd0f4d92db9` | candidato; equivalência ainda não demonstrada |
+| `20261127230000` | `20261127230000_rubi_admin_settings_dml_hardening.sql` | `7dd73d0ec1e91189b6c27db48c68be30f9cd29df78caab5cdce614973b574270` | candidato; equivalência ainda não demonstrada |
+| `20261127235900` | `20261127235900_rubi_user_data_rls_policy_hardening.sql` | `75ccdf117b0b9039f843256af58735bb4fbfc66551512b7794e472d6b0036f8e` | candidato; equivalência ainda não demonstrada |
+| `20261127240000` | `20261127240000_rubi_video_content_dml_hardening.sql` | `dbd8770334a96f09f487423190b33572062a5cac25793d3b74d5d8cc00d4f9c2` | candidato; equivalência ainda não demonstrada |
+| `20261127250000` | `20261127250000_rubi_system_owned_legacy_dml_hardening.sql` | `21437e8c44162de93afb9367fb1a0c3aa0a89c09420ff0f8ae9b1cb8dd757b8c` | candidato; equivalência ainda não demonstrada |
+| `20261127260000` | `20261127260000_rubi_share_studio_atomic_audit.sql` | `6343d6c1378cddb4bacc92bd31fe1e35471e6acefedd8885bc6b12a5b282978d` | candidato; equivalência ainda não demonstrada |
+| `20261127270000` | `20261127270000_rubi_marketplace_server_only_writes.sql` | `2cfe29b2eae5e9a1965531b9270b60d5e9cbf3fd4bd903adfcbbe7ae10327413` | candidato; equivalência ainda não demonstrada |
+| `20261128010000` | `20261128010000_rubi_definer_function_execute_grants.sql` | `c07c93fd88eca7633bdc09c073227a729e5aba0a93e20d05ebcb211f32fbb805` | candidato; equivalência ainda não demonstrada |
+| `20261128090000` | `20261128090000_rubi_distribution_publication_reference_guard.sql` | `3bcf17cdc5c64662d4cbd85be2995f12acaa97ad592f5cc0cb6546fdf6a76dc3` | candidato; equivalência ainda não demonstrada |
+| `20261130120000` | `20261130120000_rubi_story_version_history.sql` | `f0c01afff8d011f815672d86d3eb8b1dd0f73a1c7cd471c86ff0a8e8139ae346` | candidato; equivalência ainda não demonstrada |
+| `20261130150000` | `20261130150000_rubi_story_logical_archive_restore.sql` | `919947948e1fb6efed6e37aeeaf8723802c671bcf38715999a050af895b1c62f` | candidato; equivalência ainda não demonstrada |
+| `20261202120000` | `20261202120000_rubi_audience_review_transition_gate.sql` | `00d95f2f45fb8dea2f7a350f7f1ae100569b665565b3c1fa8424b7a21d7eaf99` | candidato; equivalência ainda não demonstrada |
+| `20261202160000` | `20261202160000_rubi_video_retention_event_order.sql` | `fbc9e1cd316510fb7863f3a40eae414cf012f1752e02206ba8a38ff4d856e0bd` | candidato; equivalência ainda não demonstrada |
+| `20261202180000` | `20261202180000_rubi_social_proof_optout_read_boundary.sql` | `238cdd86e36a6d69ada3ee0fb08d03c820976ca11b790134f31bf0b3ff80eabe` | candidato; equivalência ainda não demonstrada |
+
+### Colisões de prefixo preservadas para reconciliação
+
+| Versão | Arquivos |
+|---|---|
+| `20260902000002` | `20260902000002_sprint34_secure_hub_platform_registry.sql`; `20260902000002_sprint34_secure_hub_platforms.sql` |
+| `20260903000000` | `20260903000000_sprint36_worker_truthfulness.sql`; `20260903000000_sprint37_categories_filters.sql` |
+| `20260911000000` | `20260911000000_sprint31_strategy_orchestrator.sql`; `20260911000000_sprint40_opportunity_engine.sql` |
+| `20261114060000` | `20261114060000_rubi_creator_fit_review.sql`; `20261114060000_rubi_partner_manual_reconciliation_evidence.sql` |
+| `20261114070000` | `20261114070000_rubi_b2b_tier_integrity.sql`; `20261114070000_rubi_product_inline_atomic_audit.sql` |
+| `20261114080000` | `20261114080000_rubi_bulk_product_status_atomic.sql`; `20261114080000_rubi_onboarding_quiz_atomic.sql` |
+| `20261114090000` | `20261114090000_rubi_movement_controlled_ab.sql`; `20261114090000_rubi_scheduled_post_decision_atomic.sql` |
+
+### Evidência do banco descartável e limite do replay
+
+O runner corrigido comprovou PostgreSQL `17.6` (`server_version_num=170006`) e produziu snapshot read-only de 138 tabelas, 227 funções e 36 triggers, com zero policies irrestritas de escrita para PUBLIC/anon. O mesmo run concluiu 24/24 testes autenticados (0 falhas, 0 skipped) em mobile/desktop para consumidor, lojista, parceiro e Master, além dos smokes de segurança/atomicidade/concorrência executados antes dos E2E.
+
+**Limite determinante:** esse banco descartável aplicou o conjunto local de 287 versões de migration até `20261202180000`; o histórico de produção continua com 219 registros até `20261118001747`. Portanto, este run comprova versão do PostgreSQL, integridade do bootstrap local e os testes listados, mas **não comprova replay integral das 58 candidatas a partir de um snapshot de schema equivalente ao baseline real de produção**. Não promover nenhuma das 58 a “pendente” sem equivalência de conteúdo/objeto e proveniência.
+
+### Próxima classificação obrigatória
+
+Para cada uma das 58 linhas: (1) recuperar proveniência Git incluindo renames/cópias; (2) mapear objetos criados/alterados/removidos e dependências SQL; (3) comparar definições, assinaturas, grants, RLS, triggers e constraints no catálogo de produção; (4) classificar como equivalente já aplicada, aplicada com drift, não aplicada comprovada, duplicada/renomeada ou indeterminada. O replay completo permanece bloqueado até existir snapshot de schema baseline equivalente, exportado de forma verificável e sem dados pessoais.
