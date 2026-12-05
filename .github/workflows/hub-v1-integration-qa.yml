@@ -241,6 +241,18 @@ jobs:
         run: npm run test:rubi-migration-release-manifest
       - name: RUBI deterministic migration release inventory regression
         run: npm run test:rubi-migration-inventory
+      - name: Generate immutable migration inventory artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/rubi-migration-release"
+          node scripts/rubi-migration-release-inventory.mjs > "$RUNNER_TEMP/rubi-migration-release/inventory.json"
+          node --input-type=module -e "import fs from 'node:fs'; const p=process.env.RUNNER_TEMP+'/rubi-migration-release/inventory.json'; const d=JSON.parse(fs.readFileSync(p,'utf8')); console.log(JSON.stringify({gitHead:d.gitHead,counts:d.counts,baseline:d.baseline},null,2));"
+      - name: Upload migration inventory evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-migration-release-inventory-${{ github.sha }}
+          path: ${{ runner.temp }}/rubi-migration-release/inventory.json
+          if-no-files-found: error
+          retention-days: 90
       - name: RUBI unified finance schema security contracts
         run: npm run test:rubi-finance-schema
       - name: RUBI partner commission overpayment reconciliation regression
