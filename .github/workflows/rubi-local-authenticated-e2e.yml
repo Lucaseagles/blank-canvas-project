@@ -194,12 +194,12 @@ jobs:
             throw new Error("Catalog snapshot collections are invalid");
           }
           if (!String(report.postgres_version).startsWith("17.6.")) {
-  throw new Error("Migration rehearsal requires exact PostgreSQL 17.6.x; observed " + report.postgres_version);
-}
-if (!Number.isInteger(report.migration_history_count) || report.migration_history_count < 1 || !report.latest_migration_version) {
-  throw new Error("Disposable migration history evidence is incomplete");
-}
-if (report.unrestricted_public_write_policies.length) {
+            throw new Error("Migration rehearsal requires exact PostgreSQL 17.6.x; observed " + report.postgres_version);
+          }
+          if (!Number.isInteger(report.migration_history_count) || report.migration_history_count < 1 || !report.latest_migration_version) {
+            throw new Error("Disposable migration history evidence is incomplete");
+          }
+          if (report.unrestricted_public_write_policies.length) {
             throw new Error("Catalog contains unrestricted PUBLIC/anon write policies: " + report.unrestricted_public_write_policies.map(p => p.table + "." + p.name).join(", "));
           }
           console.log("Read-only catalog snapshot validated: PostgreSQL " + report.postgres_version + "; " + report.migration_history_count + " local migration versions through " + report.latest_migration_version + "; " + report.tables.length + " tables, " + report.functions.length + " functions, " + report.triggers.length + " triggers, zero unrestricted PUBLIC/anon write policies.");
