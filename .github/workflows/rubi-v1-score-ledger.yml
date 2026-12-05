@@ -1,0 +1,32 @@
+name: RUBI V1 score ledger integrity
+
+on:
+  pull_request:
+    paths:
+      - 'docs/coverage/v1-score-ledger.json'
+      - 'docs/coverage/sprint-381-gate-freshness-snapshot.json'
+      - 'scripts/validate-rubi-v1-score-ledger.mjs'
+      - 'scripts/verify-rubi-gate-freshness.mjs'
+      - 'src/lib/rubi-v1-score-ledger.test.mjs'
+      - '.github/workflows/rubi-v1-score-ledger.yml'
+  push:
+    branches:
+      - sprint/381-score-ledger-child
+      - sprint/381-integration
+
+permissions:
+  contents: read
+
+jobs:
+  score-ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate score ledger and gate freshness
+        run: |
+          node scripts/validate-rubi-v1-score-ledger.mjs
+          node scripts/verify-rubi-gate-freshness.mjs
+          node --test src/lib/rubi-v1-score-ledger.test.mjs
