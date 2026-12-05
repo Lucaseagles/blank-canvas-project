@@ -88,7 +88,7 @@
         },
         {
           "name": "RUBI Local Authenticated E2E — Four Profiles",
-          "headSha": "88d699c54dbf0eed1d8a24b4d76afdb411e4ce",
+          "headSha": "88d699c54dbf0eed1d8a24b4d76afdb41141e4ce",
           "run": 47459146025,
           "conclusion": "success",
           "url": "https://github.com/Lucaseagles/blank-canvas-project/actions/runs/47459146025"
