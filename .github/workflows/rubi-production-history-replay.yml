@@ -154,7 +154,7 @@ jobs:
       - name: Start disposable Supabase only
         run: |
           set -euo pipefail
-          supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,mailpit > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
           STATUS="$(supabase status -o env)"
           value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
           echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
@@ -234,14 +234,20 @@ jobs:
       - name: Restore candidate migrations and reconcile exact historical content matches
         run: |
           set -euo pipefail
-          node scripts/rubi-migration-release-inventory.mjs 20261118001747 > "$RUNNER_TEMP/rubi-candidate-inventory.json"
           node --input-type=module <<'NODE'
-          import { readFile, writeFile, readdir, rename, unlink } from "node:fs/promises";
+          import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
           import { createHash } from "node:crypto";
           import path from "node:path";
+          import { buildMigrationInventory } from "./scripts/rubi-migration-release-inventory.mjs";
           const root = process.env.RUNNER_TEMP;
           const history = JSON.parse(await readFile(root + "/rubi-applied-history-manifest.json", "utf8"));
-          const inventory = JSON.parse(await readFile(root + "/rubi-candidate-inventory.json", "utf8"));
+          const stash = root + "/rubi-repository-migrations";
+          const inventory = await buildMigrationInventory({
+            migrationDirectory: stash,
+            baselineVersion: "20261118001747",
+            gitHead: process.env.GITHUB_SHA
+          });
+          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\\n");
           if (inventory.candidates.length !== 58 || inventory.counts.duplicateVersionGroups !== 7) {
             throw new Error("Expected 58 candidate files and seven reviewed duplicate-version groups.");
           }
@@ -253,7 +259,6 @@ jobs:
               appliedHashes.set(hash, values);
             }
           }
-          const stash = root + "/rubi-repository-migrations";
           const dir = "supabase/migrations";
           for (const name of await readdir(dir)) if (name.endsWith(".sql")) await unlink(path.join(dir,name));
           const results = [];
@@ -282,6 +287,15 @@ jobs:
             exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
             candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length
           }));
+          NODE
+
+      - name: Require exact baseline equivalence before candidate replay
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const report = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/rubi-baseline-equivalence.json", "utf8"));
+          if (!report.baselineEquivalent) throw new Error("Production and reconstructed historical baseline differ; candidate replay is blocked.");
           NODE
 
       - name: Consolidate only the seven explicitly reviewed duplicate versions
