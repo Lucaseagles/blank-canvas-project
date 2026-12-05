@@ -120,13 +120,13 @@ jobs:
           } else {
             config += "\n[db]\nport = 55432\n";
           }
-          config += "\n[experimental]\nstack = true\n\n[local.services]\ndefault = { version = \"bundled\" }\n\n[local.services.database]\nversion = \"17.6.1.136\"\n";
+          config += "\n[experimental]\nstack = true\n\n[local.services]\ndefault = { version = \"bundled\" }\n\n[local.services.database]\nversion = \"17.6.1.175\"\n";
           await writeFile(path, config);
           console.log("Configured disposable CI database on 127.0.0.1:55432 with pinned Supabase PostgreSQL 17.6.1.136 stack.");
           NODE
       - name: Start isolated local Supabase
         run: |
-          supabase start -x studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
           STATUS="$(supabase status --env --output-format text)"
           value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
           echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
