@@ -28,6 +28,21 @@ test("rejects unsupported currencies and excess fractional precision", () => {
   assert.throws(() => parseAmountToMinorUnits("-1.00", "BRL", currencies), /plain non-negative/);
 });
 
+test("rejects oversized minor-unit integer inputs before BigInt parsing", () => {
+  const oversized = "9".repeat(81);
+  assert.throws(() => formatMinorUnits(oversized, "BRL", currencies), /bounded/);
+  assert.throws(
+    () => convertMinorUnits({
+      amountMinor: oversized,
+      sourceCurrency: "USD",
+      targetCurrency: "BRL",
+      rate: "5.25",
+      definitions: currencies,
+    }),
+    /bounded/,
+  );
+});
+
 test("converts currencies with exact decimal arithmetic and explicit rate direction", () => {
   const result = convertMinorUnits({
     amountMinor: "10000",
