@@ -28,7 +28,7 @@ for (const row of ledger.criteria ?? []) {
 }
 const aggregate = ledger.officialAggregate?.accepted;
 const unallocated = ledger.reconciliation?.unallocatedAcceptedAggregate;
-if (aggregate !== 39 && aggregate !== ledger.officialAggregate?.accepted) fail("official aggregate is missing or invalid");
+if (typeof aggregate !== "number" || !Number.isFinite(aggregate) || aggregate < 0 || aggregate > 48) fail("official aggregate must be a finite number between 0 and 48");
 if (ledger.officialAggregate?.maximum !== 48) fail("official denominator must be 48");
 if (typeof unallocated !== "number" || unallocated < 0) fail("unallocated aggregate must be a non-negative number");
 if (Math.abs(reconciledSum + unallocated - aggregate) > 1e-9) fail(`reconciled rows (${reconciledSum}) + explicitly unallocated aggregate (${unallocated}) must equal official aggregate (${aggregate})`);
