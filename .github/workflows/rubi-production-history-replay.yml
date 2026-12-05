@@ -51,17 +51,45 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Verify production read-only session and export exact migration SQL history
+      - name: Verify production read-only role, TLS, and export exact migration SQL history
         run: |
           set -euo pipefail
-          role_check="$(psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F 
+          role_check="$(psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' -c "
+            select
+              current_user,
+              r.rolsuper,
+              r.rolcreatedb,
+              r.rolcreaterole,
+              r.rolreplication,
+              r.rolbypassrls,
+              current_setting('default_transaction_read_only'),
+              current_setting('transaction_read_only'),
+              coalesce((select ssl from pg_stat_ssl where pid = pg_backend_pid()), false),
+              coalesce(r.rolconfig @> array['default_transaction_read_only=on'], false),
+              coalesce((
+                select bool_or(parent.rolname = 'pg_read_all_data')
+                from pg_auth_members m
+                join pg_roles parent on parent.oid = m.roleid
+                where m.member = r.oid
+              ), false)
+            from pg_roles r
+            where r.rolname = current_user
+          ")"
+          IFS=$'\\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
+          [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected database role; expected supabase_read_only_user."; exit 1; }
+          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
+          [[ "$bypass_rls" == "t" ]] || { echo "::error::Read-only audit role capability drift; expected documented pg_read_all_data role."; exit 1; }
+          [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$role_ro_config" == "t" ]] || { echo "::error::Database role is not server-configured read-only."; exit 1; }
+          [[ "$ssl" == "t" ]] || { echo "::error::Production database connection is not using TLS."; exit 1; }
+          [[ "$read_all" == "t" ]] || { echo "::error::Read-only role is missing pg_read_all_data membership."; exit 1; }
+          echo "Verified dedicated read-only role, server-enforced read-only defaults, and TLS; credentials withheld."
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version), count(*) filter (where statements is null or cardinality(statements) <> 1) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-production-history-meta.tsv"
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select version || E'\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\t' || encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
+          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' \
+            -c "select version || E'\\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\\t' || encode(convert_to(array_to_string(statements,E'\\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
             > "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
 
           test -s "$RUNNER_TEMP/rubi-production-history-meta.tsv"
