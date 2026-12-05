@@ -120,10 +120,10 @@ jobs:
           } else {
             config += "\n[db]\nport = 55432\n";
           }
-          config += "\n[db]\nport = 55432\nmajor_version = 17\n";
+          config = config.replace(/^\[db\]\s*$/m, "[db]\nmajor_version = 17");
           await writeFile(path, config);
           await (await import("node:fs/promises")).mkdir("supabase/.temp", { recursive: true });
-          await writeFile("supabase/.temp/postgres-version", "17.6.1.175\\n");
+          await writeFile("supabase/.temp/postgres-version", "17.6.1.175\n");
           console.log("Configured legacy Docker-backed local Supabase with exact historical image supabase/postgres:17.6.1.175.");
           NODE
       - name: Start isolated local Supabase
