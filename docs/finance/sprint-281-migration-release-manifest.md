@@ -141,3 +141,51 @@ A ordenação por versão é necessária, mas não substitui o teste de dependê
 Este manifesto melhora a rastreabilidade do release, mas não resolve a divergência histórica nem prova que a cadeia é implantável. Não executar `db push`, `migration repair`, SQL manual ou replay em produção com base apenas neste documento.
 
 Classificação: upgrade-only de governança de release. Cobertura V1 permanece 39/48 (81,3%), conforme baseline estratégico vigente da Sprint 381; este manifesto é upgrade-only e não conclui critério funcional.
+
+
+## Atualização de revalidação — Sprint 381 Close + #426 (2026-12-05)
+
+Esta seção registra uma nova consulta somente leitura ao projeto `heartful-helper-box` (`akfvkjarpgocdsieuvvq`). Ela não altera as observações históricas acima; cada snapshot precisa ser interpretado com sua própria data.
+
+### Estado remoto observado nesta consulta
+
+- PostgreSQL: `17.6`.
+- `supabase_migrations.schema_migrations`: 219 registros; última versão `20261118001747`.
+- Tabelas encontradas: `hub_products`, `products`, `hub_partner_confirmed_sales`, `hub_partner_commission_payouts`, `hub_partner_financial_notifications`.
+- Tabelas não encontradas na consulta nominal: `hub_partner_customer_acquisitions`, `rubi_carts`, `rubi_cart_items`, `rubi_orders`, `rubi_order_items`, `rubi_order_events`, `rubi_finance_accounts`, `rubi_finance_ledger_entries`.
+- RLS está habilitada e não forçada nas tabelas de venda/repasse/notificações consultadas.
+- A consulta a `pg_policies` não retornou policies diretas para `hub_partner_confirmed_sales`, `hub_partner_commission_payouts` e `hub_partner_customer_acquisitions`. Isso não prova ausência de todas as camadas de autorização: grants, RPCs, triggers e funções devem ser avaliados individualmente.
+- A assinatura observada para `rubi_reconcile_partner_sale_audited(uuid,text,numeric,text,text,timestamptz,uuid)` foi classificada como SECURITY INVOKER; não extrapolar para outras funções.
+- Nenhuma escrita, migration, repair ou replay foi executado em produção.
+
+### Contagem estática do repositório e classificação
+
+O inventário determinístico de PR #430 identifica 294 arquivos SQL na fotografia documentada, dos quais 58 têm versão posterior ao baseline `20261118001747`. Esses 58 são **candidatos para reconciliação**, não 58 migrations comprovadamente pendentes. O script calcula SHA-256 do conteúdo no checkout executado, bytes, versão, HEAD, grupos de prefixos duplicados e nomes inválidos.
+
+A tabela de nove migrations deste manifesto continua sendo o recorte financeiro/editorial previamente detalhado. Ela não substitui a classificação individual de todos os 58 candidatos nem a cadeia histórica completa. A saída integral do inventário precisa ser preservada como artefato de CI vinculado ao HEAD exato da release.
+
+### Renames e dependências
+
+O relatório Sprint 269 já identifica cinco renames comprovados no Git:
+- Dois alinham caminhos atuais a versões já registradas no histórico remoto.
+- Três são renames de migrations posteriores ao último registro remoto e não comprovam aplicação.
+- Renomear um arquivo não significa que seu DDL foi executado.
+
+Dependências financeiras conhecidas:
+1. Payout audit precede partial payouts.
+2. Partial payouts depende do contrato de payout anterior e substitui sua interface.
+3. Sprint 252 cria o domínio financeiro canônico.
+4. Sprint 253 depende do domínio Sprint 252.
+5. Sprint 273 adiciona idempotência sobre as tabelas do domínio Sprint 252.
+6. A cadeia não pode ser reduzida a replay isolado de Sprint 252/253.
+
+### Limite do ensaio descartável
+
+O ambiente de execução disponível nesta rodada não contém Docker nem cliente `psql`; portanto não foi possível criar um PostgreSQL 17.6 descartável nem afirmar replay, grants/RLS pós-replay, concorrência, idempotência, rollback ou forward-repair aprovados. Essa parte permanece bloqueada. A ausência de ferramentas locais não autoriza substituir o ensaio por revisão estática.
+
+### Decisão
+
+- Status #426: **aberta / reconciliação incompleta / replay pendente**.
+- Produção: **somente leitura; nenhuma migration aplicada**.
+- Não executar `migration repair`, `db push`, SQL manual ou replay em produção.
+- Próximo aceite: inventário SHA-256 completo preservado por HEAD, mapeamento de renames e dependências por migration, baseline reproduzível em PostgreSQL 17.6 descartável, suíte de autorização/atomicidade/concorrência/idempotência/rollback/forward-repair e autorização explícita do Owner.
