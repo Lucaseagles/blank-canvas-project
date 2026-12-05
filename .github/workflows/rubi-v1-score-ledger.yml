@@ -12,6 +12,7 @@ on:
   push:
     branches:
       - sprint/381-score-ledger-child
+      - sprint/381-integration
 
 permissions:
   contents: read
