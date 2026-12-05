@@ -189,3 +189,22 @@ O ambiente de execução disponível nesta rodada não contém Docker nem client
 - Produção: **somente leitura; nenhuma migration aplicada**.
 - Não executar `migration repair`, `db push`, SQL manual ou replay em produção.
 - Próximo aceite: inventário SHA-256 completo preservado por HEAD, mapeamento de renames e dependências por migration, baseline reproduzível em PostgreSQL 17.6 descartável, suíte de autorização/atomicidade/concorrência/idempotência/rollback/forward-repair e autorização explícita do Owner.
+
+
+## Solicitação formal de autorização de produção — bloqueada, não executar
+
+**Destinatário:** Owner / Shadow Master único  
+**Objeto:** eventual implantação de migrations após reconciliação da Sprint 381 / Issue #426  
+**Decisão solicitada nesta etapa:** não autorizar execução ainda; manter produção somente leitura.
+
+A solicitação definitiva de execução somente poderá ser emitida após:
+1. manifesto congelado por HEAD, com SHA-256 de todas as migrations candidatas e classificação individual reconciliada;
+2. histórico de renames, proveniência e dependências revisados;
+3. baseline compatível reproduzida em PostgreSQL 17.6 descartável;
+4. cadeia integral aprovada nos testes de schema, RPCs, grants, RLS, SECURITY DEFINER/search_path, autorização Owner/não-Owner, concorrência, idempotência, rollback e forward-repair;
+5. backup/restore e plano de recuperação revisados;
+6. relatório sanitizado, com lista exata das migrations e comandos/ações propostos, submetido ao Owner.
+
+**Estado atual:** os itens 1–6 ainda não estão integralmente comprovados; o replay descartável não foi executado nesta sessão por indisponibilidade de Docker/psql no runner disponível. Portanto, este registro é uma pré-solicitação formal e um bloqueio explícito, não uma autorização.
+
+**Proibição vigente:** não executar `db push`, `migration repair`, SQL manual, replay, alteração de schema ou deploy no Supabase de produção. Nenhuma aprovação tácita será inferida de CI verde ou merge de código.
