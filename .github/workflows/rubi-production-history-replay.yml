@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${RUBI_PRODUCTION_READONLY_DB_URL:-}" ]]; then
-            echo "::error::Missing GitHub Actions secret RUBI_PRODUCTION_READONLY_DB_URL (or SUPABASE_DB_URL). Add the PostgreSQL connection string as a repository secret; never paste it into chat or commit it."
+            echo "::error::Missing GitHub Actions secret RUBI_PRODUCTION_READONLY_DB_URL. Configure the dedicated read-only connection as a repository secret; never paste it into chat or commit it."
             exit 78
           fi
           echo "Production connection secret detected; value withheld."
@@ -54,7 +54,7 @@ jobs:
       - name: Verify production read-only role, TLS, and export exact migration SQL history
         run: |
           set -euo pipefail
-          role_check="$(psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' -c "
+          role_check="$(psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
             select
               current_user,
               r.rolsuper,
@@ -75,7 +75,7 @@ jobs:
             from pg_roles r
             where r.rolname = current_user
           ")"
-          IFS=$'\\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
+          IFS=$'\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
           [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected database role; expected supabase_read_only_user."; exit 1; }
           [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
           [[ "$bypass_rls" == "t" ]] || { echo "::error::Read-only audit role capability drift; expected documented pg_read_all_data role."; exit 1; }
@@ -84,12 +84,12 @@ jobs:
           [[ "$read_all" == "t" ]] || { echo "::error::Read-only role is missing pg_read_all_data membership."; exit 1; }
           echo "Verified dedicated read-only role, server-enforced read-only defaults, and TLS; credentials withheld."
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' \
+          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version), count(*) filter (where statements is null or cardinality(statements) <> 1) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-production-history-meta.tsv"
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' \
-            -c "select version || E'\\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\\t' || encode(convert_to(array_to_string(statements,E'\\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
+          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+            -c "select version || E'\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\t' || encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
             > "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
 
           test -s "$RUNNER_TEMP/rubi-production-history-meta.tsv"
@@ -413,7 +413,7 @@ jobs:
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup || true
-\\t' -c "
+\t' -c "
             select
               current_user,
               r.rolsuper,
@@ -625,7 +625,7 @@ jobs:
             baselineVersion: "20261118001747",
             gitHead: process.env.GITHUB_SHA
           });
-          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\\n");
+          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\n");
           if (inventory.candidates.length !== 58 || inventory.counts.duplicateVersionGroups !== 7) {
             throw new Error("Expected 58 candidate files and seven reviewed duplicate-version groups.");
           }
@@ -767,7 +767,7 @@ jobs:
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup || true
-\\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
+\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
           [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected database role; expected supabase_read_only_user."; exit 1; }
           [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
           [[ "$bypass_rls" == "t" ]] || { echo "::error::Read-only audit role capability drift; expected documented pg_read_all_data role."; exit 1; }
@@ -965,7 +965,7 @@ jobs:
             baselineVersion: "20261118001747",
             gitHead: process.env.GITHUB_SHA
           });
-          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\\n");
+          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\n");
           if (inventory.candidates.length !== 58 || inventory.counts.duplicateVersionGroups !== 7) {
             throw new Error("Expected 58 candidate files and seven reviewed duplicate-version groups.");
           }
