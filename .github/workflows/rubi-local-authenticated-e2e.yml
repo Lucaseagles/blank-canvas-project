@@ -4,6 +4,9 @@ name: RUBI Local Authenticated E2E — Four Profiles
 # Validate Sprint 307 against the latest documentation and security baseline on main.
 
 on:
+  push:
+    branches:
+      - sprint/381-integration
   pull_request:
     paths:
       - "src/integrations/supabase/client.ts"
