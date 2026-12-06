@@ -298,3 +298,63 @@ O runner corrigido comprovou PostgreSQL `17.6` (`server_version_num=170006`) e p
 ### Próxima classificação obrigatória
 
 Para cada uma das 58 linhas: (1) recuperar proveniência Git incluindo renames/cópias; (2) mapear objetos criados/alterados/removidos e dependências SQL; (3) comparar definições, assinaturas, grants, RLS, triggers e constraints no catálogo de produção; (4) classificar como equivalente já aplicada, aplicada com drift, não aplicada comprovada, duplicada/renomeada ou indeterminada. O replay completo permanece bloqueado até existir snapshot de schema baseline equivalente, exportado de forma verificável e sem dados pessoais.
+
+
+## Atualização de evidências — revalidação de catálogo e workflow (2026-12-05)
+
+### Histórico de produção e impedimento de replay
+
+Consulta somente leitura ao projeto \`akfvkjarpgocdsieuvvq\` confirmou novamente:
+- PostgreSQL 17.6 (\`server_version_num=170006\`).
+- 219 registros em \`supabase_migrations.schema_migrations\`.
+- Última versão \`20261118001747\`.
+- Cada uma das 219 linhas possui exatamente um item em \`statements\`; o SQL histórico agregado tem aproximadamente 593 KB. Os campos \`rollback\` estão nulos, portanto o histórico não fornece scripts de rollback utilizáveis por migration.
+
+O workflow \`RUBI Production History Replay — Disposable PostgreSQL 17.6\`, PR #439, foi preparado para exportar e reproduzir esse SQL apenas em Supabase local descartável. As execuções #47545731337 e #47546543024 pararam na etapa de pré-condição porque o Actions secret \`RUBI_PRODUCTION_READONLY_DB_URL\` (ou \`SUPABASE_DB_URL\`) não está configurado. Os logs confirmam que nenhuma consulta remota, exportação de SQL ou inicialização de banco local ocorreu nessas execuções. Nenhuma escrita em produção foi executada.
+
+A ausência do secret é um bloqueio operacional externo ao código. A conexão deve ser provisionada pelo Owner como credencial read-only no GitHub Actions; nunca colocar a URL/senha no repositório, issue ou chat.
+
+### Revalidação de catálogo remoto (somente leitura)
+
+Snapshot adicional:
+- 174 relações de tabela/partição em schemas não-sistema, das quais 154 com RLS habilitado e 20 sem RLS habilitado; esse agregado inclui schemas gerenciados e não deve ser interpretado como contagem exclusiva de tabelas \`public\`.
+- 133 policies encontradas no conjunto consultado; 18 incluem role \`public\`. Nenhuma policy de escrita com condição literalmente incondicional (\`true\`) foi identificada na consulta.
+- 65 funções SECURITY DEFINER nos schemas não-sistema consultados; todas possuem configuração explícita de \`search_path\` segundo \`pg_proc.proconfig\`. Isso confirma presença de configuração, não prova por si só que cada valor seja seguro.
+- As policies para \`public.videos\`, \`video_products\`, \`bundles\` e \`curated_collections\` concedem leitura pública sob condições de publicação/atividade. Policies de gerenciamento de dados próprios verificam \`auth.uid() = user_id\`.
+- O snapshot de grants retornou privilégios de tabela amplos para \`anon\` em múltiplas relações públicas. A consulta agregada não foi suficientemente delimitada para decidir o acesso efetivo por objeto/coluna, então não classificar esse achado isolado como exposição nem como aprovação; exige matriz por tabela/coluna e teste com roles/JWT no ambiente descartável.
+
+### Fluxo financeiro legado preservado
+
+Confirmados no catálogo público:
+- \`hub_partner_agreements\`
+- \`hub_partner_product_grants\`
+- \`hub_partner_referral_links\`
+- \`hub_partner_referral_visits\`
+- \`hub_partner_confirmed_sales\`
+- \`hub_partner_commission_payouts\`
+- \`hub_partner_commission_payout_items\`
+- \`hub_partner_financial_notifications\`
+
+RPCs encontradas:
+- \`hub_settle_partner_commissions(uuid, uuid[], text, timestamptz, text) returns uuid\` — SECURITY DEFINER, \`search_path=public\`, sem EXECUTE para \`anon\`/\`authenticated\`.
+- \`rubi_reconcile_partner_sale_audited(uuid, text, numeric, text, text, timestamptz, uuid) returns uuid\` — invoker, \`search_path=""\`, sem EXECUTE para \`anon\`/\`authenticated\`.
+- \`rubi_set_partner_agreement_audited(...)\` e \`rubi_set_partner_product_grant_audited(...)\` — invoker, \`search_path=""\`, sem EXECUTE para \`anon\`/\`authenticated\`.
+- Triggers \`hub_notify_partner_sale\` e \`hub_notify_partner_payout\` existem como funções SECURITY DEFINER com \`search_path=public\`; seu comportamento de notificação ainda precisa ser exercitado em replay e teste transacional.
+
+O domínio \`rubi_finance_*\` das migrations 252/253/273 continua não encontrado no catálogo consultado. Isso é uma lacuna distinta do fluxo legado de vendas/liquidações. Preservar \`hub_partner_*\`; não criar segundo ledger nem segunda tabela de comissão.
+
+### Correções de CI e validação offline
+
+Na PR #439, o inventário do workflow foi corrigido para ler os arquivos originais preservados no stash, em vez de tentar inventariar o diretório de migrations já substituído pelo histórico reproduzido. O serviço de exclusão do Supabase CLI também foi alinhado aos nomes aceitos pela versão do runner, e a etapa de replay de candidatas agora depende explicitamente de \`baselineEquivalent=true\`.
+
+Foi adicionado \`RUBI Production History Static Validation\`. Run #47546777572 concluiu com sucesso no HEAD \`e114d6982c4aa1290d896b2a54e10f4fd0903dae\`, validando:
+- inventário determinístico: 294 arquivos SQL, 58 candidatas posteriores ao baseline, sete grupos de colisão;
+- allowlist exata dos sete grupos de consolidação local;
+- contratos estáticos do manifesto e do domínio financeiro;
+- presença de controles fail-closed/read-only no workflow de replay.
+
+Esse gate é estático e não substitui o replay. O replay histórico, equivalência schema/catalog, execução das 58 candidatas, grants/RLS dinâmicos, concorrência, idempotência, rollback e forward-repair permanecem pendentes até o secret read-only ser provisionado e a execução completa passar.
+
+### Status de release
+
+PR #439 segue aberta e sem conflito. PR #436 permanece aberta e não deve ser mesclada enquanto os gates dinâmicos e o aceite da Issue #426 não estiverem comprovados no mesmo HEAD integrado. Nenhuma migration foi aplicada em produção.
