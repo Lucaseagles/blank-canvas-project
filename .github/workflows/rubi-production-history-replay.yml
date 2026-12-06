@@ -1,4 +1,5 @@
 name: RUBI Production History Replay — Disposable PostgreSQL 17.6
+# Controlled rerun after configuring the dedicated read-only GitHub Actions secret; production remains read-only.
 
 on:
   push:
