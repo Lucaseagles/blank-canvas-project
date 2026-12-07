@@ -9,6 +9,7 @@ on:
       - ".github/workflows/rubi-production-history-replay.yml"
       - "scripts/rubi-migration-release-inventory.mjs"
       - "scripts/consolidate-local-migration-versions.mjs"
+      - "scripts/rubi-local-admin-audit-catalog.sql"
       - "supabase/migrations/**"
   workflow_dispatch:
 
