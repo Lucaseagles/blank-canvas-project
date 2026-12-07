@@ -321,8 +321,12 @@ jobs:
           echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
           echo "SUPABASE_PUBLISHABLE_KEY=$(value ANON_KEY)" >> "$GITHUB_ENV"
           echo "SUPABASE_SERVICE_ROLE_KEY=$(value SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
-          echo "SUPABASE_DB_URL=$(value DB_URL)" >> "$GITHUB_ENV"
-          test -n "$(value DB_URL)"
+          db_url="$(value DB_URL)"
+          test -n "$db_url"
+          local_db_url="$(SUPABASE_DB_URL="$db_url" node --input-type=module -e 'const u = new URL(process.env.SUPABASE_DB_URL); u.searchParams.set("sslmode", "disable"); process.stdout.write(u.toString())')"
+          echo "::add-mask::$local_db_url"
+          echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
+          echo "SUPABASE_LOCAL_DB_URL=$local_db_url" >> "$GITHUB_ENV"
 
 
       - name: Apply verified untracked initial schema bootstrap to disposable database
@@ -346,8 +350,8 @@ jobs:
               (select count(*)::text from supabase_migrations.schema_migrations where version='20260820045247');
           ")"
           [[ "$production_state" == "10:0" ]] || { echo "::error::Expected ten initial-schema objects in production and no formal bootstrap history row; refusing to synthesize a baseline."; exit 1; }
-          PGSSLMODE=disable psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -f "$bootstrap"
-          local_state="$(PGSSLMODE=disable psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$bootstrap"
+          local_state="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "
             select
               ((to_regtype('public.app_role') is not null)::int
               + (to_regclass('public.profiles') is not null)::int
@@ -369,7 +373,7 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration up
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-local-historical-replay.tsv"
           node --input-type=module <<'NODE'
@@ -386,7 +390,7 @@ jobs:
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
             -o "$RUNNER_TEMP/rubi-production-baseline-catalog.json" \
             -f scripts/rubi-local-admin-audit-catalog.sql
-          psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+          psql "$SUPABASE_LOCAL_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
             -o "$RUNNER_TEMP/rubi-reconstructed-baseline-catalog.json" \
             -f scripts/rubi-local-admin-audit-catalog.sql
 
@@ -396,7 +400,7 @@ jobs:
         run: |
           set -euo pipefail
           PGOPTIONS='-c default_transaction_read_only=on' supabase db dump --db-url "$RUBI_PRODUCTION_READONLY_DB_URL" -f "$RUNNER_TEMP/rubi-production-schema.sql"
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$RUNNER_TEMP/rubi-reconstructed-schema.sql"
+          supabase db dump --db-url "$SUPABASE_LOCAL_DB_URL" -f "$RUNNER_TEMP/rubi-reconstructed-schema.sql"
           python3 - <<'PY'
           from pathlib import Path
           import hashlib, json, re
@@ -509,7 +513,7 @@ jobs:
         run: |
           set -euo pipefail
           supabase migration up
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-final-replay.tsv"
           node --input-type=module <<'NODE'
@@ -536,7 +540,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
-            psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+            psql "$SUPABASE_LOCAL_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
               -o "$RUNNER_TEMP/rubi-final-catalog.json" \
               -f scripts/rubi-local-admin-audit-catalog.sql || true
           fi
