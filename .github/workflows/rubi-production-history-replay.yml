@@ -237,10 +237,10 @@ jobs:
 
       - name: Diagnose historical has_role dependency against production
         env:
-          RUBI_PRODUCTION_READONLY_DB_URL: ${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
+          RUBI_PRODUCTION_READONLY_DB_URL: \${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
         run: |
           set -euo pipefail
-          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F "$(printf '\\t')" -c "
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
             select p.oid::regprocedure::text, l.lanname, p.prokind
             from pg_proc p
             join pg_namespace n on n.oid=p.pronamespace
@@ -252,8 +252,8 @@ jobs:
           import {readFile,readdir} from "node:fs/promises";
           const dir="supabase/migrations";
           const names=(await readdir(dir)).filter(x=>x.endsWith(".sql")).sort();
-          const create=/create\\s+(or\\s+replace\\s+)?function\\s+(?:public\\.)?has_role\\s*\\(/i;
-          const use=/public\\.has_role\\s*\\(/i;
+          const create=/create\s+(or\s+replace\s+)?function\s+(?:public\.)?has_role\s*\(/i;
+          const use=/public\.has_role\s*\(/i;
           const created=[];
           const used=[];
           for (const name of names) {
@@ -263,7 +263,7 @@ jobs:
           }
           const signatures=(await readFile(process.env.RUNNER_TEMP+"/rubi-production-has-role-signatures.tsv","utf8")).trim();
           console.log(JSON.stringify({
-            productionHasRoleSignatures:signatures?signatures.split("\\n").map(x=>x.split("\\t")):[],
+            productionHasRoleSignatures:signatures?signatures.split("\n").map(x=>x.split("\t")):[],
             historicalFunctionCreationVersions:created,
             historicalFirstReferenceVersion:used[0]??null,
             historyContainsDefinition:created.length>0
