@@ -113,7 +113,7 @@ jobs:
             "transaction_read_only",
             "20261118001747",
             "baselineEquivalent",
-            "migration up --local",
+            "supabase migration up",
             "supabase stop --no-backup"
           ];
           for (const term of required) if (!workflow.includes(term)) throw new Error("Replay workflow missing required fail-closed control: " + term);
