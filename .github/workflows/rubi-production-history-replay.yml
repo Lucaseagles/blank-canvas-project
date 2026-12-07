@@ -314,7 +314,7 @@ jobs:
           trap restore_migrations EXIT
 
           set +e
-          supabase db start > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          timeout --signal=TERM --kill-after=30s 8m supabase --debug db start > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
           supabase_start_status=$?
           set -e
           if [[ "$supabase_start_status" -ne 0 ]]; then
