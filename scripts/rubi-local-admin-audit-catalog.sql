@@ -2,15 +2,31 @@
 \pset tuples_only on
 \pset pager off
 
--- Read-only catalog snapshot for the disposable local Supabase database.
+-- Read-only catalog snapshot for production and disposable local Supabase.
 -- Contains schema metadata only: no rows, function bodies, credentials or secrets.
+-- Resolve migration history dynamically: a pristine disposable database may not
+-- have supabase_migrations.schema_migrations until the first formal replay.
+DO $rubi_catalog$
+DECLARE
+  history_count bigint := 0;
+  latest_version text := NULL;
+BEGIN
+  IF pg_catalog.to_regclass('supabase_migrations.schema_migrations') IS NOT NULL THEN
+    EXECUTE 'SELECT count(*), max(version)::text FROM supabase_migrations.schema_migrations'
+      INTO history_count, latest_version;
+  END IF;
+  PERFORM pg_catalog.set_config('rubi.audit.migration_history_count', history_count::text, false);
+  PERFORM pg_catalog.set_config('rubi.audit.latest_migration_version', coalesce(latest_version, ''), false);
+END
+$rubi_catalog$;
+
 select pg_catalog.jsonb_pretty(pg_catalog.jsonb_build_object(
   'generated_at', pg_catalog.clock_timestamp(),
-  'database_scope', 'disposable local Supabase; public schema catalog metadata only',
+  'database_scope', 'public schema catalog metadata only',
   'postgres_version', pg_catalog.current_setting('server_version'),
   'postgres_version_num', pg_catalog.current_setting('server_version_num')::integer,
-  'migration_history_count', (select count(*) from supabase_migrations.schema_migrations),
-  'latest_migration_version', (select max(version) from supabase_migrations.schema_migrations),
+  'migration_history_count', pg_catalog.current_setting('rubi.audit.migration_history_count')::bigint,
+  'latest_migration_version', nullif(pg_catalog.current_setting('rubi.audit.latest_migration_version'), ''),
   'limitations', pg_catalog.jsonb_build_array(
     'Catalog metadata does not prove application reachability or business-level audit completeness.',
     'Function names and grants do not prove that every caller validates the intended actor.',
