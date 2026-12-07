@@ -79,7 +79,7 @@ jobs:
           IFS=$'\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
           [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected database role; expected supabase_read_only_user."; exit 1; }
           [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
-          [[ "$bypass_rls" == "t" ]] || { echo "::error::Read-only audit role capability drift; expected documented pg_read_all_data role."; exit 1; }
+          [[ "$bypass_rls" == "f" ]] || { echo "::error::Read-only audit role must not have BYPASSRLS; pg_read_all_data grants table access without bypassing row-level security."; exit 1; }
           [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$role_ro_config" == "t" ]] || { echo "::error::Database role is not server-configured read-only."; exit 1; }
           [[ "$ssl" == "t" ]] || { echo "::error::Production database connection is not using TLS."; exit 1; }
           [[ "$read_all" == "t" ]] || { echo "::error::Read-only role is missing pg_read_all_data membership."; exit 1; }
