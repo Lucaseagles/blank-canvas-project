@@ -313,13 +313,24 @@ jobs:
           }
           trap restore_migrations EXIT
 
-          if ! supabase db start > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1; then
-            echo "::group::Disposable Supabase startup diagnostics"
-            sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' "$RUNNER_TEMP/rubi-supabase-start.log" | tail -n 240
+          set +e
+          supabase db start > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          supabase_start_status=$?
+          set -e
+          if [[ "$supabase_start_status" -ne 0 ]]; then
+            echo "::group::Disposable Supabase startup diagnostics (exit $supabase_start_status)"
+            if [[ -s "$RUNNER_TEMP/rubi-supabase-start.log" ]]; then
+              sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' "$RUNNER_TEMP/rubi-supabase-start.log" | tail -n 240
+            else
+              echo "Supabase CLI produced an empty startup log."
+            fi
             docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' || true
+            echo "Supabase startup log metadata:"
+            ls -l "$RUNNER_TEMP/rubi-supabase-start.log" || true
             echo "::endgroup::"
-            exit 1
+            exit "$supabase_start_status"
           fi
+          echo "Disposable Supabase startup completed successfully."
 
           restore_migrations
           trap - EXIT
@@ -605,6 +616,7 @@ jobs:
             ${{ runner.temp }}/rubi-local-bootstrap.stderr
             ${{ runner.temp }}/rubi-bootstrap-guard.out
             ${{ runner.temp }}/rubi-bootstrap-guard.stderr
+            ${{ runner.temp }}/rubi-supabase-start.log
           if-no-files-found: warn
           retention-days: 7
 
