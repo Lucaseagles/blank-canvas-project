@@ -237,7 +237,7 @@ jobs:
 
       - name: Diagnose historical has_role dependency against production
         env:
-          RUBI_PRODUCTION_READONLY_DB_URL: \${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
+          RUBI_PRODUCTION_READONLY_DB_URL: ${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
         run: |
           set -euo pipefail
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
