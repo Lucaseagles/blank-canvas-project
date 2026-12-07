@@ -170,7 +170,7 @@ jobs:
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
-          import { readFile, writeFile, mkdir, rename, readdir } from "node:fs/promises";
+          import { readFile, writeFile, mkdir, rename, readdir, copyFile, stat } from "node:fs/promises";
           import { createHash } from "node:crypto";
           import path from "node:path";
 
@@ -214,6 +214,14 @@ jobs:
           }, null, 2) + "\n");
 
           const migrationDir = "supabase/migrations";
+          const bootstrapSource = path.join(migrationDir, "20260820045247_cd8c6b83-9742-48be-a9bf-fb33579aaeea.sql");
+          const bootstrapCopy = root + "/rubi-untracked-initial-bootstrap.sql";
+          const bootstrapInfo = await stat(bootstrapSource);
+          if (!bootstrapInfo.isFile() || bootstrapInfo.size === 0) throw new Error("Expected untracked initial bootstrap is missing before historical files replace the repository migration directory.");
+          await copyFile(bootstrapSource, bootstrapCopy);
+          const preservedBootstrap = await stat(bootstrapCopy);
+          if (preservedBootstrap.size !== bootstrapInfo.size) throw new Error("Preserved initial bootstrap size does not match the source file.");
+          console.log(JSON.stringify({initialBootstrapPreserved:true,bytes:preservedBootstrap.size,productionWritten:false}));
           const stash = root + "/rubi-repository-migrations";
           await mkdir(stash, {recursive:true});
           for (const name of (await readdir(migrationDir)).filter(x => x.endsWith(".sql"))) {
@@ -297,13 +305,15 @@ jobs:
           set -euo pipefail
           migration_dir="supabase/migrations"
           migration_stash="$RUNNER_TEMP/rubi-migrations-during-bootstrap"
-          bootstrap_source="$migration_dir/20260820045247_cd8c6b83-9742-48be-a9bf-fb33579aaeea.sql"
           bootstrap_copy="$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
           test -d "$migration_dir"
-          test -s "$bootstrap_source"
-          cp "$bootstrap_source" "$bootstrap_copy"
-          test -s "$bootstrap_copy"
-          echo "Preserved untracked bootstrap outside the Supabase CLI migration directory ($(wc -c < "$bootstrap_copy") bytes)."
+          if [[ ! -s "$bootstrap_copy" ]]; then
+            echo "::error::The initial bootstrap was not preserved before production history replaced the repository migrations."
+            echo "Runner temp files:"
+            ls -la "$RUNNER_TEMP" | sed -n '1,100p'
+            exit 1
+          fi
+          echo "Using the verified bootstrap copy preserved before historical migration materialization ($(wc -c < "$bootstrap_copy") bytes)."
           test ! -e "$migration_stash"
           mv "$migration_dir" "$migration_stash"
           mkdir -p "$migration_dir"
