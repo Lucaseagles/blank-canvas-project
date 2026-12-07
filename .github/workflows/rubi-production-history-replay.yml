@@ -447,8 +447,8 @@ jobs:
           END
           $rubi_guard$;
           SQL
-          mv "$bootstrap" "$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
-          echo "Verified exact untracked initial schema applied only to disposable PostgreSQL; excluded its source file from the formal 219-row replay so it cannot be applied twice."
+          test -s "$bootstrap"
+          echo "Verified exact untracked initial schema applied only to disposable PostgreSQL; its preserved runner-temp copy remains outside the formal 219-row replay so it cannot be applied twice."
 
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
