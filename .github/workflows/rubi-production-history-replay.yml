@@ -349,6 +349,22 @@ jobs:
               || ':' ||
               (select count(*)::text from supabase_migrations.schema_migrations where version='20260820045247');
           ")"
+          echo "::notice::Sanitized production bootstrap guard: $production_state"
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "
+            select concat_ws(',',
+              'app_role=' || (to_regtype('public.app_role') is not null)::text,
+              'profiles=' || (to_regclass('public.profiles') is not null)::text,
+              'user_preferences=' || (to_regclass('public.user_preferences') is not null)::text,
+              'categories=' || (to_regclass('public.categories') is not null)::text,
+              'marketplaces=' || (to_regclass('public.marketplaces') is not null)::text,
+              'products=' || (to_regclass('public.products') is not null)::text,
+              'videos=' || (to_regclass('public.videos') is not null)::text,
+              'analytics_events=' || (to_regclass('public.analytics_events') is not null)::text,
+              'user_roles=' || (to_regclass('public.user_roles') is not null)::text,
+              'has_role=' || (to_regprocedure('public.has_role(uuid,public.app_role)') is not null)::text,
+              'bootstrap_history_rows=' || (select count(*)::text from supabase_migrations.schema_migrations where version='20260820045247')
+            );
+          "
           [[ "$production_state" == "10:0" ]] || { echo "::error::Expected ten initial-schema objects in production and no formal bootstrap history row; refusing to synthesize a baseline."; exit 1; }
           PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$bootstrap"
           local_state="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "
