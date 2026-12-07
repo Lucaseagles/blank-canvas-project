@@ -42,6 +42,19 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Parse and validate GitHub Actions workflow YAML
+        run: |
+          set -euo pipefail
+          ruby -ryaml -e '
+            [".github/workflows/rubi-production-history-static-validation.yml", ".github/workflows/rubi-production-history-replay.yml"].each do |path|
+              doc = YAML.safe_load(File.read(path), aliases: true)
+              abort "#{path}: root must be a mapping" unless doc.is_a?(Hash)
+              abort "#{path}: jobs mapping missing" unless doc["jobs"].is_a?(Hash)
+              abort "#{path}: no named workflow job" if doc["jobs"].empty?
+              puts "YAML parsed: #{path}"
+            end
+          '
+
       - name: Validate deterministic migration inventory
         run: |
           set -euo pipefail
