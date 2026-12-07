@@ -374,7 +374,15 @@ jobs:
             exit 1
           fi
           sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.stderr"
-          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$bootstrap"
+          if PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$bootstrap" >"$RUNNER_TEMP/rubi-local-bootstrap.out" 2>"$RUNNER_TEMP/rubi-local-bootstrap.stderr"; then
+            echo "Initial schema bootstrap SQL applied to disposable PostgreSQL."
+          else
+            bootstrap_status=$?
+            echo "::error::Disposable initial schema bootstrap failed (exit $bootstrap_status). Sanitized SQL diagnostics:"
+            sed -n '1,80p' "$RUNNER_TEMP/rubi-local-bootstrap.out" || true
+            sed -n '1,120p' "$RUNNER_TEMP/rubi-local-bootstrap.stderr" || true
+            exit "$bootstrap_status"
+          fi
           PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
           DO $rubi_guard$
           DECLARE
