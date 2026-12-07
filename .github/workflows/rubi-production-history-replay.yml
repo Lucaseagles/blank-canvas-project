@@ -297,7 +297,13 @@ jobs:
           set -euo pipefail
           migration_dir="supabase/migrations"
           migration_stash="$RUNNER_TEMP/rubi-migrations-during-bootstrap"
+          bootstrap_source="$migration_dir/20260820045247_cd8c6b83-9742-48be-a9bf-fb33579aaeea.sql"
+          bootstrap_copy="$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
           test -d "$migration_dir"
+          test -s "$bootstrap_source"
+          cp "$bootstrap_source" "$bootstrap_copy"
+          test -s "$bootstrap_copy"
+          echo "Preserved untracked bootstrap outside the Supabase CLI migration directory ($(wc -c < "$bootstrap_copy") bytes)."
           test ! -e "$migration_stash"
           mv "$migration_dir" "$migration_stash"
           mkdir -p "$migration_dir"
@@ -333,8 +339,16 @@ jobs:
       - name: Apply verified untracked initial schema bootstrap to disposable database
         run: |
           set -euo pipefail
-          bootstrap="supabase/migrations/20260820045247_cd8c6b83-9742-48be-a9bf-fb33579aaeea.sql"
-          test -s "$bootstrap"
+          bootstrap="$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
+          if [[ ! -s "$bootstrap" ]]; then
+            echo "::error::Preserved initial bootstrap is missing or empty after disposable Supabase startup."
+            echo "Runner temp bootstrap metadata:"
+            ls -la "$RUNNER_TEMP" | sed -n '1,80p'
+            echo "Repository migration directory metadata:"
+            ls -la supabase/migrations | sed -n '1,40p' || true
+            exit 1
+          fi
+          echo "Applying preserved bootstrap ($(wc -c < "$bootstrap") bytes) to disposable PostgreSQL only."
           if PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 >"$RUNNER_TEMP/rubi-bootstrap-guard.out" 2>"$RUNNER_TEMP/rubi-bootstrap-guard.stderr" <<'SQL'
           DO $rubi_production_guard$
           DECLARE
