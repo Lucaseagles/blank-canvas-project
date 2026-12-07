@@ -361,19 +361,12 @@ jobs:
           printf 'Production bootstrap guard state: %s\n' "$production_state"
           [[ "$production_state" == "10:0" ]] || { echo "::error::Expected ten initial-schema objects and zero formal bootstrap history rows; refusing to synthesize a baseline."; exit 1; }
           PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$bootstrap"
-          set +e
-          local_state="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -Atc "
-            DO \$rubi_guard\$
-            DECLARE
-              bootstrap_rows bigint := 0;
-            BEGIN
-              IF pg_catalog.to_regclass('supabase_migrations.schema_migrations') IS NOT NULL THEN
-                EXECUTE 'SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = ''20260820045247'''
-                  INTO bootstrap_rows;
-              END IF;
-              PERFORM pg_catalog.set_config('rubi.guard.bootstrap_rows', bootstrap_rows::text, false);
-            END
-            \$rubi_guard\$;
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $rubi_guard$
+          DECLARE
+            object_count integer;
+            bootstrap_rows bigint := 0;
+          BEGIN
             SELECT
               ((to_regtype('public.app_role') is not null)::int
               + (to_regclass('public.profiles') is not null)::int
@@ -384,18 +377,19 @@ jobs:
               + (to_regclass('public.videos') is not null)::int
               + (to_regclass('public.analytics_events') is not null)::int
               + (to_regclass('public.user_roles') is not null)::int
-              + (to_regprocedure('public.has_role(uuid,public.app_role)') is not null)::int)::text
-              || ':' || current_setting('rubi.guard.bootstrap_rows');
-          " 2>"$RUNNER_TEMP/rubi-local-bootstrap-guard.stderr")"
-          local_guard_status=$?
-          set -e
-          if [[ "$local_guard_status" -ne 0 ]]; then
-            echo "::error::Disposable bootstrap verification query failed (exit $local_guard_status). Sanitized diagnostic:"
-            sed -n '1,12p' "$RUNNER_TEMP/rubi-local-bootstrap-guard.stderr"
-            exit 1
-          fi
-          printf 'Disposable bootstrap verification state: %s\n' "$local_state"
-          [[ "$local_state" == "10:0" ]] || { echo "::error::Disposable bootstrap verification failed; expected ten baseline objects and zero formal bootstrap history rows."; exit 1; }
+              + (to_regprocedure('public.has_role(uuid,public.app_role)') is not null)::int)
+              INTO object_count;
+            IF pg_catalog.to_regclass('supabase_migrations.schema_migrations') IS NOT NULL THEN
+              EXECUTE 'SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = ''20260820045247'''
+                INTO bootstrap_rows;
+            END IF;
+            IF object_count <> 10 OR bootstrap_rows <> 0 THEN
+              RAISE EXCEPTION 'Disposable bootstrap verification failed: expected objects=10 and bootstrap_history_rows=0; observed objects=%, rows=%', object_count, bootstrap_rows;
+            END IF;
+            RAISE NOTICE 'Disposable bootstrap verification passed: objects=%, bootstrap_history_rows=%', object_count, bootstrap_rows;
+          END
+          $rubi_guard$;
+          SQL
           mv "$bootstrap" "$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
           echo "Verified exact untracked initial schema applied only to disposable PostgreSQL; excluded its source file from the formal 219-row replay so it cannot be applied twice."
 
