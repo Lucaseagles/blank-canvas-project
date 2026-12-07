@@ -248,6 +248,12 @@ jobs:
             where n.nspname='public' and p.proname='has_role'
             order by 1;
           " > "$RUNNER_TEMP/rubi-production-has-role-signatures.tsv"
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
+            select version
+            from supabase_migrations.schema_migrations
+            where version in ('20260820045247','20260826030832','20260826054406','20260826215127')
+            order by version;
+          " > "$RUNNER_TEMP/rubi-production-relevant-history-versions.tsv"
           node --input-type=module <<'NODE'
           import {readFile,readdir} from "node:fs/promises";
           const dir="supabase/migrations";
@@ -262,8 +268,11 @@ jobs:
             if (use.test(sql)) used.push(name.slice(0,14));
           }
           const signatures=(await readFile(process.env.RUNNER_TEMP+"/rubi-production-has-role-signatures.tsv","utf8")).trim();
+          const appliedVersions=(await readFile(process.env.RUNNER_TEMP+"/rubi-production-relevant-history-versions.tsv","utf8")).trim();
           console.log(JSON.stringify({
             productionHasRoleSignatures:signatures?signatures.split("\n").map(x=>x.split("\t")):[],
+            appliedRelevantHistoryVersions:appliedVersions?appliedVersions.split("\n"):[],
+            expectedPrerequisiteVersionPresent:appliedVersions.split("\n").includes("20260820045247"),
             historicalFunctionCreationVersions:created,
             historicalFirstReferenceVersion:used[0]??null,
             historyContainsDefinition:created.length>0
