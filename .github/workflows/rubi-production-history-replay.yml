@@ -335,7 +335,7 @@ jobs:
           set -euo pipefail
           bootstrap="supabase/migrations/20260820045247_cd8c6b83-9742-48be-a9bf-fb33579aaeea.sql"
           test -s "$bootstrap"
-          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 >"$RUNNER_TEMP/rubi-bootstrap-guard.out" 2>"$RUNNER_TEMP/rubi-bootstrap-guard.stderr" <<'SQL'
+          if PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 >"$RUNNER_TEMP/rubi-bootstrap-guard.out" 2>"$RUNNER_TEMP/rubi-bootstrap-guard.stderr" <<'SQL'
           DO $rubi_production_guard$
           DECLARE
             object_count integer;
@@ -364,11 +364,13 @@ jobs:
           END
           $rubi_production_guard$;
           SQL
-          production_guard_status=$?
-          if [[ "$production_guard_status" -ne 0 ]]; then
+          then
+            echo "Production bootstrap guard passed under forced read-only transaction mode."
+          else
+            production_guard_status=$?
             echo "::error::Read-only production bootstrap baseline guard failed (exit $production_guard_status). Sanitized diagnostics:"
-            sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.out"
-            sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.stderr"
+            sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.out" || true
+            sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.stderr" || true
             exit 1
           fi
           sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.stderr"
