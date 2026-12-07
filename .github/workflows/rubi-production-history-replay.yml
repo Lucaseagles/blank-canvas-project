@@ -367,7 +367,8 @@ jobs:
               (select count(*)::text from supabase_migrations.schema_migrations where version='20260820045247');
           ")"
           [[ "$local_state" == "10:0" ]] || { echo "::error::Disposable bootstrap verification failed."; exit 1; }
-          echo "Verified exact untracked initial schema applied only to disposable PostgreSQL; formal history untouched."
+          mv "$bootstrap" "$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
+          echo "Verified exact untracked initial schema applied only to disposable PostgreSQL; excluded its source file from the formal 219-row replay so it cannot be applied twice."
 
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
