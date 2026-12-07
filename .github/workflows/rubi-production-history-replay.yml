@@ -373,8 +373,12 @@ jobs:
               + (to_regclass('public.user_roles') is not null)::int
               + (to_regprocedure('public.has_role(uuid,public.app_role)') is not null)::int)::text
               || ':' ||
-              (select count(*)::text from supabase_migrations.schema_migrations where version='20260820045247');
+              (case
+                when to_regclass('supabase_migrations.schema_migrations') is null then '0'
+                else (select count(*)::text from supabase_migrations.schema_migrations where version='20260820045247')
+              end);
           ")"
+          printf 'Disposable bootstrap verification state: %s\n' "$local_state"
           [[ "$local_state" == "10:0" ]] || { echo "::error::Disposable bootstrap verification failed."; exit 1; }
           mv "$bootstrap" "$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
           echo "Verified exact untracked initial schema applied only to disposable PostgreSQL; excluded its source file from the formal 219-row replay so it cannot be applied twice."
