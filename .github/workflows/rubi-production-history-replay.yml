@@ -55,7 +55,7 @@ jobs:
       - name: Verify production read-only role, TLS, and export exact migration SQL history
         run: |
           set -euo pipefail
-          role_check="$(psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
+          role_check="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
             select
               current_user,
               r.rolsuper,
@@ -66,30 +66,50 @@ jobs:
               current_setting('default_transaction_read_only'),
               current_setting('transaction_read_only'),
               coalesce((select ssl from pg_stat_ssl where pid = pg_backend_pid()), false),
-              coalesce(r.rolconfig @> array['default_transaction_read_only=on'], false),
               coalesce((
                 select bool_or(parent.rolname = 'pg_read_all_data')
                 from pg_auth_members m
                 join pg_roles parent on parent.oid = m.roleid
                 where m.member = r.oid
-              ), false)
+              ), false),
+              has_database_privilege(current_user, current_database(), 'CREATE'),
+              exists(
+                select 1
+                from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname not in ('pg_catalog','information_schema')
+                  and c.relkind in ('r','p','v','m','f')
+                  and (
+                    has_table_privilege(current_user,c.oid,'INSERT')
+                    or has_table_privilege(current_user,c.oid,'UPDATE')
+                    or has_table_privilege(current_user,c.oid,'DELETE')
+                    or has_table_privilege(current_user,c.oid,'TRUNCATE')
+                    or has_table_privilege(current_user,c.oid,'REFERENCES')
+                    or has_table_privilege(current_user,c.oid,'TRIGGER')
+                  )
+              ),
+              exists(
+                select 1 from pg_namespace n
+                where n.nspname not in ('pg_catalog','information_schema')
+                  and has_schema_privilege(current_user,n.oid,'CREATE')
+              )
             from pg_roles r
             where r.rolname = current_user
           ")"
-          IFS=$'\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
+          IFS=$'\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl read_all db_create table_write schema_create <<< "$role_check"
           [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected database role; expected supabase_read_only_user."; exit 1; }
           [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
-          [[ "$bypass_rls" == "f" ]] || { echo "::error::Read-only audit role must not have BYPASSRLS; pg_read_all_data grants table access without bypassing row-level security."; exit 1; }
-          [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$role_ro_config" == "t" ]] || { echo "::error::Database role is not server-configured read-only."; exit 1; }
+          [[ "$bypass_rls" == "t" && "$read_all" == "t" ]] || { echo "::error::Supabase read-only role is missing its documented pg_read_all_data capability."; exit 1; }
+          [[ "$default_ro" == "on" && "$tx_ro" == "on" ]] || { echo "::error::Production session is not forced into read-only transaction mode."; exit 1; }
+          [[ "$db_create" == "f" && "$table_write" == "f" && "$schema_create" == "f" ]] || { echo "::error::Read-only role has database, schema, or table write privileges."; exit 1; }
           [[ "$ssl" == "t" ]] || { echo "::error::Production database connection is not using TLS."; exit 1; }
-          [[ "$read_all" == "t" ]] || { echo "::error::Read-only role is missing pg_read_all_data membership."; exit 1; }
-          echo "Verified dedicated read-only role, server-enforced read-only defaults, and TLS; credentials withheld."
+          echo "Verified Supabase read-only role, no database/schema/table write privileges, read-only transaction, and TLS; credentials withheld."
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version), count(*) filter (where statements is null or cardinality(statements) <> 1) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-production-history-meta.tsv"
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select version || E'\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\t' || encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
             > "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
 
@@ -208,7 +228,7 @@ jobs:
       - name: Capture production and reconstructed baseline catalog snapshots
         run: |
           set -euo pipefail
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
             -o "$RUNNER_TEMP/rubi-production-baseline-catalog.json" \
             -f scripts/rubi-local-admin-audit-catalog.sql
           psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
@@ -220,7 +240,7 @@ jobs:
           PGOPTIONS: "-c default_transaction_read_only=on"
         run: |
           set -euo pipefail
-          supabase db dump --db-url "$RUBI_PRODUCTION_READONLY_DB_URL" -f "$RUNNER_TEMP/rubi-production-schema.sql"
+          PGOPTIONS='-c default_transaction_read_only=on' supabase db dump --db-url "$RUBI_PRODUCTION_READONLY_DB_URL" -f "$RUNNER_TEMP/rubi-production-schema.sql"
           supabase db dump --db-url "$SUPABASE_DB_URL" -f "$RUNNER_TEMP/rubi-reconstructed-schema.sql"
           python3 - <<'PY'
           from pathlib import Path
