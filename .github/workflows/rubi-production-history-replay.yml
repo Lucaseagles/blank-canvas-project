@@ -101,7 +101,44 @@ jobs:
           [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
           [[ "$bypass_rls" == "t" && "$read_all" == "t" ]] || { echo "::error::Supabase read-only role is missing its documented pg_read_all_data capability."; exit 1; }
           [[ "$default_ro" == "on" && "$tx_ro" == "on" ]] || { echo "::error::Production session is not forced into read-only transaction mode."; exit 1; }
-          [[ "$db_create" == "f" && "$table_write" == "f" && "$schema_create" == "f" ]] || { echo "::error::Read-only role has database, schema, or table write privileges."; exit 1; }
+          echo "Read-only privilege diagnostics (booleans only): database_create=$db_create table_write=$table_write schema_create=$schema_create"
+          if [[ "$db_create" != "f" || "$table_write" != "f" || "$schema_create" != "f" ]]; then
+            PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "
+              select
+                n.nspname as schema_name,
+                c.relname as object_name,
+                c.relkind as object_type,
+                has_table_privilege(current_user,c.oid,'INSERT') as can_insert,
+                has_table_privilege(current_user,c.oid,'UPDATE') as can_update,
+                has_table_privilege(current_user,c.oid,'DELETE') as can_delete,
+                has_table_privilege(current_user,c.oid,'TRUNCATE') as can_truncate,
+                has_table_privilege(current_user,c.oid,'REFERENCES') as can_references,
+                has_table_privilege(current_user,c.oid,'TRIGGER') as can_trigger
+              from pg_class c
+              join pg_namespace n on n.oid=c.relnamespace
+              where n.nspname not in ('pg_catalog','information_schema')
+                and c.relkind in ('r','p','v','m','f')
+                and (
+                  has_table_privilege(current_user,c.oid,'INSERT')
+                  or has_table_privilege(current_user,c.oid,'UPDATE')
+                  or has_table_privilege(current_user,c.oid,'DELETE')
+                  or has_table_privilege(current_user,c.oid,'TRUNCATE')
+                  or has_table_privilege(current_user,c.oid,'REFERENCES')
+                  or has_table_privilege(current_user,c.oid,'TRIGGER')
+                )
+              order by 1,2
+              limit 50;
+              select nspname as schema_with_create
+              from pg_namespace n
+              where n.nspname not in ('pg_catalog','information_schema')
+                and has_schema_privilege(current_user,n.oid,'CREATE')
+              order by 1;
+              select current_database() as database_name,
+                     has_database_privilege(current_user,current_database(),'CREATE') as database_create;
+            "
+            echo "::error::Read-only role has database, schema, or table write privileges; see sanitized privilege diagnostics above."
+            exit 1
+          fi
           [[ "$ssl" == "t" ]] || { echo "::error::Production database connection is not using TLS."; exit 1; }
           echo "Verified Supabase read-only role, no database/schema/table write privileges, read-only transaction, and TLS; credentials withheld."
 
