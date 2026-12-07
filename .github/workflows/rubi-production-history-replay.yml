@@ -159,7 +159,7 @@ jobs:
             > "$RUNNER_TEMP/rubi-production-history-meta.tsv"
 
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select version || E'\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\t' || encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
+            -c "select version || E'\t' || replace(encode(convert_to(coalesce(name,''),'UTF8'),'base64'), E'\n', '') || E'\t' || replace(encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64'), E'\n', '') from supabase_migrations.schema_migrations order by version" \
             > "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
 
           test -s "$RUNNER_TEMP/rubi-production-history-meta.tsv"
