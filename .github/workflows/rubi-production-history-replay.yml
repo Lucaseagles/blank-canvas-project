@@ -247,9 +247,21 @@ jobs:
           port = 55432
           TOML
 
-      - name: Start disposable Supabase only
+      - name: Start disposable Supabase without auto-replaying repository history
         run: |
           set -euo pipefail
+          migration_dir="supabase/migrations"
+          migration_stash="$RUNNER_TEMP/rubi-migrations-during-bootstrap"
+          test -d "$migration_dir"
+          test ! -e "$migration_stash"
+          mv "$migration_dir" "$migration_stash"
+          mkdir -p "$migration_dir"
+          restore_migrations() {
+            rm -rf "$migration_dir"
+            mv "$migration_stash" "$migration_dir"
+          }
+          trap restore_migrations EXIT
+
           if ! supabase db start > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1; then
             echo "::group::Disposable Supabase startup diagnostics"
             sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' "$RUNNER_TEMP/rubi-supabase-start.log" | tail -n 240
@@ -257,6 +269,9 @@ jobs:
             echo "::endgroup::"
             exit 1
           fi
+
+          restore_migrations
+          trap - EXIT
           STATUS="$(supabase status -o env)"
           value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
           echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
