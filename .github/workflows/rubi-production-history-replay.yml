@@ -250,7 +250,13 @@ jobs:
       - name: Start disposable Supabase only
         run: |
           set -euo pipefail
-          supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          if ! supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1; then
+            echo "::group::Disposable Supabase startup diagnostics"
+            sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' "$RUNNER_TEMP/rubi-supabase-start.log" | tail -n 240
+            docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' || true
+            echo "::endgroup::"
+            exit 1
+          fi
           STATUS="$(supabase status -o env)"
           value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
           echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
