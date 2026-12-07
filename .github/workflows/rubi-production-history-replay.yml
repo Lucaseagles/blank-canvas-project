@@ -250,7 +250,7 @@ jobs:
       - name: Start disposable Supabase only
         run: |
           set -euo pipefail
-          if ! supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1; then
+          if ! supabase db start > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1; then
             echo "::group::Disposable Supabase startup diagnostics"
             sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' "$RUNNER_TEMP/rubi-supabase-start.log" | tail -n 240
             docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' || true
@@ -268,7 +268,7 @@ jobs:
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
-          supabase migration up --local
+          supabase migration up
           psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-local-historical-replay.tsv"
@@ -408,7 +408,7 @@ jobs:
       - name: Replay reconciled candidate migrations
         run: |
           set -euo pipefail
-          supabase migration up --local
+          supabase migration up
           psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-final-replay.tsv"
