@@ -8,6 +8,7 @@ on:
     branches:
       - sprint/381-integration
       - sprint/381-postgres-replay-evidence-child
+      - sprint/381-production-history-replay
   pull_request:
     paths:
       - "src/integrations/supabase/client.ts"
