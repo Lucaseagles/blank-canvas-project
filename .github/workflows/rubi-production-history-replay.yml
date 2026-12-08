@@ -812,7 +812,11 @@ jobs:
           local_catalog_verified="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null), (to_regclass('public.hub_b2b_tiers') is not null)")"
           [[ "$local_catalog_verified" == "t|t|t" ]] || { echo "::error::Verified disposable hub catalog prerequisite was not created."; exit 1; }
 
-          local_ledger="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select case when to_regclass('supabase_migrations.schema_migrations') is null then 0 else (select count(*) from supabase_migrations.schema_migrations) end")"
+          local_ledger_exists="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select to_regclass('supabase_migrations.schema_migrations') is not null")"
+          local_ledger=0
+          if [[ "$local_ledger_exists" == "t" ]]; then
+            local_ledger="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select count(*) from supabase_migrations.schema_migrations")"
+          fi
           [[ "$local_ledger" == "0" ]] || { echo "::error::Applying the catalog prerequisite unexpectedly changed the formal migration ledger: $local_ledger"; exit 1; }
 
           node --input-type=module <<'NODE'
