@@ -1,0 +1,23 @@
+name: RUBI Replay Workflow Diagnostic
+
+on:
+  push:
+    branches:
+      - sprint/381-close-426-replay-current
+    paths:
+      - ".github/workflows/rubi-replay-workflow-diagnostic.yml"
+      - ".github/workflows/rubi-production-history-replay.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate replay workflow YAML syntax
+        run: |
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/rubi-production-history-replay.yml", aliases: true); puts "YAML syntax parsed"' 
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/rubi-replay-workflow-diagnostic.yml", aliases: true); puts "Diagnostic YAML syntax parsed"'
+          grep -nE '^jobs:|^  historical-replay:|^    if:|^    runs-on:|^      - name: Restore verified product scoring|^      - name: Replay exact historical production SQL' .github/workflows/rubi-production-history-replay.yml
