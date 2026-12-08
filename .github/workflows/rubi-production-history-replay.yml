@@ -504,19 +504,31 @@ jobs:
         run: |
           set -euo pipefail
           stash="$RUNNER_TEMP/rubi-repository-migrations"
-          files=(
-            "20260829043751_restore_product_scoring_schema.sql"
-            "20260829043752_restore_products_offer_group_id.sql"
-          )
-          for file in "${files[@]}"; do
+          for file in 20260829043751_restore_product_scoring_schema.sql 20260829043752_restore_products_offer_group_id.sql; do
             test -s "$stash/$file" || { echo "::error::Missing reviewed baseline supplement: $file"; exit 1; }
             echo "Applying baseline-only supplement to disposable PostgreSQL: $file"
             PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$stash/$file" >/dev/null
           done
-          columns_sql="select column_name || E'\\t' || data_type || E'\\t' || is_nullable || E'\\t' || coalesce(column_default,'<null>') from information_schema.columns where table_schema='public' and table_name='products' and column_name in ('demand_score','trend_velocity','offer_score','is_best_offer','offer_group_id') order by column_name"
-          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F 
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select string_agg(column_name || '|' || data_type || '|' || is_nullable || '|' || coalesce(column_default,'<null>'), E'\\n' order by column_name) from information_schema.columns where table_schema='public' and table_name='products' and column_name in ('demand_score','trend_velocity','offer_score','is_best_offer','offer_group_id')" > "$RUNNER_TEMP/rubi-production-product-baseline-columns.txt"
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select string_agg(column_name || '|' || data_type || '|' || is_nullable || '|' || coalesce(column_default,'<null>'), E'\\n' order by column_name) from information_schema.columns where table_schema='public' and table_name='products' and column_name in ('demand_score','trend_velocity','offer_score','is_best_offer','offer_group_id')" > "$RUNNER_TEMP/rubi-local-product-baseline-columns.txt"
+          diff -u "$RUNNER_TEMP/rubi-production-product-baseline-columns.txt" "$RUNNER_TEMP/rubi-local-product-baseline-columns.txt"
+          node --input-type=module <<'NODE'
+          import {readFile,writeFile} from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          import path from 'node:path';
+          const root=process.env.RUNNER_TEMP;
+          const stash=path.join(root,'rubi-repository-migrations');
+          const files=['20260829043751_restore_product_scoring_schema.sql','20260829043752_restore_products_offer_group_id.sql'];
+          const rows=[];
+          for(const file of files){const sql=await readFile(path.join(stash,file));rows.push({file,sha256:createHash('sha256').update(sql).digest('hex'),scope:'disposable_pre_history_baseline_only',productionApplied:false});}
+          await writeFile(path.join(root,'rubi-baseline-supplements.json'),JSON.stringify({schema:'rubi-disposable-baseline-supplements/v1',files:rows,productColumnsMatchProduction:true,formalMigrationLedgerRowsBeforeHistory:0,productionWritten:false},null,2)+'\n');
+          console.log(JSON.stringify({supplements:rows.length,productColumnsMatchProduction:true,productionWritten:false}));
+          NODE
+          ledger="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select count(*) from supabase_migrations.schema_migrations")"
+          [[ "$ledger" == "0" ]] || { echo "::error::Baseline supplements changed formal migration ledger: $ledger"; exit 1; }
+
+      - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
-          set -euo pipefail
           supabase migration up
           psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version) from supabase_migrations.schema_migrations" \
@@ -712,6 +724,7 @@ jobs:
           const candidates = await json("rubi-candidate-reconciliation.json");
           const baseline = await json("rubi-baseline-equivalence.json");
           const baselineSupplements = await json("rubi-baseline-supplements.json");
+          const baselineSupplements = await json("rubi-baseline-supplements.json");
           const finalCatalog = await json("rubi-final-catalog.json");
           const finalCounts = await readFile(root + "/rubi-final-replay.tsv","utf8").catch(()=> "");
           const report = {
@@ -720,6 +733,7 @@ jobs:
             postgresVersion:"17.6",
             productionBaseline:{rows:history?.count??null,latest:history?.latest??null,sqlBytes:history?.totalSqlBytes??null,dmlMigrations:history?.dmlMigrationCount??null,manifestSha256:history?createHash("sha256").update(JSON.stringify(history)).digest("hex"):null},
             baselineEquivalence:baseline,
+            baselineSupplements,
             baselineSupplements,
             candidateReconciliation:candidates?{
               candidateFiles:candidates.candidateFiles,
@@ -747,6 +761,7 @@ jobs:
             ${{ runner.temp }}/rubi-candidate-inventory.json
             ${{ runner.temp }}/rubi-candidate-reconciliation.json
             ${{ runner.temp }}/rubi-baseline-equivalence.json
+            ${{ runner.temp }}/rubi-baseline-supplements.json
             ${{ runner.temp }}/rubi-baseline-supplements.json
             ${{ runner.temp }}/rubi-production-history-replay-evidence.json
           if-no-files-found: ignore
