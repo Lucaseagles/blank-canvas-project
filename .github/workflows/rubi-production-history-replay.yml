@@ -782,6 +782,8 @@ jobs:
       - name: Reconcile verified campaign-plan schema prerequisite outside the 219-row ledger
         run: |
           set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/rubi-campaign-plan-prerequisite.log") 2>&1
+          echo "Starting sanitized campaign-plan prerequisite diagnostics."
           migration="$RUNNER_TEMP/rubi-repository-migrations/20261112013000_rubi_master_campaign_plans.sql"
           test -s "$migration"
 
@@ -1074,6 +1076,7 @@ jobs:
             ${{ runner.temp }}/rubi-bootstrap-guard.out
             ${{ runner.temp }}/rubi-bootstrap-guard.stderr
             ${{ runner.temp }}/rubi-supabase-start.log
+            ${{ runner.temp }}/rubi-campaign-plan-prerequisite.log
           if-no-files-found: warn
           retention-days: 7
 
