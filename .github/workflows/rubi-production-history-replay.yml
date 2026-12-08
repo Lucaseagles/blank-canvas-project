@@ -7,6 +7,7 @@ on:
       - sprint/381-439-resurrection
     paths:
       - ".github/workflows/rubi-production-history-replay.yml"
+      - ".github/workflows/rubi-439-yaml-diagnostic.yml"
       - "scripts/rubi-migration-release-inventory.mjs"
       - "scripts/consolidate-local-migration-versions.mjs"
       - "scripts/rubi-local-admin-audit-catalog.sql"
