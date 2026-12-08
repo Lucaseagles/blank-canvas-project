@@ -788,18 +788,19 @@ jobs:
           # This catalog exists in production, but its named repository migration is not
           # part of the verified 219-row ledger. Do not invent that provenance. Rebuild
           # only the two dependency tables from a read-only production schema snapshot.
-          production_state="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.rubi_master_campaign_plans') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261112013000'), (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261030040000')")"
-          IFS='|' read -r production_plan_exists plan_history_count production_hub_suppliers_exists production_hub_products_exists catalog_history_count <<< "$production_state"
-          echo "Sanitized production prerequisite state: plan=$production_plan_exists plan_history_rows=$plan_history_count hub_suppliers=$production_hub_suppliers_exists hub_products=$production_hub_products_exists catalog_named_migration_rows=$catalog_history_count"
+          production_state="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.rubi_master_campaign_plans') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261112013000'), (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null), (to_regclass('public.hub_b2b_tiers') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261030040000')")"
+          IFS='|' read -r production_plan_exists plan_history_count production_hub_suppliers_exists production_hub_products_exists production_hub_b2b_tiers_exists catalog_history_count <<< "$production_state"
+          echo "Sanitized production prerequisite state: plan=$production_plan_exists plan_history_rows=$plan_history_count hub_suppliers=$production_hub_suppliers_exists hub_products=$production_hub_products_exists hub_b2b_tiers=$production_hub_b2b_tiers_exists catalog_named_migration_rows=$catalog_history_count"
           [[ "$production_plan_exists" == "t" ]] || { echo "::error::Production campaign-plan table is absent; refusing to synthesize it."; exit 1; }
           [[ "$plan_history_count" == "0" ]] || { echo "::error::Campaign-plan migration version already exists in production history; refusing untracked reapplication."; exit 1; }
-          [[ "$production_hub_suppliers_exists" == "t" && "$production_hub_products_exists" == "t" ]] || { echo "::error::Production does not contain both catalog dependency tables; refusing to synthesize them."; exit 1; }
+          [[ "$production_hub_suppliers_exists" == "t" && "$production_hub_products_exists" == "t" && "$production_hub_b2b_tiers_exists" == "t" ]] || { echo "::error::Production does not contain both catalog dependency tables; refusing to synthesize them."; exit 1; }
           export RUBI_CATALOG_HISTORY_ROWS="$catalog_history_count"
 
           production_catalog_dump="$RUNNER_TEMP/rubi-production-hub-catalog-schema.sql"
-          PGOPTIONS='-c default_transaction_read_only=on' pg_dump "$RUBI_PRODUCTION_READONLY_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --file="$production_catalog_dump"
+          PGOPTIONS='-c default_transaction_read_only=on' pg_dump "$RUBI_PRODUCTION_READONLY_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --table=public.hub_b2b_tiers --file="$production_catalog_dump"
           grep -Eiq 'CREATE TABLE public\.hub_suppliers' "$production_catalog_dump"
           grep -Eiq 'CREATE TABLE public\.hub_products' "$production_catalog_dump"
+          grep -Eiq 'CREATE TABLE public\.hub_b2b_tiers' "$production_catalog_dump"
 
           # The catalog tables have a production trigger whose function is not included
           # by pg_dump --table. Export its exact definition from the same read-only source.
@@ -808,17 +809,17 @@ jobs:
           grep -Eiq 'CREATE OR REPLACE FUNCTION public\.rubi_verify_product_b2b_tiers' "$production_catalog_functions"
           cat "$production_catalog_functions" >> "$production_catalog_dump"
 
-          local_catalog_state="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null)")"
-          if [[ "$local_catalog_state" == "f|f" ]]; then
+          local_catalog_state="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null), (to_regclass('public.hub_b2b_tiers') is not null)")"
+          if [[ "$local_catalog_state" == "f|f|f" ]]; then
             echo "Applying the read-only production catalog schema snapshot to disposable PostgreSQL only."
             PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$production_catalog_dump"
-          elif [[ "$local_catalog_state" != "t|t" ]]; then
+          elif [[ "$local_catalog_state" != "t|t|t" ]]; then
             echo "::error::Partial hub catalog state in disposable baseline; refusing to overlay or guess missing objects."
             exit 1
           fi
 
           local_catalog_dump="$RUNNER_TEMP/rubi-disposable-hub-catalog-schema.sql"
-          PGSSLMODE=disable pg_dump "$SUPABASE_LOCAL_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --file="$local_catalog_dump"
+          PGSSLMODE=disable pg_dump "$SUPABASE_LOCAL_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --table=public.hub_b2b_tiers --file="$local_catalog_dump"
           normalize_catalog_dump() {
             sed -E '/^--/d; /^SET /d; /^SELECT pg_catalog.set_config/d; /^\\restrict /d; /^\\unrestrict /d; /^[[:space:]]*$/d' "$1"
           }
@@ -852,7 +853,7 @@ jobs:
             campaignPlanMigration:"20261112013000_rubi_master_campaign_plans.sql",
             campaignPlanMigrationSha256:createHash("sha256").update(migration).digest("hex"),
             prerequisiteSchema:"read-only-production-pg_dump",
-            prerequisiteTables:["public.hub_suppliers","public.hub_products"],
+            prerequisiteTables:["public.hub_suppliers","public.hub_products","public.hub_b2b_tiers"],
             prerequisiteSchemaSha256:createHash("sha256").update(snapshot).digest("hex"),
             productionReadOnly:true,
             productionCampaignPlanExists:true,
