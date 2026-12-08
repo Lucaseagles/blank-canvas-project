@@ -603,6 +603,54 @@ jobs:
           }));
           NODE
 
+      - name: Apply explicitly declared production-schema supplements to disposable baseline
+        run: |
+          set -euo pipefail
+          stash="$RUNNER_TEMP/rubi-repository-migrations"
+          scoring="$stash/20260829043751_restore_product_scoring_schema.sql"
+          offer_group="$stash/20260829043752_restore_products_offer_group_id.sql"
+          test -s "$scoring"
+          test -s "$offer_group"
+          node --input-type=module <<'NODE'
+          import {readFile,writeFile} from "node:fs/promises";
+          import {createHash} from "node:crypto";
+          import path from "node:path";
+          const root=process.env.RUNNER_TEMP;
+          const stash=path.join(root,"rubi-repository-migrations");
+          const names=[
+            "20260829043751_restore_product_scoring_schema.sql",
+            "20260829043752_restore_products_offer_group_id.sql"
+          ];
+          const rows=[];
+          for(const name of names){
+            const sql=await readFile(path.join(stash,name),"utf8");
+            if(!sql.trim()) throw new Error("Empty schema supplement: "+name);
+            rows.push({file:name,version:name.slice(0,14),sha256:createHash("sha256").update(sql).digest("hex"),classification:"explicit_disposable_baseline_supplement_not_part_of_219_row_history"});
+          }
+          const report={
+            schema:"rubi-disposable-production-schema-supplements/v1",
+            purpose:"Reproduce verified production columns absent from the 219-row formal migration ledger so the historical replay can be evaluated without altering production.",
+            appliedOnlyToDisposableDatabase:true,
+            productionWritten:false,
+            countsToward219History:false,
+            rows
+          };
+          await writeFile(path.join(root,"rubi-disposable-schema-supplements.json"),JSON.stringify(report,null,2)+"\n");
+          console.log(JSON.stringify({supplementFiles:rows.map(x=>x.file),countsToward219History:false,productionWritten:false}));
+          NODE
+          for file in "$scoring" "$offer_group"; do
+            version="${file##*/}"
+            echo "Applying explicitly declared disposable-only schema supplement: $version"
+            PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$file"
+          done
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
+            select count(*)=5
+            from information_schema.columns
+            where table_schema='public' and table_name='products'
+              and column_name = any(array['offer_score','demand_score','trend_velocity','is_best_offer','offer_group_id']);
+          " | grep -qx t
+          echo "Verified all five production scoring/offer-group columns exist in disposable baseline before historical replay."
+
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
@@ -800,6 +848,7 @@ jobs:
           const history = await json("rubi-applied-history-manifest.json");
           const dependencyDiagnostics = await json("rubi-history-schema-dependency-diagnostics.json");
           const scoringColumnBaseline = await json("rubi-scoring-column-baseline-comparison.json");
+          const schemaSupplements = await json("rubi-disposable-schema-supplements.json");
           const candidates = await json("rubi-candidate-reconciliation.json");
           const baseline = await json("rubi-baseline-equivalence.json");
           const finalCatalog = await json("rubi-final-catalog.json");
@@ -811,6 +860,7 @@ jobs:
             productionBaseline:{rows:history?.count??null,latest:history?.latest??null,sqlBytes:history?.totalSqlBytes??null,dmlMigrations:history?.dmlMigrationCount??null,manifestSha256:history?createHash("sha256").update(JSON.stringify(history)).digest("hex"):null},
             historicalSchemaDependencyDiagnostics:dependencyDiagnostics,
             scoringColumnBaseline,
+            schemaSupplements,
             baselineEquivalence:baseline,
             candidateReconciliation:candidates?{
               candidateFiles:candidates.candidateFiles,
@@ -837,6 +887,7 @@ jobs:
             ${{ runner.temp }}/rubi-applied-history-manifest.json
             ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
             ${{ runner.temp }}/rubi-scoring-column-baseline-comparison.json
+            ${{ runner.temp }}/rubi-disposable-schema-supplements.json
             ${{ runner.temp }}/rubi-candidate-inventory.json
             ${{ runner.temp }}/rubi-candidate-reconciliation.json
             ${{ runner.temp }}/rubi-baseline-equivalence.json
