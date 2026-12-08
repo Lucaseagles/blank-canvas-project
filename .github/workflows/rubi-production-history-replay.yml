@@ -547,6 +547,62 @@ jobs:
           [[ "$local_prereqs" == $'t\tt\tt\tt\tt\tt\tt' ]] || { echo "::error::Reconstructed pre-history schema is missing a required relation: $local_prereqs"; exit 1; }
           echo "Pre-history baseline reconstructed; formal production migration ledger remains empty before the separate exact 219-row replay."
 
+      - name: Compare scoring columns in production and reconstructed pre-history baseline
+        env:
+          RUBI_PRODUCTION_READONLY_DB_URL: ${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
+        run: |
+          set -euo pipefail
+          query="
+            select coalesce(jsonb_agg(jsonb_build_object(
+              'column', a.attname,
+              'type', format_type(a.atttypid,a.atttypmod),
+              'notNull', a.attnotnull,
+              'default', pg_get_expr(d.adbin,d.adrelid)
+            ) order by a.attnum), '[]'::jsonb)::text
+            from pg_attribute a
+            join pg_class c on c.oid=a.attrelid
+            join pg_namespace n on n.oid=c.relnamespace
+            left join pg_attrdef d on d.adrelid=c.oid and d.adnum=a.attnum
+            where n.nspname='public' and c.relname='products'
+              and a.attnum>0 and not a.attisdropped
+              and a.attname = any(array['offer_score','demand_score','trend_velocity','is_best_offer','offer_group_id']);
+          "
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "$query" > "$RUNNER_TEMP/rubi-production-scoring-columns.json"
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "$query" > "$RUNNER_TEMP/rubi-reconstructed-scoring-columns.json"
+          node --input-type=module <<'NODE'
+          import {readFile,writeFile} from "node:fs/promises";
+          const root=process.env.RUNNER_TEMP;
+          const production=JSON.parse(await readFile(root+"/rubi-production-scoring-columns.json","utf8"));
+          const reconstructed=JSON.parse(await readFile(root+"/rubi-reconstructed-scoring-columns.json","utf8"));
+          const names=["offer_score","demand_score","trend_velocity","is_best_offer","offer_group_id"];
+          const byName=rows=>Object.fromEntries(rows.map(row=>[row.column,row]));
+          const p=byName(production), r=byName(reconstructed);
+          const comparison=names.map(column=>({
+            column,
+            production:p[column]??null,
+            reconstructed:r[column]??null,
+            equivalent:JSON.stringify(p[column]??null)===JSON.stringify(r[column]??null)
+          }));
+          const report={
+            schema:"rubi-scoring-column-baseline-comparison/v1",
+            productionReadOnly:true,
+            reconstructedDisposable:true,
+            columns:comparison,
+            productionColumnsPresent:comparison.filter(x=>x.production).map(x=>x.column),
+            reconstructedColumnsPresent:comparison.filter(x=>x.reconstructed).map(x=>x.column),
+            missingFromReconstructed:comparison.filter(x=>x.production&&!x.reconstructed).map(x=>x.column),
+            differingDefinitions:comparison.filter(x=>x.production&&x.reconstructed&&!x.equivalent).map(x=>x.column),
+            productionWritten:false
+          };
+          await writeFile(root+"/rubi-scoring-column-baseline-comparison.json",JSON.stringify(report,null,2)+"\n");
+          console.log(JSON.stringify({
+            scoringColumnBaselineComparison:comparison.map(x=>({column:x.column,productionPresent:Boolean(x.production),reconstructedPresent:Boolean(x.reconstructed),equivalent:x.equivalent})),
+            missingFromReconstructed:report.missingFromReconstructed,
+            differingDefinitions:report.differingDefinitions,
+            productionWritten:false
+          }));
+          NODE
+
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
@@ -743,6 +799,7 @@ jobs:
           async function json(name) { try { return JSON.parse(await readFile(root + "/" + name,"utf8")); } catch { return null; } }
           const history = await json("rubi-applied-history-manifest.json");
           const dependencyDiagnostics = await json("rubi-history-schema-dependency-diagnostics.json");
+          const scoringColumnBaseline = await json("rubi-scoring-column-baseline-comparison.json");
           const candidates = await json("rubi-candidate-reconciliation.json");
           const baseline = await json("rubi-baseline-equivalence.json");
           const finalCatalog = await json("rubi-final-catalog.json");
@@ -753,6 +810,7 @@ jobs:
             postgresVersion:"17.6",
             productionBaseline:{rows:history?.count??null,latest:history?.latest??null,sqlBytes:history?.totalSqlBytes??null,dmlMigrations:history?.dmlMigrationCount??null,manifestSha256:history?createHash("sha256").update(JSON.stringify(history)).digest("hex"):null},
             historicalSchemaDependencyDiagnostics:dependencyDiagnostics,
+            scoringColumnBaseline,
             baselineEquivalence:baseline,
             candidateReconciliation:candidates?{
               candidateFiles:candidates.candidateFiles,
@@ -778,6 +836,7 @@ jobs:
           path: |
             ${{ runner.temp }}/rubi-applied-history-manifest.json
             ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
+            ${{ runner.temp }}/rubi-scoring-column-baseline-comparison.json
             ${{ runner.temp }}/rubi-candidate-inventory.json
             ${{ runner.temp }}/rubi-candidate-reconciliation.json
             ${{ runner.temp }}/rubi-baseline-equivalence.json
