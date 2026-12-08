@@ -207,6 +207,48 @@ jobs:
             });
           }
           if (historical.at(-1).version !== "20261118001747") throw new Error("The exact history does not end at the expected baseline.");
+
+          const dependencyColumns = ["offer_score","demand_score","trend_velocity","is_best_offer","offer_group_id"];
+          const dependencyDiagnostics = {
+            schema: "rubi-historical-schema-dependency-diagnostics/v1",
+            postgresVersion: pgVersion,
+            historyRows: historical.length,
+            columns: Object.fromEntries(dependencyColumns.map(column => {
+              const events = historical.filter(row => new RegExp("\\b" + column + "\\b", "i").test(row.sql)).map(row => ({
+                version: row.version,
+                name: row.name,
+                addsColumn: new RegExp("add\\s+column(?:\\s+if\\s+not\\s+exists)?[^;]*\\b" + column + "\\b", "i").test(row.sql),
+                dropsColumn: new RegExp("drop\\s+column(?:\\s+if\\s+exists)?\\s+" + column + "\\b", "i").test(row.sql),
+                createsSqlFunction: /create\\s+(?:or\\s+replace\\s+)?function[\\s\\S]*?language\\s+sql/i.test(row.sql),
+                referencesColumn: true,
+                sha256: row.sha256
+              }));
+              const firstReference = events.find(x => x.referencesColumn) ?? null;
+              const firstAdd = events.find(x => x.addsColumn) ?? null;
+              const firstDrop = events.find(x => x.dropsColumn) ?? null;
+              return [column, {
+                events,
+                firstReferenceVersion: firstReference?.version ?? null,
+                firstAddVersion: firstAdd?.version ?? null,
+                firstDropVersion: firstDrop?.version ?? null,
+                addOccursAfterFirstReference: Boolean(firstAdd && firstReference && firstAdd.version > firstReference.version)
+              }];
+            })),
+            productionHistoryContainsScoringRestoreVersion: historical.some(row => row.version === "20260829043751"),
+            productionHistoryContainsOfferGroupRestoreVersion: historical.some(row => row.version === "20260829043752"),
+            rawHistoricalSqlIncluded: false
+          };
+          await writeFile(root + "/rubi-history-schema-dependency-diagnostics.json", JSON.stringify(dependencyDiagnostics, null, 2) + "\\n");
+          console.log(JSON.stringify({
+            schemaDependencyDiagnostics: Object.fromEntries(Object.entries(dependencyDiagnostics.columns).map(([column, value]) => [column, {
+              firstReferenceVersion: value.firstReferenceVersion,
+              firstAddVersion: value.firstAddVersion,
+              firstDropVersion: value.firstDropVersion,
+              addOccursAfterFirstReference: value.addOccursAfterFirstReference
+            }])),
+            productionHistoryContainsScoringRestoreVersion: dependencyDiagnostics.productionHistoryContainsScoringRestoreVersion,
+            productionHistoryContainsOfferGroupRestoreVersion: dependencyDiagnostics.productionHistoryContainsOfferGroupRestoreVersion
+          }));
           const manifest = historical.map(({sql, ...entry}) => entry);
           await writeFile(root + "/rubi-applied-history-manifest.json", JSON.stringify({
             schema: "rubi-applied-migration-history/v1",
@@ -700,6 +742,7 @@ jobs:
           const root = process.env.RUNNER_TEMP;
           async function json(name) { try { return JSON.parse(await readFile(root + "/" + name,"utf8")); } catch { return null; } }
           const history = await json("rubi-applied-history-manifest.json");
+          const dependencyDiagnostics = await json("rubi-history-schema-dependency-diagnostics.json");
           const candidates = await json("rubi-candidate-reconciliation.json");
           const baseline = await json("rubi-baseline-equivalence.json");
           const finalCatalog = await json("rubi-final-catalog.json");
@@ -709,6 +752,7 @@ jobs:
             gitHead:process.env.GITHUB_SHA,
             postgresVersion:"17.6",
             productionBaseline:{rows:history?.count??null,latest:history?.latest??null,sqlBytes:history?.totalSqlBytes??null,dmlMigrations:history?.dmlMigrationCount??null,manifestSha256:history?createHash("sha256").update(JSON.stringify(history)).digest("hex"):null},
+            historicalSchemaDependencyDiagnostics:dependencyDiagnostics,
             baselineEquivalence:baseline,
             candidateReconciliation:candidates?{
               candidateFiles:candidates.candidateFiles,
@@ -733,6 +777,7 @@ jobs:
           name: rubi-production-history-replay-evidence
           path: |
             ${{ runner.temp }}/rubi-applied-history-manifest.json
+            ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
             ${{ runner.temp }}/rubi-candidate-inventory.json
             ${{ runner.temp }}/rubi-candidate-reconciliation.json
             ${{ runner.temp }}/rubi-baseline-equivalence.json
