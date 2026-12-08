@@ -794,6 +794,7 @@ jobs:
           [[ "$production_plan_exists" == "t" ]] || { echo "::error::Production campaign-plan table is absent; refusing to synthesize it."; exit 1; }
           [[ "$plan_history_count" == "0" ]] || { echo "::error::Campaign-plan migration version already exists in production history; refusing untracked reapplication."; exit 1; }
           [[ "$production_hub_suppliers_exists" == "t" && "$production_hub_products_exists" == "t" ]] || { echo "::error::Production does not contain both catalog dependency tables; refusing to synthesize them."; exit 1; }
+          export RUBI_CATALOG_HISTORY_ROWS="$catalog_history_count"
 
           production_catalog_dump="$RUNNER_TEMP/rubi-production-hub-catalog-schema.sql"
           PGOPTIONS='-c default_transaction_read_only=on' pg_dump "$RUBI_PRODUCTION_READONLY_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --file="$production_catalog_dump"
