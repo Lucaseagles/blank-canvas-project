@@ -9,8 +9,18 @@ select pg_catalog.jsonb_pretty(pg_catalog.jsonb_build_object(
   'database_scope', 'disposable local Supabase; public schema catalog metadata only',
   'postgres_version', pg_catalog.current_setting('server_version'),
   'postgres_version_num', pg_catalog.current_setting('server_version_num')::integer,
-  'migration_history_count', (select count(*) from supabase_migrations.schema_migrations),
-  'latest_migration_version', (select max(version) from supabase_migrations.schema_migrations),
+-- The pre-history bootstrap intentionally has no formal migration ledger.
+-- Resolve the relation dynamically so this audit remains usable before and after replay.
+select (pg_catalog.to_regclass('supabase_migrations.schema_migrations') is not null) as migration_ledger_exists \\gset
+\\if :migration_ledger_exists
+  select count(*) as migration_history_count, coalesce(max(version), '') as latest_migration_version
+  from supabase_migrations.schema_migrations \\gset
+\\else
+  \\set migration_history_count 0
+  \\set latest_migration_version ''
+\\endif
+
+
   'limitations', pg_catalog.jsonb_build_array(
     'Catalog metadata does not prove application reachability or business-level audit completeness.',
     'Function names and grants do not prove that every caller validates the intended actor.',
