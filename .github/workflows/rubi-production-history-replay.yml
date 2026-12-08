@@ -801,6 +801,13 @@ jobs:
           grep -Eiq 'CREATE TABLE public\.hub_suppliers' "$production_catalog_dump"
           grep -Eiq 'CREATE TABLE public\.hub_products' "$production_catalog_dump"
 
+          # The catalog tables have a production trigger whose function is not included
+          # by pg_dump --table. Export its exact definition from the same read-only source.
+          production_catalog_functions="$RUNNER_TEMP/rubi-production-hub-catalog-functions.sql"
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select pg_get_functiondef(p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='rubi_verify_product_b2b_tiers' and p.pronargs=0 and p.prorettype='trigger'::regtype" > "$production_catalog_functions"
+          grep -Eiq 'CREATE OR REPLACE FUNCTION public\.rubi_verify_product_b2b_tiers' "$production_catalog_functions"
+          cat "$production_catalog_functions" >> "$production_catalog_dump"
+
           local_catalog_state="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null)")"
           if [[ "$local_catalog_state" == "f|f" ]]; then
             echo "Applying the read-only production catalog schema snapshot to disposable PostgreSQL only."
