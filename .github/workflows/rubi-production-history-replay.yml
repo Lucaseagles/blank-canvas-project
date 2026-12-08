@@ -936,11 +936,15 @@ jobs:
           if [[ -s "$RUNNER_TEMP/rubi-disposable-app-role-enum-supplement.sql" ]]; then
             PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/rubi-disposable-app-role-enum-supplement.sql"
           fi
-          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
-            select count(*) = (select count(*) from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace n on n.oid=t.typnamespace where n.nspname='public' and t.typname='app_role')
-            from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace n on n.oid=t.typnamespace
+          expected_enum_labels="$(wc -l < "$RUNNER_TEMP/rubi-production-app-role-enum.tsv" | tr -d ' ')"
+          actual_enum_labels="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
+            select count(*) from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace n on n.oid=t.typnamespace
             where n.nspname='public' and t.typname='app_role';
-          " | grep -qx t
+          ")"
+          [[ "$actual_enum_labels" == "$expected_enum_labels" ]] || {
+            echo "app_role enum label count mismatch: production=$expected_enum_labels disposable=$actual_enum_labels"
+            exit 1
+          }
 
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
