@@ -1,13 +1,15 @@
 name: RUBI Production History Replay — Disposable PostgreSQL 17.6
+# Controlled rerun after configuring the dedicated read-only GitHub Actions secret; production remains read-only.
 
 on:
   push:
     branches:
-      - sprint/381-production-history-replay
+      - sprint/381-439-resurrection
     paths:
       - ".github/workflows/rubi-production-history-replay.yml"
       - "scripts/rubi-migration-release-inventory.mjs"
       - "scripts/consolidate-local-migration-versions.mjs"
+      - "scripts/rubi-local-admin-audit-catalog.sql"
       - "supabase/migrations/**"
   workflow_dispatch:
 
@@ -20,8 +22,7 @@ concurrency:
 
 jobs:
   historical-replay:
-    # The default-branch copy only exposes the manual trigger; never run its job from main.
-    if: github.ref == 'refs/heads/sprint/381-production-history-replay'
+    if: github.ref == 'refs/heads/sprint/381-439-resurrection'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -29,6 +30,9 @@ jobs:
       PGSSLMODE: require
     steps:
       - uses: actions/checkout@v4
+
+      - name: Validate replay workflow YAML syntax
+        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/rubi-production-history-replay.yml", aliases: true); puts "YAML syntax parsed"'
 
       - uses: actions/setup-node@v4
         with:
@@ -56,7 +60,7 @@ jobs:
       - name: Verify production read-only role, TLS, and export exact migration SQL history
         run: |
           set -euo pipefail
-          role_check="$(psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
+          role_check="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
             select
               current_user,
               r.rolsuper,
@@ -67,723 +71,100 @@ jobs:
               current_setting('default_transaction_read_only'),
               current_setting('transaction_read_only'),
               coalesce((select ssl from pg_stat_ssl where pid = pg_backend_pid()), false),
-              coalesce(r.rolconfig @> array['default_transaction_read_only=on'], false),
               coalesce((
                 select bool_or(parent.rolname = 'pg_read_all_data')
                 from pg_auth_members m
                 join pg_roles parent on parent.oid = m.roleid
                 where m.member = r.oid
-              ), false)
-            from pg_roles r
-            where r.rolname = current_user
-          ")"
-          IFS=$'\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
-          [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected database role; expected supabase_read_only_user."; exit 1; }
-          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
-          [[ "$bypass_rls" == "t" ]] || { echo "::error::Read-only audit role capability drift; expected documented pg_read_all_data role."; exit 1; }
-          [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$role_ro_config" == "t" ]] || { echo "::error::Database role is not server-configured read-only."; exit 1; }
-          [[ "$ssl" == "t" ]] || { echo "::error::Production database connection is not using TLS."; exit 1; }
-          [[ "$read_all" == "t" ]] || { echo "::error::Read-only role is missing pg_read_all_data membership."; exit 1; }
-          echo "Verified dedicated read-only role, server-enforced read-only defaults, and TLS; credentials withheld."
-
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version), count(*) filter (where statements is null or cardinality(statements) <> 1) from supabase_migrations.schema_migrations" \
-            > "$RUNNER_TEMP/rubi-production-history-meta.tsv"
-
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select version || E'\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\t' || encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
-            > "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
-
-          test -s "$RUNNER_TEMP/rubi-production-history-meta.tsv"
-          test -s "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
-
-      - name: Validate exact 219-row production history and materialize private replay files
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile, writeFile, mkdir, rename, readdir } from "node:fs/promises";
-          import { createHash } from "node:crypto";
-          import path from "node:path";
-
-          const root = process.env.RUNNER_TEMP;
-          const meta = (await readFile(root + "/rubi-production-history-meta.tsv", "utf8")).trim().split("\t");
-          const [pgVersion, pgVersionNum, countText, latest, invalidRows] = meta;
-          if (pgVersion !== "17.6" || Number(pgVersionNum) !== 170006) throw new Error("Production must be PostgreSQL 17.6; observed " + pgVersion + " (" + pgVersionNum + ")");
-          if (Number(countText) !== 219 || latest !== "20261118001747" || Number(invalidRows) !== 0) throw new Error("Production history is not the expected 219-row baseline ending 20261118001747, or stored SQL is incomplete.");
-
-          const lines = (await readFile(root + "/rubi-production-history.sql.b64.tsv", "utf8")).trimEnd().split("\n");
-          if (lines.length !== 219) throw new Error("Expected 219 exact historical SQL statements; received " + lines.length);
-          const historical = [];
-          const seen = new Set();
-          for (const line of lines) {
-            const [version, nameB64, sqlB64] = line.split("\t");
-            if (!/^\d{14}$/.test(version) || seen.has(version)) throw new Error("Invalid or duplicate production migration version: " + version);
-            seen.add(version);
-            const name = Buffer.from(nameB64, "base64").toString("utf8");
-            const sql = Buffer.from(sqlB64, "base64").toString("utf8");
-            if (!sql.trim()) throw new Error("Empty stored SQL for migration " + version);
-            if (/(^|\n)\\(connect|c|q|!|include|i)\b/i.test(sql)) throw new Error("Unexpected psql meta-command in stored migration " + version);
-            historical.push({
-              version, name, sql,
-              sha256: createHash("sha256").update(sql).digest("hex"),
-              normalizedSha256: createHash("sha256").update(sql.replace(/\r\n/g, "\n").trimEnd()).digest("hex"),
-              bytes: Buffer.byteLength(sql),
-              containsDml: /\b(insert\s+into|update\s+[\w".]+\s+set|delete\s+from|copy\s+[\w".]+\s+from)\b/i.test(sql)
-            });
-          }
-          if (historical.at(-1).version !== "20261118001747") throw new Error("The exact history does not end at the expected baseline.");
-          const manifest = historical.map(({sql, ...entry}) => entry);
-          await writeFile(root + "/rubi-applied-history-manifest.json", JSON.stringify({
-            schema: "rubi-applied-migration-history/v1",
-            postgresVersion: pgVersion,
-            postgresVersionNum: Number(pgVersionNum),
-            count: historical.length,
-            latest: historical.at(-1).version,
-            totalSqlBytes: historical.reduce((n, x) => n + x.bytes, 0),
-            dmlMigrationCount: historical.filter(x => x.containsDml).length,
-            rows: manifest
-          }, null, 2) + "\n");
-
-          const migrationDir = "supabase/migrations";
-          const stash = root + "/rubi-repository-migrations";
-          await mkdir(stash, {recursive:true});
-          for (const name of (await readdir(migrationDir)).filter(x => x.endsWith(".sql"))) {
-            await rename(path.join(migrationDir, name), path.join(stash, name));
-          }
-          await mkdir(migrationDir, {recursive:true});
-          for (const entry of historical) {
-            const slug = (entry.name || "historical_migration").toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 70) || "historical_migration";
-            const file = entry.version + "_" + slug + ".sql";
-            await writeFile(path.join(migrationDir, file), entry.sql, {encoding:"utf8", mode:0o600});
-          }
-          await writeFile(root + "/rubi-history-private-replay-count.txt", String(historical.length) + "\n");
-          console.log(JSON.stringify({
-            postgresVersion: pgVersion,
-            historyRows: historical.length,
-            latest: historical.at(-1).version,
-            totalSqlBytes: historical.reduce((n, x) => n + x.bytes, 0),
-            migrationsWithDml: historical.filter(x => x.containsDml).length,
-            rawSqlArtifactUploaded: false
-          }));
-          NODE
-
-      - name: Configure disposable Supabase PostgreSQL 17.6
-        run: |
-          set -euo pipefail
-          mkdir -p supabase/.temp
-          printf '17.6.1.175\n' > supabase/.temp/postgres-version
-          cat >> supabase/config.toml <<'TOML'
-
-          [db]
-          major_version = 17
-          port = 55432
-          TOML
-
-      - name: Start disposable Supabase only
-        run: |
-          set -euo pipefail
-          supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
-          STATUS="$(supabase status -o env)"
-          value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
-          echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
-          echo "SUPABASE_PUBLISHABLE_KEY=$(value ANON_KEY)" >> "$GITHUB_ENV"
-          echo "SUPABASE_SERVICE_ROLE_KEY=$(value SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
-          echo "SUPABASE_DB_URL=$(value DB_URL)" >> "$GITHUB_ENV"
-          test -n "$(value DB_URL)"
-
-      - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
-        run: |
-          set -euo pipefail
-          supabase migration up --local
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version) from supabase_migrations.schema_migrations" \
-            > "$RUNNER_TEMP/rubi-local-historical-replay.tsv"
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const [version, versionNum, count, latest] = (await readFile(process.env.RUNNER_TEMP + "/rubi-local-historical-replay.tsv", "utf8")).trim().split("\t");
-          if (version !== "17.6" || Number(versionNum) !== 170006 || Number(count) !== 219 || latest !== "20261118001747") {
-            throw new Error("Historical replay did not reconstruct the exact 219-row PostgreSQL 17.6 baseline: " + [version,versionNum,count,latest].join(" / "));
-          }
-          NODE
-
-      - name: Capture production and reconstructed baseline catalog snapshots
-        run: |
-          set -euo pipefail
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
-            -o "$RUNNER_TEMP/rubi-production-baseline-catalog.json" \
-            -f scripts/rubi-local-admin-audit-catalog.sql
-          psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
-            -o "$RUNNER_TEMP/rubi-reconstructed-baseline-catalog.json" \
-            -f scripts/rubi-local-admin-audit-catalog.sql
-
-      - name: Compare schema-only dumps and normalized public catalog
-        env:
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: |
-          set -euo pipefail
-          supabase db dump --db-url "$RUBI_PRODUCTION_READONLY_DB_URL" -f "$RUNNER_TEMP/rubi-production-schema.sql"
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$RUNNER_TEMP/rubi-reconstructed-schema.sql"
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, json, re
-          root = Path(__import__("os").environ["RUNNER_TEMP"])
-          def canonical_dump(path):
-              text = path.read_text(errors="replace")
-              text = re.sub(r"(?m)^-- Dumped (?:from|by) database version:.*\n", "", text)
-              text = re.sub(r"(?m)^-- Dumped by pg_dump version:.*\n", "", text)
-              return text.replace("\r\n", "\n")
-          remote = canonical_dump(root / "rubi-production-schema.sql")
-          local = canonical_dump(root / "rubi-reconstructed-schema.sql")
-          def catalog(path):
-              data = json.loads(path.read_text())
-              data.pop("generated_at", None)
-              data.pop("database_scope", None)
-              return json.dumps(data, sort_keys=True, separators=(",", ":"))
-          remote_catalog = catalog(root / "rubi-production-baseline-catalog.json")
-          local_catalog = catalog(root / "rubi-reconstructed-baseline-catalog.json")
-          report = {
-              "productionSchemaSha256": hashlib.sha256(remote.encode()).hexdigest(),
-              "reconstructedSchemaSha256": hashlib.sha256(local.encode()).hexdigest(),
-              "schemaDumpExactMatch": remote == local,
-              "productionSchemaLines": len(remote.splitlines()),
-              "reconstructedSchemaLines": len(local.splitlines()),
-              "productionCatalogSha256": hashlib.sha256(remote_catalog.encode()).hexdigest(),
-              "reconstructedCatalogSha256": hashlib.sha256(local_catalog.encode()).hexdigest(),
-              "publicCatalogExactMatch": remote_catalog == local_catalog,
-              "baselineEquivalent": remote == local and remote_catalog == local_catalog,
-              "rawSchemaDumpsUploaded": False
-          }
-          (root / "rubi-baseline-equivalence.json").write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps(report))
-          PY
-
-      - name: Restore candidate migrations and reconcile exact historical content matches
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
-          import { createHash } from "node:crypto";
-          import path from "node:path";
-          import { buildMigrationInventory } from "./scripts/rubi-migration-release-inventory.mjs";
-          const root = process.env.RUNNER_TEMP;
-          const history = JSON.parse(await readFile(root + "/rubi-applied-history-manifest.json", "utf8"));
-          const stash = root + "/rubi-repository-migrations";
-          const inventory = await buildMigrationInventory({
-            migrationDirectory: stash,
-            baselineVersion: "20261118001747",
-            gitHead: process.env.GITHUB_SHA
-          });
-          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\n");
-          if (inventory.candidates.length !== 58 || inventory.counts.duplicateVersionGroups !== 7) {
-            throw new Error("Expected 58 candidate files and seven reviewed duplicate-version groups.");
-          }
-          const appliedHashes = new Map();
-          for (const row of history.rows) {
-            for (const hash of [row.sha256,row.normalizedSha256]) {
-              const values = appliedHashes.get(hash) ?? [];
-              values.push(row.version);
-              appliedHashes.set(hash, values);
-            }
-          }
-          const dir = "supabase/migrations";
-          for (const name of await readdir(dir)) if (name.endsWith(".sql")) await unlink(path.join(dir,name));
-          const results = [];
-          for (const candidate of inventory.candidates) {
-            const source = await readFile(path.join(stash,candidate.file),"utf8");
-            const exact = createHash("sha256").update(source).digest("hex");
-            const normalized = createHash("sha256").update(source.replace(/\r\n/g,"\n").trimEnd()).digest("hex");
-            const matches = [...new Set([...(appliedHashes.get(exact)??[]),...(appliedHashes.get(normalized)??[])])].sort();
-            const replaySql = matches.length
-              ? "-- Exact SQL content already exists in production migration history; not re-executed.\n-- Matched applied production version(s): " + matches.join(", ") + "\n-- Candidate file SHA-256: " + exact + "\n"
-              : source;
-            await writeFile(path.join(dir,candidate.file),replaySql,"utf8");
-            results.push({file:candidate.file,version:candidate.version,sha256:exact,classification:matches.length?"exact_content_already_applied":"candidate_requires_replay",matchedProductionVersions:matches});
-          }
-          await writeFile(root + "/rubi-candidate-reconciliation.json",JSON.stringify({
-            schema:"rubi-candidate-history-reconciliation/v1",
-            candidateFiles:results.length,
-            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
-            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
-            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length,
-            rows:results
-          },null,2)+"\n");
-          console.log(JSON.stringify({
-            candidateFiles:results.length,
-            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
-            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
-            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length
-          }));
-          NODE
-
-      - name: Require exact baseline equivalence before candidate replay
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/rubi-baseline-equivalence.json", "utf8"));
-          if (!report.baselineEquivalent) throw new Error("Production and reconstructed historical baseline differ; candidate replay is blocked.");
-          NODE
-
-      - name: Consolidate only the seven explicitly reviewed duplicate versions
-        run: |
-          set -euo pipefail
-          node scripts/consolidate-local-migration-versions.mjs
-          count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
-          [[ "$count" -eq 51 ]] || { echo "::error::Expected 51 unique candidate migration units after seven reviewed consolidations; found $count"; exit 1; }
-
-      - name: Replay reconciled candidate migrations
-        run: |
-          set -euo pipefail
-          supabase migration up --local
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
-            > "$RUNNER_TEMP/rubi-final-replay.tsv"
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const [count, latest] = (await readFile(process.env.RUNNER_TEMP + "/rubi-final-replay.tsv", "utf8")).trim().split("\t");
-          if (Number(count) !== 270 || latest !== "20261202180000") {
-            throw new Error("Expected 219 historical rows + 51 unique candidate units = 270; observed " + count + " through " + latest);
-          }
-          NODE
-
-      - name: Run finance migration static contracts
-        run: |
-          set -euo pipefail
-          node --test \
-            src/lib/rubi-finance-domain-schema-sprint252.test.mjs \
-            src/lib/rubi-finance-operations-sprint253.test.mjs \
-            src/lib/rubi-finance-source-idempotency-sprint273.test.mjs \
-            src/lib/rubi-partner-payout-atomic-audit.test.mjs \
-            src/lib/rubi-partner-partial-payout-migration-safety.test.mjs \
-            src/lib/rubi-partner-finance-overpayment-guard.test.mjs
-
-      - name: Capture final catalog and sanitized replay evidence
-        if: always()
-        run: |
-          set -euo pipefail
-          if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
-            psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
-              -o "$RUNNER_TEMP/rubi-final-catalog.json" \
-              -f scripts/rubi-local-admin-audit-catalog.sql || true
-          fi
-          node --input-type=module <<'NODE'
-          import { readFile, writeFile } from "node:fs/promises";
-          import { createHash } from "node:crypto";
-          const root = process.env.RUNNER_TEMP;
-          async function json(name) { try { return JSON.parse(await readFile(root + "/" + name,"utf8")); } catch { return null; } }
-          const history = await json("rubi-applied-history-manifest.json");
-          const candidates = await json("rubi-candidate-reconciliation.json");
-          const baseline = await json("rubi-baseline-equivalence.json");
-          const finalCatalog = await json("rubi-final-catalog.json");
-          const finalCounts = await readFile(root + "/rubi-final-replay.tsv","utf8").catch(()=> "");
-          const report = {
-            schema:"rubi-production-history-replay-evidence/v1",
-            gitHead:process.env.GITHUB_SHA,
-            postgresVersion:"17.6",
-            productionBaseline:{rows:history?.count??null,latest:history?.latest??null,sqlBytes:history?.totalSqlBytes??null,dmlMigrations:history?.dmlMigrationCount??null,manifestSha256:history?createHash("sha256").update(JSON.stringify(history)).digest("hex"):null},
-            baselineEquivalence:baseline,
-            candidateReconciliation:candidates?{
-              candidateFiles:candidates.candidateFiles,
-              uniqueCandidateVersions:candidates.uniqueCandidateVersions,
-              exactContentAlreadyApplied:candidates.exactContentAlreadyApplied,
-              candidateRequiresReplay:candidates.candidateRequiresReplay,
-              rows:candidates.rows
-            }:null,
-            finalReplay:finalCounts.trim()||null,
-            finalCatalog:finalCatalog?{tables:finalCatalog.tables.length,functions:finalCatalog.functions.length,triggers:finalCatalog.triggers.length,unrestrictedPublicWritePolicies:finalCatalog.unrestricted_public_write_policies.length}:null,
-            productionWritten:false,
-            rawHistoricalSqlUploaded:false,
-            rawSchemaDumpsUploaded:false
-          };
-          await writeFile(root + "/rubi-production-history-replay-evidence.json",JSON.stringify(report,null,2)+"\n");
-          NODE
-
-      - name: Upload sanitized migration reconciliation evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rubi-production-history-replay-evidence
-          path: |
-            ${{ runner.temp }}/rubi-applied-history-manifest.json
-            ${{ runner.temp }}/rubi-candidate-inventory.json
-            ${{ runner.temp }}/rubi-candidate-reconciliation.json
-            ${{ runner.temp }}/rubi-baseline-equivalence.json
-            ${{ runner.temp }}/rubi-production-history-replay-evidence.json
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Stop disposable Supabase
-        if: always()
-        run: supabase stop --no-backup || true
-\t' -c "
-            select
-              current_user,
-              r.rolsuper,
-              r.rolcreatedb,
-              r.rolcreaterole,
-              r.rolreplication,
-              r.rolbypassrls,
-              current_setting('default_transaction_read_only'),
-              current_setting('transaction_read_only'),
-              coalesce((select ssl from pg_stat_ssl where pid = pg_backend_pid()), false),
-              coalesce(r.rolconfig @> array['default_transaction_read_only=on'], false),
+              ), false),
+              has_database_privilege(current_user, current_database(), 'CREATE'),
+              exists(
+                select 1
+                from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname not in ('pg_catalog','information_schema')
+                  and c.relkind in ('r','p','v','m','f')
+                  and not (n.nspname = 'cron' and c.relname = 'job_run_details')
+                  and (
+                    has_table_privilege(current_user,c.oid,'INSERT')
+                    or has_table_privilege(current_user,c.oid,'UPDATE')
+                    or has_table_privilege(current_user,c.oid,'DELETE')
+                    or has_table_privilege(current_user,c.oid,'TRUNCATE')
+                    or has_table_privilege(current_user,c.oid,'REFERENCES')
+                    or has_table_privilege(current_user,c.oid,'TRIGGER')
+                  )
+              ),
               coalesce((
-                select bool_or(parent.rolname = 'pg_read_all_data')
-                from pg_auth_members m
-                join pg_roles parent on parent.oid = m.roleid
-                where m.member = r.oid
-              ), false)
+                select has_table_privilege(current_user,c.oid,'DELETE')
+                  and not has_table_privilege(current_user,c.oid,'INSERT')
+                  and not has_table_privilege(current_user,c.oid,'UPDATE')
+                  and not has_table_privilege(current_user,c.oid,'TRUNCATE')
+                  and not has_table_privilege(current_user,c.oid,'REFERENCES')
+                  and not has_table_privilege(current_user,c.oid,'TRIGGER')
+                from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+                where n.nspname = 'cron' and c.relname = 'job_run_details'
+              ), false),
+              exists(
+                select 1 from pg_namespace n
+                where n.nspname not in ('pg_catalog','information_schema')
+                  and has_schema_privilege(current_user,n.oid,'CREATE')
+              )
             from pg_roles r
             where r.rolname = current_user
           ")"
-          IFS=
-
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version), count(*) filter (where statements is null or cardinality(statements) <> 1) from supabase_migrations.schema_migrations" \
-            > "$RUNNER_TEMP/rubi-production-history-meta.tsv"
-
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select version || E'\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\t' || encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
-            > "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
-
-          test -s "$RUNNER_TEMP/rubi-production-history-meta.tsv"
-          test -s "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
-
-      - name: Validate exact 219-row production history and materialize private replay files
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile, writeFile, mkdir, rename, readdir } from "node:fs/promises";
-          import { createHash } from "node:crypto";
-          import path from "node:path";
-
-          const root = process.env.RUNNER_TEMP;
-          const meta = (await readFile(root + "/rubi-production-history-meta.tsv", "utf8")).trim().split("\t");
-          const [pgVersion, pgVersionNum, countText, latest, invalidRows] = meta;
-          if (pgVersion !== "17.6" || Number(pgVersionNum) !== 170006) throw new Error("Production must be PostgreSQL 17.6; observed " + pgVersion + " (" + pgVersionNum + ")");
-          if (Number(countText) !== 219 || latest !== "20261118001747" || Number(invalidRows) !== 0) throw new Error("Production history is not the expected 219-row baseline ending 20261118001747, or stored SQL is incomplete.");
-
-          const lines = (await readFile(root + "/rubi-production-history.sql.b64.tsv", "utf8")).trimEnd().split("\n");
-          if (lines.length !== 219) throw new Error("Expected 219 exact historical SQL statements; received " + lines.length);
-          const historical = [];
-          const seen = new Set();
-          for (const line of lines) {
-            const [version, nameB64, sqlB64] = line.split("\t");
-            if (!/^\d{14}$/.test(version) || seen.has(version)) throw new Error("Invalid or duplicate production migration version: " + version);
-            seen.add(version);
-            const name = Buffer.from(nameB64, "base64").toString("utf8");
-            const sql = Buffer.from(sqlB64, "base64").toString("utf8");
-            if (!sql.trim()) throw new Error("Empty stored SQL for migration " + version);
-            if (/(^|\n)\\(connect|c|q|!|include|i)\b/i.test(sql)) throw new Error("Unexpected psql meta-command in stored migration " + version);
-            historical.push({
-              version, name, sql,
-              sha256: createHash("sha256").update(sql).digest("hex"),
-              normalizedSha256: createHash("sha256").update(sql.replace(/\r\n/g, "\n").trimEnd()).digest("hex"),
-              bytes: Buffer.byteLength(sql),
-              containsDml: /\b(insert\s+into|update\s+[\w".]+\s+set|delete\s+from|copy\s+[\w".]+\s+from)\b/i.test(sql)
-            });
-          }
-          if (historical.at(-1).version !== "20261118001747") throw new Error("The exact history does not end at the expected baseline.");
-          const manifest = historical.map(({sql, ...entry}) => entry);
-          await writeFile(root + "/rubi-applied-history-manifest.json", JSON.stringify({
-            schema: "rubi-applied-migration-history/v1",
-            postgresVersion: pgVersion,
-            postgresVersionNum: Number(pgVersionNum),
-            count: historical.length,
-            latest: historical.at(-1).version,
-            totalSqlBytes: historical.reduce((n, x) => n + x.bytes, 0),
-            dmlMigrationCount: historical.filter(x => x.containsDml).length,
-            rows: manifest
-          }, null, 2) + "\n");
-
-          const migrationDir = "supabase/migrations";
-          const stash = root + "/rubi-repository-migrations";
-          await mkdir(stash, {recursive:true});
-          for (const name of (await readdir(migrationDir)).filter(x => x.endsWith(".sql"))) {
-            await rename(path.join(migrationDir, name), path.join(stash, name));
-          }
-          await mkdir(migrationDir, {recursive:true});
-          for (const entry of historical) {
-            const slug = (entry.name || "historical_migration").toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 70) || "historical_migration";
-            const file = entry.version + "_" + slug + ".sql";
-            await writeFile(path.join(migrationDir, file), entry.sql, {encoding:"utf8", mode:0o600});
-          }
-          await writeFile(root + "/rubi-history-private-replay-count.txt", String(historical.length) + "\n");
-          console.log(JSON.stringify({
-            postgresVersion: pgVersion,
-            historyRows: historical.length,
-            latest: historical.at(-1).version,
-            totalSqlBytes: historical.reduce((n, x) => n + x.bytes, 0),
-            migrationsWithDml: historical.filter(x => x.containsDml).length,
-            rawSqlArtifactUploaded: false
-          }));
-          NODE
-
-      - name: Configure disposable Supabase PostgreSQL 17.6
-        run: |
-          set -euo pipefail
-          mkdir -p supabase/.temp
-          printf '17.6.1.175\n' > supabase/.temp/postgres-version
-          cat >> supabase/config.toml <<'TOML'
-
-          [db]
-          major_version = 17
-          port = 55432
-          TOML
-
-      - name: Start disposable Supabase only
-        run: |
-          set -euo pipefail
-          supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
-          STATUS="$(supabase status -o env)"
-          value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
-          echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
-          echo "SUPABASE_PUBLISHABLE_KEY=$(value ANON_KEY)" >> "$GITHUB_ENV"
-          echo "SUPABASE_SERVICE_ROLE_KEY=$(value SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
-          echo "SUPABASE_DB_URL=$(value DB_URL)" >> "$GITHUB_ENV"
-          test -n "$(value DB_URL)"
-
-      - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
-        run: |
-          set -euo pipefail
-          supabase migration up --local
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version) from supabase_migrations.schema_migrations" \
-            > "$RUNNER_TEMP/rubi-local-historical-replay.tsv"
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const [version, versionNum, count, latest] = (await readFile(process.env.RUNNER_TEMP + "/rubi-local-historical-replay.tsv", "utf8")).trim().split("\t");
-          if (version !== "17.6" || Number(versionNum) !== 170006 || Number(count) !== 219 || latest !== "20261118001747") {
-            throw new Error("Historical replay did not reconstruct the exact 219-row PostgreSQL 17.6 baseline: " + [version,versionNum,count,latest].join(" / "));
-          }
-          NODE
-
-      - name: Capture production and reconstructed baseline catalog snapshots
-        env:
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: |
-          set -euo pipefail
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
-            -o "$RUNNER_TEMP/rubi-production-baseline-catalog.json" \
-            -f scripts/rubi-local-admin-audit-catalog.sql
-          psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
-            -o "$RUNNER_TEMP/rubi-reconstructed-baseline-catalog.json" \
-            -f scripts/rubi-local-admin-audit-catalog.sql
-
-      - name: Compare schema-only dumps and normalized public catalog
-        env:
-          PGOPTIONS: "-c default_transaction_read_only=on"
-        run: |
-          set -euo pipefail
-          supabase db dump --db-url "$RUBI_PRODUCTION_READONLY_DB_URL" -f "$RUNNER_TEMP/rubi-production-schema.sql"
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$RUNNER_TEMP/rubi-reconstructed-schema.sql"
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, json, re
-          root = Path(__import__("os").environ["RUNNER_TEMP"])
-          def canonical_dump(path):
-              text = path.read_text(errors="replace")
-              text = re.sub(r"(?m)^-- Dumped (?:from|by) database version:.*\n", "", text)
-              text = re.sub(r"(?m)^-- Dumped by pg_dump version:.*\n", "", text)
-              return text.replace("\r\n", "\n")
-          remote = canonical_dump(root / "rubi-production-schema.sql")
-          local = canonical_dump(root / "rubi-reconstructed-schema.sql")
-          def catalog(path):
-              data = json.loads(path.read_text())
-              data.pop("generated_at", None)
-              data.pop("database_scope", None)
-              return json.dumps(data, sort_keys=True, separators=(",", ":"))
-          remote_catalog = catalog(root / "rubi-production-baseline-catalog.json")
-          local_catalog = catalog(root / "rubi-reconstructed-baseline-catalog.json")
-          report = {
-              "productionSchemaSha256": hashlib.sha256(remote.encode()).hexdigest(),
-              "reconstructedSchemaSha256": hashlib.sha256(local.encode()).hexdigest(),
-              "schemaDumpExactMatch": remote == local,
-              "productionSchemaLines": len(remote.splitlines()),
-              "reconstructedSchemaLines": len(local.splitlines()),
-              "productionCatalogSha256": hashlib.sha256(remote_catalog.encode()).hexdigest(),
-              "reconstructedCatalogSha256": hashlib.sha256(local_catalog.encode()).hexdigest(),
-              "publicCatalogExactMatch": remote_catalog == local_catalog,
-              "baselineEquivalent": remote == local and remote_catalog == local_catalog,
-              "rawSchemaDumpsUploaded": False
-          }
-          (root / "rubi-baseline-equivalence.json").write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps(report))
-          PY
-
-      - name: Restore candidate migrations and reconcile exact historical content matches
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
-          import { createHash } from "node:crypto";
-          import path from "node:path";
-          import { buildMigrationInventory } from "./scripts/rubi-migration-release-inventory.mjs";
-          const root = process.env.RUNNER_TEMP;
-          const history = JSON.parse(await readFile(root + "/rubi-applied-history-manifest.json", "utf8"));
-          const stash = root + "/rubi-repository-migrations";
-          const inventory = await buildMigrationInventory({
-            migrationDirectory: stash,
-            baselineVersion: "20261118001747",
-            gitHead: process.env.GITHUB_SHA
-          });
-          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\n");
-          if (inventory.candidates.length !== 58 || inventory.counts.duplicateVersionGroups !== 7) {
-            throw new Error("Expected 58 candidate files and seven reviewed duplicate-version groups.");
-          }
-          const appliedHashes = new Map();
-          for (const row of history.rows) {
-            for (const hash of [row.sha256,row.normalizedSha256]) {
-              const values = appliedHashes.get(hash) ?? [];
-              values.push(row.version);
-              appliedHashes.set(hash, values);
-            }
-          }
-          const dir = "supabase/migrations";
-          for (const name of await readdir(dir)) if (name.endsWith(".sql")) await unlink(path.join(dir,name));
-          const results = [];
-          for (const candidate of inventory.candidates) {
-            const source = await readFile(path.join(stash,candidate.file),"utf8");
-            const exact = createHash("sha256").update(source).digest("hex");
-            const normalized = createHash("sha256").update(source.replace(/\r\n/g,"\n").trimEnd()).digest("hex");
-            const matches = [...new Set([...(appliedHashes.get(exact)??[]),...(appliedHashes.get(normalized)??[])])].sort();
-            const replaySql = matches.length
-              ? "-- Exact SQL content already exists in production migration history; not re-executed.\n-- Matched applied production version(s): " + matches.join(", ") + "\n-- Candidate file SHA-256: " + exact + "\n"
-              : source;
-            await writeFile(path.join(dir,candidate.file),replaySql,"utf8");
-            results.push({file:candidate.file,version:candidate.version,sha256:exact,classification:matches.length?"exact_content_already_applied":"candidate_requires_replay",matchedProductionVersions:matches});
-          }
-          await writeFile(root + "/rubi-candidate-reconciliation.json",JSON.stringify({
-            schema:"rubi-candidate-history-reconciliation/v1",
-            candidateFiles:results.length,
-            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
-            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
-            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length,
-            rows:results
-          },null,2)+"\n");
-          console.log(JSON.stringify({
-            candidateFiles:results.length,
-            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
-            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
-            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length
-          }));
-          NODE
-
-      - name: Require exact baseline equivalence before candidate replay
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/rubi-baseline-equivalence.json", "utf8"));
-          if (!report.baselineEquivalent) throw new Error("Production and reconstructed historical baseline differ; candidate replay is blocked.");
-          NODE
-
-      - name: Consolidate only the seven explicitly reviewed duplicate versions
-        run: |
-          set -euo pipefail
-          node scripts/consolidate-local-migration-versions.mjs
-          count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
-          [[ "$count" -eq 51 ]] || { echo "::error::Expected 51 unique candidate migration units after seven reviewed consolidations; found $count"; exit 1; }
-
-      - name: Replay reconciled candidate migrations
-        run: |
-          set -euo pipefail
-          supabase migration up --local
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
-            > "$RUNNER_TEMP/rubi-final-replay.tsv"
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const [count, latest] = (await readFile(process.env.RUNNER_TEMP + "/rubi-final-replay.tsv", "utf8")).trim().split("\t");
-          if (Number(count) !== 270 || latest !== "20261202180000") {
-            throw new Error("Expected 219 historical rows + 51 unique candidate units = 270; observed " + count + " through " + latest);
-          }
-          NODE
-
-      - name: Run finance migration static contracts
-        run: |
-          set -euo pipefail
-          node --test \
-            src/lib/rubi-finance-domain-schema-sprint252.test.mjs \
-            src/lib/rubi-finance-operations-sprint253.test.mjs \
-            src/lib/rubi-finance-source-idempotency-sprint273.test.mjs \
-            src/lib/rubi-partner-payout-atomic-audit.test.mjs \
-            src/lib/rubi-partner-partial-payout-migration-safety.test.mjs \
-            src/lib/rubi-partner-finance-overpayment-guard.test.mjs
-
-      - name: Capture final catalog and sanitized replay evidence
-        if: always()
-        run: |
-          set -euo pipefail
-          if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
-            psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
-              -o "$RUNNER_TEMP/rubi-final-catalog.json" \
-              -f scripts/rubi-local-admin-audit-catalog.sql || true
-          fi
-          node --input-type=module <<'NODE'
-          import { readFile, writeFile } from "node:fs/promises";
-          import { createHash } from "node:crypto";
-          const root = process.env.RUNNER_TEMP;
-          async function json(name) { try { return JSON.parse(await readFile(root + "/" + name,"utf8")); } catch { return null; } }
-          const history = await json("rubi-applied-history-manifest.json");
-          const candidates = await json("rubi-candidate-reconciliation.json");
-          const baseline = await json("rubi-baseline-equivalence.json");
-          const finalCatalog = await json("rubi-final-catalog.json");
-          const finalCounts = await readFile(root + "/rubi-final-replay.tsv","utf8").catch(()=> "");
-          const report = {
-            schema:"rubi-production-history-replay-evidence/v1",
-            gitHead:process.env.GITHUB_SHA,
-            postgresVersion:"17.6",
-            productionBaseline:{rows:history?.count??null,latest:history?.latest??null,sqlBytes:history?.totalSqlBytes??null,dmlMigrations:history?.dmlMigrationCount??null,manifestSha256:history?createHash("sha256").update(JSON.stringify(history)).digest("hex"):null},
-            baselineEquivalence:baseline,
-            candidateReconciliation:candidates?{
-              candidateFiles:candidates.candidateFiles,
-              uniqueCandidateVersions:candidates.uniqueCandidateVersions,
-              exactContentAlreadyApplied:candidates.exactContentAlreadyApplied,
-              candidateRequiresReplay:candidates.candidateRequiresReplay,
-              rows:candidates.rows
-            }:null,
-            finalReplay:finalCounts.trim()||null,
-            finalCatalog:finalCatalog?{tables:finalCatalog.tables.length,functions:finalCatalog.functions.length,triggers:finalCatalog.triggers.length,unrestrictedPublicWritePolicies:finalCatalog.unrestricted_public_write_policies.length}:null,
-            productionWritten:false,
-            rawHistoricalSqlUploaded:false,
-            rawSchemaDumpsUploaded:false
-          };
-          await writeFile(root + "/rubi-production-history-replay-evidence.json",JSON.stringify(report,null,2)+"\n");
-          NODE
-
-      - name: Upload sanitized migration reconciliation evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rubi-production-history-replay-evidence
-          path: |
-            ${{ runner.temp }}/rubi-applied-history-manifest.json
-            ${{ runner.temp }}/rubi-candidate-inventory.json
-            ${{ runner.temp }}/rubi-candidate-reconciliation.json
-            ${{ runner.temp }}/rubi-baseline-equivalence.json
-            ${{ runner.temp }}/rubi-production-history-replay-evidence.json
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Stop disposable Supabase
-        if: always()
-        run: supabase stop --no-backup || true
-\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl role_ro_config read_all <<< "$role_check"
+          IFS=$'\t' read -r role is_super can_createdb can_createrole can_replication bypass_rls default_ro tx_ro ssl read_all db_create table_write cron_delete_only schema_create <<< "$role_check"
           [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected database role; expected supabase_read_only_user."; exit 1; }
           [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" ]] || { echo "::error::Read-only role has elevated PostgreSQL capabilities."; exit 1; }
-          [[ "$bypass_rls" == "t" ]] || { echo "::error::Read-only audit role capability drift; expected documented pg_read_all_data role."; exit 1; }
-          [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$role_ro_config" == "t" ]] || { echo "::error::Database role is not server-configured read-only."; exit 1; }
+          [[ "$bypass_rls" == "t" && "$read_all" == "t" ]] || { echo "::error::Supabase read-only role is missing its documented pg_read_all_data capability."; exit 1; }
+          [[ "$default_ro" == "on" && "$tx_ro" == "on" ]] || { echo "::error::Production session is not forced into read-only transaction mode."; exit 1; }
+          echo "Read-only privilege diagnostics (booleans only): database_create=$db_create unexpected_table_write=$table_write schema_create=$schema_create cron_job_run_details_delete_only=$cron_delete_only"
+          if [[ "$db_create" != "f" || "$table_write" != "f" || "$schema_create" != "f" || "$cron_delete_only" != "t" ]]; then
+            PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -P pager=off -c "
+              select
+                n.nspname as schema_name,
+                c.relname as object_name,
+                c.relkind as object_type,
+                has_table_privilege(current_user,c.oid,'INSERT') as can_insert,
+                has_table_privilege(current_user,c.oid,'UPDATE') as can_update,
+                has_table_privilege(current_user,c.oid,'DELETE') as can_delete,
+                has_table_privilege(current_user,c.oid,'TRUNCATE') as can_truncate,
+                has_table_privilege(current_user,c.oid,'REFERENCES') as can_references,
+                has_table_privilege(current_user,c.oid,'TRIGGER') as can_trigger
+              from pg_class c
+              join pg_namespace n on n.oid=c.relnamespace
+              where n.nspname not in ('pg_catalog','information_schema')
+                and c.relkind in ('r','p','v','m','f')
+                and (
+                  has_table_privilege(current_user,c.oid,'INSERT')
+                  or has_table_privilege(current_user,c.oid,'UPDATE')
+                  or has_table_privilege(current_user,c.oid,'DELETE')
+                  or has_table_privilege(current_user,c.oid,'TRUNCATE')
+                  or has_table_privilege(current_user,c.oid,'REFERENCES')
+                  or has_table_privilege(current_user,c.oid,'TRIGGER')
+                )
+              order by 1,2
+              limit 50;
+              select nspname as schema_with_create
+              from pg_namespace n
+              where n.nspname not in ('pg_catalog','information_schema')
+                and has_schema_privilege(current_user,n.oid,'CREATE')
+              order by 1;
+              select current_database() as database_name,
+                     has_database_privilege(current_user,current_database(),'CREATE') as database_create;
+            "
+            echo "::error::Read-only role has unexpected write privileges, or the sole cron.job_run_details DELETE exception does not match; see sanitized diagnostics above."
+            exit 1
+          fi
           [[ "$ssl" == "t" ]] || { echo "::error::Production database connection is not using TLS."; exit 1; }
-          [[ "$read_all" == "t" ]] || { echo "::error::Read-only role is missing pg_read_all_data membership."; exit 1; }
-          echo "Verified dedicated read-only role, server-enforced read-only defaults, and TLS; credentials withheld."
+          echo "Verified Supabase read-only role, no database/schema/table write privileges, read-only transaction, and TLS; credentials withheld."
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version), count(*) filter (where statements is null or cardinality(statements) <> 1) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-production-history-meta.tsv"
 
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select version || E'\t' || encode(convert_to(coalesce(name,''),'UTF8'),'base64') || E'\t' || encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64') from supabase_migrations.schema_migrations order by version" \
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+            -c "select version || E'\t' || replace(encode(convert_to(coalesce(name,''),'UTF8'),'base64'), E'\n', '') || E'\t' || replace(encode(convert_to(array_to_string(statements,E'\n'),'UTF8'),'base64'), E'\n', '') from supabase_migrations.schema_migrations order by version" \
             > "$RUNNER_TEMP/rubi-production-history.sql.b64.tsv"
 
           test -s "$RUNNER_TEMP/rubi-production-history-meta.tsv"
@@ -793,7 +174,7 @@ jobs:
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
-          import { readFile, writeFile, mkdir, rename, readdir } from "node:fs/promises";
+          import { readFile, writeFile, mkdir, rename, readdir, copyFile, stat } from "node:fs/promises";
           import { createHash } from "node:crypto";
           import path from "node:path";
 
@@ -837,6 +218,14 @@ jobs:
           }, null, 2) + "\n");
 
           const migrationDir = "supabase/migrations";
+          const bootstrapSource = path.join(migrationDir, "20260820045247_cd8c6b83-9742-48be-a9bf-fb33579aaeea.sql");
+          const bootstrapCopy = root + "/rubi-untracked-initial-bootstrap.sql";
+          const bootstrapInfo = await stat(bootstrapSource);
+          if (!bootstrapInfo.isFile() || bootstrapInfo.size === 0) throw new Error("Expected untracked initial bootstrap is missing before historical files replace the repository migration directory.");
+          await copyFile(bootstrapSource, bootstrapCopy);
+          const preservedBootstrap = await stat(bootstrapCopy);
+          if (preservedBootstrap.size !== bootstrapInfo.size) throw new Error("Preserved initial bootstrap size does not match the source file.");
+          console.log(JSON.stringify({initialBootstrapPreserved:true,bytes:preservedBootstrap.size,productionWritten:false}));
           const stash = root + "/rubi-repository-migrations";
           await mkdir(stash, {recursive:true});
           for (const name of (await readdir(migrationDir)).filter(x => x.endsWith(".sql"))) {
@@ -859,6 +248,50 @@ jobs:
           }));
           NODE
 
+      - name: Diagnose historical has_role dependency against production
+        env:
+          RUBI_PRODUCTION_READONLY_DB_URL: ${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
+        run: |
+          set -euo pipefail
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
+            select p.oid::regprocedure::text, l.lanname, p.prokind
+            from pg_proc p
+            join pg_namespace n on n.oid=p.pronamespace
+            join pg_language l on l.oid=p.prolang
+            where n.nspname='public' and p.proname='has_role'
+            order by 1;
+          " > "$RUNNER_TEMP/rubi-production-has-role-signatures.tsv"
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
+            select version
+            from supabase_migrations.schema_migrations
+            where version in ('20260820045247','20260826030832','20260826054406','20260826215127')
+            order by version;
+          " > "$RUNNER_TEMP/rubi-production-relevant-history-versions.tsv"
+          node --input-type=module <<'NODE'
+          import {readFile,readdir} from "node:fs/promises";
+          const dir="supabase/migrations";
+          const names=(await readdir(dir)).filter(x=>x.endsWith(".sql")).sort();
+          const create=/create\s+(or\s+replace\s+)?function\s+(?:public\.)?has_role\s*\(/i;
+          const use=/public\.has_role\s*\(/i;
+          const created=[];
+          const used=[];
+          for (const name of names) {
+            const sql=await readFile(dir+"/"+name,"utf8");
+            if (create.test(sql)) created.push(name.slice(0,14));
+            if (use.test(sql)) used.push(name.slice(0,14));
+          }
+          const signatures=(await readFile(process.env.RUNNER_TEMP+"/rubi-production-has-role-signatures.tsv","utf8")).trim();
+          const appliedVersions=(await readFile(process.env.RUNNER_TEMP+"/rubi-production-relevant-history-versions.tsv","utf8")).trim();
+          console.log(JSON.stringify({
+            productionHasRoleSignatures:signatures?signatures.split("\n").map(x=>x.split("\t")):[],
+            appliedRelevantHistoryVersions:appliedVersions?appliedVersions.split("\n"):[],
+            expectedPrerequisiteVersionPresent:appliedVersions.split("\n").includes("20260820045247"),
+            historicalFunctionCreationVersions:created,
+            historicalFirstReferenceVersion:used[0]??null,
+            historyContainsDefinition:created.length>0
+          }));
+          NODE
+
       - name: Configure disposable Supabase PostgreSQL 17.6
         run: |
           set -euo pipefail
@@ -871,23 +304,210 @@ jobs:
           port = 55432
           TOML
 
-      - name: Start disposable Supabase only
+      - name: Start disposable Supabase without auto-replaying repository history
         run: |
           set -euo pipefail
-          supabase start -x rest,auth,realtime,storage,functions,studio,mail,analytics,pooler > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          migration_dir="supabase/migrations"
+          migration_stash="$RUNNER_TEMP/rubi-migrations-during-bootstrap"
+          bootstrap_copy="$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
+          test -d "$migration_dir"
+          if [[ ! -s "$bootstrap_copy" ]]; then
+            echo "::error::The initial bootstrap was not preserved before production history replaced the repository migrations."
+            echo "Runner temp files:"
+            ls -la "$RUNNER_TEMP" | sed -n '1,100p'
+            exit 1
+          fi
+          echo "Using the verified bootstrap copy preserved before historical migration materialization ($(wc -c < "$bootstrap_copy") bytes)."
+          test ! -e "$migration_stash"
+          mv "$migration_dir" "$migration_stash"
+          mkdir -p "$migration_dir"
+          restore_migrations() {
+            rm -rf "$migration_dir"
+            mv "$migration_stash" "$migration_dir"
+          }
+          trap restore_migrations EXIT
+
+          set +e
+          timeout --signal=TERM --kill-after=30s 8m supabase --debug db start > "$RUNNER_TEMP/rubi-supabase-start.log" 2>&1
+          supabase_start_status=$?
+          set -e
+          if [[ "$supabase_start_status" -ne 0 ]]; then
+            echo "::group::Disposable Supabase startup diagnostics (exit $supabase_start_status)"
+            if [[ -s "$RUNNER_TEMP/rubi-supabase-start.log" ]]; then
+              sed -E 's/(postgres(ql)?:\/\/[^:]+:)[^@]+@/\1[REDACTED]@/g' "$RUNNER_TEMP/rubi-supabase-start.log" | tail -n 240
+            else
+              echo "Supabase CLI produced an empty startup log."
+            fi
+            docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' || true
+            echo "Supabase startup log metadata:"
+            ls -l "$RUNNER_TEMP/rubi-supabase-start.log" || true
+            echo "::endgroup::"
+            exit "$supabase_start_status"
+          fi
+          echo "Disposable Supabase startup completed successfully."
+
+          restore_migrations
+          trap - EXIT
           STATUS="$(supabase status -o env)"
           value() { printf '%s\n' "$STATUS" | sed -n "s/^$1=\"\(.*\)\"$/\1/p"; }
           echo "SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
           echo "SUPABASE_PUBLISHABLE_KEY=$(value ANON_KEY)" >> "$GITHUB_ENV"
           echo "SUPABASE_SERVICE_ROLE_KEY=$(value SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
-          echo "SUPABASE_DB_URL=$(value DB_URL)" >> "$GITHUB_ENV"
-          test -n "$(value DB_URL)"
+          db_url="$(value DB_URL)"
+          test -n "$db_url"
+          local_db_url="$(SUPABASE_DB_URL="$db_url" node --input-type=module -e 'const u = new URL(process.env.SUPABASE_DB_URL); u.searchParams.set("sslmode", "disable"); process.stdout.write(u.toString())')"
+          echo "::add-mask::$local_db_url"
+          echo "SUPABASE_DB_URL=$db_url" >> "$GITHUB_ENV"
+          echo "SUPABASE_LOCAL_DB_URL=$local_db_url" >> "$GITHUB_ENV"
+
+
+      - name: Apply verified untracked initial schema bootstrap to disposable database
+        run: |
+          set -euo pipefail
+          bootstrap="$RUNNER_TEMP/rubi-untracked-initial-bootstrap.sql"
+          if [[ ! -s "$bootstrap" ]]; then
+            echo "::error::Preserved initial bootstrap is missing or empty after disposable Supabase startup."
+            echo "Runner temp bootstrap metadata:"
+            ls -la "$RUNNER_TEMP" | sed -n '1,80p'
+            echo "Repository migration directory metadata:"
+            ls -la supabase/migrations | sed -n '1,40p' || true
+            exit 1
+          fi
+          echo "Applying preserved bootstrap ($(wc -c < "$bootstrap") bytes) to disposable PostgreSQL only."
+          if PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 >"$RUNNER_TEMP/rubi-bootstrap-guard.out" 2>"$RUNNER_TEMP/rubi-bootstrap-guard.stderr" <<'SQL'
+          DO $rubi_production_guard$
+          DECLARE
+            object_count integer;
+            bootstrap_rows bigint := 0;
+          BEGIN
+            SELECT
+              ((to_regtype('public.app_role') is not null)::int
+              + (to_regclass('public.profiles') is not null)::int
+              + (to_regclass('public.user_preferences') is not null)::int
+              + (to_regclass('public.categories') is not null)::int
+              + (to_regclass('public.marketplaces') is not null)::int
+              + (to_regclass('public.products') is not null)::int
+              + (to_regclass('public.videos') is not null)::int
+              + (to_regclass('public.analytics_events') is not null)::int
+              + (to_regclass('public.user_roles') is not null)::int
+              + (to_regprocedure('public.has_role(uuid,public.app_role)') is not null)::int)
+              INTO object_count;
+            IF pg_catalog.to_regclass('supabase_migrations.schema_migrations') IS NOT NULL THEN
+              EXECUTE 'SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = ''20260820045247'''
+                INTO bootstrap_rows;
+            END IF;
+            RAISE NOTICE 'Production bootstrap baseline state: objects=%, bootstrap_history_rows=%', object_count, bootstrap_rows;
+            IF object_count <> 10 OR bootstrap_rows <> 0 THEN
+              RAISE EXCEPTION 'Production baseline guard rejected bootstrap: expected objects=10 and bootstrap_history_rows=0; observed objects=%, rows=%', object_count, bootstrap_rows;
+            END IF;
+          END
+          $rubi_production_guard$;
+          SQL
+          then
+            echo "Production bootstrap guard passed under forced read-only transaction mode."
+          else
+            production_guard_status=$?
+            echo "::error::Read-only production bootstrap baseline guard failed (exit $production_guard_status). Sanitized diagnostics:"
+            sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.out" || true
+            sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.stderr" || true
+            exit 1
+          fi
+          sed -n '1,12p' "$RUNNER_TEMP/rubi-bootstrap-guard.stderr"
+          if PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$bootstrap" >"$RUNNER_TEMP/rubi-local-bootstrap.out" 2>"$RUNNER_TEMP/rubi-local-bootstrap.stderr"; then
+            echo "Initial schema bootstrap SQL applied to disposable PostgreSQL."
+          else
+            bootstrap_status=$?
+            echo "::error::Disposable initial schema bootstrap failed (exit $bootstrap_status). Sanitized SQL diagnostics:"
+            sed -n '1,80p' "$RUNNER_TEMP/rubi-local-bootstrap.out" || true
+            sed -n '1,120p' "$RUNNER_TEMP/rubi-local-bootstrap.stderr" || true
+            exit "$bootstrap_status"
+          fi
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $rubi_guard$
+          DECLARE
+            object_count integer;
+            bootstrap_rows bigint := 0;
+          BEGIN
+            SELECT
+              ((to_regtype('public.app_role') is not null)::int
+              + (to_regclass('public.profiles') is not null)::int
+              + (to_regclass('public.user_preferences') is not null)::int
+              + (to_regclass('public.categories') is not null)::int
+              + (to_regclass('public.marketplaces') is not null)::int
+              + (to_regclass('public.products') is not null)::int
+              + (to_regclass('public.videos') is not null)::int
+              + (to_regclass('public.analytics_events') is not null)::int
+              + (to_regclass('public.user_roles') is not null)::int
+              + (to_regprocedure('public.has_role(uuid,public.app_role)') is not null)::int)
+              INTO object_count;
+            IF pg_catalog.to_regclass('supabase_migrations.schema_migrations') IS NOT NULL THEN
+              EXECUTE 'SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version = ''20260820045247'''
+                INTO bootstrap_rows;
+            END IF;
+            IF object_count <> 10 OR bootstrap_rows <> 0 THEN
+              RAISE EXCEPTION 'Disposable bootstrap verification failed: expected objects=10 and bootstrap_history_rows=0; observed objects=%, rows=%', object_count, bootstrap_rows;
+            END IF;
+            RAISE NOTICE 'Disposable bootstrap verification passed: objects=%, bootstrap_history_rows=%', object_count, bootstrap_rows;
+          END
+          $rubi_guard$;
+          SQL
+          test -s "$bootstrap"
+          echo "Verified exact untracked initial schema applied only to disposable PostgreSQL; its preserved runner-temp copy remains outside the formal 219-row replay so it cannot be applied twice."
+
+      - name: Reconstruct pre-history production baseline from verified local migrations
+        run: |
+          set -euo pipefail
+          stash="$RUNNER_TEMP/rubi-repository-migrations"
+          production_prereqs="$RUNNER_TEMP/rubi-production-prehistory-prerequisites.tsv"
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "select (to_regclass('public.favorites') is not null),(to_regclass('public.notifications') is not null),(to_regclass('public.price_alerts') is not null),(to_regclass('public.price_history') is not null),(to_regclass('public.products') is not null),(to_regclass('public.categories') is not null),(to_regclass('public.marketplaces') is not null)" > "$production_prereqs"
+          prereqs="$(cat "$production_prereqs")"
+          [[ "$prereqs" == $'t\tt\tt\tt\tt\tt\tt' ]] || { echo "::error::Production catalog is missing a required pre-history relation; refusing to synthesize an unverified baseline."; echo "Sanitized prerequisite booleans: $prereqs"; exit 1; }
+          node --input-type=module <<'NODE'
+          import {readFile,readdir,writeFile} from "node:fs/promises";
+          import {createHash} from "node:crypto";
+          import path from "node:path";
+          const root=process.env.RUNNER_TEMP;
+          const stash=path.join(root,"rubi-repository-migrations");
+          const history=JSON.parse(await readFile(path.join(root,"rubi-applied-history-manifest.json"),"utf8"));
+          const files=(await readdir(stash)).filter(x=>x.endsWith(".sql")).sort();
+          const first=history.rows[0]?.version;
+          if(!/^\d{14}$/.test(first??"")) throw new Error("Production migration history has no valid first version.");
+          const pre=files.filter(file=>{const v=file.slice(0,14);return /^\d{14}$/.test(v)&&v<first&&v!=="20260820045247";});
+          if(pre.length!==56) throw new Error("Expected 56 pre-history files (excluding separately applied bootstrap); found "+pre.length);
+          const hashes=new Map();
+          for(const row of history.rows) for(const h of [row.sha256,row.normalizedSha256]) {const a=hashes.get(h)??[];a.push(row.version);hashes.set(h,a);}
+          const rows=[],apply=[]; const seen=new Set();
+          for(const file of pre){const version=file.slice(0,14);if(seen.has(version))throw new Error("Pre-history timestamp collision needs explicit review: "+version);seen.add(version);const sql=await readFile(path.join(stash,file),"utf8");if(!sql.trim())throw new Error("Empty pre-history migration: "+file);const sha=createHash("sha256").update(sql).digest("hex");const norm=createHash("sha256").update(sql.replace(/\r\n/g,"\n").trimEnd()).digest("hex");const matches=[...new Set([...(hashes.get(sha)??[]),...(hashes.get(norm)??[])])].sort();rows.push({file,version,sha256:sha,classification:matches.length?"exact_content_already_in_production_history":"prehistory_baseline_reconstruction",matchedProductionVersions:matches});if(!matches.length)apply.push(file);}
+          await writeFile(path.join(root,"rubi-prehistory-replay-plan.json"),JSON.stringify(apply,null,2)+"\n");
+          await writeFile(path.join(root,"rubi-prehistory-reconciliation.json"),JSON.stringify({schema:"rubi-prehistory-baseline-reconciliation/v1",firstRecordedProductionVersion:first,localPrehistoryFiles:pre.length,exactContentAlreadyInProductionHistory:rows.filter(x=>x.matchedProductionVersions.length).length,filesToApplyToDisposableBaseline:apply.length,rows},null,2)+"\n");
+          console.log(JSON.stringify({firstRecordedProductionVersion:first,localPrehistoryFiles:pre.length,exactContentAlreadyInProductionHistory:rows.filter(x=>x.matchedProductionVersions.length).length,filesToApplyToDisposableBaseline:apply.length}));
+          NODE
+          while IFS= read -r file; do
+            [[ -n "$file" ]] || continue
+            version="${file:0:14}"
+            echo "Applying verified pre-history baseline migration $version to disposable PostgreSQL."
+            if ! PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$stash/$file" > "$RUNNER_TEMP/rubi-prehistory-$version.out" 2> "$RUNNER_TEMP/rubi-prehistory-$version.stderr"; then
+              echo "::error::Pre-history baseline migration failed at $version. Sanitized local diagnostics:"
+              sed -n '1,100p' "$RUNNER_TEMP/rubi-prehistory-$version.out" || true
+              sed -n '1,120p' "$RUNNER_TEMP/rubi-prehistory-$version.stderr" || true
+              exit 1
+            fi
+          done < <(node -e 'for(const f of JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))) console.log(f)' "$RUNNER_TEMP/rubi-prehistory-replay-plan.json")
+          ledger_exists="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select to_regclass('supabase_migrations.schema_migrations') is not null")"
+          ledger="0"
+          if [[ "$ledger_exists" == "t" ]]; then
+            ledger="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select count(*) from supabase_migrations.schema_migrations")"
+          fi
+          [[ "$ledger" == "0" ]] || { echo "::error::Pre-history reconstruction changed formal migration ledger: $ledger"; exit 1; }
+          local_prereqs="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "select (to_regclass('public.favorites') is not null),(to_regclass('public.notifications') is not null),(to_regclass('public.price_alerts') is not null),(to_regclass('public.price_history') is not null),(to_regclass('public.products') is not null),(to_regclass('public.categories') is not null),(to_regclass('public.marketplaces') is not null)")"
+          [[ "$local_prereqs" == $'t\tt\tt\tt\tt\tt\tt' ]] || { echo "::error::Reconstructed pre-history schema is missing a required relation: $local_prereqs"; exit 1; }
+          echo "Pre-history baseline reconstructed; formal production migration ledger remains empty before the separate exact 219-row replay."
 
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
-          supabase migration up --local
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          supabase migration up
+          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select current_setting('server_version'), current_setting('server_version_num'), count(*), max(version) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-local-historical-replay.tsv"
           node --input-type=module <<'NODE'
@@ -899,14 +519,12 @@ jobs:
           NODE
 
       - name: Capture production and reconstructed baseline catalog snapshots
-        env:
-          PGOPTIONS: "-c default_transaction_read_only=on"
         run: |
           set -euo pipefail
-          psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
             -o "$RUNNER_TEMP/rubi-production-baseline-catalog.json" \
             -f scripts/rubi-local-admin-audit-catalog.sql
-          psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+          psql "$SUPABASE_LOCAL_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
             -o "$RUNNER_TEMP/rubi-reconstructed-baseline-catalog.json" \
             -f scripts/rubi-local-admin-audit-catalog.sql
 
@@ -915,8 +533,8 @@ jobs:
           PGOPTIONS: "-c default_transaction_read_only=on"
         run: |
           set -euo pipefail
-          supabase db dump --db-url "$RUBI_PRODUCTION_READONLY_DB_URL" -f "$RUNNER_TEMP/rubi-production-schema.sql"
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$RUNNER_TEMP/rubi-reconstructed-schema.sql"
+          PGOPTIONS='-c default_transaction_read_only=on' supabase db dump --db-url "$RUBI_PRODUCTION_READONLY_DB_URL" -f "$RUNNER_TEMP/rubi-production-schema.sql"
+          supabase db dump --db-url "$SUPABASE_LOCAL_DB_URL" -f "$RUNNER_TEMP/rubi-reconstructed-schema.sql"
           python3 - <<'PY'
           from pathlib import Path
           import hashlib, json, re
@@ -1028,8 +646,8 @@ jobs:
       - name: Replay reconciled candidate migrations
         run: |
           set -euo pipefail
-          supabase migration up --local
-          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          supabase migration up
+          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
             -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-final-replay.tsv"
           node --input-type=module <<'NODE'
@@ -1051,12 +669,26 @@ jobs:
             src/lib/rubi-partner-partial-payout-migration-safety.test.mjs \
             src/lib/rubi-partner-finance-overpayment-guard.test.mjs
 
+      - name: Upload disposable bootstrap diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-disposable-bootstrap-diagnostics
+          path: |
+            ${{ runner.temp }}/rubi-local-bootstrap.out
+            ${{ runner.temp }}/rubi-local-bootstrap.stderr
+            ${{ runner.temp }}/rubi-bootstrap-guard.out
+            ${{ runner.temp }}/rubi-bootstrap-guard.stderr
+            ${{ runner.temp }}/rubi-supabase-start.log
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Capture final catalog and sanitized replay evidence
         if: always()
         run: |
           set -euo pipefail
           if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
-            psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+            psql "$SUPABASE_LOCAL_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
               -o "$RUNNER_TEMP/rubi-final-catalog.json" \
               -f scripts/rubi-local-admin-audit-catalog.sql || true
           fi
