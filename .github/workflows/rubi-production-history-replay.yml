@@ -652,6 +652,48 @@ jobs:
           echo "Verified all five production scoring/offer-group columns exist in disposable baseline before historical replay."
 
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F 
+      - name: Reconcile app_role enum from read-only production catalog on disposable baseline
+        run: |
+          set -euo pipefail
+          enum_query="
+            select e.enumlabel
+            from pg_type t
+            join pg_namespace n on n.oid=t.typnamespace
+            join pg_enum e on e.enumtypid=t.oid
+            where n.nspname='public' and t.typname='app_role'
+            order by e.enumsortorder;
+          "
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "$enum_query" > "$RUNNER_TEMP/rubi-production-app-role-enum.tsv"
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "$enum_query" > "$RUNNER_TEMP/rubi-disposable-app-role-enum.tsv"
+          node --input-type=module <<'NODE'
+          import {readFile,writeFile} from "node:fs/promises";
+          import {join} from "node:path";
+          const root=process.env.RUNNER_TEMP;
+          const read=async name=>(await readFile(join(root,name),"utf8")).split(/\r?\n/).filter(Boolean);
+          const production=await read("rubi-production-app-role-enum.tsv");
+          const disposable=await read("rubi-disposable-app-role-enum.tsv");
+          if(!production.length||!disposable.length) throw new Error("app_role enum missing in production or disposable baseline; refusing to guess.");
+          const missing=production.filter(label=>!disposable.includes(label));
+          const quote=value=>"'"+value.replaceAll("'","''")+"'";
+          const sql=missing.map(label=>"ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS "+quote(label)+";").join("\n");
+          await writeFile(join(root,"rubi-disposable-app-role-enum-supplement.sql"),sql+(sql?"\n":""));
+          const report={schema:"rubi-app-role-enum-supplement/v1",productionReadOnly:true,disposableOnly:true,productionLabels:production,disposableLabelsBefore:disposable,missingLabelsAdded:missing,countsToward219History:false,productionWritten:false};
+          await writeFile(join(root,"rubi-disposable-app-role-enum-supplement.json"),JSON.stringify(report,null,2)+"\n");
+          console.log(JSON.stringify({productionLabels:production,disposableLabelsBefore:disposable,labelsToAdd:missing,productionWritten:false}));
+          NODE
+          if [[ -s "$RUNNER_TEMP/rubi-disposable-app-role-enum-supplement.sql" ]]; then
+            PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/rubi-disposable-app-role-enum-supplement.sql"
+          fi
+          expected_enum_labels="$(wc -l < "$RUNNER_TEMP/rubi-production-app-role-enum.tsv" | tr -d ' ')"
+          actual_enum_labels="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
+            select count(*) from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace n on n.oid=t.typnamespace
+            where n.nspname='public' and t.typname='app_role';
+          ")"
+          [[ "$actual_enum_labels" == "$expected_enum_labels" ]] || {
+            echo "app_role enum label count mismatch: production=$expected_enum_labels disposable=$actual_enum_labels"
+            exit 1
+          }
+
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
@@ -902,50 +944,6 @@ jobs:
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup || true
-\\t' -c "
-            select e.enumlabel
-            from pg_type t
-            join pg_namespace n on n.oid=t.typnamespace
-            join pg_enum e on e.enumtypid=t.oid
-            where n.nspname='public' and t.typname='app_role'
-            order by e.enumsortorder;
-          " > "$RUNNER_TEMP/rubi-production-app-role-enum.tsv"
-          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
-            select e.enumlabel
-            from pg_type t
-            join pg_namespace n on n.oid=t.typnamespace
-            join pg_enum e on e.enumtypid=t.oid
-            where n.nspname='public' and t.typname='app_role'
-            order by e.enumsortorder;
-          " > "$RUNNER_TEMP/rubi-disposable-app-role-enum.tsv"
-          node --input-type=module <<'NODE'
-          import {readFile,writeFile} from "node:fs/promises";
-          const root=process.env.RUNNER_TEMP;
-          const read=async name=>(await readFile(root+"/"+name,"utf8")).split(/\\r?\\n/).filter(Boolean);
-          const production=await read("rubi-production-app-role-enum.tsv");
-          const disposable=await read("rubi-disposable-app-role-enum.tsv");
-          if(!production.length||!disposable.length) throw new Error("app_role enum missing in production or disposable baseline; refusing to guess.");
-          const missing=production.filter(label=>!disposable.includes(label));
-          const literal=value=>"'"+value.replaceAll("'","''")+"'";
-          const sql=missing.map(label=>"ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS "+literal(label)+";").join("\\n");
-          await writeFile(root+"/rubi-disposable-app-role-enum-supplement.sql",sql+"\\n");
-          const report={schema:"rubi-app-role-enum-supplement/v1",productionReadOnly:true,disposableOnly:true,productionLabels:production,disposableLabelsBefore:disposable,missingLabelsAdded:missing,countsToward219History:false,productionWritten:false};
-          await writeFile(root+"/rubi-disposable-app-role-enum-supplement.json",JSON.stringify(report,null,2)+"\\n");
-          console.log(JSON.stringify({appRoleProductionLabels:production,appRoleDisposableLabelsBefore:disposable,appRoleLabelsAdded:missing,productionWritten:false}));
-          NODE
-          if [[ -s "$RUNNER_TEMP/rubi-disposable-app-role-enum-supplement.sql" ]]; then
-            PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/rubi-disposable-app-role-enum-supplement.sql"
-          fi
-          expected_enum_labels="$(wc -l < "$RUNNER_TEMP/rubi-production-app-role-enum.tsv" | tr -d ' ')"
-          actual_enum_labels="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
-            select count(*) from pg_enum e join pg_type t on t.oid=e.enumtypid join pg_namespace n on n.oid=t.typnamespace
-            where n.nspname='public' and t.typname='app_role';
-          ")"
-          [[ "$actual_enum_labels" == "$expected_enum_labels" ]] || {
-            echo "app_role enum label count mismatch: production=$expected_enum_labels disposable=$actual_enum_labels"
-            exit 1
-          }
-
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
