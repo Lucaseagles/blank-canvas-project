@@ -780,8 +780,6 @@ jobs:
           console.log(JSON.stringify({droppedFromDisposableOnly:true,productionWritten:false}));
           NODE
       - name: Reconcile verified campaign-plan schema prerequisite outside the 219-row ledger
-        env:
-          RUBI_PRODUCTION_READONLY_DB_URL: \${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
         run: |
           set -euo pipefail
           migration="$RUNNER_TEMP/rubi-repository-migrations/20261112013000_rubi_master_campaign_plans.sql"
