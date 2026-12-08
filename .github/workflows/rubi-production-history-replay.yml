@@ -651,7 +651,6 @@ jobs:
           " | grep -qx t
           echo "Verified all five production scoring/offer-group columns exist in disposable baseline before historical replay."
 
-          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F 
       - name: Reconcile app_role enum from read-only production catalog on disposable baseline
         run: |
           set -euo pipefail
