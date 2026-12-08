@@ -4,6 +4,10 @@ name: RUBI Local Authenticated E2E — Four Profiles
 # Validate Sprint 307 against the latest documentation and security baseline on main.
 
 on:
+  push:
+    branches:
+      - sprint/381-integration
+      - sprint/381-postgres-replay-evidence-child
   pull_request:
     paths:
       - "src/integrations/supabase/client.ts"
@@ -13,6 +17,7 @@ on:
       - "scripts/rubi-local-auth-fixtures.mjs"
       - "scripts/rubi-local-video-retention-order-smoke.sql"
       - "scripts/rubi-local-authenticated.e2e.spec.mjs"
+      - "scripts/rubi-migration-release-inventory.mjs"
       - "scripts/rubi-local-distribution-campaign-concurrency.mjs"
       - "scripts/rubi-local-distribution-publication-reference-smoke.mjs"
       - "src/lib/rubi-distribution-campaign-uniqueness.test.mjs"
@@ -74,13 +79,32 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Generate immutable migration SHA-256 inventory
+        run: |
+          set -euo pipefail
+          node scripts/rubi-migration-release-inventory.mjs 20261118001747 > "$RUNNER_TEMP/rubi-migration-release-inventory.json"
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const inventory = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/rubi-migration-release-inventory.json", "utf8"));
+          if (inventory.gitHead !== process.env.GITHUB_SHA) throw new Error("Inventory HEAD does not match workflow checkout");
+          if (!inventory.files.length || inventory.files.some(file => !/^[0-9a-f]{64}$/.test(file.sha256))) throw new Error("Migration inventory contains missing or invalid SHA-256 values");
+          if (inventory.counts.candidatesAfterBaseline !== inventory.candidates.length) throw new Error("Candidate count does not match candidate records");
+          console.log("SHA-256 inventory validated at " + inventory.gitHead + ": " + inventory.counts.timestampedFiles + " timestamped SQL files; " + inventory.counts.candidatesAfterBaseline + " candidates after baseline; " + inventory.counts.duplicateVersionGroups + " duplicate version groups. Prefixes remain non-conclusive.");
+          NODE
+      - name: Upload immutable migration SHA-256 inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-migration-release-inventory
+          path: ${{ runner.temp }}/rubi-migration-release-inventory.json
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: 3.2.0
+          version: 4.0.0-next.92
       - name: Install application and browser dependencies
         run: |
           npm ci
@@ -116,8 +140,11 @@ jobs:
           } else {
             config += "\n[db]\nport = 55432\n";
           }
+          config = config.replace(/^\[db\]\s*$/m, "[db]\nmajor_version = 17");
           await writeFile(path, config);
-          console.log("Configured disposable CI database on 127.0.0.1:55432.");
+          await (await import("node:fs/promises")).mkdir("supabase/.temp", { recursive: true });
+          await writeFile("supabase/.temp/postgres-version", "17.6.1.175\n");
+          console.log("Configured legacy Docker-backed local Supabase with exact historical image supabase/postgres:17.6.1.175.");
           NODE
       - name: Start isolated local Supabase
         run: |
@@ -184,16 +211,22 @@ jobs:
           import { readFile } from "node:fs/promises";
           const path = process.env.RUNNER_TEMP + "/rubi-admin-audit-catalog.json";
           const report = JSON.parse(await readFile(path, "utf8"));
-          for (const key of ["generated_at", "tables", "functions", "triggers", "unrestricted_public_write_policies", "limitations"]) {
+          for (const key of ["generated_at", "postgres_version", "postgres_version_num", "migration_history_count", "latest_migration_version", "tables", "functions", "triggers", "unrestricted_public_write_policies", "limitations"]) {
             if (!(key in report)) throw new Error("Catalog snapshot missing " + key);
           }
           if (!Array.isArray(report.tables) || !Array.isArray(report.functions) || !Array.isArray(report.triggers) || !Array.isArray(report.unrestricted_public_write_policies)) {
             throw new Error("Catalog snapshot collections are invalid");
           }
+          if (!String(report.postgres_version).startsWith("17.6") || Number(report.postgres_version_num) !== 170006) {
+            throw new Error("Migration rehearsal requires exact PostgreSQL 17.6 (server_version_num 170006); observed " + report.postgres_version + " (" + report.postgres_version_num + ")");
+          }
+          if (!Number.isInteger(report.migration_history_count) || report.migration_history_count < 1 || !report.latest_migration_version) {
+            throw new Error("Disposable migration history evidence is incomplete");
+          }
           if (report.unrestricted_public_write_policies.length) {
             throw new Error("Catalog contains unrestricted PUBLIC/anon write policies: " + report.unrestricted_public_write_policies.map(p => p.table + "." + p.name).join(", "));
           }
-          console.log("Read-only catalog snapshot validated: " + report.tables.length + " tables, " + report.functions.length + " functions, " + report.triggers.length + " triggers, zero unrestricted PUBLIC/anon write policies.");
+          console.log("Read-only catalog snapshot validated: PostgreSQL " + report.postgres_version + "; " + report.migration_history_count + " local migration versions through " + report.latest_migration_version + "; " + report.tables.length + " tables, " + report.functions.length + " functions, " + report.triggers.length + " triggers, zero unrestricted PUBLIC/anon write policies.");
           NODE
       - name: Prove social channel direct DML is revoked and audited RPC is atomic
         run: >-
