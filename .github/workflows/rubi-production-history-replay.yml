@@ -3,7 +3,7 @@ name: RUBI Production History Replay — Disposable PostgreSQL 17.6
 on:
   push:
     branches:
-      - sprint/381-production-history-replay
+      - sprint/381-close-426-replay-current
     paths:
       - ".github/workflows/rubi-production-history-replay.yml"
       - "scripts/rubi-migration-release-inventory.mjs"
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   historical-replay:
     # The default-branch copy only exposes the manual trigger; never run its job from main.
-    if: github.ref == 'refs/heads/sprint/381-production-history-replay'
+    if: github.ref == 'refs/heads/sprint/381-close-426-replay-current'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
