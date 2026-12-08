@@ -22,7 +22,6 @@ concurrency:
 
 jobs:
   historical-replay:
-    if: github.ref == 'refs/heads/sprint/381-close-426-replay-current'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
