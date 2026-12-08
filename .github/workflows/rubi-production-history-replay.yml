@@ -813,7 +813,7 @@ jobs:
           local_catalog_dump="$RUNNER_TEMP/rubi-disposable-hub-catalog-schema.sql"
           PGSSLMODE=disable pg_dump "$SUPABASE_LOCAL_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --file="$local_catalog_dump"
           normalize_catalog_dump() {
-            sed -E '/^--/d; /^SET /d; /^SELECT pg_catalog.set_config/d; /^\\\\restrict /d; /^\\\\unrestrict /d; /^[[:space:]]*$/d' "$1"
+            sed -E '/^--/d; /^SET /d; /^SELECT pg_catalog.set_config/d; /^\\restrict /d; /^\\unrestrict /d; /^[[:space:]]*$/d' "$1"
           }
           normalize_catalog_dump "$production_catalog_dump" > "$RUNNER_TEMP/rubi-production-hub-catalog-schema.normalized.sql"
           normalize_catalog_dump "$local_catalog_dump" > "$RUNNER_TEMP/rubi-disposable-hub-catalog-schema.normalized.sql"
