@@ -693,6 +693,41 @@ jobs:
             exit 1
           }
 
+      - name: Trace duplicate campaign_products foreign key across the exact 219 migrations
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {readdir,readFile,writeFile} from "node:fs/promises";
+          import {createHash} from "node:crypto";
+          const dir="supabase/migrations";
+          const files=(await readdir(dir)).filter(x=>x.endsWith(".sql")).sort();
+          const needle="campaign_products_product_id_fkey";
+          const matches=[];
+          for(const file of files){
+            const sql=await readFile(dir+"/"+file,"utf8");
+            const at=[];
+            let offset=0;
+            while((offset=sql.toLowerCase().indexOf(needle,offset))!==-1){
+              at.push({offset,context:sql.slice(Math.max(0,offset-700),Math.min(sql.length,offset+900)).replace(/\\s+/g," ").trim()});
+              offset+=needle.length;
+            }
+            if(at.length) matches.push({version:file.slice(0,14),file,sha256:createHash("sha256").update(sql).digest("hex"),occurrences:at});
+          }
+          const report={
+            schema:"rubi-duplicate-campaign-products-fk-trace/v1",
+            expectedHistoricalMigrations:219,
+            observedHistoricalMigrations:files.length,
+            constraint:needle,
+            matchingMigrations:matches,
+            classification:matches.length>1?"multiple_historical_references_require_order_and_definition_review":matches.length===1?"single_historical_reference":"not_found_in_historical_files",
+            noSqlModified:true,
+            productionWritten:false
+          };
+          await writeFile(process.env.RUNNER_TEMP+"/rubi-campaign-products-fk-trace.json",JSON.stringify(report,null,2)+"\\n");
+          console.log(JSON.stringify({observedHistoricalMigrations:files.length,constraint:needle,matches:matches.map(x=>({version:x.version,file:x.file,sha256:x.sha256,occurrences:x.occurrences.length,contexts:x.occurrences.map(y=>y.context)})),noSqlModified:true}));
+          if(files.length!==219) throw new Error("Expected exact 219 historical SQL files; observed "+files.length);
+          NODE
+
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
@@ -892,6 +927,7 @@ jobs:
           const scoringColumnBaseline = await json("rubi-scoring-column-baseline-comparison.json");
           const schemaSupplements = await json("rubi-disposable-schema-supplements.json");
           const appRoleEnumSupplement = await json("rubi-disposable-app-role-enum-supplement.json");
+          const campaignProductsFkTrace = await json("rubi-campaign-products-fk-trace.json");
           const candidates = await json("rubi-candidate-reconciliation.json");
           const baseline = await json("rubi-baseline-equivalence.json");
           const finalCatalog = await json("rubi-final-catalog.json");
@@ -905,6 +941,7 @@ jobs:
             scoringColumnBaseline,
             schemaSupplements,
             appRoleEnumSupplement,
+            campaignProductsFkTrace,
             baselineEquivalence:baseline,
             candidateReconciliation:candidates?{
               candidateFiles:candidates.candidateFiles,
@@ -933,6 +970,7 @@ jobs:
             ${{ runner.temp }}/rubi-scoring-column-baseline-comparison.json
             ${{ runner.temp }}/rubi-disposable-schema-supplements.json
             ${{ runner.temp }}/rubi-disposable-app-role-enum-supplement.json
+            ${{ runner.temp }}/rubi-campaign-products-fk-trace.json
             ${{ runner.temp }}/rubi-candidate-inventory.json
             ${{ runner.temp }}/rubi-candidate-reconciliation.json
             ${{ runner.temp }}/rubi-baseline-equivalence.json
