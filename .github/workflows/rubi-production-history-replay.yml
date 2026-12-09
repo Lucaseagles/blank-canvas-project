@@ -948,11 +948,11 @@ jobs:
           import path from "node:path";
           const root=process.env.RUNNER_TEMP;
           const dir="supabase/migrations";
-          const files=(await readdir(dir)).filter(x=>/^20261110053522_.*\\.sql$/.test(x));
+          const files=(await readdir(dir)).filter(x=>/^20261110053522_.*\.sql$/.test(x));
           if(files.length!==1) throw new Error("Expected exactly one materialized production migration 20261110053522; refusing to normalize the checkout constraint.");
           const file=files[0];
           const sql=await readFile(path.join(dir,file),"utf8");
-          const pattern=/alter\\s+table\\s+public\\.hub_products\\s+add\\s+constraint\\s+hub_products_verified_checkout_has_url\\s+check\\s*\\(\\s*not\\s+checkout_verified\\s+or\\s*\\(\\s*checkout_url\\s+is\\s+not\\s+null\\s+and\\s+length\\s*\\(\\s*btrim\\s*\\(\\s*checkout_url\\s*\\)\\s*\\)\\s*>\\s*0\\s*\\)\\s*\\)\\s*;/ig;
+          const pattern=/alter\s+table\s+public\.hub_products\s+add\s+constraint\s+hub_products_verified_checkout_has_url\s+check\s*\(\s*not\s+checkout_verified\s+or\s*\(\s*checkout_url\s+is\s+not\s+null\s+and\s+length\s*\(\s*btrim\s*\(\s*checkout_url\s*\)\s*\)\s*>\s*0\s*\)\s*\)\s*;/ig;
           const matches=[...sql.matchAll(pattern)];
           if(matches.length!==1) throw new Error("Exact unconditional historical supplier-checkout constraint statement was not found once; refusing to drop the disposable object.");
           const report={
@@ -964,7 +964,7 @@ jobs:
             disposableOnly:true,
             dropped:false
           };
-          await writeFile(path.join(root,"rubi-disposable-premature-supplier-checkout-constraint.json"),JSON.stringify(report,null,2)+"\\n");
+          await writeFile(path.join(root,"rubi-disposable-premature-supplier-checkout-constraint.json"),JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify({historicalMigration:file,historicalMigrationSha256:report.historicalMigrationSha256,statementOccurrences:matches.length,productionWritten:false}));
           NODE
           constraint_query="select json_build_object('name',c.conname,'type',c.contype,'definition',pg_get_constraintdef(c.oid,true),'validated',c.convalidated)::text from pg_constraint c join pg_class r on r.oid=c.conrelid join pg_namespace n on n.oid=r.relnamespace where n.nspname='public' and r.relname='hub_products' and c.conname='hub_products_verified_checkout_has_url' and c.contype='c'"
@@ -977,7 +977,7 @@ jobs:
           const read=async name=>JSON.parse((await readFile(path.join(root,name),"utf8")).trim());
           const production=read("rubi-production-supplier-checkout-constraint.json");
           const disposable=read("rubi-disposable-supplier-checkout-constraint.json");
-          const normalize=s=>s.toLowerCase().replace(/\\s+/g,"").replace(/[()]/g,"");
+          const normalize=s=>s.toLowerCase().replace(/\s+/g,"").replace(/[()]/g,"");
           const expected="checknotcheckout_verifiedorcheckout_urlisnotnullandlength(btrim(checkout_url))>0";
           if(!production||!disposable||production.name!=="hub_products_verified_checkout_has_url"||production.type!=="c"||production.validated!==true||JSON.stringify(production)!==JSON.stringify(disposable)||normalize(production.definition)!==expected) {
             throw new Error("Production and disposable supplier-checkout constraint definitions do not exactly match the reviewed historical statement; refusing to drop anything.");
@@ -987,7 +987,7 @@ jobs:
           report.productionConstraint=production;
           report.disposableConstraintBefore=disposable;
           report.exactProductionDefinitionMatch=true;
-          await writeFile(file,JSON.stringify(report,null,2)+"\\n");
+          await writeFile(file,JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify({exactProductionDefinitionMatch:true,constraint:production}));
           NODE
           PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -c "ALTER TABLE public.hub_products DROP CONSTRAINT hub_products_verified_checkout_has_url;"
@@ -1002,7 +1002,7 @@ jobs:
           report.dropScope="disposable PostgreSQL only";
           report.postDropVerification="constraint absent before exact historical migration replay";
           report.productionWritten=false;
-          await writeFile(file,JSON.stringify(report,null,2)+"\\n");
+          await writeFile(file,JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify({droppedFromDisposableOnly:true,productionWritten:false}));
           NODE
 
