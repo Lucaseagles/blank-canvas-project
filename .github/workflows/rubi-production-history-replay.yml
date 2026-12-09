@@ -18,7 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: rubi-production-history-replay
+  # Share one lock with authenticated local E2E: both workflows use the same disposable Supabase project and host ports.
+  group: rubi-disposable-postgres-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
@@ -980,6 +981,7 @@ jobs:
           const normalize=s=>s.toLowerCase().replace(/\s+/g,"").replace(/[()]/g,"");
           const expected="checknotcheckout_verifiedorcheckout_urlisnotnullandlengthbtrimcheckout_url>0";
           if(!production||!disposable||production.name!=="hub_products_verified_checkout_has_url"||production.type!=="c"||production.validated!==true||JSON.stringify(production)!==JSON.stringify(disposable)||normalize(production.definition)!==expected) {
+            console.log("Supplier-checkout constraint comparison (schema metadata only): " + JSON.stringify({production: production ? {name:production.name,type:production.type,definition:production.definition,normalized:normalize(production.definition),validated:production.validated} : null,disposable: disposable ? {name:disposable.name,type:disposable.type,definition:disposable.definition,normalized:normalize(disposable.definition),validated:disposable.validated} : null,expectedNormalized:expected},null,2));
             throw new Error("Production and disposable supplier-checkout constraint definitions do not exactly match the reviewed historical statement; refusing to drop anything.");
           }
           const file=path.join(root,"rubi-disposable-premature-supplier-checkout-constraint.json");
