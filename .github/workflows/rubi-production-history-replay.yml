@@ -1033,6 +1033,65 @@ jobs:
           console.log(JSON.stringify({droppedFromDisposableOnly:true,productionWritten:false}));
           NODE
 
+      - name: Reconstruct the single founding-owner prerequisite on disposable PostgreSQL
+        env:
+          RUBI_PRODUCTION_READONLY_DB_URL: ${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
+          SUPABASE_LOCAL_DB_URL: ${{ env.SUPABASE_LOCAL_DB_URL }}
+        run: |
+          set -euo pipefail
+          # The historical migration requires one existing owner role. Read the exact
+          # production owner UUID through the dedicated read-only connection, then create
+          # only a minimal synthetic auth.users fixture and role in disposable PostgreSQL.
+          # Never copy email/profile data or write to production.
+          production_owner_count="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select count(*) from public.user_roles where role='owner'")"
+          [[ "$production_owner_count" == "1" ]] || { echo "::error::Expected exactly one production owner role for the founding-Master prerequisite; observed count=$production_owner_count. No fixture created."; exit 1; }
+          founding_owner_id="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select user_id::text from public.user_roles where role='owner'")"
+          [[ "$founding_owner_id" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]] || { echo "::error::Read-only production owner identity is not one UUID; refusing to synthesize the prerequisite."; exit 1; }
+          local_owner_count="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select count(*) from public.user_roles where role='owner'")"
+          [[ "$local_owner_count" == "0" ]] || { echo "::error::Disposable database already has an owner role; refusing to overwrite or add a duplicate."; exit 1; }
+          local_auth_user_count="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -v owner_id="$founding_owner_id" -c "select count(*) from auth.users where id=:'owner_id'::uuid")"
+          if [[ "$local_auth_user_count" == "0" ]]; then
+            PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -v owner_id="$founding_owner_id" <<'SQL'
+          insert into auth.users(
+            id,aud,role,email,encrypted_password,email_confirmed_at,
+            raw_app_meta_data,raw_user_meta_data,created_at,updated_at
+          ) values (
+            :'owner_id'::uuid,
+            'authenticated',
+            'authenticated',
+            'rubi-replay-owner+' || :'owner_id' || '@invalid.example',
+            '',
+            now(),
+            '{"provider":"email","providers":["email"]}'::jsonb,
+            '{}'::jsonb,
+            now(),
+            now()
+          );
+          SQL
+          elif [[ "$local_auth_user_count" != "1" ]]; then
+            echo "::error::Unexpected disposable auth.users identity cardinality; refusing to continue."
+            exit 1
+          fi
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -v owner_id="$founding_owner_id" <<'SQL'
+          insert into public.user_roles(user_id,role) values (:'owner_id'::uuid,'owner');
+          SQL
+          verified_owner_count="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select count(*) from public.user_roles where role='owner'")"
+          [[ "$verified_owner_count" == "1" ]] || { echo "::error::Disposable founding-owner fixture did not produce exactly one owner role."; exit 1; }
+          node --input-type=module <<'NODE'
+          import {writeFile} from "node:fs/promises";
+          import path from "node:path";
+          const report={
+            schema:"rubi-disposable-founding-owner-prerequisite/v1",
+            productionOwnerCount:1,
+            disposableOwnerCount:1,
+            disposableAuthFixtureCreated:true,
+            identityValuePersisted:false,
+            productionWritten:false,
+            source:"production read-only owner-role cardinality and UUID; synthetic disposable auth profile only"
+          };
+          await writeFile(path.join(process.env.RUNNER_TEMP,"rubi-disposable-founding-owner-prerequisite.json"),JSON.stringify(report,null,2)+"\\n");
+          NODE
+          echo "Verified exactly one founding-owner role in disposable PostgreSQL; production remained read-only and no profile data was copied."
       - name: Replay exact historical production SQL on disposable PostgreSQL 17.6
         run: |
           set -euo pipefail
@@ -1280,6 +1339,7 @@ jobs:
             ${{ runner.temp }}/rubi-disposable-app-role-enum-supplement.json
             ${{ runner.temp }}/rubi-campaign-products-fk-trace.json
             ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
+            ${{ runner.temp }}/rubi-disposable-founding-owner-prerequisite.json
             ${{ runner.temp }}/rubi-disposable-premature-campaign-products-fk.json
             ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
             ${{ runner.temp }}/rubi-disposable-campaign-plans-supplement.json
