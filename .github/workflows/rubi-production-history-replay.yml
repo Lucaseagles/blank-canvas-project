@@ -789,7 +789,7 @@ jobs:
 
           # This catalog exists in production, but its named repository migration is not
           # part of the verified 219-row ledger. Do not invent that provenance. Rebuild
-          # only the two dependency tables from a read-only production schema snapshot.
+          # only the verified catalog dependencies from a read-only production schema snapshot.
           production_state="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.rubi_master_campaign_plans') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261112013000'), (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null), (to_regclass('public.hub_b2b_tiers') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261030040000')")"
           IFS='|' read -r production_plan_exists plan_history_count production_hub_suppliers_exists production_hub_products_exists production_hub_b2b_tiers_exists catalog_history_count <<< "$production_state"
           echo "Sanitized production prerequisite state: plan=$production_plan_exists plan_history_rows=$plan_history_count hub_suppliers=$production_hub_suppliers_exists hub_products=$production_hub_products_exists hub_b2b_tiers=$production_hub_b2b_tiers_exists catalog_named_migration_rows=$catalog_history_count"
@@ -823,8 +823,14 @@ jobs:
             exit 1
           fi
 
+          local_catalog_tables="$RUNNER_TEMP/rubi-disposable-hub-catalog-tables.sql"
           local_catalog_dump="$RUNNER_TEMP/rubi-disposable-hub-catalog-schema.sql"
-          PGSSLMODE=disable pg_dump "$SUPABASE_LOCAL_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --table=public.hub_b2b_tiers --file="$local_catalog_dump"
+          PGSSLMODE=disable pg_dump "$SUPABASE_LOCAL_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --table=public.hub_b2b_tiers --file="$local_catalog_tables"
+          local_catalog_functions="$RUNNER_TEMP/rubi-disposable-hub-catalog-functions.sql"
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select pg_get_functiondef(p.oid) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='rubi_verify_product_b2b_tiers' and p.pronargs=0 and p.prorettype='trigger'::regtype" > "$local_catalog_functions"
+          grep -Eiq 'CREATE OR REPLACE FUNCTION public\.rubi_verify_product_b2b_tiers' "$local_catalog_functions"
+          cat "$local_catalog_functions" > "$local_catalog_dump"
+          cat "$local_catalog_tables" >> "$local_catalog_dump"
           normalize_catalog_dump() {
             sed -E '/^--/d; /^SET /d; /^SELECT pg_catalog.set_config/d; /^\\restrict /d; /^\\unrestrict /d; /^[[:space:]]*$/d' "$1"
           }
