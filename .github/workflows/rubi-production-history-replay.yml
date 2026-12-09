@@ -901,7 +901,16 @@ jobs:
           const root=process.env.RUNNER_TEMP;
           const production=JSON.parse((await readFile(path.join(root,"rubi-production-campaign-plans-columns.json"),"utf8")).trim());
           const disposable=JSON.parse((await readFile(path.join(root,"rubi-disposable-campaign-plans-columns.json"),"utf8")).trim());
-          if(!production.length||JSON.stringify(production)!==JSON.stringify(disposable)) throw new Error("Campaign-plan table columns differ between production and disposable supplement.");
+          if(!production.length||JSON.stringify(production)!==JSON.stringify(disposable)) {
+            const max=Math.max(production.length,disposable.length);
+            const differences=[];
+            for(let i=0;i<max;i++){
+              const p=production[i]??null,d=disposable[i]??null;
+              if(JSON.stringify(p)!==JSON.stringify(d)) differences.push({ordinal:i+1,production:p,disposable:d});
+            }
+            console.error(JSON.stringify({campaignPlanColumnMismatch:true,productionColumnCount:production.length,disposableColumnCount:disposable.length,differences},null,2));
+            throw new Error("Campaign-plan table columns differ between production and disposable supplement; sanitized column-level differences emitted above.");
+          }
           const reportPath=path.join(root,"rubi-disposable-campaign-plans-supplement.json");
           const report=JSON.parse(await readFile(reportPath,"utf8"));
           report.productionColumns=production;
