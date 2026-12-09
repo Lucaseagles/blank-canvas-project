@@ -823,6 +823,13 @@ jobs:
             exit 1
           fi
 
+          # The disposable baseline may already contain this trigger function from a
+          # repository migration with session-level settings that differ from production.
+          # Reconcile the disposable copy to the exact read-only production definition
+          # before comparing catalogs; this never connects to production for writes.
+          echo "Reconciling disposable trigger function to the exact read-only production definition."
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$production_catalog_functions"
+
           local_catalog_tables="$RUNNER_TEMP/rubi-disposable-hub-catalog-tables.sql"
           local_catalog_dump="$RUNNER_TEMP/rubi-disposable-hub-catalog-schema.sql"
           PGSSLMODE=disable pg_dump "$SUPABASE_LOCAL_DB_URL" --schema-only --no-owner --no-privileges --table=public.hub_suppliers --table=public.hub_products --table=public.hub_b2b_tiers --file="$local_catalog_tables"
