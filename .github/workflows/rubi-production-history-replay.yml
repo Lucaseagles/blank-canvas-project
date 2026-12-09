@@ -975,13 +975,37 @@ jobs:
           import {readFile,writeFile} from "node:fs/promises";
           import path from "node:path";
           const root=process.env.RUNNER_TEMP;
-          const read=async name=>JSON.parse((await readFile(path.join(root,name),"utf8")).trim());
-          const production=read("rubi-production-supplier-checkout-constraint.json");
-          const disposable=read("rubi-disposable-supplier-checkout-constraint.json");
-          const normalize=s=>s.toLowerCase().replace(/\s+/g,"").replace(/[()]/g,"");
+          async function readResult(name) {
+            try {
+              const raw=(await readFile(path.join(root,name),"utf8")).trim();
+              if(!raw) return {value:null,error:"empty query result"};
+              try { return {value:JSON.parse(raw),error:null}; }
+              catch(error) { return {value:null,error:"invalid JSON: "+error.message}; }
+            } catch(error) { return {value:null,error:"unavailable: "+error.message}; }
+          }
+          const p=await readResult("rubi-production-supplier-checkout-constraint.json");
+          const d=await readResult("rubi-disposable-supplier-checkout-constraint.json");
+          const production=p.value, disposable=d.value;
+          const normalize=s=>typeof s==="string"?s.toLowerCase().replace(/\\s+/g,"").replace(/[()]/g,""):null;
           const expected="checknotcheckout_verifiedorcheckout_urlisnotnullandlengthbtrimcheckout_url>0";
-          if(!production||!disposable||production.name!=="hub_products_verified_checkout_has_url"||production.type!=="c"||production.validated!==true||JSON.stringify(production)!==JSON.stringify(disposable)||normalize(production.definition)!==expected) {
-            console.log("Supplier-checkout constraint comparison (schema metadata only): " + JSON.stringify({production: production ? {name:production.name,type:production.type,definition:production.definition,normalized:normalize(production.definition),validated:production.validated} : null,disposable: disposable ? {name:disposable.name,type:disposable.type,definition:disposable.definition,normalized:normalize(disposable.definition),validated:disposable.validated} : null,expectedNormalized:expected},null,2));
+          const productionSummary=production?{name:production.name??null,type:production.type??null,definition:production.definition??null,normalized:normalize(production.definition),validated:production.validated??null}:null;
+          const disposableSummary=disposable?{name:disposable.name??null,type:disposable.type??null,definition:disposable.definition??null,normalized:normalize(disposable.definition),validated:disposable.validated??null}:null;
+          const exactFieldsMatch=Boolean(production&&disposable&&production.name===disposable.name&&production.type===disposable.type&&production.definition===disposable.definition&&production.validated===disposable.validated);
+          const diagnostic={
+            schema:"rubi-supplier-checkout-constraint-diagnostic/v1",
+            production:productionSummary,
+            disposable:disposableSummary,
+            productionReadError:p.error,
+            disposableReadError:d.error,
+            expectedNormalized:expected,
+            exactFieldsMatch,
+            productionDefinitionMatchesReviewedStatement:normalize(production?.definition)===expected,
+            disposableDefinitionMatchesReviewedStatement:normalize(disposable?.definition)===expected,
+            productionWritten:false
+          };
+          await writeFile(path.join(root,"rubi-supplier-checkout-constraint-diagnostic.json"),JSON.stringify(diagnostic,null,2)+"\\n");
+          if(!production||!disposable||production.name!=="hub_products_verified_checkout_has_url"||production.type!=="c"||production.validated!==true||!exactFieldsMatch||normalize(production.definition)!==expected) {
+            console.error("Supplier-checkout constraint comparison persisted to sanitized diagnostic artifact: "+JSON.stringify(diagnostic,null,2));
             throw new Error("Production and disposable supplier-checkout constraint definitions do not exactly match the reviewed historical statement; refusing to drop anything.");
           }
           const file=path.join(root,"rubi-disposable-premature-supplier-checkout-constraint.json");
@@ -1212,6 +1236,7 @@ jobs:
           const candidates = await json("rubi-candidate-reconciliation.json");
           const baseline = await json("rubi-baseline-equivalence.json");
           const finalCatalog = await json("rubi-final-catalog.json");
+          const supplierCheckoutConstraint = await json("rubi-supplier-checkout-constraint-diagnostic.json");
           const finalCounts = await readFile(root + "/rubi-final-replay.tsv","utf8").catch(()=> "");
           const report = {
             schema:"rubi-production-history-replay-evidence/v1",
@@ -1223,6 +1248,7 @@ jobs:
             schemaSupplements,
             appRoleEnumSupplement,
             campaignProductsFkTrace,
+            supplierCheckoutConstraint,
             baselineEquivalence:baseline,
             candidateReconciliation:candidates?{
               candidateFiles:candidates.candidateFiles,
@@ -1252,7 +1278,9 @@ jobs:
             ${{ runner.temp }}/rubi-disposable-schema-supplements.json
             ${{ runner.temp }}/rubi-disposable-app-role-enum-supplement.json
             ${{ runner.temp }}/rubi-campaign-products-fk-trace.json
+            ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
             ${{ runner.temp }}/rubi-disposable-premature-campaign-products-fk.json
+            ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
             ${{ runner.temp }}/rubi-disposable-campaign-plans-supplement.json
             ${{ runner.temp }}/rubi-candidate-inventory.json
             ${{ runner.temp }}/rubi-candidate-reconciliation.json
