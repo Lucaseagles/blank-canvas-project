@@ -785,16 +785,19 @@ jobs:
           exec > >(tee -a "$RUNNER_TEMP/rubi-campaign-plan-prerequisite.log") 2>&1
           echo "Starting sanitized campaign-plan prerequisite diagnostics."
           migration="$RUNNER_TEMP/rubi-repository-migrations/20261112013000_rubi_master_campaign_plans.sql"
+          draft_migration="$RUNNER_TEMP/rubi-repository-migrations/20261113150000_rubi_campaign_draft_atomic_audit.sql"
           test -s "$migration"
+          test -s "$draft_migration"
 
           # This catalog exists in production, but its named repository migration is not
           # part of the verified 219-row ledger. Do not invent that provenance. Rebuild
           # only the verified catalog dependencies from a read-only production schema snapshot.
-          production_state="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.rubi_master_campaign_plans') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261112013000'), (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null), (to_regclass('public.hub_b2b_tiers') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261030040000')")"
-          IFS='|' read -r production_plan_exists plan_history_count production_hub_suppliers_exists production_hub_products_exists production_hub_b2b_tiers_exists catalog_history_count <<< "$production_state"
+          production_state="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "select (to_regclass('public.rubi_master_campaign_plans') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261112013000'), (select count(*) from supabase_migrations.schema_migrations where version='20261113150000'), (to_regclass('public.hub_suppliers') is not null), (to_regclass('public.hub_products') is not null), (to_regclass('public.hub_b2b_tiers') is not null), (select count(*) from supabase_migrations.schema_migrations where version='20261030040000')")"
+          IFS='|' read -r production_plan_exists plan_history_count plan_draft_history_count production_hub_suppliers_exists production_hub_products_exists production_hub_b2b_tiers_exists catalog_history_count <<< "$production_state"
           echo "Sanitized production prerequisite state: plan=$production_plan_exists plan_history_rows=$plan_history_count hub_suppliers=$production_hub_suppliers_exists hub_products=$production_hub_products_exists hub_b2b_tiers=$production_hub_b2b_tiers_exists catalog_named_migration_rows=$catalog_history_count"
           [[ "$production_plan_exists" == "t" ]] || { echo "::error::Production campaign-plan table is absent; refusing to synthesize it."; exit 1; }
           [[ "$plan_history_count" == "0" ]] || { echo "::error::Campaign-plan migration version already exists in production history; refusing untracked reapplication."; exit 1; }
+          [[ "$plan_draft_history_count" == "0" ]] || { echo "::error::Campaign-draft migration version already exists in production history; refusing untracked reapplication."; exit 1; }
           [[ "$production_hub_suppliers_exists" == "t" && "$production_hub_products_exists" == "t" && "$production_hub_b2b_tiers_exists" == "t" ]] || { echo "::error::Production does not contain both catalog dependency tables; refusing to synthesize them."; exit 1; }
           export RUBI_CATALOG_HISTORY_ROWS="$catalog_history_count"
 
@@ -859,6 +862,7 @@ jobs:
           const root=process.env.RUNNER_TEMP;
           const migration=await readFile(path.join(root,"rubi-repository-migrations","20261112013000_rubi_master_campaign_plans.sql"),"utf8");
           const snapshot=await readFile(path.join(root,"rubi-production-hub-catalog-schema.sql"));
+          const draftMigration=await readFile(path.join(root,"rubi-repository-migrations","20261113150000_rubi_campaign_draft_atomic_audit.sql"),"utf8");
           const required=[
             /create\s+table\s+if\s+not\s+exists\s+public\.rubi_master_campaign_plans\b/i,
             /create\s+table\s+if\s+not\s+exists\s+public\.rubi_master_campaign_plan_audit\b/i,
@@ -870,6 +874,9 @@ jobs:
             schema:"rubi-disposable-campaign-plans-supplement/v1",
             campaignPlanMigration:"20261112013000_rubi_master_campaign_plans.sql",
             campaignPlanMigrationSha256:createHash("sha256").update(migration).digest("hex"),
+            campaignDraftMigration:"20261113150000_rubi_campaign_draft_atomic_audit.sql",
+            campaignDraftMigrationSha256:createHash("sha256").update(draftMigration).digest("hex"),
+            campaignDraftMigrationHistoryVersionAbsent:true,
             prerequisiteSchema:"read-only-production-pg_dump",
             prerequisiteTables:["public.hub_suppliers","public.hub_products","public.hub_b2b_tiers"],
             prerequisiteSchemaSha256:createHash("sha256").update(snapshot).digest("hex"),
@@ -891,6 +898,15 @@ jobs:
           local_before="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "select to_regclass('public.rubi_master_campaign_plans') is not null")"
           [[ "$local_before" == "f" ]] || { echo "::error::Campaign-plan table already exists in disposable baseline; refusing to overlay the supplement."; exit 1; }
           PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$migration"
+
+          # Reconstruct the verified next schema change from its exact repository migration.
+          # It adds the production revision column and Owner-audited draft RPC only locally.
+          PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$draft_migration"
+
+          revision_query="select udt_name || '|' || is_nullable || '|' || coalesce(column_default,'') from information_schema.columns where table_schema='public' and table_name='rubi_master_campaign_plans' and column_name='revision'"
+          production_revision="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "$revision_query")"
+          disposable_revision="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "$revision_query")"
+          [[ "$production_revision" == "int4|NO|1" && "$disposable_revision" == "$production_revision" ]] || { echo "::error::Campaign-plan revision column does not match the exact verified production definition."; exit 1; }
 
           columns_query="select coalesce(jsonb_agg(jsonb_build_object('ordinal',ordinal_position,'name',column_name,'type',udt_name,'nullable',is_nullable,'default',column_default) order by ordinal_position),'[]'::jsonb)::text from information_schema.columns where table_schema='public' and table_name='rubi_master_campaign_plans';"
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "$columns_query" > "$RUNNER_TEMP/rubi-production-campaign-plans-columns.json"
@@ -916,6 +932,8 @@ jobs:
           report.productionColumns=production;
           report.disposableColumns=disposable;
           report.columnDefinitionsEquivalent=true;
+          report.campaignDraftMigrationAppliedOnlyToDisposableDatabase=true;
+          report.campaignDraftRevisionDefinitionVerified=true;
           report.applied=true;
           await writeFile(reportPath,JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify({campaignPlanColumns:production.length,columnDefinitionsEquivalent:true,countsToward219History:false,productionWritten:false}));
