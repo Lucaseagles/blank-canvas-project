@@ -1,5 +1,6 @@
 name: RUBI Production History Replay — Disposable PostgreSQL 17.6
 # Controlled rerun after configuring the dedicated read-only GitHub Actions secret; production remains read-only.
+# Serialized rerun: wait for the authenticated local E2E workflow to release the shared disposable Supabase lock before replay.
 
 on:
   push:
