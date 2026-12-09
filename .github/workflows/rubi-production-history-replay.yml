@@ -978,7 +978,7 @@ jobs:
           const production=read("rubi-production-supplier-checkout-constraint.json");
           const disposable=read("rubi-disposable-supplier-checkout-constraint.json");
           const normalize=s=>s.toLowerCase().replace(/\s+/g,"").replace(/[()]/g,"");
-          const expected="checknotcheckout_verifiedorcheckout_urlisnotnullandlength(btrim(checkout_url))>0";
+          const expected="checknotcheckout_verifiedorcheckout_urlisnotnullandlengthbtrimcheckout_url>0";
           if(!production||!disposable||production.name!=="hub_products_verified_checkout_has_url"||production.type!=="c"||production.validated!==true||JSON.stringify(production)!==JSON.stringify(disposable)||normalize(production.definition)!==expected) {
             throw new Error("Production and disposable supplier-checkout constraint definitions do not exactly match the reviewed historical statement; refusing to drop anything.");
           }
