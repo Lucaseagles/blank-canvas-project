@@ -70,8 +70,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: rubi-local-auth-e2e-${{ github.ref }}
-  cancel-in-progress: true
+  # Share one lock with the historical replay: both workflows use the same disposable Supabase project and host ports.
+  group: rubi-disposable-postgres-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   authenticated-local:
