@@ -70,8 +70,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Share one lock with the historical replay: both workflows use the same disposable Supabase project and host ports.
-  group: rubi-disposable-postgres-${{ github.repository }}
+  # GitHub-hosted workflow jobs run on isolated runners; keep only same-workflow runs serialized.
+  group: rubi-local-authenticated-e2e-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
