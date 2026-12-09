@@ -986,7 +986,7 @@ jobs:
           const p=await readResult("rubi-production-supplier-checkout-constraint.json");
           const d=await readResult("rubi-disposable-supplier-checkout-constraint.json");
           const production=p.value, disposable=d.value;
-          const normalize=s=>typeof s==="string"?s.toLowerCase().replace(/^check\\s*/,"").replace(/\\s+/g,"").replace(/[()]/g,""):null;
+          const normalize=s=>typeof s==="string"?s.toLowerCase().replace(/^check\s*/,"").replace(/\s+/g,"").replace(/[()]/g,""):null;
           const expected="notcheckout_verifiedorcheckout_urlisnotnullandlengthbtrimcheckout_url>0";
           const productionSummary=production?{name:production.name??null,type:production.type??null,definition:production.definition??null,normalized:normalize(production.definition),validated:production.validated??null}:null;
           const disposableSummary=disposable?{name:disposable.name??null,type:disposable.type??null,definition:disposable.definition??null,normalized:normalize(disposable.definition),validated:disposable.validated??null}:null;
