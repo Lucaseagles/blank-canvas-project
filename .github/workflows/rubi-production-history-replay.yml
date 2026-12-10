@@ -1164,7 +1164,13 @@ jobs:
           find "$deferred" -maxdepth 1 -type f -name '*.sql' -exec mv -t supabase/migrations -- {} +
           rmdir "$deferred"
           supabase migration up
-          replay_summary="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F 
+          replay_summary="$(PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' -c "select count(*), count(distinct version), max(version) from supabase_migrations.schema_migrations")"
+          IFS=$'\\t' read -r replay_count replay_distinct replay_latest <<< "$replay_summary"
+          [[ "$replay_count" == "219" ]] || { echo "::error::Expected 219 replayed production migrations; observed=$replay_count"; exit 1; }
+          [[ "$replay_distinct" == "219" ]] || { echo "::error::Expected 219 unique replayed production migration versions; observed=$replay_distinct"; exit 1; }
+          [[ "$replay_latest" == "20261118001747" ]] || { echo "::error::Replay did not reach production's latest migration 20261118001747; observed=$replay_latest"; exit 1; }
+          echo "Exact production replay verified: rows=$replay_count unique_versions=$replay_distinct latest=$replay_latest"
+
       - name: Capture production and reconstructed baseline catalog snapshots
         run: |
           set -euo pipefail
@@ -1416,8 +1422,6 @@ jobs:
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup || true
-\\t' -c "select count(*), count(distinct version), max(version) from supabase_migrations.schema_migrations")"
-          IFS=
       - name: Capture production and reconstructed baseline catalog snapshots
         run: |
           set -euo pipefail
