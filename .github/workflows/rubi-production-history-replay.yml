@@ -1673,11 +1673,6 @@ jobs:
       - name: Stop disposable Supabase
         if: always()
         run: supabase stop --no-backup || true
-\\t' read -r replay_count replay_distinct replay_latest <<< "$replay_summary"
-          [[ "$replay_count" == "219" ]] || { echo "::error::Expected 219 replayed production migrations; observed=$replay_count"; exit 1; }
-          [[ "$replay_distinct" == "219" ]] || { echo "::error::Expected 219 unique replayed production migration versions; observed=$replay_distinct"; exit 1; }
-          [[ "$replay_latest" == "20261118001747" ]] || { echo "::error::Replay did not reach production's latest migration 20261118001747; observed=$replay_latest"; exit 1; }
-          echo "Exact production replay verified: rows=$replay_count unique_versions=$replay_distinct latest=$replay_latest"
 
       - name: Capture production and reconstructed baseline catalog snapshots
         run: |
