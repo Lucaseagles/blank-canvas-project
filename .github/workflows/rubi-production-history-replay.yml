@@ -1135,7 +1135,7 @@ jobs:
               -e '/^\\unrestrict /d' \
               -e '/^[[:space:]]*$/d' \
               -e 's/CONSTRAINT rubi_creator_team_publication_evidence_publication_url_check CHECK [(][(][(][(]char_length/CONSTRAINT rubi_creator_team_publication_evidence_publication_url_check CHECK (((char_length/' \
-              -e 's/<= 500)) AND (publication_url/<= 500) AND (publication_url/' \\
+              -e 's/<= 500[)][)] AND [(]publication_url/<= 500) AND (publication_url/' \
               "$1"
           }
           normalize "$production_dump" > "$RUNNER_TEMP/rubi-production-creator-team-prerequisite.normalized.sql"
