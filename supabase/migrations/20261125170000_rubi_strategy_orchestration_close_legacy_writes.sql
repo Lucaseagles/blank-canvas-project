@@ -3,15 +3,29 @@
 -- server-side, Owner-verified, atomically audited RPCs. Keep authenticated
 -- reads available, but remove direct DML and legacy mutation RPC execution.
 
--- Legacy overloads were granted to authenticated by earlier Sprint 31 migrations.
-revoke all on function public.create_strategy_orchestration(text, text, integer, text, uuid[])
-  from public, anon, authenticated, service_role;
-revoke all on function public.create_strategy_orchestration(text, text, integer, text, uuid[], uuid[])
-  from public, anon, authenticated, service_role;
-revoke all on function public.generate_strategy_orchestration_plan(uuid)
-  from public, anon, authenticated, service_role;
-revoke all on function public.approve_strategy_orchestration(uuid)
-  from public, anon, authenticated, service_role;
+-- These legacy RPCs were introduced by Sprint 31 repository migrations, but
+-- the verified production history does not contain those migration versions.
+-- Revoke each overload when it exists in the production-derived baseline; absence
+-- is valid and must not make a disposable historical replay fail.
+DO $legacy_rpc_privileges$
+DECLARE
+  v_signature text;
+BEGIN
+  FOREACH v_signature IN ARRAY ARRAY[
+    'public.create_strategy_orchestration(text, text, integer, text, uuid[])',
+    'public.create_strategy_orchestration(text, text, integer, text, uuid[], uuid[])',
+    'public.generate_strategy_orchestration_plan(uuid)',
+    'public.approve_strategy_orchestration(uuid)'
+  ] LOOP
+    IF to_regprocedure(v_signature) IS NOT NULL THEN
+      EXECUTE format(
+        'REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role',
+        v_signature
+      );
+    END IF;
+  END LOOP;
+END;
+$legacy_rpc_privileges$;
 
 -- Owner-only RLS policies are not an audit boundary: an Owner with table DML
 -- grants could still mutate rows directly and bypass the audited RPCs.
