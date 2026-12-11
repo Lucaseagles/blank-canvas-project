@@ -1231,10 +1231,16 @@ jobs:
               changed = []
               for key in sorted(lkeys & rkeys, key=str):
                   if lmap[key] != rmap[key]:
-                      changed.append({"key": list(key), "different_fields": sorted(
+                      fields = sorted(
                           field for field in set(lmap[key]) | set(rmap[key])
                           if lmap[key].get(field) != rmap[key].get(field)
-                      )})
+                      )
+                      changed.append({
+                          "key": list(key),
+                          "different_fields": fields,
+                          "production_values": {field: lmap[key].get(field) for field in fields},
+                          "reconstructed_values": {field: rmap[key].get(field) for field in fields}
+                      })
               return {
                   "collection": name,
                   "production_only": [list(k) for k in sorted(lkeys-rkeys, key=str)],
