@@ -74,8 +74,7 @@ create table public.rubi_orders (
     and total_minor >= 0
   ),
   constraint rubi_orders_redirect_state_check check (
-    (status='redirected' and checkout_redirected_at is not null)
-    or (status<>'redirected' and checkout_redirected_at is null)
+    status<>'redirected' or checkout_redirected_at is not null
   ),
   constraint rubi_orders_checkout_reference_nonempty check (
     checkout_reference is null or length(btrim(checkout_reference)) between 1 and 200
