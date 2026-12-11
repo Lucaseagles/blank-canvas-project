@@ -1326,7 +1326,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rubi-disposable-bootstrap-diagnostics
+          name: rubi-disposable-bootstrap-diagnostics-1
           path: |
             ${{ runner.temp }}/rubi-local-bootstrap.out
             ${{ runner.temp }}/rubi-local-bootstrap.stderr
@@ -1398,7 +1398,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rubi-production-history-replay-evidence
+          name: rubi-production-history-replay-evidence-1
           path: |
             ${{ runner.temp }}/rubi-applied-history-manifest.json
             ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
@@ -1577,7 +1577,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rubi-disposable-bootstrap-diagnostics
+          name: rubi-disposable-bootstrap-diagnostics-2
           path: |
             ${{ runner.temp }}/rubi-local-bootstrap.out
             ${{ runner.temp }}/rubi-local-bootstrap.stderr
@@ -1649,7 +1649,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rubi-production-history-replay-evidence
+          name: rubi-production-history-replay-evidence-2
           path: |
             ${{ runner.temp }}/rubi-applied-history-manifest.json
             ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
@@ -1829,7 +1829,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rubi-disposable-bootstrap-diagnostics
+          name: rubi-disposable-bootstrap-diagnostics-3
           path: |
             ${{ runner.temp }}/rubi-local-bootstrap.out
             ${{ runner.temp }}/rubi-local-bootstrap.stderr
@@ -1901,7 +1901,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rubi-production-history-replay-evidence
+          name: rubi-production-history-replay-evidence-3
           path: |
             ${{ runner.temp }}/rubi-applied-history-manifest.json
             ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
