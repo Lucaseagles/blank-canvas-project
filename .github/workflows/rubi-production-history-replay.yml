@@ -1260,7 +1260,7 @@ jobs:
                       compare_collection("unrestricted_public_write_policies", remote_catalog_data.get("unrestricted_public_write_policies", []), local_catalog_data.get("unrestricted_public_write_policies", []), ["table", "name"])
                   ]
               }
-              (root / "rubi-baseline-object-diff.json").write_text(json.dumps(object_diff, indent=2) + "\\n")
+              (root / "rubi-baseline-object-diff.json").write_text(json.dumps(object_diff, indent=2) + "\n")
               print(json.dumps({"baselineObjectDiff": [
                   {"collection": item["collection"], "productionOnly": len(item["production_only"]),
                    "reconstructedOnly": len(item["reconstructed_only"]), "changed": len(item["changed"])}
