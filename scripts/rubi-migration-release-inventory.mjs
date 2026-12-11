@@ -59,6 +59,15 @@ export async function buildMigrationInventory({
     .map(([version, names]) => ({ version, files: [...names].sort() }));
 
   const candidates = files.filter((entry) => entry.relationToBaseline === "after");
+  const candidateVersions = new Map();
+  for (const candidate of candidates) {
+    const group = candidateVersions.get(candidate.version) ?? [];
+    group.push(candidate.file);
+    candidateVersions.set(candidate.version, group);
+  }
+  const candidateDuplicateVersions = [...candidateVersions.entries()]
+    .filter(([, names]) => names.length > 1)
+    .map(([version, names]) => ({ version, files: [...names].sort() }));
 
   return {
     schema: "rubi-migration-release-inventory/v1",
@@ -73,10 +82,13 @@ export async function buildMigrationInventory({
       malformedSqlFiles: malformed.length,
       candidatesAfterBaseline: candidates.length,
       duplicateVersionGroups: duplicateVersions.length,
+      candidateDuplicateVersionGroups: candidateDuplicateVersions.length,
+      uniqueCandidateVersions: candidateVersions.size,
     },
     files,
     candidates,
     duplicateVersions,
+    candidateDuplicateVersions,
     malformedSqlFiles: malformed,
     safety: {
       prefixIsNotProofOfPendingMigration: true,
