@@ -3,26 +3,9 @@ name: RUBI Production History Replay — Disposable PostgreSQL 17.6
 # Serialized rerun: wait for the authenticated local E2E workflow to release the shared disposable Supabase lock before replay.
 
 on:
-  push:
-    branches:
-      - sprint/381-439-resurrection
-    paths:
-      - ".github/workflows/rubi-production-history-replay.yml"
-      - ".github/workflows/rubi-439-yaml-diagnostic.yml"
-      - "scripts/rubi-migration-release-inventory.mjs"
-      - "scripts/consolidate-local-migration-versions.mjs"
-      - "scripts/rubi-local-admin-audit-catalog.sql"
-      - "supabase/migrations/**"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/rubi-production-history-replay.yml"
-      - ".github/workflows/rubi-439-yaml-diagnostic.yml"
-      - "scripts/rubi-migration-release-inventory.mjs"
-      - "scripts/consolidate-local-migration-versions.mjs"
-      - "scripts/rubi-local-admin-audit-catalog.sql"
-      - "supabase/migrations/**"
+  # Forensic replay is retained as an explicitly manual diagnostic only.
+  # Release validation is performed by the independent schema snapshot audit
+  # plus Hub V1, Sprint 33 QA and authenticated four-profile E2E.
   workflow_dispatch:
 
 permissions:
