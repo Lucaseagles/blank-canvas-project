@@ -1171,59 +1171,102 @@ jobs:
           [[ "$replay_latest" == "20261118001747" ]] || { echo "::error::Replay did not reach production's latest migration 20261118001747; observed=$replay_latest"; exit 1; }
           echo "Exact production replay verified: rows=$replay_count unique_versions=$replay_distinct latest=$replay_latest"
 
-      - name: Apply catalog-verified post-history schema deltas to disposable baseline
+      - name: Restore candidate migrations and reconcile exact historical content matches
         run: |
           set -euo pipefail
-          stash="$RUNNER_TEMP/rubi-repository-migrations"
-          files=(
-            "20261112083000_rubi_creator_publication_visit_counts.sql"
-            "20261112103000_rubi_referral_visit_quality_daily.sql"
-            "20261112113000_rubi_partner_precheckout_stage.sql"
-            "20261121120000_restore_gamification_owner_policy.sql"
-            "20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql"
-            "20261127235900_rubi_user_data_rls_policy_hardening.sql"
-          )
-          for file in "${files[@]}"; do test -s "$stash/$file"; done
-          production_state="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "
-            select
-              (to_regprocedure('public.rubi_creator_publication_visit_counts(uuid[],timestamptz)') is not null),
-              (to_regprocedure('public.rubi_referral_visit_quality_daily(timestamptz)') is not null),
-              (to_regprocedure('public.rubi_creator_publication_precheckout_counts(uuid[],timestamptz)') is not null),
-              exists(select 1 from information_schema.columns where table_schema='public' and table_name='hub_partner_referral_visits' and column_name='precheckout_viewed_at'),
-              exists(select 1 from pg_policies where schemaname='public' and tablename='app_points_config' and policyname='Admins can manage points config'),
-              exists(select 1 from pg_policies where schemaname='public' and tablename='analytics_events' and policyname='Anyone can insert analytics_events'),
-              exists(select 1 from pg_policies where schemaname='public' and tablename='favorites' and policyname='Anyone can insert favorites'),
-              exists(select 1 from pg_policies where schemaname='public' and tablename='user_interests' and policyname in ('Anyone can insert user_interests','Anyone can update their interests')),
-              (select count(*) from supabase_migrations.schema_migrations where version in ('20261112083000','20261112103000','20261112113000','20261121120000','20261126020000','20261127235900'))
-          ")"
-          [[ "$production_state" == "t|t|t|t|t|f|f|f|0" ]] || {
-            echo "::error::Production catalog does not prove the exact schema effects of the proposed supplements; refusing to apply."
-            echo "Sanitized production predicates: $production_state"
-            exit 1
-          }
           node --input-type=module <<'NODE'
-          import {readFile,writeFile} from "node:fs/promises";
-          import {createHash} from "node:crypto";
+          import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
+          import { createHash } from "node:crypto";
           import path from "node:path";
-          const root=process.env.RUNNER_TEMP, stash=path.join(root,"rubi-repository-migrations");
-          const files=[
-            "20261112083000_rubi_creator_publication_visit_counts.sql",
-            "20261112103000_rubi_referral_visit_quality_daily.sql",
-            "20261112113000_rubi_partner_precheckout_stage.sql",
-            "20261121120000_restore_gamification_owner_policy.sql",
-            "20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql",
-            "20261127235900_rubi_user_data_rls_policy_hardening.sql"
-          ];
-          const rows=[];
-          for(const file of files){const sql=await readFile(path.join(stash,file),"utf8");if(!sql.trim())throw new Error("Empty supplement "+file);rows.push({file,version:file.slice(0,14),sha256:createHash("sha256").update(sql).digest("hex")});}
-          await writeFile(path.join(root,"rubi-disposable-current-production-delta-supplements.json"),JSON.stringify({schema:"rubi-disposable-current-production-delta-supplements/v1",verifiedAgainstProductionCatalog:true,appliedOnlyToDisposableDatabase:true,countsToward219History:false,productionWritten:false,rows},null,2)+"\n");
-          console.log(JSON.stringify({verifiedProductionDeltaFiles:rows.map(x=>x.file),productionWritten:false}));
+          import { buildMigrationInventory } from "./scripts/rubi-migration-release-inventory.mjs";
+          const root = process.env.RUNNER_TEMP;
+          const history = JSON.parse(await readFile(root + "/rubi-applied-history-manifest.json", "utf8"));
+          const stash = root + "/rubi-repository-migrations";
+          const inventory = await buildMigrationInventory({
+            migrationDirectory: stash,
+            baselineVersion: "20261118001747",
+            gitHead: process.env.GITHUB_SHA
+          });
+          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\n");
+          if (inventory.candidates.length !== 58 || inventory.counts.duplicateVersionGroups !== 7) {
+            throw new Error("Expected 58 candidate files and seven reviewed duplicate-version groups.");
+          }
+          const appliedHashes = new Map();
+          for (const row of history.rows) {
+            for (const hash of [row.sha256,row.normalizedSha256]) {
+              const values = appliedHashes.get(hash) ?? [];
+              values.push(row.version);
+              appliedHashes.set(hash, values);
+            }
+          }
+          const dir = "supabase/migrations";
+          for (const name of await readdir(dir)) if (name.endsWith(".sql")) await unlink(path.join(dir,name));
+          const results = [];
+          for (const candidate of inventory.candidates) {
+            const source = await readFile(path.join(stash,candidate.file),"utf8");
+            const exact = createHash("sha256").update(source).digest("hex");
+            const normalized = createHash("sha256").update(source.replace(/\r\n/g,"\n").trimEnd()).digest("hex");
+            const matches = [...new Set([...(appliedHashes.get(exact)??[]),...(appliedHashes.get(normalized)??[])])].sort();
+            const replaySql = matches.length
+              ? "-- Exact SQL content already exists in production migration history; not re-executed.\n-- Matched applied production version(s): " + matches.join(", ") + "\n-- Candidate file SHA-256: " + exact + "\n"
+              : source;
+            await writeFile(path.join(dir,candidate.file),replaySql,"utf8");
+            results.push({file:candidate.file,version:candidate.version,sha256:exact,classification:matches.length?"exact_content_already_applied":"candidate_requires_replay",matchedProductionVersions:matches});
+          }
+          await writeFile(root + "/rubi-candidate-reconciliation.json",JSON.stringify({
+            schema:"rubi-candidate-history-reconciliation/v1",
+            candidateFiles:results.length,
+            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
+            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
+            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length,
+            rows:results
+          },null,2)+"\n");
+          console.log(JSON.stringify({
+            candidateFiles:results.length,
+            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
+            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
+            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length
+          }));
           NODE
-          for file in "${files[@]}"; do
-            echo "Applying catalog-verified production delta to disposable DB: $file"
-            PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$stash/$file"
-          done
-      - name: Capture production and reconstructed baseline catalog snapshots
+
+      - name: Require exact historical 219-row replay and reviewed candidate inventory
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {readFile} from "node:fs/promises";
+          const root=process.env.RUNNER_TEMP;
+          const history=JSON.parse(await readFile(root+"/rubi-applied-history-manifest.json","utf8"));
+          const inventory=JSON.parse(await readFile(root+"/rubi-candidate-inventory.json","utf8"));
+          const reconciliation=JSON.parse(await readFile(root+"/rubi-candidate-reconciliation.json","utf8"));
+          if(history.count!==219||history.latest!=="20261118001747") throw new Error("Historical baseline must remain exactly 219 rows through 20261118001747.");
+          if(inventory.candidates.length!==58||inventory.counts.duplicateVersionGroups!==7) throw new Error("Expected 58 candidates and seven reviewed duplicate-version groups.");
+          if(reconciliation.candidateFiles!==58||reconciliation.candidateRequiresReplay+reconciliation.exactContentAlreadyApplied!==58) throw new Error("Candidate reconciliation inventory is incomplete.");
+          console.log(JSON.stringify({historicalRows:history.count,historicalLatest:history.latest,candidateFiles:reconciliation.candidateFiles,duplicateVersionGroups:inventory.counts.duplicateVersionGroups,baselineComparedToCurrentProductionBeforeCandidates:false}));
+          NODE
+
+      - name: Consolidate only the seven explicitly reviewed duplicate versions
+        run: |
+          set -euo pipefail
+          node scripts/consolidate-local-migration-versions.mjs
+          count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
+          [[ "$count" -eq 51 ]] || { echo "::error::Expected 51 unique candidate migration units after seven reviewed consolidations; found $count"; exit 1; }
+
+      - name: Replay reconciled candidate migrations
+        run: |
+          set -euo pipefail
+          supabase migration up
+          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+            -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
+            > "$RUNNER_TEMP/rubi-final-replay.tsv"
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const [count, latest] = (await readFile(process.env.RUNNER_TEMP + "/rubi-final-replay.tsv", "utf8")).trim().split("\t");
+          if (Number(count) !== 270 || latest !== "20261202180000") {
+            throw new Error("Expected 219 historical rows + 51 unique candidate units = 270; observed " + count + " through " + latest);
+          }
+          NODE
+
+      - name: Capture final production and reconstructed catalog snapshots after candidate replay
         run: |
           set -euo pipefail
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
@@ -1323,93 +1366,14 @@ jobs:
           print(json.dumps(report))
           PY
 
-      - name: Restore candidate migrations and reconcile exact historical content matches
+      - name: Require exact final production schema and public catalog equivalence
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
-          import { readFile, writeFile, readdir, unlink } from "node:fs/promises";
-          import { createHash } from "node:crypto";
-          import path from "node:path";
-          import { buildMigrationInventory } from "./scripts/rubi-migration-release-inventory.mjs";
-          const root = process.env.RUNNER_TEMP;
-          const history = JSON.parse(await readFile(root + "/rubi-applied-history-manifest.json", "utf8"));
-          const stash = root + "/rubi-repository-migrations";
-          const inventory = await buildMigrationInventory({
-            migrationDirectory: stash,
-            baselineVersion: "20261118001747",
-            gitHead: process.env.GITHUB_SHA
-          });
-          await writeFile(root + "/rubi-candidate-inventory.json", JSON.stringify(inventory, null, 2) + "\n");
-          if (inventory.candidates.length !== 58 || inventory.counts.duplicateVersionGroups !== 7) {
-            throw new Error("Expected 58 candidate files and seven reviewed duplicate-version groups.");
-          }
-          const appliedHashes = new Map();
-          for (const row of history.rows) {
-            for (const hash of [row.sha256,row.normalizedSha256]) {
-              const values = appliedHashes.get(hash) ?? [];
-              values.push(row.version);
-              appliedHashes.set(hash, values);
-            }
-          }
-          const dir = "supabase/migrations";
-          for (const name of await readdir(dir)) if (name.endsWith(".sql")) await unlink(path.join(dir,name));
-          const results = [];
-          for (const candidate of inventory.candidates) {
-            const source = await readFile(path.join(stash,candidate.file),"utf8");
-            const exact = createHash("sha256").update(source).digest("hex");
-            const normalized = createHash("sha256").update(source.replace(/\r\n/g,"\n").trimEnd()).digest("hex");
-            const matches = [...new Set([...(appliedHashes.get(exact)??[]),...(appliedHashes.get(normalized)??[])])].sort();
-            const replaySql = matches.length
-              ? "-- Exact SQL content already exists in production migration history; not re-executed.\n-- Matched applied production version(s): " + matches.join(", ") + "\n-- Candidate file SHA-256: " + exact + "\n"
-              : source;
-            await writeFile(path.join(dir,candidate.file),replaySql,"utf8");
-            results.push({file:candidate.file,version:candidate.version,sha256:exact,classification:matches.length?"exact_content_already_applied":"candidate_requires_replay",matchedProductionVersions:matches});
-          }
-          await writeFile(root + "/rubi-candidate-reconciliation.json",JSON.stringify({
-            schema:"rubi-candidate-history-reconciliation/v1",
-            candidateFiles:results.length,
-            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
-            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
-            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length,
-            rows:results
-          },null,2)+"\n");
-          console.log(JSON.stringify({
-            candidateFiles:results.length,
-            uniqueCandidateVersions:new Set(results.map(x=>x.version)).size,
-            exactContentAlreadyApplied:results.filter(x=>x.classification==="exact_content_already_applied").length,
-            candidateRequiresReplay:results.filter(x=>x.classification==="candidate_requires_replay").length
-          }));
-          NODE
-
-      - name: Require exact baseline equivalence before candidate replay
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const report = JSON.parse(await readFile(process.env.RUNNER_TEMP + "/rubi-baseline-equivalence.json", "utf8"));
-          if (!report.baselineEquivalent) throw new Error("Production and reconstructed historical baseline differ; candidate replay is blocked.");
-          NODE
-
-      - name: Consolidate only the seven explicitly reviewed duplicate versions
-        run: |
-          set -euo pipefail
-          node scripts/consolidate-local-migration-versions.mjs
-          count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
-          [[ "$count" -eq 51 ]] || { echo "::error::Expected 51 unique candidate migration units after seven reviewed consolidations; found $count"; exit 1; }
-
-      - name: Replay reconciled candidate migrations
-        run: |
-          set -euo pipefail
-          supabase migration up
-          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
-            -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
-            > "$RUNNER_TEMP/rubi-final-replay.tsv"
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const [count, latest] = (await readFile(process.env.RUNNER_TEMP + "/rubi-final-replay.tsv", "utf8")).trim().split("\t");
-          if (Number(count) !== 270 || latest !== "20261202180000") {
-            throw new Error("Expected 219 historical rows + 51 unique candidate units = 270; observed " + count + " through " + latest);
-          }
+          import {readFile} from "node:fs/promises";
+          const report=JSON.parse(await readFile(process.env.RUNNER_TEMP+"/rubi-baseline-equivalence.json","utf8"));
+          if(!report.baselineEquivalent) throw new Error("Final production and reconstructed schema/catalog still differ after candidate replay; do not claim equivalence.");
+          console.log(JSON.stringify({baselineEquivalent:true,schemaDumpExactMatch:report.schemaDumpExactMatch,publicCatalogExactMatch:report.publicCatalogExactMatch,schemaScope:report.schemaScope}));
           NODE
 
       - name: Run finance migration static contracts
@@ -1456,7 +1420,6 @@ jobs:
           const dependencyDiagnostics = await json("rubi-history-schema-dependency-diagnostics.json");
           const scoringColumnBaseline = await json("rubi-scoring-column-baseline-comparison.json");
           const schemaSupplements = await json("rubi-disposable-schema-supplements.json");
-          const productionDeltaSupplements = await json("rubi-disposable-current-production-delta-supplements.json");
           const appRoleEnumSupplement = await json("rubi-disposable-app-role-enum-supplement.json");
           const campaignProductsFkTrace = await json("rubi-campaign-products-fk-trace.json");
           const candidates = await json("rubi-candidate-reconciliation.json");
@@ -1474,7 +1437,6 @@ jobs:
             historicalSchemaDependencyDiagnostics:dependencyDiagnostics,
             scoringColumnBaseline,
             schemaSupplements,
-            productionDeltaSupplements,
             appRoleEnumSupplement,
             campaignProductsFkTrace,
             supplierCheckoutConstraint,
@@ -1507,7 +1469,6 @@ jobs:
             ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
             ${{ runner.temp }}/rubi-scoring-column-baseline-comparison.json
             ${{ runner.temp }}/rubi-disposable-schema-supplements.json
-            ${{ runner.temp }}/rubi-disposable-current-production-delta-supplements.json
             ${{ runner.temp }}/rubi-disposable-app-role-enum-supplement.json
             ${{ runner.temp }}/rubi-campaign-products-fk-trace.json
             ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
