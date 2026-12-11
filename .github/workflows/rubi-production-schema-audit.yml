@@ -1,0 +1,161 @@
+name: RUBI Production Schema Snapshot Audit
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/rubi-production-schema-audit.yml"
+      - ".github/workflows/rubi-production-history-replay.yml"
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rubi-production-schema-audit-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  production-catalog-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUBI_PRODUCTION_READONLY_DB_URL: ${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
+      PGSSLMODE: require
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Require dedicated read-only production connection
+        run: |
+          set -euo pipefail
+          if [[ -z "${RUBI_PRODUCTION_READONLY_DB_URL:-}" ]]; then
+            echo "::error::Missing RUBI_PRODUCTION_READONLY_DB_URL; configure the dedicated read-only secret."
+            exit 78
+          fi
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Verify read-only role and capture sanitized production catalog
+        run: |
+          set -euo pipefail
+          role_check="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
+            select current_user,
+                   current_setting('default_transaction_read_only'),
+                   current_setting('transaction_read_only'),
+                   coalesce((select ssl from pg_stat_ssl where pid=pg_backend_pid()),false),
+                   r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication,
+                   has_database_privilege(current_user,current_database(),'CREATE')
+            from pg_roles r where r.rolname=current_user
+          ")"
+          IFS=$'\t' read -r role default_ro tx_ro ssl is_super can_createdb can_createrole can_replication db_create <<< "$role_check"
+          [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected production role."; exit 1; }
+          [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$ssl" == "t" ]] || { echo "::error::Production connection is not read-only over TLS."; exit 1; }
+          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" && "$db_create" == "f" ]] || { echo "::error::Production role has elevated database privileges."; exit 1; }
+
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
+            select jsonb_pretty(jsonb_build_object(
+              'schema','rubi-production-catalog-snapshot/v1',
+              'postgres_version',current_setting('server_version'),
+              'captured_at',clock_timestamp(),
+              'tables',(select coalesce(jsonb_agg(jsonb_build_object(
+                'name',c.relname,'kind',c.relkind,'rls_enabled',c.relrowsecurity,'rls_forced',c.relforcerowsecurity
+              ) order by c.relname),'[]'::jsonb)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                where n.nspname='public' and c.relkind in ('r','p','v','m','f')),
+              'columns',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',c.relname,'ordinal',a.attnum,'name',a.attname,
+                'type',format_type(a.atttypid,a.atttypmod),'not_null',a.attnotnull
+              ) order by c.relname,a.attnum),'[]'::jsonb)
+                from pg_attribute a join pg_class c on c.oid=a.attrelid
+                join pg_namespace n on n.oid=c.relnamespace
+                where n.nspname='public' and c.relkind in ('r','p','v','m','f')
+                  and a.attnum>0 and not a.attisdropped),
+              'constraints',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',c.relname,'name',con.conname,'type',con.contype,
+                'validated',con.convalidated,'deferrable',con.condeferrable
+              ) order by c.relname,con.conname),'[]'::jsonb)
+                from pg_constraint con join pg_class c on c.oid=con.conrelid
+                join pg_namespace n on n.oid=c.relnamespace where n.nspname='public'),
+              'indexes',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',t.relname,'name',i.relname,'unique',ix.indisunique,'valid',ix.indisvalid
+              ) order by t.relname,i.relname),'[]'::jsonb)
+                from pg_index ix join pg_class t on t.oid=ix.indrelid
+                join pg_class i on i.oid=ix.indexrelid
+                join pg_namespace n on n.oid=t.relnamespace where n.nspname='public'),
+              'policies',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',tablename,'name',policyname,'command',cmd,'permissive',permissive,'roles',roles
+              ) order by tablename,policyname),'[]'::jsonb)
+                from pg_policies where schemaname='public'),
+              'functions',(select coalesce(jsonb_agg(jsonb_build_object(
+                'signature',p.oid::regprocedure::text,'language',l.lanname,
+                'security_definer',p.prosecdef,'volatility',p.provolatile
+              ) order by p.oid::regprocedure::text),'[]'::jsonb)
+                from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+                join pg_language l on l.oid=p.prolang where n.nspname='public'),
+              'triggers',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',c.relname,'name',t.tgname,'enabled',t.tgenabled,
+                'function',t.tgfoid::regprocedure::text
+              ) order by c.relname,t.tgname),'[]'::jsonb)
+                from pg_trigger t join pg_class c on c.oid=t.tgrelid
+                join pg_namespace n on n.oid=c.relnamespace
+                where n.nspname='public' and not t.tgisinternal),
+              'enums',(select coalesce(jsonb_agg(jsonb_build_object(
+                'type',t.typname,'labels',e.labels
+              ) order by t.typname),'[]'::jsonb)
+                from pg_type t join pg_namespace n on n.oid=t.typnamespace
+                join lateral (select jsonb_agg(en.enumlabel order by en.enumsortorder) labels
+                  from pg_enum en where en.enumtypid=t.oid) e on true
+                where n.nspname='public' and t.typtype='e')
+            ))
+          " > "$RUNNER_TEMP/rubi-production-catalog.json"
+
+          test -s "$RUNNER_TEMP/rubi-production-catalog.json"
+          node --input-type=module <<'NODE'
+          import {readFile,writeFile} from "node:fs/promises";
+          const file=process.env.RUNNER_TEMP+"/rubi-production-catalog.json";
+          const catalog=JSON.parse(await readFile(file,"utf8"));
+          const tableNames=new Set(catalog.tables.map(x=>x.name));
+          const requiredForCandidate=["share_templates","share_card_config"];
+          const missing=requiredForCandidate.filter(name=>!tableNames.has(name));
+          const report={
+            schema:"rubi-production-schema-audit-result/v1",
+            auditExecution:"passed",
+            productionWritePerformed:false,
+            rawRowsExported:false,
+            functionBodiesExported:false,
+            catalogSnapshot:"rubi-production-catalog.json",
+            postgresVersion:catalog.postgres_version,
+            objectCounts:{
+              tables:catalog.tables.length,columns:catalog.columns.length,
+              constraints:catalog.constraints.length,indexes:catalog.indexes.length,
+              policies:catalog.policies.length,functions:catalog.functions.length,
+              triggers:catalog.triggers.length,enums:catalog.enums.length
+            },
+            candidatePrerequisites:{
+              expected:requiredForCandidate,
+              present:requiredForCandidate.filter(name=>tableNames.has(name)),
+              missing,
+              status:missing.length?"blocked_by_missing_production_prerequisite":"present"
+            },
+            interpretation:"A successful audit run means the read-only catalog was captured and classified. It does not claim full schema equivalence or authorize deployment."
+          };
+          await writeFile(process.env.RUNNER_TEMP+"/rubi-production-schema-audit-result.json",JSON.stringify(report,null,2)+"\n");
+          console.log(JSON.stringify(report,null,2));
+          if(missing.length) console.log("::warning::Production catalog is missing candidate prerequisites; keep that migration blocked until its prerequisite is deployed through an approved path.");
+          NODE
+
+      - name: Upload sanitized production schema audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-production-schema-audit-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/rubi-production-catalog.json
+            ${{ runner.temp }}/rubi-production-schema-audit-result.json
+          if-no-files-found: warn
+          retention-days: 14

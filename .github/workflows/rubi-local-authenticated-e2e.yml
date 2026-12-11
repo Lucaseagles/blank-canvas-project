@@ -70,8 +70,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: rubi-local-auth-e2e-${{ github.ref }}
-  cancel-in-progress: true
+  # GitHub-hosted workflow jobs run on isolated runners; keep only same-workflow runs serialized.
+  group: rubi-local-authenticated-e2e-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   authenticated-local:

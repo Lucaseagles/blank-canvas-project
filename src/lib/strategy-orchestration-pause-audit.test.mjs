@@ -150,11 +150,13 @@ test("legacy orchestration mutation RPCs and direct client DML are revoked", () 
     new URL("../../supabase/migrations/20261125170000_rubi_strategy_orchestration_close_legacy_writes.sql", import.meta.url),
     "utf8",
   );
-  assert.ok(hardening.includes("revoke all on function public.create_strategy_orchestration"));
-  assert.ok(hardening.includes("create_strategy_orchestration(text, text, integer, text, uuid[])"));
-  assert.ok(hardening.includes("create_strategy_orchestration(text, text, integer, text, uuid[], uuid[])"));
-  assert.ok(hardening.includes("revoke all on function public.generate_strategy_orchestration_plan"));
-  assert.ok(hardening.includes("revoke all on function public.approve_strategy_orchestration"));
+  assert.ok(hardening.includes("DO $legacy_rpc_privileges$"));
+  assert.ok(hardening.includes("to_regprocedure(v_signature) IS NOT NULL"));
+  assert.ok(hardening.includes("REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role"));
+  assert.ok(hardening.includes("public.create_strategy_orchestration(text, text, integer, text, uuid[])"));
+  assert.ok(hardening.includes("public.create_strategy_orchestration(text, text, integer, text, uuid[], uuid[])"));
+  assert.ok(hardening.includes("public.generate_strategy_orchestration_plan(uuid)"));
+  assert.ok(hardening.includes("public.approve_strategy_orchestration(uuid)"));
   assert.ok(hardening.includes("revoke all on table public.strategy_orchestrations"));
   assert.ok(hardening.includes("grant select on table public.strategy_orchestrations"));
   const smoke = readFileSync(
