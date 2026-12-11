@@ -1276,34 +1276,23 @@ jobs:
           # repository migration (20260904133000) that is absent from the exact 219-row
           # production migration ledger. Do not replay that historical file blindly:
           # inspect and copy only the exact production table definitions, read-only.
-          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F         run: |
-          set -euo pipefail
-          # The 219 production-history versions were replayed from the exact private SQL export.
-          # Their original files are intentionally absent from this directory now, so the Supabase
-          # CLI's migration-up preflight rejects the valid historical ledger as "remote versions
-          # not found locally". Apply only the 58 reviewed post-baseline candidates directly to
-          # this disposable database, then record each successful version in its migration ledger.
-          candidate_dir="supabase/migrations"
-          mapfile -t candidate_files < <(find "$candidate_dir" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
-          [[ "${#candidate_files[@]}" == "58" ]] || { echo "::error::Expected 58 reviewed candidate migrations; found ${#candidate_files[@]}."; exit 1; }
-          for filename in "${candidate_files[@]}"; do
-            version="${filename:0:14}"
-            [[ "$version" =~ ^[0-9]{14}$ ]] || { echo "::error::Invalid candidate migration version: $filename"; exit 1; }
-            migration_name="${filename:15}"
-            migration_name="${migration_name%.sql}"
-            migration_file="$candidate_dir/$filename"
-            sql_b64="$(base64 -w0 "$migration_file")"
-            echo "Applying disposable candidate migration $version ($migration_name)"
-            psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$migration_file"
-            psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
-              -v migration_version="$version" \
-              -v migration_name="$migration_name" \
-              -v migration_sql_b64="$sql_b64" <<'SQL'
-          insert into supabase_migrations.schema_migrations(version,name,statements)
-          values (:'migration_version', :'migration_name',
-            array[convert_from(decode(:'migration_sql_b64','base64'),'UTF8')])
-          on conflict (version) do nothing;
-          SQL
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\\t' -c "
+            select expected.name, coalesce(c.relname,'MISSING'),
+                   count(a.attnum) filter (where a.attnum > 0 and not a.attisdropped)
+            from (values ('share_templates'),('share_card_config')) expected(name)
+            left join pg_class c
+              on c.relname=expected.name
+             and c.relnamespace='public'::regnamespace
+            left join pg_attribute a on a.attrelid=c.oid
+            group by expected.name,c.relname
+            order by expected.name;
+          " > "$RUNNER_TEMP/rubi-share-studio-production-relations.tsv"
+          cat "$RUNNER_TEMP/rubi-share-studio-production-relations.tsv"
+          for table in share_templates share_card_config; do
+            grep -q "^$table"$'\\t'"$table"$'\\t[1-9]' "$RUNNER_TEMP/rubi-share-studio-production-relations.tsv" || {
+              echo "::error::Production does not contain public.$table; candidate 20261127260000 has an undeployed prerequisite and cannot be honestly replayed."
+              exit 1
+            }
           done
           psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F 
 
