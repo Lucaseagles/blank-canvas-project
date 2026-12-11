@@ -1239,17 +1239,25 @@ jobs:
           const inventory=JSON.parse(await readFile(root+"/rubi-candidate-inventory.json","utf8"));
           const reconciliation=JSON.parse(await readFile(root+"/rubi-candidate-reconciliation.json","utf8"));
           if(history.count!==219||history.latest!=="20261118001747") throw new Error("Historical baseline must remain exactly 219 rows through 20261118001747.");
-          if(inventory.candidates.length!==58||inventory.counts.duplicateVersionGroups!==7) throw new Error("Expected 58 candidates and seven reviewed duplicate-version groups.");
+          if(inventory.candidates.length!==58||inventory.counts.duplicateVersionGroups!==7||inventory.counts.candidateDuplicateVersionGroups!==0||inventory.counts.uniqueCandidateVersions!==58) throw new Error("Expected 58 post-baseline candidates with 58 unique versions; the seven repository-wide collisions must remain classified outside the candidate set.");
           if(reconciliation.candidateFiles!==58||reconciliation.candidateRequiresReplay+reconciliation.exactContentAlreadyApplied!==58) throw new Error("Candidate reconciliation inventory is incomplete.");
           console.log(JSON.stringify({historicalRows:history.count,historicalLatest:history.latest,candidateFiles:reconciliation.candidateFiles,duplicateVersionGroups:inventory.counts.duplicateVersionGroups,baselineComparedToCurrentProductionBeforeCandidates:false}));
           NODE
 
-      - name: Consolidate only the seven explicitly reviewed duplicate versions
+      - name: Verify post-baseline candidate versions are unique without rewriting historical migrations
         run: |
           set -euo pipefail
-          node scripts/consolidate-local-migration-versions.mjs
-          count="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
-          [[ "$count" -eq 51 ]] || { echo "::error::Expected 51 unique candidate migration units after seven reviewed consolidations; found $count"; exit 1; }
+          node --input-type=module <<'NODE'
+          import {readFile,readdir} from "node:fs/promises";
+          const root=process.env.RUNNER_TEMP;
+          const inventory=JSON.parse(await readFile(root+"/rubi-candidate-inventory.json","utf8"));
+          const reconciliation=JSON.parse(await readFile(root+"/rubi-candidate-reconciliation.json","utf8"));
+          const files=(await readdir("supabase/migrations")).filter(x=>x.endsWith(".sql"));
+          if(inventory.candidates.length!==58||inventory.counts.uniqueCandidateVersions!==58||inventory.counts.candidateDuplicateVersionGroups!==0) throw new Error("Post-baseline candidates are not 58 unique migration versions.");
+          if(files.length!==58) throw new Error("Expected exactly 58 candidate migration files after reconciliation; found "+files.length);
+          if(reconciliation.candidateFiles!==58) throw new Error("Candidate reconciliation inventory is incomplete.");
+          console.log(JSON.stringify({candidateFiles:files.length,uniqueCandidateVersions:inventory.counts.uniqueCandidateVersions,repositoryWideHistoricalCollisionGroups:inventory.counts.duplicateVersionGroups,candidateCollisionGroups:inventory.counts.candidateDuplicateVersionGroups,rewroteHistoricalMigrations:false}));
+          NODE
 
       - name: Replay reconciled candidate migrations
         run: |
@@ -1261,8 +1269,8 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFile } from "node:fs/promises";
           const [count, latest] = (await readFile(process.env.RUNNER_TEMP + "/rubi-final-replay.tsv", "utf8")).trim().split("\t");
-          if (Number(count) !== 270 || latest !== "20261202180000") {
-            throw new Error("Expected 219 historical rows + 51 unique candidate units = 270; observed " + count + " through " + latest);
+          if (Number(count) !== 277 || latest !== "20261202180000") {
+            throw new Error("Expected 219 historical rows + 58 unique post-baseline candidate versions = 277; observed " + count + " through " + latest);
           }
           NODE
 
