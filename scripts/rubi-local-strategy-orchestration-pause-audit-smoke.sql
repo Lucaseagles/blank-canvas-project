@@ -10,14 +10,33 @@ SELECT set_config('rubi.qa_non_owner_id', :'non_owner_id', true);
 DO $grants$
 BEGIN
   -- Legacy mutation RPCs and direct authenticated DML must be closed.
-  IF has_function_privilege('authenticated', 'public.create_strategy_orchestration(text,text,integer,text,uuid[])', 'EXECUTE')
-    OR has_function_privilege('service_role', 'public.create_strategy_orchestration(text,text,integer,text,uuid[])', 'EXECUTE')
-    OR has_function_privilege('authenticated', 'public.create_strategy_orchestration(text,text,integer,text,uuid[],uuid[])', 'EXECUTE')
-    OR has_function_privilege('service_role', 'public.create_strategy_orchestration(text,text,integer,text,uuid[],uuid[])', 'EXECUTE')
-    OR has_function_privilege('authenticated', 'public.generate_strategy_orchestration_plan(uuid)', 'EXECUTE')
-    OR has_function_privilege('service_role', 'public.generate_strategy_orchestration_plan(uuid)', 'EXECUTE')
-    OR has_function_privilege('authenticated', 'public.approve_strategy_orchestration(uuid)', 'EXECUTE')
-    OR has_function_privilege('service_role', 'public.approve_strategy_orchestration(uuid)', 'EXECUTE') THEN
+  -- Some legacy Sprint 31 RPCs are absent from the verified production baseline.
+  -- If present, neither browser nor service_role may execute them after hardening.
+  IF (
+    to_regprocedure('public.create_strategy_orchestration(text,text,integer,text,uuid[])') IS NOT NULL
+    AND (
+      has_function_privilege('authenticated', to_regprocedure('public.create_strategy_orchestration(text,text,integer,text,uuid[])'), 'EXECUTE')
+      OR has_function_privilege('service_role', to_regprocedure('public.create_strategy_orchestration(text,text,integer,text,uuid[])'), 'EXECUTE')
+    )
+  ) OR (
+    to_regprocedure('public.create_strategy_orchestration(text,text,integer,text,uuid[],uuid[])') IS NOT NULL
+    AND (
+      has_function_privilege('authenticated', to_regprocedure('public.create_strategy_orchestration(text,text,integer,text,uuid[],uuid[])'), 'EXECUTE')
+      OR has_function_privilege('service_role', to_regprocedure('public.create_strategy_orchestration(text,text,integer,text,uuid[],uuid[])'), 'EXECUTE')
+    )
+  ) OR (
+    to_regprocedure('public.generate_strategy_orchestration_plan(uuid)') IS NOT NULL
+    AND (
+      has_function_privilege('authenticated', to_regprocedure('public.generate_strategy_orchestration_plan(uuid)'), 'EXECUTE')
+      OR has_function_privilege('service_role', to_regprocedure('public.generate_strategy_orchestration_plan(uuid)'), 'EXECUTE')
+    )
+  ) OR (
+    to_regprocedure('public.approve_strategy_orchestration(uuid)') IS NOT NULL
+    AND (
+      has_function_privilege('authenticated', to_regprocedure('public.approve_strategy_orchestration(uuid)'), 'EXECUTE')
+      OR has_function_privilege('service_role', to_regprocedure('public.approve_strategy_orchestration(uuid)'), 'EXECUTE')
+    )
+  ) THEN
     RAISE EXCEPTION 'Legacy Strategy Orchestration mutation RPC remains executable';
   END IF;
   IF has_table_privilege('authenticated', 'public.strategy_orchestrations', 'INSERT')
