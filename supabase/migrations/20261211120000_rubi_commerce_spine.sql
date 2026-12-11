@@ -67,6 +67,8 @@ create table public.rubi_orders (
   partner_acquisition_customer_user_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint rubi_orders_partner_acquisition_fk foreign key (partner_acquisition_customer_user_id)
+    references public.hub_partner_customer_acquisitions(customer_user_id) on delete set null,
   constraint rubi_orders_total_nonnegative check (
     total_minor = subtotal_minor - discount_minor + shipping_minor + tax_minor
     and total_minor >= 0
