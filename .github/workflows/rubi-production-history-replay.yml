@@ -1262,8 +1262,256 @@ jobs:
       - name: Replay reconciled candidate migrations
         run: |
           set -euo pipefail
-          supabase migration up
-          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' \
+          # The 219 production-history versions were replayed from the exact private SQL export.
+          # Their original files are intentionally absent from this directory now, so the Supabase
+          # CLI's migration-up preflight rejects the valid historical ledger as "remote versions
+          # not found locally". Apply only the 58 reviewed post-baseline candidates directly to
+          # this disposable database, then record each successful version in its migration ledger.
+          candidate_dir="supabase/migrations"
+          mapfile -t candidate_files < <(find "$candidate_dir" -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)
+          [[ "${#candidate_files[@]}" == "58" ]] || { echo "::error::Expected 58 reviewed candidate migrations; found ${#candidate_files[@]}."; exit 1; }
+          for filename in "${candidate_files[@]}"; do
+            version="${filename:0:14}"
+            [[ "$version" =~ ^[0-9]{14}$ ]] || { echo "::error::Invalid candidate migration version: $filename"; exit 1; }
+            migration_name="${filename:15}"
+            migration_name="${migration_name%.sql}"
+            migration_file="$candidate_dir/$filename"
+            sql_b64="$(base64 -w0 "$migration_file")"
+            echo "Applying disposable candidate migration $version ($migration_name)"
+            psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$migration_file"
+            psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 \
+              -v migration_version="$version" \
+              -v migration_name="$migration_name" \
+              -v migration_sql_b64="$sql_b64" \
+              -c "insert into supabase_migrations.schema_migrations(version,name,statements)
+                  values (:'migration_version', :'migration_name',
+                    array[convert_from(decode(:'migration_sql_b64','base64'),'UTF8')])
+                  on conflict (version) do nothing"
+          done
+          psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -At -F 
+
+      - name: Capture final production and reconstructed catalog snapshots after candidate replay
+        run: |
+          set -euo pipefail
+          PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+            -o "$RUNNER_TEMP/rubi-production-baseline-catalog.json" \
+            -f scripts/rubi-local-admin-audit-catalog.sql
+          psql "$SUPABASE_LOCAL_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+            -o "$RUNNER_TEMP/rubi-reconstructed-baseline-catalog.json" \
+            -f scripts/rubi-local-admin-audit-catalog.sql
+
+      - name: Compare schema-only dumps and normalized public catalog
+        env:
+          PGOPTIONS: "-c default_transaction_read_only=on"
+        run: |
+          set -euo pipefail
+          PGOPTIONS='-c default_transaction_read_only=on' pg_dump "$RUBI_PRODUCTION_READONLY_DB_URL" --schema-only --schema=public --no-owner --no-privileges --file="$RUNNER_TEMP/rubi-production-schema.sql"
+          PGSSLMODE=disable pg_dump "$SUPABASE_LOCAL_DB_URL" --schema-only --schema=public --no-owner --no-privileges --file="$RUNNER_TEMP/rubi-reconstructed-schema.sql"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, re
+          root = Path(__import__("os").environ["RUNNER_TEMP"])
+          def canonical_dump(path):
+              text = path.read_text(errors="replace")
+              text = re.sub(r"(?m)^-- Dumped (?:from|by) database version:.*\n", "", text)
+              text = re.sub(r"(?m)^-- Dumped by pg_dump version:.*\n", "", text)
+              return text.replace("\r\n", "\n")
+          remote = canonical_dump(root / "rubi-production-schema.sql")
+          local = canonical_dump(root / "rubi-reconstructed-schema.sql")
+          def catalog(path):
+              data = json.loads(path.read_text())
+              data.pop("generated_at", None)
+              data.pop("database_scope", None)
+              return json.dumps(data, sort_keys=True, separators=(",", ":"))
+          remote_catalog = catalog(root / "rubi-production-baseline-catalog.json")
+          local_catalog = catalog(root / "rubi-reconstructed-baseline-catalog.json")
+          report = {
+              "productionSchemaSha256": hashlib.sha256(remote.encode()).hexdigest(),
+              "reconstructedSchemaSha256": hashlib.sha256(local.encode()).hexdigest(),
+              "schemaDumpExactMatch": remote == local,
+              "productionSchemaLines": len(remote.splitlines()),
+              "reconstructedSchemaLines": len(local.splitlines()),
+              "productionCatalogSha256": hashlib.sha256(remote_catalog.encode()).hexdigest(),
+              "reconstructedCatalogSha256": hashlib.sha256(local_catalog.encode()).hexdigest(),
+              "publicCatalogExactMatch": remote_catalog == local_catalog,
+              "baselineEquivalent": remote == local and remote_catalog == local_catalog,
+              "schemaScope": "public",
+              "schemaDumpOnlyPublic": True,
+              "rawSchemaDumpsUploaded": False
+          }
+          (root / "rubi-baseline-equivalence.json").write_text(json.dumps(report, indent=2) + "\n")
+          def keyed(items, fields):
+              out = {}
+              for item in items:
+                  key = tuple(item.get(field) for field in fields)
+                  out[key] = item
+              return out
+          def compare_collection(name, left, right, fields):
+              lmap, rmap = keyed(left, fields), keyed(right, fields)
+              lkeys, rkeys = set(lmap), set(rmap)
+              changed = []
+              for key in sorted(lkeys & rkeys, key=str):
+                  if lmap[key] != rmap[key]:
+                      fields = sorted(
+                          field for field in set(lmap[key]) | set(rmap[key])
+                          if lmap[key].get(field) != rmap[key].get(field)
+                      )
+                      changed.append({
+                          "key": list(key),
+                          "different_fields": fields,
+                          "production_values": {field: lmap[key].get(field) for field in fields},
+                          "reconstructed_values": {field: rmap[key].get(field) for field in fields}
+                      })
+              return {
+                  "collection": name,
+                  "production_only": [list(k) for k in sorted(lkeys-rkeys, key=str)],
+                  "reconstructed_only": [list(k) for k in sorted(rkeys-lkeys, key=str)],
+                  "changed": changed
+              }
+          if remote_catalog_data := json.loads((root / "rubi-production-baseline-catalog.json").read_text()):
+              local_catalog_data = json.loads((root / "rubi-reconstructed-baseline-catalog.json").read_text())
+              object_diff = {
+                  "schema": "rubi-baseline-object-diff/v1",
+                  "gitHead": __import__("os").environ.get("GITHUB_SHA"),
+                  "productionWritten": False,
+                  "collections": [
+                      compare_collection("tables", remote_catalog_data.get("tables", []), local_catalog_data.get("tables", []), ["table"]),
+                      compare_collection("functions", remote_catalog_data.get("functions", []), local_catalog_data.get("functions", []), ["name", "identity_arguments"]),
+                      compare_collection("triggers", remote_catalog_data.get("triggers", []), local_catalog_data.get("triggers", []), ["table", "name"]),
+                      compare_collection("unrestricted_public_write_policies", remote_catalog_data.get("unrestricted_public_write_policies", []), local_catalog_data.get("unrestricted_public_write_policies", []), ["table", "name"])
+                  ]
+              }
+              (root / "rubi-baseline-object-diff.json").write_text(json.dumps(object_diff, indent=2) + "\n")
+              print(json.dumps({"baselineObjectDiff": [
+                  {"collection": item["collection"], "productionOnly": len(item["production_only"]),
+                   "reconstructedOnly": len(item["reconstructed_only"]), "changed": len(item["changed"])}
+                  for item in object_diff["collections"]
+              ]}))
+          print(json.dumps(report))
+          PY
+
+      - name: Require exact final production schema and public catalog equivalence
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import {readFile} from "node:fs/promises";
+          const report=JSON.parse(await readFile(process.env.RUNNER_TEMP+"/rubi-baseline-equivalence.json","utf8"));
+          if(!report.baselineEquivalent) throw new Error("Final production and reconstructed schema/catalog still differ after candidate replay; do not claim equivalence.");
+          console.log(JSON.stringify({baselineEquivalent:true,schemaDumpExactMatch:report.schemaDumpExactMatch,publicCatalogExactMatch:report.publicCatalogExactMatch,schemaScope:report.schemaScope}));
+          NODE
+
+      - name: Run finance migration static contracts
+        run: |
+          set -euo pipefail
+          node --test \
+            src/lib/rubi-finance-domain-schema-sprint252.test.mjs \
+            src/lib/rubi-finance-operations-sprint253.test.mjs \
+            src/lib/rubi-finance-source-idempotency-sprint273.test.mjs \
+            src/lib/rubi-partner-payout-atomic-audit.test.mjs \
+            src/lib/rubi-partner-partial-payout-migration-safety.test.mjs \
+            src/lib/rubi-partner-finance-overpayment-guard.test.mjs
+
+      - name: Upload disposable bootstrap diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-disposable-bootstrap-diagnostics-3
+          path: |
+            ${{ runner.temp }}/rubi-local-bootstrap.out
+            ${{ runner.temp }}/rubi-local-bootstrap.stderr
+            ${{ runner.temp }}/rubi-bootstrap-guard.out
+            ${{ runner.temp }}/rubi-bootstrap-guard.stderr
+            ${{ runner.temp }}/rubi-supabase-start.log
+            ${{ runner.temp }}/rubi-campaign-plan-prerequisite.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Capture final catalog and sanitized replay evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          if [[ -n "${SUPABASE_DB_URL:-}" ]]; then
+            psql "$SUPABASE_LOCAL_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 \
+              -o "$RUNNER_TEMP/rubi-final-catalog.json" \
+              -f scripts/rubi-local-admin-audit-catalog.sql || true
+          fi
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from "node:fs/promises";
+          import { createHash } from "node:crypto";
+          const root = process.env.RUNNER_TEMP;
+          async function json(name) { try { return JSON.parse(await readFile(root + "/" + name,"utf8")); } catch { return null; } }
+          const history = await json("rubi-applied-history-manifest.json");
+          const dependencyDiagnostics = await json("rubi-history-schema-dependency-diagnostics.json");
+          const scoringColumnBaseline = await json("rubi-scoring-column-baseline-comparison.json");
+          const schemaSupplements = await json("rubi-disposable-schema-supplements.json");
+          const appRoleEnumSupplement = await json("rubi-disposable-app-role-enum-supplement.json");
+          const campaignProductsFkTrace = await json("rubi-campaign-products-fk-trace.json");
+          const candidates = await json("rubi-candidate-reconciliation.json");
+          const baseline = await json("rubi-baseline-equivalence.json");
+          const finalCatalog = await json("rubi-final-catalog.json");
+          const supplierCheckoutConstraint = await json("rubi-supplier-checkout-constraint-diagnostic.json");
+          const foundingOwnerPrerequisite = await json("rubi-disposable-founding-owner-prerequisite.json");
+          const creatorTeamPrerequisite = await json("rubi-disposable-creator-team-prerequisite.json");
+          const finalCounts = await readFile(root + "/rubi-final-replay.tsv","utf8").catch(()=> "");
+          const report = {
+            schema:"rubi-production-history-replay-evidence/v1",
+            gitHead:process.env.GITHUB_SHA,
+            postgresVersion:"17.6",
+            productionBaseline:{rows:history?.count??null,latest:history?.latest??null,sqlBytes:history?.totalSqlBytes??null,dmlMigrations:history?.dmlMigrationCount??null,manifestSha256:history?createHash("sha256").update(JSON.stringify(history)).digest("hex"):null},
+            historicalSchemaDependencyDiagnostics:dependencyDiagnostics,
+            scoringColumnBaseline,
+            schemaSupplements,
+            appRoleEnumSupplement,
+            campaignProductsFkTrace,
+            supplierCheckoutConstraint,
+            foundingOwnerPrerequisite,
+            creatorTeamPrerequisite,
+            baselineEquivalence:baseline,
+            candidateReconciliation:candidates?{
+              candidateFiles:candidates.candidateFiles,
+              uniqueCandidateVersions:candidates.uniqueCandidateVersions,
+              exactContentAlreadyApplied:candidates.exactContentAlreadyApplied,
+              candidateRequiresReplay:candidates.candidateRequiresReplay,
+              rows:candidates.rows
+            }:null,
+            finalReplay:finalCounts.trim()||null,
+            finalCatalog:finalCatalog?{tables:finalCatalog.tables.length,functions:finalCatalog.functions.length,triggers:finalCatalog.triggers.length,unrestrictedPublicWritePolicies:finalCatalog.unrestricted_public_write_policies.length}:null,
+            productionWritten:false,
+            rawHistoricalSqlUploaded:false,
+            rawSchemaDumpsUploaded:false
+          };
+          await writeFile(root + "/rubi-production-history-replay-evidence.json",JSON.stringify(report,null,2)+"\n");
+          NODE
+
+      - name: Upload sanitized migration reconciliation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-production-history-replay-evidence-3
+          path: |
+            ${{ runner.temp }}/rubi-applied-history-manifest.json
+            ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
+            ${{ runner.temp }}/rubi-scoring-column-baseline-comparison.json
+            ${{ runner.temp }}/rubi-disposable-schema-supplements.json
+            ${{ runner.temp }}/rubi-disposable-app-role-enum-supplement.json
+            ${{ runner.temp }}/rubi-campaign-products-fk-trace.json
+            ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
+            ${{ runner.temp }}/rubi-disposable-founding-owner-prerequisite.json
+            ${{ runner.temp }}/rubi-disposable-creator-team-prerequisite.json
+            ${{ runner.temp }}/rubi-disposable-premature-campaign-products-fk.json
+            ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
+            ${{ runner.temp }}/rubi-disposable-campaign-plans-supplement.json
+            ${{ runner.temp }}/rubi-candidate-inventory.json
+            ${{ runner.temp }}/rubi-candidate-reconciliation.json
+            ${{ runner.temp }}/rubi-baseline-equivalence.json
+            ${{ runner.temp }}/rubi-baseline-object-diff.json
+            ${{ runner.temp }}/rubi-production-history-replay-evidence.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Stop disposable Supabase
+        if: always()
+        run: supabase stop --no-backup || true\t' \
             -c "select count(*), max(version) from supabase_migrations.schema_migrations" \
             > "$RUNNER_TEMP/rubi-final-replay.tsv"
           node --input-type=module <<'NODE'
