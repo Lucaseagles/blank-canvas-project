@@ -13,6 +13,16 @@ on:
       - "scripts/consolidate-local-migration-versions.mjs"
       - "scripts/rubi-local-admin-audit-catalog.sql"
       - "supabase/migrations/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/rubi-production-history-replay.yml"
+      - ".github/workflows/rubi-439-yaml-diagnostic.yml"
+      - "scripts/rubi-migration-release-inventory.mjs"
+      - "scripts/consolidate-local-migration-versions.mjs"
+      - "scripts/rubi-local-admin-audit-catalog.sql"
+      - "supabase/migrations/**"
   workflow_dispatch:
 
 permissions:
@@ -25,7 +35,7 @@ concurrency:
 
 jobs:
   historical-replay:
-    if: github.ref == 'refs/heads/sprint/381-439-resurrection'
+    if: github.ref == 'refs/heads/sprint/381-439-resurrection' || github.event.pull_request.head.ref == 'sprint/381-439-resurrection'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
