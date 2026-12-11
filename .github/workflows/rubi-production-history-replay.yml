@@ -1171,6 +1171,58 @@ jobs:
           [[ "$replay_latest" == "20261118001747" ]] || { echo "::error::Replay did not reach production's latest migration 20261118001747; observed=$replay_latest"; exit 1; }
           echo "Exact production replay verified: rows=$replay_count unique_versions=$replay_distinct latest=$replay_latest"
 
+      - name: Apply catalog-verified post-history schema deltas to disposable baseline
+        run: |
+          set -euo pipefail
+          stash="$RUNNER_TEMP/rubi-repository-migrations"
+          files=(
+            "20261112083000_rubi_creator_publication_visit_counts.sql"
+            "20261112103000_rubi_referral_visit_quality_daily.sql"
+            "20261112113000_rubi_partner_precheckout_stage.sql"
+            "20261121120000_restore_gamification_owner_policy.sql"
+            "20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql"
+            "20261127235900_rubi_user_data_rls_policy_hardening.sql"
+          )
+          for file in "${files[@]}"; do test -s "$stash/$file"; done
+          production_state="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F '|' -c "
+            select
+              (to_regprocedure('public.rubi_creator_publication_visit_counts(uuid[],timestamptz)') is not null),
+              (to_regprocedure('public.rubi_referral_visit_quality_daily(timestamptz)') is not null),
+              (to_regprocedure('public.rubi_creator_publication_precheckout_counts(uuid[],timestamptz)') is not null),
+              exists(select 1 from information_schema.columns where table_schema='public' and table_name='hub_partner_referral_visits' and column_name='precheckout_viewed_at'),
+              exists(select 1 from pg_policies where schemaname='public' and tablename='app_points_config' and policyname='Admins can manage points config'),
+              exists(select 1 from pg_policies where schemaname='public' and tablename='analytics_events' and policyname='Anyone can insert analytics_events'),
+              exists(select 1 from pg_policies where schemaname='public' and tablename='favorites' and policyname='Anyone can insert favorites'),
+              exists(select 1 from pg_policies where schemaname='public' and tablename='user_interests' and policyname in ('Anyone can insert user_interests','Anyone can update their interests')),
+              (select count(*) from supabase_migrations.schema_migrations where version in ('20261112083000','20261112103000','20261112113000','20261121120000','20261126020000','20261127235900'))
+          ")"
+          [[ "$production_state" == "t|t|t|t|t|f|f|f|0" ]] || {
+            echo "::error::Production catalog does not prove the exact schema effects of the proposed supplements; refusing to apply."
+            echo "Sanitized production predicates: $production_state"
+            exit 1
+          }
+          node --input-type=module <<'NODE'
+          import {readFile,writeFile} from "node:fs/promises";
+          import {createHash} from "node:crypto";
+          import path from "node:path";
+          const root=process.env.RUNNER_TEMP, stash=path.join(root,"rubi-repository-migrations");
+          const files=[
+            "20261112083000_rubi_creator_publication_visit_counts.sql",
+            "20261112103000_rubi_referral_visit_quality_daily.sql",
+            "20261112113000_rubi_partner_precheckout_stage.sql",
+            "20261121120000_restore_gamification_owner_policy.sql",
+            "20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql",
+            "20261127235900_rubi_user_data_rls_policy_hardening.sql"
+          ];
+          const rows=[];
+          for(const file of files){const sql=await readFile(path.join(stash,file),"utf8");if(!sql.trim())throw new Error("Empty supplement "+file);rows.push({file,version:file.slice(0,14),sha256:createHash("sha256").update(sql).digest("hex")});}
+          await writeFile(path.join(root,"rubi-disposable-current-production-delta-supplements.json"),JSON.stringify({schema:"rubi-disposable-current-production-delta-supplements/v1",verifiedAgainstProductionCatalog:true,appliedOnlyToDisposableDatabase:true,countsToward219History:false,productionWritten:false,rows},null,2)+"\n");
+          console.log(JSON.stringify({verifiedProductionDeltaFiles:rows.map(x=>x.file),productionWritten:false}));
+          NODE
+          for file in "${files[@]}"; do
+            echo "Applying catalog-verified production delta to disposable DB: $file"
+            PGSSLMODE=disable psql "$SUPABASE_LOCAL_DB_URL" -X -v ON_ERROR_STOP=1 -f "$stash/$file"
+          done
       - name: Capture production and reconstructed baseline catalog snapshots
         run: |
           set -euo pipefail
@@ -1404,6 +1456,7 @@ jobs:
           const dependencyDiagnostics = await json("rubi-history-schema-dependency-diagnostics.json");
           const scoringColumnBaseline = await json("rubi-scoring-column-baseline-comparison.json");
           const schemaSupplements = await json("rubi-disposable-schema-supplements.json");
+          const productionDeltaSupplements = await json("rubi-disposable-current-production-delta-supplements.json");
           const appRoleEnumSupplement = await json("rubi-disposable-app-role-enum-supplement.json");
           const campaignProductsFkTrace = await json("rubi-campaign-products-fk-trace.json");
           const candidates = await json("rubi-candidate-reconciliation.json");
@@ -1421,6 +1474,7 @@ jobs:
             historicalSchemaDependencyDiagnostics:dependencyDiagnostics,
             scoringColumnBaseline,
             schemaSupplements,
+            productionDeltaSupplements,
             appRoleEnumSupplement,
             campaignProductsFkTrace,
             supplierCheckoutConstraint,
@@ -1453,6 +1507,7 @@ jobs:
             ${{ runner.temp }}/rubi-history-schema-dependency-diagnostics.json
             ${{ runner.temp }}/rubi-scoring-column-baseline-comparison.json
             ${{ runner.temp }}/rubi-disposable-schema-supplements.json
+            ${{ runner.temp }}/rubi-disposable-current-production-delta-supplements.json
             ${{ runner.temp }}/rubi-disposable-app-role-enum-supplement.json
             ${{ runner.temp }}/rubi-campaign-products-fk-trace.json
             ${{ runner.temp }}/rubi-supplier-checkout-constraint-diagnostic.json
