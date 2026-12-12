@@ -82,7 +82,8 @@
     "audit:rubi-admin-mutation-inventory": "node scripts/rubi-admin-mutation-inventory.mjs",
     "test:rubi-video-retention": "node --experimental-strip-types --test src/lib/rubi-video-retention.test.mjs",
     "test:rubi-migration-inventory": "node --test src/lib/rubi-migration-release-inventory.test.mjs",
-    "test:rubi-partner-attribution-decision": "node --experimental-strip-types --test src/lib/rubi-partner-attribution-decision.test.mjs"
+    "test:rubi-partner-attribution-decision": "node --experimental-strip-types --test src/lib/rubi-partner-attribution-decision.test.mjs",
+    "test:rubi-commerce-spine": "node --test src/lib/rubi-commerce-spine.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
