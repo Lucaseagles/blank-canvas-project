@@ -232,4 +232,122 @@ comment on table public.rubi_order_items is
 comment on table public.rubi_order_events is
   'Append-only order event history. Checkout redirect never proves payment.';
 
+-- Reuse the existing flag registry when present. It is not part of every
+-- disposable bootstrap snapshot, so absence must not fabricate a second registry.
+do $feature_flag$
+begin
+  if to_regclass('public.feature_flags') is not null then
+    execute $sql$
+      insert into public.feature_flags(key,is_enabled)
+      values ('rubi_commerce_spine_v1',false)
+      on conflict(key) do nothing
+    $sql$;
+  end if;
+end;
+$feature_flag$;
+
+-- Trusted server-only transition RPC. Payment confirmation is intentionally
+-- absent from the state machine; redirect is only evidence of navigation.
+create or replace function public.rubi_transition_order_audited(
+  p_order_id uuid,
+  p_expected_status text,
+  p_next_status text,
+  p_actor uuid,
+  p_event_idempotency_key text,
+  p_checkout_reference text default null,
+  p_evidence_reference text default null,
+  p_source text default 'rubi'
+) returns jsonb
+language plpgsql
+security invoker
+set search_path=''
+as $function$
+declare
+  v_order public.rubi_orders%rowtype;
+  v_existing public.rubi_order_events%rowtype;
+  v_actor_kind text;
+  v_allowed boolean:=false;
+begin
+  if p_order_id is null or p_actor is null
+     or p_event_idempotency_key is null
+     or length(btrim(p_event_idempotency_key)) not between 8 and 200
+     or p_source not in ('rubi','system') then
+    raise exception 'Invalid order transition request';
+  end if;
+
+  select * into v_order
+  from public.rubi_orders
+  where id=p_order_id
+  for update;
+  if not found then raise exception 'Order not found'; end if;
+
+  if exists(select 1 from public.user_roles r where r.user_id=p_actor and r.role='owner') then
+    v_actor_kind:='owner';
+  elsif v_order.user_id=p_actor then
+    v_actor_kind:='consumer';
+  else
+    raise exception 'Order transition actor is not authorized';
+  end if;
+
+  select * into v_existing
+  from public.rubi_order_events
+  where order_id=p_order_id and idempotency_key=p_event_idempotency_key;
+  if found then
+    if v_existing.to_status is distinct from p_next_status then
+      raise exception 'Order event idempotency key reused for a different transition';
+    end if;
+    return jsonb_build_object('order_id',p_order_id,'status',v_order.status,'replayed',true);
+  end if;
+
+  if v_order.status is distinct from p_expected_status then
+    raise exception 'Order status changed; reload before retrying';
+  end if;
+
+  v_allowed :=
+    (v_order.status='draft' and p_next_status in ('pending_payment','cancelled','expired'))
+    or (v_order.status='pending_payment' and p_next_status in ('redirected','cancelled','expired'))
+    or (v_order.status='redirected' and p_next_status in ('cancelled','expired'));
+  if not v_allowed then raise exception 'Invalid order status transition'; end if;
+
+  if p_next_status='redirected' and (
+    p_checkout_reference is null or length(btrim(p_checkout_reference)) not between 1 and 200
+  ) then raise exception 'Redirect requires an external checkout reference'; end if;
+
+  update public.rubi_orders
+  set status=p_next_status,
+      checkout_reference=case when p_next_status='redirected' then p_checkout_reference else checkout_reference end,
+      checkout_redirected_at=case when p_next_status='redirected' then now() else checkout_redirected_at end,
+      updated_at=now()
+  where id=p_order_id
+  returning * into v_order;
+
+  insert into public.rubi_order_events(
+    order_id,event_type,from_status,to_status,actor_user_id,actor_kind,source,
+    idempotency_key,evidence_reference,metadata
+  ) values(
+    p_order_id,'order_status_changed',p_expected_status,p_next_status,p_actor,v_actor_kind,p_source,
+    p_event_idempotency_key,nullif(btrim(p_evidence_reference),''),
+    jsonb_build_object('checkout_reference_present',p_checkout_reference is not null)
+  );
+
+  insert into public.admin_audit_log(
+    actor_user_id,action_type,entity_type,entity_id,previous_value,new_value
+  ) values(
+    p_actor,'RUBI_ORDER_STATUS_CHANGED','rubi_orders',p_order_id::text,
+    jsonb_build_object('status',p_expected_status),
+    jsonb_build_object('status',v_order.status,'event_idempotency_key',p_event_idempotency_key)
+  );
+
+  return jsonb_build_object('order_id',p_order_id,'status',v_order.status,'replayed',false);
+end;
+$function$;
+
+revoke all on function public.rubi_transition_order_audited(uuid,text,text,uuid,text,text,text,text)
+  from public,anon,authenticated;
+grant execute on function public.rubi_transition_order_audited(uuid,text,text,uuid,text,text,text,text)
+  to service_role;
+
+comment on function public.rubi_transition_order_audited(uuid,text,text,uuid,text,text,text,text)
+  is 'Idempotent server-only state transition with append-only event and atomic admin audit; never confirms payment.';
+
 commit;
