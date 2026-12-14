@@ -39,9 +39,9 @@ test("partner referral survives precheckout, signup and login with clear custome
  assert.match(auth,/partner_ref: z\.string\(\)\.uuid\(\)\.optional\(\)/);
  assert.match(auth,/bindMyPartnerCustomerAcquisition/);
  assert.match(auth,/bindPartnerAcquisition/);
- assert.match(auth,/onAuthStateChange/);
+ assert.doesNotMatch(auth,/onAuthStateChange/);
  assert.match(auth,/getSession\(\)/);
- assert.match(auth,/Partner acquisition is handled by the auth-session listener/);
+ assert.match(auth,/Partner acquisition confirmation binding failed/);
  assert.match(register,/partner_ref: z\.string\(\)\.uuid\(\)\.optional\(\)/);
  assert.match(register,/origem do convite poderá ficar vinculada por até 90 dias/);
  assert.match(register,/partner_ref: search\.partner_ref/);
