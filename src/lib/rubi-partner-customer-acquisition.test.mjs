@@ -38,10 +38,17 @@ test("partner referral survives precheckout, signup and login with clear custome
  assert.match(precheckout,/partner_ref: origin === "partner" \? partnerCode : undefined/);
  assert.match(auth,/partner_ref: z\.string\(\)\.uuid\(\)\.optional\(\)/);
  assert.match(auth,/bindMyPartnerCustomerAcquisition/);
- assert.match(auth,/bindPartnerAcquisition/);\n assert.match(auth,/onAuthStateChange/);\n assert.match(auth,/getSession\(\)/);\n assert.match(auth,/Partner acquisition is handled by the auth-session listener/);
+ assert.match(auth,/bindPartnerAcquisition/);
+ assert.match(auth,/onAuthStateChange/);
+ assert.match(auth,/getSession\(\)/);
+ assert.match(auth,/Partner acquisition is handled by the auth-session listener/);
  assert.match(register,/partner_ref: z\.string\(\)\.uuid\(\)\.optional\(\)/);
  assert.match(register,/origem do convite poderá ficar vinculada por até 90 dias/);
- assert.match(register,/partner_ref: search\.partner_ref/);\n assert.match(register,/emailRedirectTo:/);\n assert.match(register,/new URL\("\\/auth", window\.location\.origin\)/);\n assert.match(register,/callback\.searchParams\.set\("partner_ref", search\.partner_ref\)/);\n assert.match(register,/safe internal return context through/);
+ assert.match(register,/partner_ref: search\.partner_ref/);
+ assert.match(register,/emailRedirectTo:/);
+ assert.match(register,/new URL\("\\/auth", window\.location\.origin\)/);
+ assert.match(register,/callback\.searchParams\.set\("partner_ref", search\.partner_ref\)/);
+ assert.match(register,/safe internal return context through/);
 });
 
 test("partner acquisition dashboard reveals aggregate counts only, never customer identities",()=>{
