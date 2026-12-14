@@ -1,4 +1,4 @@
-name: Sprint 382 Commerce Spine PostgreSQL 17
+name: Sprint 382 Commerce Spine PostgreSQL 17 — disposable contract
 
 on:
   workflow_dispatch:
