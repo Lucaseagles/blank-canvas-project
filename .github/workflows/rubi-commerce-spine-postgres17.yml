@@ -1,6 +1,7 @@
 name: Sprint 382 Commerce Spine PostgreSQL 17
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
