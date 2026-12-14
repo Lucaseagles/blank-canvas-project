@@ -55,5 +55,7 @@ for result in "$race_a" "$race_b"; do
 done
 count="$(psqlq -c "select count(*) from public.hub_partner_customer_acquisitions where customer_user_id='${RUBI_QA_CONSUMER_USER_ID}'::uuid and referral_link_id=(select id from public.hub_partner_referral_links where code='$code'::uuid)")"
 [[ "$count" == "1" ]]
+window="$(psqlq -c "select (expires_at-attributed_at between interval '89 days 23 hours' and interval '90 days 1 hour')::text from public.hub_partner_customer_acquisitions where customer_user_id='${RUBI_QA_CONSUMER_USER_ID}'::uuid")"
+[[ "$window" == "true" ]]
 
-echo "PASS: PostgreSQL 17 partner acquisition positive/idempotent path, self-referral/inactive-link rejection, client privilege isolation and concurrent first-touch uniqueness."
+echo "PASS: PostgreSQL 17 partner acquisition positive/idempotent path, 90-day window, self-referral/inactive-link rejection, client privilege isolation and concurrent first-touch uniqueness."
