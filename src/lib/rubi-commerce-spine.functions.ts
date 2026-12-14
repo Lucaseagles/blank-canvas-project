@@ -32,11 +32,19 @@ async function getDb() {
   return supabaseAdmin as any;
 }
 
+async function assertCommerceEnabled(db: any) {
+  const { data, error } = await db.from("feature_flags")
+    .select("is_enabled").eq("key", "rubi_commerce_spine_v1").maybeSingle();
+  if (error) throw error;
+  if (!data?.is_enabled) throw new Error("A experiência de carrinho está temporariamente indisponível.");
+}
+
 /** Read the authenticated consumer's active BRL cart. */
 export const getRubiPersistentCart = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await getDb();
+    await assertCommerceEnabled(db);
     const { data: cart, error } = await db.from("rubi_carts").select("id,status,currency,revision,updated_at")
       .eq("user_id", context.userId).eq("status", "active").eq("currency", "BRL").maybeSingle();
     if (error) throw error;
@@ -57,6 +65,7 @@ export const addRubiCartItem = createServerFn({ method: "POST" })
   .validator((input: unknown) => addSchema.parse(input))
   .handler(async ({ data, context }) => {
     const db = await getDb();
+    await assertCommerceEnabled(db);
     const { data: product, error: productError } = await db.from("hub_products")
       .select("id,title,image_url,retail_price,checkout_url,checkout_verified,active,hub_suppliers!inner(active,checkout_host)")
       .eq("id", data.productId).eq("active", true).eq("checkout_verified", true)
@@ -108,6 +117,7 @@ export const removeRubiCartItem = createServerFn({ method: "POST" })
   .validator((input: unknown) => z.object({ itemId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const db = await getDb();
+    await assertCommerceEnabled(db);
     const { data: item, error: lookupError } = await db.from("rubi_cart_items")
       .select("id,cart_id,rubi_carts!inner(user_id,status)")
       .eq("id", data.itemId).eq("rubi_carts.user_id", context.userId)
@@ -128,6 +138,7 @@ export const createRubiOrderFromCart = createServerFn({ method: "POST" })
   .validator((input: unknown) => orderSchema.parse(input))
   .handler(async ({ data, context }) => {
     const db = await getDb();
+    await assertCommerceEnabled(db);
     const { data: cart, error: cartError } = await db.from("rubi_carts")
       .select("id,status,currency").eq("id", data.cartId).eq("user_id", context.userId)
       .eq("status", "active").single();
@@ -176,6 +187,7 @@ export const getRubiOrderCheckoutRedirect = createServerFn({ method: "POST" })
   .validator((input: unknown) => redirectSchema.parse(input))
   .handler(async ({ data, context }) => {
     const db = await getDb();
+    await assertCommerceEnabled(db);
     const { data: order, error: orderError } = await db.from("rubi_orders")
       .select("id,status,user_id,idempotency_key").eq("id", data.orderId)
       .eq("user_id", context.userId).eq("idempotency_key", data.idempotencyKey).single();
