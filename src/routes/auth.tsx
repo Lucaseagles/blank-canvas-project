@@ -67,7 +67,7 @@ function LoginPage() {
         toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
       } finally {
         partnerBindingInFlight.current = false;
-        if (!active) return;
+        if (!active || !navigateAfterBind) return;
         const safeReturn = search.returnTo && /^\\/(?!\\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo)
           && !["/auth", "/register"].includes(search.returnTo) ? search.returnTo : null;
         if (search.audience) {
