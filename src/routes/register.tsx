@@ -52,6 +52,17 @@ function RegisterPage() {
           data: {
             display_name: displayName,
           },
+          // Preserve the partner referral and safe internal return context through
+          // Supabase email confirmation. Binding still happens only after login.
+          emailRedirectTo: (() => {
+            const callback = new URL("/auth", window.location.origin);
+            if (search.partner_ref) callback.searchParams.set("partner_ref", search.partner_ref);
+            if (search.returnTo && /^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo) && !["/auth", "/register"].includes(search.returnTo)) callback.searchParams.set("returnTo", search.returnTo);
+            if (search.audience) callback.searchParams.set("audience", search.audience);
+            if (search.ref) callback.searchParams.set("ref", search.ref);
+            if (search.campaign_id) callback.searchParams.set("campaign_id", search.campaign_id);
+            return callback.toString();
+          })(),
         },
       });
 
