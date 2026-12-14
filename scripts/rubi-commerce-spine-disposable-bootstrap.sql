@@ -44,6 +44,7 @@ create table public.feature_flags(
 );
 
 grant usage on schema public,auth to anon,authenticated,service_role;
+grant execute on function auth.uid() to anon,authenticated,service_role;
 grant select on public.user_roles to authenticated;
 grant all on public.user_roles,public.admin_audit_log,public.hub_products,public.products,auth.users to service_role;
 grant all on public.feature_flags to service_role;
