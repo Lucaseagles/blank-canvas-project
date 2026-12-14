@@ -128,17 +128,12 @@ export const createRubiOrderFromCart = createServerFn({ method: "POST" })
   .validator((input: unknown) => orderSchema.parse(input))
   .handler(async ({ data, context }) => {
     const db = await getDb();
-    const { data: existing, error: existingError } = await db.from("rubi_orders")
-      .select("id,status,total_minor,currency").eq("user_id", context.userId)
-      .eq("idempotency_key", data.idempotencyKey).maybeSingle();
-    if (existingError) throw existingError;
-    if (existing) return { order: existing, replayed: true };
     const { data: cart, error: cartError } = await db.from("rubi_carts")
       .select("id,status,currency").eq("id", data.cartId).eq("user_id", context.userId)
       .eq("status", "active").single();
     if (cartError || !cart) throw new Error("Carrinho indisponível.");
     const { data: items, error: itemsError } = await db.from("rubi_cart_items")
-      .select("id,source_kind,hub_product_id,marketplace_product_id,quantity,title_snapshot,image_snapshot")
+      .select("id,source_kind,hub_product_id,marketplace_product_id,quantity")
       .eq("cart_id", cart.id);
     if (itemsError) throw itemsError;
     if (!items?.length) throw new Error("Adicione um produto antes de continuar.");
@@ -154,37 +149,22 @@ export const createRubiOrderFromCart = createServerFn({ method: "POST" })
     const destination = product && approvedRubiCheckout(product);
     if (!product || !destination) throw new Error("Produto ou checkout oficial indisponível.");
     const unitPrice = toMinorUnits(product.retail_price);
-    const lineTotal = unitPrice * item.quantity;
-    if (!Number.isSafeInteger(lineTotal)) throw new Error("Total do pedido fora do limite.");
-    const { data: order, error: orderError } = await db.from("rubi_orders").insert({
-      user_id: context.userId, cart_id: cart.id, status: "draft", currency: "BRL",
-      subtotal_minor: lineTotal, discount_minor: 0, shipping_minor: 0, tax_minor: 0,
-      total_minor: lineTotal, idempotency_key: data.idempotencyKey,
-    }).select("id,status,total_minor,currency").single();
-    if (orderError) {
-      if (orderError.code === "23505") {
-        const replay = await db.from("rubi_orders").select("id,status,total_minor,currency")
-          .eq("user_id", context.userId).eq("idempotency_key", data.idempotencyKey).single();
-        if (replay.error) throw replay.error;
-        return { order: replay.data, replayed: true };
-      }
-      throw orderError;
-    }
-    const { error: lineError } = await db.from("rubi_order_items").insert({
-      order_id: order.id, source_kind: "hub_product", hub_product_id: product.id,
-      quantity: item.quantity, title_snapshot: product.title,
-      image_snapshot: product.image_url ?? null, unit_price_minor: unitPrice,
-      line_total_minor: lineTotal, currency: "BRL",
-      destination_host_snapshot: new URL(destination).host,
+    const { data: created, error: createError } = await db.rpc("rubi_create_order_from_cart_audited", {
+      p_user_id: context.userId,
+      p_cart_id: cart.id,
+      p_idempotency_key: data.idempotencyKey,
+      p_product_id: product.id,
+      p_title_snapshot: product.title,
+      p_image_snapshot: product.image_url ?? null,
+      p_unit_price_minor: unitPrice,
+      p_destination_host: new URL(destination).host,
     });
-    if (lineError) throw lineError;
-    const transition = await db.rpc("rubi_transition_order_audited", {
-      p_order_id: order.id, p_expected_status: "draft", p_next_status: "pending_payment",
-      p_actor: context.userId, p_event_idempotency_key: data.idempotencyKey + ":pending",
-      p_source: "rubi",
-    });
-    if (transition.error) throw transition.error;
-    return { order: { ...order, status: "pending_payment" }, replayed: false };
+    if (createError) throw createError;
+    const order = created as { order_id: string; status: string; total_minor: number; replayed: boolean };
+    return {
+      order: { id: order.order_id, status: order.status, total_minor: order.total_minor, currency: "BRL" },
+      replayed: order.replayed,
+    };
   });
 
 /**
