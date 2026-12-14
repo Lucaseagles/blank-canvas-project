@@ -79,25 +79,8 @@ create table public.rubi_orders (
   )
 );
 
--- The current production catalog may not contain the acquisition relation.
--- Preserve the optional first-touch reference without fabricating that table.
--- Add the FK only in environments where the canonical relation exists.
-do $acquisition_fk$
-begin
-  if to_regclass('public.hub_partner_customer_acquisitions') is not null
-     and not exists (
-       select 1 from pg_constraint
-       where conname='rubi_orders_partner_acquisition_fk'
-         and conrelid='public.rubi_orders'::regclass
-     ) then
-    alter table public.rubi_orders
-      add constraint rubi_orders_partner_acquisition_fk
-      foreign key (partner_acquisition_customer_user_id)
-      references public.hub_partner_customer_acquisitions(customer_user_id)
-      on delete set null;
-  end if;
-end;
-$acquisition_fk$;
+-- Optional first-touch reference only. Acquisition remains a separate immutable
+-- domain and is not required to create or confirm an order.
 
 create unique index rubi_orders_user_idempotency
   on public.rubi_orders(user_id,idempotency_key);
