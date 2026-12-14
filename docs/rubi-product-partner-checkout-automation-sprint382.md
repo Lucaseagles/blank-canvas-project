@@ -2,6 +2,17 @@
 
 Status: architecture and implementation contract for Sprint 382. This document defines the intended behavior; it does not enable the feature, run production migrations, or claim unsupported Kairos capabilities.
 
+
+## 0. Existing main implementation — reuse before adding schema
+The current main branch already implements the canonical individual product pre-checkout. Reuse and extend it rather than introducing a parallel cart/order spine:
+- `src/lib/rubi-precheckout.functions.ts` validates the active HUB product, active supplier, price and approved HTTPS destination; partner links are checked against approved profile and active grant. Partner redirect remains blocked until provider-issued attribution is officially verified.
+- `src/components/store/RubiPreCheckout.tsx` renders the product review, optional signup invitation, related product discovery, revalidates checkout readiness immediately before redirect, and records funnel events. `RUBI_PRECHECKOUT_CONTINUE` means outbound checkout intent only.
+- `src/lib/rubi-partner-precheckout-stage.functions.ts` records pre-checkout view against a previously validated referral visit token.
+- `src/lib/rubi-growth-funnel.functions.ts` reports event counts; these are not unique visitors, completed signups, paid orders or revenue.
+- Partner first-touch acquisition functions exist in the repository; production availability of the corresponding acquisition table must be reconciled read-only before relying on it.
+
+Therefore no `rubi_carts`, `rubi_orders`, duplicate purchase session, sales ledger, commission ledger or payout ledger should be introduced for V1. A separate persistence object is justified only if a proven lifecycle requirement cannot be represented by the existing analytics/referral/pre-checkout records, and only after schema/catalog reconciliation.
+
 ## 1. Non-duplication is a hard invariant
 
 There is one canonical record for each business fact:
@@ -117,7 +128,6 @@ Examples of distinct modality workspaces and options:
 - Micro / nano creator: accessible campaign missions, niche/community engagement, short-form content tasks, product demonstrations, consistency and qualified traffic; goals scale to the agreed audience and campaign.
 - Expert / infoproducer: expertise profile, authority content, lessons/classes, webinars or live sessions where approved, product education, launch planning, lead qualification, curriculum assets and qualified conversions.
 - Financing or other approved partnership modes: only goals, controls and measures explicitly defined by their agreement; never assume they earn a sales commission.
-- Financing or other approved partnership modes: only goals and measures explicitly defined by their agreement; never assume they earn a sales commission.
 
 Each partner sees a personal growth path based on their approved modalities, products in their storefront, agreements, capabilities and completed milestones. The partner can edit their personal execution checklist (add tasks, set personal due dates, reorder, note progress and attach permitted evidence) while the platform keeps official requirements and verification rules locked. Goals may include onboarding, learning modules, content tasks, campaign participation, qualified leads, customer activation, confirmed sales, quality and retention. The system recommends the next attainable action and updates official progress only from verified events or authorized review.
 
@@ -176,15 +186,18 @@ Reuse their audited workflows. The repository contains first-touch acquisition m
 7. Partner B's later click cannot overwrite A's first-touch attribution.
 8. One pre-checkout intent contains exactly one product and one provider redirect; no multi-product cart submission exists.
 9. Partner page customization cannot mutate canonical product facts, price, checkout destination, terms or unsupported marketing claims.
-10. Owner can lock, preview, approve, revoke and audit partner presentation variants.\n11. Owner has a global append-only audit timeline with actor, timestamp, before/after, evidence and correlation ID; partners cannot see another partner's private data.\n12. Partners can edit personal checklists, but cannot remove mandatory compliance/program requirements or self-verify official achievements.\n13. Influencer, Expert, Affiliate and other modality workspaces expose distinct relevant tools, missions and metrics while sharing one identity and canonical data.
-11. Signup, visit, pre-checkout and redirect never create confirmed sale or commission.
-12. Confirmed sale uses verified provider/Owner evidence and the existing agreement calculation path.
-13. Every partner modality can receive a relevant learning/goals path; only eligible programs expose relevant tree/relationship features.
-14. Growth-tree visualization does not imply unapproved multi-level financial compensation.
-15. Achadinhos creates no partner attribution or commercial pre-checkout.
-16. Admin/partner dashboards derive from the same canonical records with correct row-level visibility.
-17. Consumer, partner, merchant/logistics and Shadow Master E2E permissions remain correct.
-18. All required gates pass on the same final HEAD; production remains untouched.
+10. Owner can lock, preview, approve, revoke and audit partner presentation variants.
+11. Owner has a global append-only audit timeline with actor, timestamp, before/after, evidence and correlation ID; partners cannot see another partner's private data.
+12. Partners can edit personal checklists, but cannot remove mandatory compliance/program requirements or self-verify official achievements.
+13. Influencer, Expert, Affiliate and other modality workspaces expose distinct relevant tools, missions and metrics while sharing one identity and canonical data.
+14. Signup, visit, pre-checkout and redirect never create confirmed sale or commission.
+15. Confirmed sale uses verified provider/Owner evidence and the existing agreement calculation path.
+16. Every partner modality can receive a relevant learning/goals path; only eligible programs expose relevant tree/relationship features.
+17. Growth-tree visualization does not imply unapproved multi-level financial compensation.
+18. Achadinhos creates no partner attribution or commercial pre-checkout.
+19. Admin/partner dashboards derive from the same canonical records with correct row-level visibility.
+20. Consumer, partner, merchant/logistics and Shadow Master E2E permissions remain correct.
+21. All required gates pass on the same final HEAD; production remains untouched.
 
 ## 12. Current blockers — not to be papered over
 
