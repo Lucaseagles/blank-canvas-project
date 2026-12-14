@@ -62,8 +62,12 @@ function LoginPage() {
         toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
       }
       if (!active) return;
-      const safeReturn = search.returnTo && /^\\/(?!\\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo)
-        && !["/auth", "/register"].includes(search.returnTo) ? search.returnTo : null;
+      const safeReturn = (() => {
+        if (!search.returnTo || !search.returnTo.startsWith("/") || search.returnTo.startsWith("//")) return null;
+        const candidate = new URL(search.returnTo, window.location.origin);
+        if (candidate.origin !== window.location.origin || ["/auth", "/register"].includes(candidate.pathname)) return null;
+        return candidate.pathname + candidate.search + candidate.hash;
+      })();
       if (search.audience) {
         await navigate({ to: "/onboarding", search: { audience: search.audience, returnTo: safeReturn ?? undefined }, replace: true });
       } else if (safeReturn) {
