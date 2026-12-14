@@ -61,9 +61,17 @@ function LoginPage() {
         console.error("Partner acquisition confirmation binding failed:", err);
         toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
       }
+      if (!active) return;
+      const safeReturn = search.returnTo && /^\\/(?!\\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo)
+        && !["/auth", "/register"].includes(search.returnTo) ? search.returnTo : null;
+      if (search.audience) {
+        await navigate({ to: "/onboarding", search: { audience: search.audience, returnTo: safeReturn ?? undefined }, replace: true });
+      } else if (safeReturn) {
+        await navigate({ to: safeReturn, replace: true });
+      }
     });
     return () => { active = false; };
-  }, [search.partner_ref, bindPartnerAcquisition]);
+  }, [search.partner_ref, search.returnTo, search.audience, bindPartnerAcquisition, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
