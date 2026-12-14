@@ -38,7 +38,7 @@ test("partner referral survives precheckout, signup and login with clear custome
  assert.match(precheckout,/partner_ref: origin === "partner" \? partnerCode : undefined/);
  assert.match(auth,/partner_ref: z\.string\(\)\.uuid\(\)\.optional\(\)/);
  assert.match(auth,/bindMyPartnerCustomerAcquisition/);
- assert.match(auth,/bindPartnerAcquisition/);
+ assert.match(auth,/bindPartnerAcquisition/);\n assert.match(auth,/candidate\.origin !== window\.location\.origin/);
  assert.doesNotMatch(auth,/onAuthStateChange/);
  assert.match(auth,/getSession\(\)/);
  assert.match(auth,/Partner acquisition confirmation binding failed/);
