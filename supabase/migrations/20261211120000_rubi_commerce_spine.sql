@@ -214,8 +214,8 @@ revoke all on public.rubi_carts,public.rubi_cart_items,public.rubi_orders,
   public.rubi_order_items,public.rubi_order_events from public,anon,authenticated;
 grant select on public.rubi_carts,public.rubi_cart_items,public.rubi_orders,
   public.rubi_order_items,public.rubi_order_events to authenticated;
-grant all on public.rubi_carts,public.rubi_cart_items,public.rubi_orders,
-  public.rubi_order_items to service_role;
+grant select,insert,update,delete on public.rubi_carts,public.rubi_cart_items,
+  public.rubi_orders,public.rubi_order_items to service_role;
 grant select,insert on public.rubi_order_events to service_role;
 revoke update,delete,truncate on public.rubi_order_events from service_role;
 
