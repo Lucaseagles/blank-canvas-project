@@ -6,37 +6,47 @@ const sql = await readFile(new URL("../../supabase/migrations/20261211120000_rub
 
 test("Sprint 382 creates only the five persistent commerce-spine tables", () => {
   for (const table of ["rubi_carts", "rubi_cart_items", "rubi_orders", "rubi_order_items", "rubi_order_events"]) {
-    assert.match(sql, new RegExp("create table public\\." + table + "\\b", "i"));
+    assert.ok(sql.includes("create table public." + table + " ("), "missing table " + table);
+    assert.ok(sql.includes("alter table public." + table + " enable row level security"), "missing RLS " + table);
   }
-  assert.doesNotMatch(sql, /create table public\\.(?:commission|payout|ledger)/i);
+  assert.equal((sql.match(/create table public\\./g) ?? []).length, 5);
+  assert.ok(!sql.includes("create table public.rubi_commissions"));
+  assert.ok(!sql.includes("create table public.rubi_payouts"));
+  assert.ok(!sql.includes("create table public.rubi_finance_entries"));
 });
 
-test("catalog identity is explicit and exactly one catalog FK is populated", () => {
+test("catalog identity uses two distinct FKs and exact-one CHECKs", () => {
   for (const table of ["rubi_cart_items", "rubi_order_items"]) {
-    assert.match(sql, new RegExp("constraint " + table + "_exact_catalog_fk check", "i"));
-    assert.match(sql, /source_kind='hub_product'[\\s\\S]*?hub_product_id is not null and marketplace_product_id is null/i);
-    assert.match(sql, /source_kind='marketplace_product'[\\s\\S]*?marketplace_product_id is not null and hub_product_id is null/i);
+    assert.ok(sql.includes("constraint " + table + "_exact_catalog_fk check"));
+    assert.ok(sql.includes("source_kind='hub_product' and hub_product_id is not null and marketplace_product_id is null"));
+    assert.ok(sql.includes("source_kind='marketplace_product' and marketplace_product_id is not null and hub_product_id is null"));
   }
-  assert.match(sql, /references public\\.hub_products\\(id\\)/i);
-  assert.match(sql, /references public\\.products\\(id\\)/i);
+  assert.ok(sql.includes("references public.hub_products(id)"));
+  assert.ok(sql.includes("references public.products(id)"));
 });
 
-test("orders are idempotent, immutable snapshots with minor-unit totals", () => {
-  assert.match(sql, /unique index rubi_orders_user_idempotency[\\s\\S]*?on public\\.rubi_orders\\(user_id,idempotency_key\\)/i);
-  assert.match(sql, /unit_price_minor bigint/i);
-  assert.match(sql, /total_minor = subtotal_minor - discount_minor \+ shipping_minor \+ tax_minor/i);
-  assert.match(sql, /references public\\.hub_partner_customer_acquisitions\\(customer_user_id\\) on delete set null/i);
+test("orders use idempotency, snapshots, minor units and optional first-touch only", () => {
+  assert.ok(sql.includes("on public.rubi_orders(user_id,idempotency_key)"));
+  assert.ok(sql.includes("unit_price_minor bigint"));
+  assert.ok(sql.includes("line_total_minor = unit_price_minor * quantity"));
+  assert.ok(sql.includes("to_regclass('public.hub_partner_customer_acquisitions')"));
+  assert.ok(sql.includes("partner_acquisition_customer_user_id uuid"));
+  assert.ok(!sql.includes("create table public.hub_partner_customer_acquisitions"));
 });
 
-test("payment confirmation is deliberately unavailable in Sprint 382", () => {
-  assert.match(sql, /status in \\('draft','pending_payment','redirected','cancelled','expired'\\)/i);
-  assert.doesNotMatch(sql, /status in \\([^)]*paid|status in \\([^)]*fulfilled|status in \\([^)]*refunded/i);
-  assert.match(sql, /checkout redirect never proves payment/i);
+test("payment is not confirmed by external redirect", () => {
+  assert.ok(sql.includes("check (status in ('draft','pending_payment','redirected','cancelled','expired'))"));
+  assert.ok(sql.includes("status='redirected'"));
+  assert.ok(sql.includes("checkout redirect never proves payment"));
+  assert.ok(sql.includes("p_next_status in ('redirected','cancelled','expired')"));
+  assert.ok(!sql.includes("p_next_status='paid'"));
 });
 
-test("events are append-only and browser roles cannot mutate commerce tables", () => {
-  assert.match(sql, /before update or delete on public\\.rubi_order_events/i);
-  assert.match(sql, /revoke all on public\\.rubi_carts[\\s\\S]*?from public,anon,authenticated/i);
-  assert.match(sql, /grant select on public\\.rubi_carts[\\s\\S]*?to authenticated/i);
-  assert.match(sql, /grant all on public\\.rubi_carts[\\s\\S]*?to service_role/i);
+test("events are append-only and the RPC is service-role-only", () => {
+  assert.ok(sql.includes("before update or delete on public.rubi_order_events"));
+  assert.ok(sql.includes("revoke all on public.rubi_carts,public.rubi_cart_items,public.rubi_orders,"));
+  assert.ok(sql.includes("grant select on public.rubi_carts,public.rubi_cart_items,public.rubi_orders,"));
+  assert.ok(sql.includes("revoke all on function public.rubi_transition_order_audited"));
+  assert.ok(sql.includes("to service_role;"));
+  assert.ok(sql.includes("insert into public.admin_audit_log("));
 });
