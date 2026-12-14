@@ -17,7 +17,7 @@ test("partner acquisition binds only an authenticated customer to a validated pa
 });
 
 test("database acquisition is immutable first-touch, self-referral resistant and time bounded",()=>{
- const migration=read("../../supabase/migrations/20261126140000_rubi_partner_customer_acquisition.sql");
+ const migration=read("../../supabase/migrations/20261214223000_rubi_partner_customer_acquisition.sql");
  assert.match(migration,/customer_user_id uuid primary key/);
  assert.match(migration,/on conflict\(customer_user_id\) do nothing/);
  assert.match(migration,/partner_user_id=p_actor/);
