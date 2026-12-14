@@ -333,7 +333,7 @@ begin
   insert into public.admin_audit_log(
     actor_user_id,action_type,entity_type,entity_id,previous_value,new_value
   ) values(
-    p_actor,'RUBI_ORDER_STATUS_CHANGED','rubi_orders',p_order_id::text,
+    p_actor,'RUBI_ORDER_STATUS_CHANGED','rubi_orders',p_order_id,
     jsonb_build_object('status',p_expected_status),
     jsonb_build_object('status',v_order.status,'event_idempotency_key',p_event_idempotency_key)
   );
