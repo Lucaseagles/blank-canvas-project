@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,50 +43,27 @@ function LoginPage() {
   const search = useSearch({ from: '/auth' });
   const trackReferral = useServerFn(processReferral);
   const bindPartnerAcquisition = useServerFn(bindMyPartnerCustomerAcquisition);
-  const partnerBindingInFlight = useRef(false);
-
-  // Email confirmation may establish a session automatically at emailRedirectTo.
-  // Bind the preserved first-touch code on that session without a second login.
+  // Supabase email confirmation may establish a session automatically at emailRedirectTo.
+  // Bind the preserved partner code on the initial callback session only.
   useEffect(() => {
     if (!search.partner_ref) return;
     let active = true;
-    let handled = false;
-    const bindSession = async (session: { access_token: string } | null, navigateAfterBind = false) => {
-      if (!active || handled || partnerBindingInFlight.current || !session?.access_token) return;
-      handled = true;
-      partnerBindingInFlight.current = true;
+    void supabase.auth.getSession().then(async ({ data, error }) => {
+      if (!active || error || !data.session?.access_token) return;
       try {
         const acquisition = await bindPartnerAcquisition({
-          data: { accessToken: session.access_token, code: search.partner_ref! },
+          data: { accessToken: data.session.access_token, code: search.partner_ref! },
         });
         if (acquisition.bound && acquisition.status === "bound") {
           toast.success("Convite de parceiro reconhecido. Bem-vindo à Hub Eagles.");
         }
       } catch (err) {
-        console.error("Partner acquisition callback binding failed:", err);
+        console.error("Partner acquisition confirmation binding failed:", err);
         toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
-      } finally {
-        partnerBindingInFlight.current = false;
-        if (!active || !navigateAfterBind) return;
-        const safeReturn = search.returnTo && /^\\/(?!\\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo)
-          && !["/auth", "/register"].includes(search.returnTo) ? search.returnTo : null;
-        if (search.audience) {
-          await navigate({ to: "/onboarding", search: { audience: search.audience, returnTo: safeReturn ?? undefined }, replace: true });
-        } else if (safeReturn) {
-          await navigate({ to: safeReturn, replace: true });
-        }
       }
-    };
-
-    void supabase.auth.getSession().then(({ data }) => bindSession(data.session, true));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) void bindSession(session, false);
     });
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, [search.partner_ref, search.returnTo, search.audience, bindPartnerAcquisition, navigate]);
+    return () => { active = false; };
+  }, [search.partner_ref, bindPartnerAcquisition]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,10 +77,23 @@ function LoginPage() {
 
       if (error) throw error;
       
-      // Partner acquisition is handled by the auth-session listener above,
-      // covering password login and email-confirmation callback sessions.
+      // Bind partner first-touch after password authentication; callback sessions
+      // are handled by the initial-session effect above.
+      if (search.partner_ref && data.user && data.session?.access_token) {
+        try {
+          const acquisition = await bindPartnerAcquisition({
+            data: { accessToken: data.session.access_token, code: search.partner_ref },
+          });
+          if (acquisition.bound && acquisition.status === "bound") {
+            toast.success("Convite de parceiro reconhecido. Bem-vindo à Hub Eagles.");
+          }
+        } catch (err) {
+          console.error("Partner acquisition binding failed:", err);
+          toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite. Você pode continuar usando o app.");
+        }
+      }
 
-            // Consumer-to-consumer referral tracking remains independent.
+      // Consumer-to-consumer referral tracking remains independent.
       if (search.ref && data.user) {
         console.log('Processing referral code:', search.ref);
         try {
