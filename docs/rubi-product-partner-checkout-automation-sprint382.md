@@ -109,19 +109,23 @@ A cross-sell/order-bump may be shown as a separate offer. It opens a separate si
 
 ## 7. Partner programs, learning and universal growth paths
 
-The growth experience is available to every approved partner modality, not only affiliates. Use one shared goals/missions/learning/progress engine with modality-specific program definitions and eligibility rules.
+The growth experience is available to every approved partner modality, not only affiliates. Use one shared goals/missions/learning/progress engine with modality-specific program definitions and eligibility rules. The partner's primary modality (for example, Influencer, Expert or Affiliate) determines the default workspace, available tools, recommended learning, metrics, mission catalog and growth path. A partner approved for multiple modalities may switch between those workspaces or use a combined view, while retaining one partner identity and one canonical record set. The label is a capability/program profile, not a duplicate account.
 
-Examples of program tracks:
-- Affiliate: education, ethical promotion, link quality, qualified reach, confirmed sales and retention.
-- Influencer / micro / nano: content consistency, approved campaign delivery, audience engagement, qualified traffic and attributed outcomes.
-- Expert / infoproducer: educational assets, product expertise, content quality, launches and qualified conversions.
+Examples of distinct modality workspaces and options:
+- Affiliate: education, ethical promotion, link quality, qualified reach, product-specific campaigns, confirmed sales, retention, referral-link performance and eligible team-development tools.
+- Influencer: media kit, channel/profile links, audience fit, content calendar, approved brand collaborations, creative submissions, campaign deliverables, engagement quality, reach and attributed outcomes.
+- Micro / nano creator: accessible campaign missions, niche/community engagement, short-form content tasks, product demonstrations, consistency and qualified traffic; goals scale to the agreed audience and campaign.
+- Expert / infoproducer: expertise profile, authority content, lessons/classes, webinars or live sessions where approved, product education, launch planning, lead qualification, curriculum assets and qualified conversions.
+- Financing or other approved partnership modes: only goals, controls and measures explicitly defined by their agreement; never assume they earn a sales commission.
 - Financing or other approved partnership modes: only goals and measures explicitly defined by their agreement; never assume they earn a sales commission.
 
-Each partner sees a personal growth path based on their approved modalities, products in their storefront, agreements, capabilities and completed milestones. Goals may include onboarding, learning modules, content tasks, campaign participation, qualified leads, customer activation, confirmed sales, quality and retention. The system recommends the next attainable action and updates progress from verified events.
+Each partner sees a personal growth path based on their approved modalities, products in their storefront, agreements, capabilities and completed milestones. The partner can edit their personal execution checklist (add tasks, set personal due dates, reorder, note progress and attach permitted evidence) while the platform keeps official requirements and verification rules locked. Goals may include onboarding, learning modules, content tasks, campaign participation, qualified leads, customer activation, confirmed sales, quality and retention. The system recommends the next attainable action and updates official progress only from verified events or authorized review.
 
 A shared relationship/tree visualization can show mentorship, referrals, team development or organizational progression for all partner types where the program allows it. It must not imply multi-level commissions or financial entitlement. Affiliate genealogy and commission rules remain distinct from non-affiliate partner relationships. Any reward/commission is governed by the existing registered agreement and confirmed-sale path; no duplicate payout or genealogy ledger.
 
-## 8. Administrative control and partner dashboards
+## 8. Administrative control, full auditability and partner dashboards
+
+The Owner/Shadow Master receives the broadest operational audit view across the commercial ecosystem, with searchable and filterable history by product, partner, modality, campaign, pre-checkout version, customer-acquisition event, referral link, provider redirect, reconciliation, agreement, mission and goal. The audit view must show who performed an action, what changed, when it changed, the before/after values where appropriate, the source event, approval/revocation reason, evidence reference and correlation ID. Sensitive customer data is masked by default and exposed only where authorized and necessary. Audit records are append-only; corrections are new auditable events, never silent edits. Admin dashboards must distinguish verified facts, partner-submitted claims, calculated metrics and unresolved provider evidence.
 
 The Owner's commercial administration should provide one control plane for:
 - product activation and official provider checkout validation;
@@ -135,7 +139,7 @@ The Owner's commercial administration should provide one control plane for:
 - reconciliation of provider evidence and confirmed sales;
 - audit trail and role-based visibility.
 
-Partner dashboards show only their own authorized data: product storefront, individual links, pre-checkout customization controls, customers/acquisitions permitted by policy, visits, leads, redirects, confirmed sales, agreement-derived commission snapshots, learning, missions, goals, progress and eligible growth-tree view.
+Partner dashboards show only their own authorized data: product storefront, individual links, pre-checkout customization controls, customers/acquisitions permitted by policy, visits, leads, redirects, confirmed sales, agreement-derived commission snapshots, learning, missions, goals, progress and eligible growth-tree view. Each partner also receives a personal, editable checklist for their own execution: they can add personal action items, reorder priorities, mark progress and attach permitted evidence/links. The platform's mandatory compliance, product, campaign and learning requirements remain controlled by the Owner and cannot be removed or marked complete without the required evidence. Personal checklist items are not treated as verified platform achievements or commission conditions unless an explicit approved program rule says so.
 
 Admin and partner dashboards must read from the same canonical data and event sources with role-based projections. Do not maintain duplicate dashboard counters or separate partner-side sales totals. Derived analytics can be materialized only as rebuildable projections, never as an independent financial truth.
 
@@ -172,7 +176,7 @@ Reuse their audited workflows. The repository contains first-touch acquisition m
 7. Partner B's later click cannot overwrite A's first-touch attribution.
 8. One pre-checkout intent contains exactly one product and one provider redirect; no multi-product cart submission exists.
 9. Partner page customization cannot mutate canonical product facts, price, checkout destination, terms or unsupported marketing claims.
-10. Owner can lock, preview, approve, revoke and audit partner presentation variants.
+10. Owner can lock, preview, approve, revoke and audit partner presentation variants.\n11. Owner has a global append-only audit timeline with actor, timestamp, before/after, evidence and correlation ID; partners cannot see another partner's private data.\n12. Partners can edit personal checklists, but cannot remove mandatory compliance/program requirements or self-verify official achievements.\n13. Influencer, Expert, Affiliate and other modality workspaces expose distinct relevant tools, missions and metrics while sharing one identity and canonical data.
 11. Signup, visit, pre-checkout and redirect never create confirmed sale or commission.
 12. Confirmed sale uses verified provider/Owner evidence and the existing agreement calculation path.
 13. Every partner modality can receive a relevant learning/goals path; only eligible programs expose relevant tree/relationship features.
