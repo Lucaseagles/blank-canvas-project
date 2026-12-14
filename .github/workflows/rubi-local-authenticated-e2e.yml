@@ -408,6 +408,8 @@ jobs:
           bash scripts/rubi-local-admin-audit-concurrency.sh
       - name: Seed disposable supplier, product, reviewed movement and private Story
         run: node scripts/rubi-local-story-fixture.mjs
+      - name: Prove partner first-touch acquisition, authorization and concurrency on disposable PostgreSQL 17
+        run: bash scripts/rubi-local-partner-acquisition-smoke.sh
       - name: Prove Story approval, revocation, edit and audit rollback on disposable PostgreSQL
         run: >-
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
