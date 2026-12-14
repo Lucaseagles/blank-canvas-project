@@ -51,7 +51,7 @@ function LoginPage() {
     if (!search.partner_ref) return;
     let active = true;
     let handled = false;
-    const bindSession = async (session: { access_token: string } | null) => {
+    const bindSession = async (session: { access_token: string } | null, navigateAfterBind = false) => {
       if (!active || handled || partnerBindingInFlight.current || !session?.access_token) return;
       handled = true;
       partnerBindingInFlight.current = true;
@@ -78,9 +78,9 @@ function LoginPage() {
       }
     };
 
-    void supabase.auth.getSession().then(({ data }) => bindSession(data.session));
+    void supabase.auth.getSession().then(({ data }) => bindSession(data.session, true));
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) void bindSession(session);
+      if (session) void bindSession(session, false);
     });
     return () => {
       active = false;
