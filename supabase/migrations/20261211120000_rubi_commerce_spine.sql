@@ -177,28 +177,28 @@ create policy rubi_carts_read_owner_or_consumer on public.rubi_carts
 for select to authenticated
 using (
   user_id=auth.uid()
-  or exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role='owner')
+  or public.has_role((select auth.uid()), 'owner'::public.app_role)
 );
 create policy rubi_cart_items_read_owner_or_consumer on public.rubi_cart_items
 for select to authenticated
 using (
   exists(select 1 from public.rubi_carts c where c.id=cart_id and (
     c.user_id=auth.uid()
-    or exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role='owner')
+    or public.has_role((select auth.uid()), 'owner'::public.app_role)
   ))
 );
 create policy rubi_orders_read_owner_or_consumer on public.rubi_orders
 for select to authenticated
 using (
   user_id=auth.uid()
-  or exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role='owner')
+  or public.has_role((select auth.uid()), 'owner'::public.app_role)
 );
 create policy rubi_order_items_read_owner_or_consumer on public.rubi_order_items
 for select to authenticated
 using (
   exists(select 1 from public.rubi_orders o where o.id=order_id and (
     o.user_id=auth.uid()
-    or exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role='owner')
+    or public.has_role((select auth.uid()), 'owner'::public.app_role)
   ))
 );
 create policy rubi_order_events_read_owner_or_consumer on public.rubi_order_events
@@ -206,7 +206,7 @@ for select to authenticated
 using (
   exists(select 1 from public.rubi_orders o where o.id=order_id and (
     o.user_id=auth.uid()
-    or exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role='owner')
+    or public.has_role((select auth.uid()), 'owner'::public.app_role)
   ))
 );
 
