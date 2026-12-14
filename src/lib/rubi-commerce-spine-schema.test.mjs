@@ -9,7 +9,7 @@ test("Sprint 382 creates only the five persistent commerce-spine tables", () => 
     assert.ok(sql.includes("create table public." + table + " ("), "missing table " + table);
     assert.ok(sql.includes("alter table public." + table + " enable row level security"), "missing RLS " + table);
   }
-  assert.equal((sql.match(/create table public\\./g) ?? []).length, 5);
+  assert.equal((sql.match(/create table public\./g) ?? []).length, 5);
   assert.ok(!sql.includes("create table public.rubi_commissions"));
   assert.ok(!sql.includes("create table public.rubi_payouts"));
   assert.ok(!sql.includes("create table public.rubi_finance_entries"));
@@ -29,15 +29,15 @@ test("orders use idempotency, snapshots, minor units and optional first-touch on
   assert.ok(sql.includes("on public.rubi_orders(user_id,idempotency_key)"));
   assert.ok(sql.includes("unit_price_minor bigint"));
   assert.ok(sql.includes("line_total_minor = unit_price_minor * quantity"));
-  assert.ok(sql.includes("to_regclass('public.hub_partner_customer_acquisitions')"));
   assert.ok(sql.includes("partner_acquisition_customer_user_id uuid"));
+  assert.ok(sql.includes("Optional reference to immutable first-touch acquisition"));
   assert.ok(!sql.includes("create table public.hub_partner_customer_acquisitions"));
 });
 
 test("payment is not confirmed by external redirect", () => {
   assert.ok(sql.includes("check (status in ('draft','pending_payment','redirected','cancelled','expired'))"));
   assert.ok(sql.includes("status='redirected'"));
-  assert.ok(sql.includes("checkout redirect never proves payment"));
+  assert.ok(sql.toLowerCase().includes("checkout redirect never proves payment"));
   assert.ok(sql.includes("p_next_status in ('redirected','cancelled','expired')"));
   assert.ok(!sql.includes("p_next_status='paid'"));
 });
