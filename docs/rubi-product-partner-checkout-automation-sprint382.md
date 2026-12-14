@@ -49,18 +49,32 @@ Do not overload `partner_type` or trust a browser-supplied mode. If the same par
 - After authentication, bind first-touch acquisition through the existing `rubi_bind_partner_customer_acquisition` workflow. Acquisition is not an order or sale.
 - Keep the existing immutable first-touch policy and 90-day window. Do not overwrite an existing acquisition because a customer later clicks another partner link.
 - On later purchases through the RUBI commercial store, resolve the customer's still-valid first-touch partner and the active referral link for the specific product. A product is eligible only if that partner is still approved, has an active agreement, an active grant, and an active link for that product/mode.
-- Snapshot the resolved `referral_link_id` on the order (or its one product line) before external redirect. Do not rely on the browser to resubmit attribution after login.
+- Snapshot the resolved `referral_link_id` and partner/product/mode attribution on a single-product checkout-intent record before external redirect. Do not rely on the browser to resubmit attribution after login.
 - If the original partner is no longer eligible or the first-touch window expired, do not attribute the purchase to that partner. Do not silently transfer it to another partner.
 - Customer acquisition remains distinct from purchase. A signup never creates a commission.
 
 ## Checkout and payment truth
 
-- One external provider checkout per product/order in this initial flow. Do not create a multi-supplier mixed cart.
+- One external provider checkout per product/pre-checkout journey in this initial flow. Do not create a multi-product payment cart or multi-supplier mixed order.
 - RUBI validates the current product, official checkout host, partner eligibility and referral identity immediately before redirect.
 - Redirect/open/return URL is not payment confirmation.
 - Use provider identifiers, webhooks, UTM parameters or partner reference parameters only after their behavior is documented and tested against official provider capabilities. No assumed Kairos API, webhook, split-payment, or attribution feature.
 - Only independently verified provider evidence or the existing Owner documentary reconciliation path may create a confirmed sale. Reuse `hub_partner_confirmed_sales`; do not add a second commission ledger.
 - Commission is derived from the applicable registered agreement and confirmed-sale process, not from a frontend percentage.
+
+## Pre-checkout model — replaces the traditional cart
+
+The RUBI does not operate a payment gateway and Kairos remains the external financial checkout. Therefore the first release must NOT expose a traditional multi-product cart or imply that several products can be paid in one transaction.
+
+- The commercial purchase unit is one product and one external checkout journey.
+- Replace the cart concept with a single-product pre-checkout / checkout-intent flow: product offer page, verified price/availability snapshot, partner and campaign attribution, optional authenticated customer context, approved marketing components, and one outbound provider redirect.
+- Persist a lightweight, idempotent checkout-intent/event record only if required for attribution and audit. It is not a payment, order paid state, receivable, commission or financial ledger.
+- If the existing `rubi_carts` / `rubi_cart_items` / cart-based order implementation has not shipped, do not build UI around it; supersede or remove it from the release path through a reviewed forward-only change. Do not apply destructive production migrations.
+- If those structures already exist in a deployed environment, leave historical data intact and disable the cart feature via its flag; use a forward migration only if a verified schema adjustment is required.
+- A wishlist/saved-products list may let customers bookmark several products, but it must be clearly separate from a cart and must not imply a combined purchase.
+- Cross-sell/order-bump suggestions may be shown as a separate offer, but each item requires its own external checkout unless Kairos officially documents a supported bundled checkout and we test it end-to-end.
+- Pre-checkout persuasion may include product benefits, transparent pricing, real testimonials/social proof, applicable guarantee/returns terms, FAQs, urgency only when factually supported, and a clear provider handoff. Never fabricate scarcity, testimonials, countdowns or guarantees.
+- The provider receives the customer for payment. RUBI records redirect intent and attribution, not payment completion. Provider-confirmed sales require an official verified event/API/report or the existing audited documentary reconciliation process.
 
 ## Security and operational requirements
 
@@ -74,6 +88,7 @@ Do not overload `partner_type` or trust a browser-supplied mode. If the same par
 ## Acceptance tests
 
 1. One HUB product appears once in the catalog, but in multiple eligible partner storefronts without product duplication.
+2. One pre-checkout intent represents exactly one product and one external checkout redirect; no multi-product cart can be submitted as one purchase.
 2. A product that does not accept a partner mode is not shown to that mode.
 3. Pending/rejected partners, inactive agreements, revoked grants, inactive products, or unverified checkouts cannot generate/execute a link.
 4. Repeated eligibility/link-generation calls are idempotent.
