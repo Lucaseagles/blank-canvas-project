@@ -3,7 +3,7 @@ name: Sprint 382 Commerce Spine PostgreSQL 17 — disposable contract
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, sprint/382-commerce-spine-pr-a]
     paths:
       - "supabase/migrations/20261211120000_rubi_commerce_spine.sql"
       - "supabase/migrations/20261214120000_rubi_commerce_order_atomic.sql"
@@ -60,4 +60,4 @@ jobs:
       - name: Verify Commerce Spine catalog, RLS, grants and constraints
         run: psql -v ON_ERROR_STOP=1 -f scripts/rubi-local-commerce-spine-smoke.sql
       - name: Run Commerce Spine source contract tests
-        run: node --test src/lib/rubi-commerce-spine-schema.test.mjs src/lib/rubi-commerce-spine.test.mjs
+        run: node --test src/lib/rubi-commerce-spine-schema.test.mjs src/lib/rubi-commerce-spine.test.mjs src/lib/rubi-commerce-spine-atomic.test.mjs
