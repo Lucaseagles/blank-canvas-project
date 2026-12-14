@@ -11,7 +11,7 @@ psqlq() { psql "$SUPABASE_DB_URL" -X -A -t -q -v ON_ERROR_STOP=1 "$@"; }
 profile_id="$(psqlq -c "select id from public.commercial_profiles where user_id='${RUBI_QA_PARTNER_USER_ID}'::uuid and audience='partner' and status='approved'")"
 test -n "$profile_id"
 
-psqlq -c "insert into public.hub_partner_agreements(commercial_profile_id,commission_percent,active) values ('$profile_id',10,true) on conflict(commercial_profile_id) do update set active=true"
+psqlq -c "insert into public.hub_partner_agreements(commercial_profile_id,commission_percent,active) values ('$profile_id',0,true) on conflict(commercial_profile_id) do update set active=true"
 psqlq -c "insert into public.hub_partner_product_grants(commercial_profile_id,product_id,active) values ('$profile_id','${RUBI_QA_APPROVED_STORY_PRODUCT_ID}',true) on conflict(commercial_profile_id,product_id) do update set active=true"
 code="$(psqlq -c "insert into public.hub_partner_referral_links(commercial_profile_id,product_id,active) values ('$profile_id','${RUBI_QA_APPROVED_STORY_PRODUCT_ID}',true) on conflict(commercial_profile_id,product_id) do update set active=true returning code")"
 test -n "$code"
@@ -21,11 +21,35 @@ call_rpc() {
   psqlq -c "set role service_role; select public.rubi_bind_partner_customer_acquisition('$actor'::uuid,'$referral'::uuid)::text" | tail -n 1
 }
 
-# Positive path and idempotency.
-first="$(call_rpc "$RUBI_QA_CONSUMER_USER_ID" "$code")"
-[[ "$first" == *'"bound": true'* && "$first" == *'"status": "bound"'* ]]
+# Race two independent PostgreSQL sessions for the same customer's first-touch.
+# This must be the first binding attempt; no DELETE privilege or cleanup is needed.
+call_rpc "$RUBI_QA_CONSUMER_USER_ID" "$code" > "$RUNNER_TEMP/rubi-acquisition-race-a.txt" &
+pid_a=$!
+call_rpc "$RUBI_QA_CONSUMER_USER_ID" "$code" > "$RUNNER_TEMP/rubi-acquisition-race-b.txt" &
+pid_b=$!
+wait "$pid_a"
+wait "$pid_b"
+race_a="$(cat "$RUNNER_TEMP/rubi-acquisition-race-a.txt")"
+race_b="$(cat "$RUNNER_TEMP/rubi-acquisition-race-b.txt")"
+for result in "$race_a" "$race_b"; do
+  [[ "$result" == *'"bound": true'* ]]
+  [[ "$result" == *'"status": "bound"'* || "$result" == *'"status": "already_bound"'* ]]
+done
+bound_count=0
+already_count=0
+[[ "$race_a" == *'"status": "bound"'* ]] && ((bound_count+=1))
+[[ "$race_b" == *'"status": "bound"'* ]] && ((bound_count+=1))
+[[ "$race_a" == *'"status": "already_bound"'* ]] && ((already_count+=1))
+[[ "$race_b" == *'"status": "already_bound"'* ]] && ((already_count+=1))
+[[ "$bound_count" == "1" && "$already_count" == "1" ]]
+
+# Repeated requests remain idempotent and preserve the original referral.
 repeat="$(call_rpc "$RUBI_QA_CONSUMER_USER_ID" "$code")"
 [[ "$repeat" == *'"bound": true'* && "$repeat" == *'"status": "already_bound"'* ]]
+count="$(psqlq -c "select count(*) from public.hub_partner_customer_acquisitions where customer_user_id='${RUBI_QA_CONSUMER_USER_ID}'::uuid and referral_link_id=(select id from public.hub_partner_referral_links where code='$code'::uuid)")"
+[[ "$count" == "1" ]]
+window="$(psqlq -c "select (expires_at-attributed_at between interval '89 days 23 hours' and interval '90 days 1 hour')::text from public.hub_partner_customer_acquisitions where customer_user_id='${RUBI_QA_CONSUMER_USER_ID}'::uuid")"
+[[ "$window" == "true" ]]
 
 # Self-referral and inactive links fail closed.
 self="$(call_rpc "$RUBI_QA_PARTNER_USER_ID" "$code")"
