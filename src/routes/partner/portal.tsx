@@ -139,8 +139,9 @@ function PartnerPortal() {
         {statsQuery.data && <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Links de produtos disponíveis</p><p className="text-3xl font-black">{statsQuery.data.links}</p></div>
           <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Visitas dos links disponíveis</p><p className="text-3xl font-black">{statsQuery.data.visits}</p></div>
+          <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Pré-checkouts visualizados</p><p className="text-3xl font-black">{statsQuery.data.precheckoutViews ?? 0}</p></div>
         </div>}
-        <p className="text-xs text-muted-foreground">Os indicadores de links e visitas incluem apenas ofertas atualmente disponíveis e autorizadas. Visitas históricas de ofertas revogadas permanecem registradas, mas não entram nesses indicadores. Visitas não representam compradores únicos, pedidos pagos ou comissões.</p>
+        <p className="text-xs text-muted-foreground">Os indicadores de links e visitas incluem apenas ofertas atualmente disponíveis e autorizadas. Visitas históricas de ofertas revogadas permanecem registradas, mas não entram nesses indicadores. Visitas e pré-checkouts visualizados não representam compradores únicos, retornos da Kairos, pedidos pagos ou comissões.</p>
       </section>
       {profile.partner_type==="affiliate"&&salesQuery.data&&(()=>{
         const goal=rubiAffiliateMilestoneFromConfirmedSales(salesQuery.data.sales);
