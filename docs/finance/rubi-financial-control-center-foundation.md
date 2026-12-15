@@ -205,3 +205,86 @@ These states must never be conflated in sprint reports.
 ## Sprint 259 — production schema drift
 
 The live database audit and exact release blockers are documented in [Sprint 259 production schema drift audit](./sprint-259-production-schema-drift-audit.md). The repository contains seven migrations after the production history head, and current runtime RPC signatures do not fully match production. No finance or partner payout flow should be marked live until the migration-history reconciliation and controlled deployment gates in that audit are complete.
+
+
+---
+
+# Sprint 383 — global administration versus partner finance amendment
+
+**This section is authoritative for dashboard scope and supersedes any earlier conflicting dashboard descriptions.** It is an architecture amendment, not evidence that the complete financial domain or new dashboards are deployed.
+
+## 12. Two distinct authority planes
+
+### 12.1 Shadow Master — RUBI Eagles global administration
+
+The single authorized Shadow Master account owns the global control plane. It needs an administrative dashboard for the whole application, not merely a larger partner finance page. Navigation/domains should include:
+
+- **Executive overview:** application health, active/pending/suspended consumers, merchants and partners, approved products, campaigns, referral links, visits, pre-checkouts, declarations awaiting reconciliation, confirmed sales, refunds/cancellations, commissions and payout state.
+- **Partner control:** applications, modalities, onboarding, approvals/rejections, product grants, agreement revisions/effective dates, referral links/codes, storefront/pre-checkout moderation, performance, holds, suspension, revocation and complete audit history.
+- **Product and offer governance:** canonical `hub_products`, supplier readiness, verified price/terms/checkout destination, publication, partner eligibility, templates and content permissions. Preserve `hub_products ≠ products`.
+- **Orders and reconciliation:** global order/declaration register, provider references, report imports, preview/mapping, validation, duplicate detection, suggested matches, ambiguity queue, review decisions, refunds and status history.
+- **Global finance:** provider-reported gross sales, confirmed paid sales, refunds, shipping, fees, net revenue only when all deductions are known, commission liabilities and payout allocations. Every metric must drill down to source/evidence and expose period, currency and source coverage.
+- **Intelligence and campaigns:** UTM source/medium/campaign/content/term, partner attribution, channel/product/campaign funnel and observed events.
+- **Application governance:** users and role boundaries, access reviews, security alerts, feature flags, audit log, privacy/retention, import/export controls and system health.
+
+Only the single Shadow Master can see cross-partner/global records and perform provider import, reconciliation approval and financial source corrections. Customer PII is masked by default and exposed only when strictly necessary and authorized. Do not create another master role or broad admin access.
+
+### 12.2 Partner workspace — self-scoped business dashboard
+
+A partner sees only their own approved profile and modality, active product grants, storefront/pre-checkout, referral links/campaigns, visits, attributed declarations, reconciled orders, confirmed sales, agreement-derived commission and their own payout history. They may edit only permitted partner presentation/campaign fields, submit evidence and manage personal goals/learning.
+
+Partners cannot see global turnover, another partner's performance or customers, supplier costs, internal audit notes, import provider reports, approve themselves, change agreement percentages, change official price/terms/checkout destination, or set paid/refunded/commission states.
+
+The partner dashboard is a scoped projection of canonical records, not an independent ledger. Global and partner dashboards must share source facts and calculation definitions, with authorization enforced server-side and by RLS where applicable.
+
+### 12.3 Consumer and merchant scopes
+
+Consumers see only their own declarations and securely matched orders in Meus pedidos. Merchants/suppliers see only their own commercial records where the existing contract authorizes it. Neither scope inherits Shadow Master permissions or partner financial visibility.
+
+## 13. Canonical data sources and production truth
+
+Use existing partner-specific sources for partner commission and payout history:
+- `hub_partner_confirmed_sales` remains the partner-attributed confirmed-sale source;
+- `hub_partner_agreements` remains the commercial terms source;
+- `hub_partner_commission_payouts` and `hub_partner_commission_payout_items` remain the partner payout source;
+- `hub_partner_referral_links` / visits remain attribution/traffic sources;
+- existing `admin_audit_log` and audited reconciliation RPC remain the owner review/audit path.
+
+The repository's commerce spine migration defines `rubi_orders` and `rubi_order_events`, but the previous production baseline did not include that migration in deployed history. Do not wire production dashboards to those tables until pending migrations are reconciled and deployment/runtime verification passes.
+
+The repository contains the proposed general `rubi_finance_*` migrations, but the prior production audit found that financial domain was not deployed. Do not display its metrics as live or zero. Existing specialized partner finance must be adapted by references, not replaced abruptly. Do not copy the same sale/commission/payout into another ledger.
+
+## 14. Metric definitions and display rules
+
+- **Confirmed gross sales:** only reconciled provider orders or existing authorized verified sale records.
+- **Confirmed sales count:** distinct valid paid sales under documented duplicate/refund rules; exclude declarations and redirects.
+- **Unique buyers:** securely resolved distinct identities; never equate sessions with people.
+- **Average ticket:** confirmed eligible gross amount divided by confirmed valid sales, with documented refund treatment.
+- **Net revenue:** show only when fees, discounts, refunds and other required deductions are available; otherwise show unavailable/incomplete, not an estimate disguised as fact.
+- **Shipping:** provider-reported shipping amount, separate from product revenue.
+- **Awaiting reconciliation:** separate count/value of declarations and unmatched provider rows; never include in confirmed revenue or payable commissions.
+- **Partner commission:** existing audited sale calculation using the effective registered agreement revision.
+- **Commission pending/held/eligible/paid:** distinct states; calculated entitlement is not proof of payout.
+- **Application health and funnel:** clearly label observed, estimated and confirmed data; never manufacture traffic, sales, conversion or ROAS.
+
+Every financial card must have date range, currency, source/update timestamp, definition and drill-down. Partial or missing provider coverage must be visible.
+
+## 15. Import and security boundary
+
+Kairos UTM visibility was manually tested on a specific order/request. That does not prove API, webhook, automatic email/report delivery or payment notification. Until an official mechanism is documented and tested, provider report intake remains a Shadow Master-only manual import workflow, limited to formats actually available and inspected.
+
+The import process must preview, validate, map statuses, retain batch/hash/provenance, deduplicate idempotently, match exact provider order reference first, route ambiguity to review and append audit events. UTM is attribution, not payment proof. Consumer declarations, return URLs, partner claims and outbound clicks never set paid state.
+
+RLS/server functions must enforce Owner global, partner self-only, consumer own-order and merchant authorized-own-record scopes. No browser input may choose a trusted partner identity, commission, provider status or financial amount. Test IDOR/cross-partner isolation and audit atomicity.
+
+## 16. Delivery sequence
+
+1. Read-only reconcile production migration history, deployed schema, grants/RLS/RPCs and current repository migrations. Resolve the gap before relying on new tables.
+2. Build a source-to-screen map for current partner/admin dashboards and the canonical sources above.
+3. Implement declaration and consumer Meus pedidos only after schema/auth ownership gaps are resolved.
+4. Implement provider report intake and reconciliation using an actual inspected export.
+5. Build Shadow Master global admin views and partner self-scoped projections separately over canonical sources.
+6. Test calculations, duplicates, refunds, authorization, privacy, idempotency, audit and same-HEAD CI/E2E.
+7. Keep unverified modules feature-flagged/off. No production migration is authorized by this amendment.
+
+Release rule: a documented design, a UI card, a UTM value or a consumer declaration is not a live paid sale. Production and provider capabilities must be verified independently.
