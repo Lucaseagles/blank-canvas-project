@@ -190,14 +190,17 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
   }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe(true);
 
-  const session = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
-    if (!key) return null;
-    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
-  });
-  const accessToken = session?.access_token;
-  const customerId = session?.user?.id;
-  if (!accessToken || !customerId) throw new Error("Confirmation callback did not establish an authenticated browser session.");
+  let session = null;
+  await expect.poll(async () => {
+    session = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
+      if (!key) return null;
+      try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+    });
+    return Boolean(session?.access_token && session?.user?.id);
+  }, { timeout: 15000, intervals: [250, 500, 1000] }).toBe(true);
+  const accessToken = session.access_token;
+  const customerId = session.user.id;
 
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   const linkResponse = await fetch(
