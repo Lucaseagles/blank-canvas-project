@@ -55,6 +55,6 @@ test("precheckout authentication callback preserves consumer intent for email an
  assert.match(auth,/provider: "google"/);
  assert.match(register,/signInWithOAuth/);
  assert.match(register,/audience: search\.audience/);
- assert.match(onboarding,/metadata\.full_name/);
+ assert.match(onboarding,/metadata\[['"]full_name['"]\]/);
  assert.match(onboarding,/audience === "consumer"/);
 });
