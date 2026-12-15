@@ -179,7 +179,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   const messageResponse = await fetch(`${mailpit}/message/${encodeURIComponent(messageId)}`);
   if (!messageResponse.ok) throw new Error("Mailpit could not return the isolated confirmation message.");
   const message = await messageResponse.json();
-  const body = [message.HTML || "", message.Text || ""].join("\\n");
+  const body = [message.HTML || "", message.Text || ""].join("\n");
   const candidates = [...body.matchAll(/https?:\\/\\/[^\\s"'<>]+/g)].map(match => match[0].replace(/&amp;/g, "&"));
   const confirmationUrl = candidates.find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
   if (!confirmationUrl) throw new Error("Signup email did not contain a Supabase signup confirmation link.");
@@ -189,6 +189,15 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     const current = new URL(page.url());
     return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
   }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe(true);
+
+  const session = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
+    if (!key) return null;
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+  });
+  const accessToken = session?.access_token;
+  const customerId = session?.user?.id;
+  if (!accessToken || !customerId) throw new Error("Confirmation callback did not establish an authenticated browser session.");
 
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   const linkResponse = await fetch(
@@ -202,11 +211,11 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
 
   await expect.poll(async () => {
     const response = await fetch(
-      `${supabaseUrl}/rest/v1/hub_partner_customer_acquisitions?referral_link_id=eq.${referralLinkId}&select=customer_user_id&limit=10`,
+      `${supabaseUrl}/rest/v1/hub_partner_customer_acquisitions?referral_link_id=eq.${referralLinkId}&customer_user_id=eq.${customerId}&select=customer_user_id&limit=10`,
       { headers }
     );
     if (!response.ok) return false;
     const rows = await response.json();
-    return rows.some(row => Boolean(row.customer_user_id));
+    return rows.length === 1 && rows[0].customer_user_id === customerId;
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
 });
