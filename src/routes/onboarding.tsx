@@ -54,7 +54,7 @@ function CommercialOnboarding() {
     void supabase.auth.getUser().then(({ data, error }) => {
       if (!active || error || !data.user) return;
       const metadata = data.user.user_metadata ?? {};
-      const candidate = metadata.display_name ?? metadata.full_name ?? metadata.name;
+      const candidate = metadata['display_name'] ?? metadata['full_name'] ?? metadata['name'];
       if (typeof candidate === "string" && candidate.trim().length >= 2) setDisplayName(candidate.trim().slice(0, 120));
     });
     return () => { active = false; };
