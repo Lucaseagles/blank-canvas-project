@@ -39,3 +39,22 @@ test("signup and login retain the product return journey and partner acquisition
  assert.match(auth,/search\.audience/);
  assert.match(auth,/safeReturn/);
 });
+
+
+test("precheckout authentication callback preserves consumer intent for email and Google and returns existing consumers to the offer",()=>{
+ const auth=read("../routes/auth.tsx");
+ const register=read("../routes/register.tsx");
+ const onboarding=read("../routes/onboarding.tsx");
+ const pre=read("../components/store/RubiPreCheckout.tsx");
+ assert.match(pre,/audience: "consumer"/);
+ assert.match(auth,/if \(!search\.partner_ref && !search\.returnTo && !search\.audience\) return/);
+ assert.match(auth,/commercial_profiles/);
+ assert.match(auth,/eq\("audience", "consumer"\)/);
+ assert.match(auth,/safeReturn \?\? "\/feed"/);
+ assert.match(auth,/signInWithOAuth/);
+ assert.match(auth,/provider: "google"/);
+ assert.match(register,/signInWithOAuth/);
+ assert.match(register,/audience: search\.audience/);
+ assert.match(onboarding,/metadata\.full_name/);
+ assert.match(onboarding,/audience === "consumer"/);
+});
