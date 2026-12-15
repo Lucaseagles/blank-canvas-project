@@ -207,3 +207,165 @@ Reuse their audited workflows. The repository contains first-touch acquisition m
 - Product-allowed modality configuration must be designed only after full existing schema/migration review.
 - Kairos attribution and payment-confirmation capabilities remain unverified. Do not claim automatic sale attribution until official evidence is tested.
 - This document is a design/contract artifact; it does not mean the UI, pre-checkout engine, growth programs or end-to-end integrations are already implemented.
+
+
+---
+
+# Sprint 383 — authoritative architecture amendment: administration, orders, sales and reconciliation
+
+**This section supersedes any earlier statement in this document that conflicts with the Sprint 383 decisions below.** It is an architecture contract, not proof that every screen, importer, provider integration or workflow is already implemented.
+
+## A. Two distinct dashboard authority levels
+
+RUBI has one global administration plane and scoped partner workspaces. They are not two versions of the same financial dashboard.
+
+### A1. Shadow Master / RUBI Eagles Administration — global control plane
+
+Only the single authorized Shadow Master account can access this scope. It is the operational, commercial, financial and governance control center for the whole application. It includes:
+
+- **Global overview:** application health and activity, active/pending/suspended partners, approved products, campaigns, referral links, visits, pre-checkouts, declared orders, reconciled orders, confirmed sales, cancellations/refunds, commissions and payout state.
+- **Partner administration:** applications, identity/profile, approved modalities, onboarding, product grants, agreement terms and revisions, link/campaign status, performance, compliance, holds, suspension/revocation and complete history.
+- **Products and offers:** canonical `hub_products` governance, suppliers, price/terms/checkout validation, publication, partner eligibility, pre-checkout templates and partner presentation approvals. Keep `hub_products` distinct from `products`.
+- **Financial administration:** global order register, provider-reported gross amounts, confirmed paid sales, refunds/cancellations, fees, shipping, net revenue only where all required deductions are known, commission liabilities and payout records. Every total drills down to its source records and evidence.
+- **Tracking and intelligence:** partner code, referral identity, UTM source/medium/campaign/content/term, landing/pre-checkout events, outbound attempts, return declarations, attribution decisions and channel/product/campaign performance.
+- **Reconciliation center:** report upload, import preview, schema/column mapping, validation errors, duplicate detection, match suggestions, ambiguous-case queue, approval/rejection, import history and audit evidence.
+- **Governance and security:** append-only audit, role and access review, feature flags, privacy/retention controls, export controls and exception monitoring.
+
+The global administration may see all partner and order records required for operation. Customer PII is masked by default and revealed only to the Shadow Master where strictly necessary for support, reconciliation or a lawful operational purpose. Partner views never inherit this global permission.
+
+### A2. Partner workspace — strictly self-scoped
+
+A partner sees only their own approved profile, modalities, active product grants, storefront/pre-checkout, referral links, campaigns, visits, attributed declarations, reconciled orders, confirmed sales and agreement-derived commission/payout information. They can manage permitted content and campaign settings, submit evidence and see their own growth/learning/missions.
+
+Partners cannot:
+- view another partner, another partner's customer/order data, global turnover, supplier costs, global commissions or internal audit notes;
+- approve themselves, alter agreements/commission percentages, change official product facts/prices/terms/checkout URLs, or mark a sale paid;
+- import provider reports, finalize reconciliation, edit financial source records or override payment/refund statuses.
+
+The partner financial dashboard is a projection of their own eligible records, not an independent ledger. Admin and partner dashboards must use the same canonical source records and calculations with different server-enforced scopes.
+
+### A3. Consumer workspace
+
+The consumer can access their own order declarations and any securely matched provider orders in **Meus pedidos**. They see only information belonging to their authenticated account or a securely linked session. No partner access to customer PII is implied by attribution.
+
+## B. Purchase-return and consumer declaration lifecycle
+
+After the consumer leaves the RUBI pre-checkout for Kairos, the return experience may show a small, dismissible, frequency-controlled prompt:
+
+> Você realizou sua compra? Confirme para acompanhar seu pedido.
+
+Actions:
+- **Sim, quero acompanhar minha compra:** create a consumer-submitted purchase declaration linked to the existing pre-checkout/visit/session, product, referral identity, partner code and campaign/UTM snapshot.
+- **Ainda não comprei:** dismiss without creating a purchase declaration.
+
+The prompt is optional, never coercive, does not block browsing and does not claim that returning to RUBI proves payment. The consumer can also create/access declarations from **Meus pedidos**. Provide clear instructions before redirect that they can return to the same RUBI link or open Meus pedidos.
+
+The declaration is a claim/intent record, not a paid order, confirmed sale, commission event or fulfillment status. Its initial state must be equivalent to `declared / awaiting_reconciliation`. The UI must say **Declaração recebida — aguardando confirmação financeira**. It must not show “pagamento confirmado”, “pedido em preparação”, “enviado” or “entregue” without matching source evidence.
+
+A declaration preserves correlation to the original journey and partner attribution, but the consumer cannot set trusted partner IDs, payment state, amount, commission or provider status from the browser. If the consumer enters an external order reference, store it as an unverified reference until reconciliation. Avoid collecting CPF, payment credentials or unnecessary PII.
+
+## C. RUBI Orders, Sales, Intelligence and Reconciliation — one connected architecture
+
+These are product areas/modules over canonical records, not four duplicate databases:
+
+1. **RUBI Orders:** consumer purchase declarations, provider order references, customer-visible timeline and Meus pedidos.
+2. **RUBI Sales:** global and partner-scoped financial projections over reconciled/confirmed source records.
+3. **RUBI Intelligence:** UTM, referral identity, campaign and first-party funnel/behavior observations.
+4. **RUBI Reconciliation:** Shadow Master-only provider report import, validation, matching, exceptions, confirmation and audit.
+
+### C1. Reuse the current commerce spine
+
+The current main branch includes migration `supabase/migrations/20261211120000_rubi_commerce_spine.sql`, which creates `rubi_orders`, `rubi_order_items`, `rubi_order_events`, `rubi_carts` and `rubi_cart_items`. These structures must be inspected and extended only where the Sprint 383 lifecycle requires it. Do not recreate them and do not revive a multi-product cart checkout: the approved V1 commercial journey remains one product → one RUBI pre-checkout → one external provider checkout.
+
+The existing order schema's current statuses are intent/redirect states, not payment confirmation. Do not infer that an existing `rubi_orders` row is a Kairos paid order. Before implementation, inspect actual migrations, constraints, RLS, grants, server functions and deployed catalog. The earlier sentence in this document suggesting that `rubi_orders` does not exist is superseded by the current-main migration fact above.
+
+Reuse existing canonical sources:
+- `commercial_profiles`, partner agreements, product grants and referral links for partner authorization and identity;
+- existing referral visits and `analytics_events` for first-party funnel observations;
+- `rubi_orders` / `rubi_order_events` for the existing commerce intent and event spine;
+- `hub_partner_confirmed_sales` and the existing audited commission calculation for confirmed partner sales;
+- existing audit infrastructure for administrative decisions.
+
+Do not add a parallel partner directory, acquisition ledger, confirmed-sales ledger, commission ledger or payout ledger. Link records through stable internal IDs and provider references where a verified relationship exists. Preserve the existing first-touch 90-day rule; acquisition is not a sale.
+
+### C2. UTM and stable partner identity
+
+RUBI generates an immutable internal partner code/reference for each approved attribution identity and associates it server-side with the existing partner + product + campaign/referral link. The code is a stable identifier, not the partner's display name and not proof of payment.
+
+Where Kairos accepts and retains the UTM parameters, use a documented mapping such as:
+- `utm_source`: traffic source/channel;
+- `utm_medium`: placement/type;
+- `utm_campaign`: product or campaign identifier;
+- `utm_content`: RUBI partner code or creative/link variant;
+- `utm_term`: optional approved audience/keyword label.
+
+Never place customer PII in UTM values. Preserve incoming values and RUBI's own referral identity through the pre-checkout redirect. Do not assume that a UTM in the Kairos order automatically sends a notification or order record back to RUBI.
+
+A recent manual test confirmed that Kairos displays UTM information on the order/request record. This proves that the tested UTM reached and was visible in Kairos for that test; it does **not** prove an API, webhook, automatic report delivery, payment callback or complete parameter preservation in every path. Treat the provider as externally observed until a supported data-return mechanism is independently tested.
+
+### C3. Kairos report import and reconciliation
+
+Until an official API/webhook or automatic report delivery is documented and tested, the supported operational path is an authorized Shadow Master importing an available Kairos report/export into RUBI. Do not claim that Kairos currently has a tested CSV/XLSX export format or automatic email delivery until the actual file/workflow is inspected.
+
+The importer must:
+1. accept only explicitly supported file formats and validated size/content;
+2. show a preview and require column/status mapping before commit;
+3. retain import batch metadata, source filename, content hash, actor, timestamp and audit reference;
+4. normalize provider order IDs, UTM values, product identifiers, amounts, currency, timestamps and provider status without discarding original values;
+5. deduplicate and upsert idempotently so reimporting the same report cannot create duplicate orders or sales;
+6. match using external order ID first, then verified partner code/UTM, product and other reliable fields;
+7. route ambiguous or conflicting matches to manual review;
+8. map only provider-reported payment/cancel/refund/fulfillment states; never treat every row as paid;
+9. create/update the canonical order/event and existing confirmed-sale path atomically where the schema supports it, with an audit event;
+10. keep unmatched, rejected and corrected rows traceable without silently overwriting evidence.
+
+UTM identifies the traffic/partner attribution carried by a provider order. UTM alone does not prove payment. A paid sale requires provider evidence with a paid/settled status or the existing authorized documentary verification path. A consumer declaration, return URL, screenshot or click is not automatically a confirmed sale.
+
+## D. Status model and truth boundaries
+
+Keep separate lifecycle dimensions where needed; do not force every operational state into one ambiguous status.
+
+- **Consumer declaration:** not declared → declared / awaiting reconciliation → matched to provider order → closed/linked.
+- **Financial state:** unknown → pending payment → paid/settled → cancelled/failed/refunded/partially refunded, only as supported by provider evidence.
+- **Fulfillment state:** unknown → preparing → shipped/in transit → delivered, only when the provider/supplier report explicitly contains those states.
+- **Reconciliation state:** unmatched → suggested match → confirmed match / rejected / manual review.
+
+A return to RUBI, consumer click, partner assertion or outbound redirect cannot advance financial state. “In transit” and “delivered” cannot be inferred from paid status. Preserve original provider status and the mapping/version used.
+
+## E. Financial metrics — global versus partner calculations
+
+All financial cards must expose their definition, time window, currency and drill-down.
+
+- **Confirmed gross revenue / faturamento confirmado:** sum only of reconciled provider orders in a verified paid/settled state, with explicit treatment of partial refunds.
+- **Confirmed sales:** count of distinct valid paid orders after duplicate/cancellation/refund rules; declarations are excluded.
+- **Unique buyers:** distinct securely resolved customer identities within the selected period; do not equate anonymous sessions or order count with people.
+- **Average ticket:** confirmed gross amount divided by confirmed valid paid orders, with documented refund treatment.
+- **Net revenue:** only when the required fees, discounts, refunds and other deductions are present and reconciled. Otherwise show “not available / incomplete source data”, not an invented estimate.
+- **Shipping:** show the provider-reported shipping amount separately from product revenue; do not infer margin/profit.
+- **Awaiting reconciliation:** count and value of declarations/provider orders not yet confirmed, shown separately and never included in confirmed revenue or commission payable.
+- **Partner commission:** derived only from the existing agreement revision and confirmed eligible sale path. Pending/held/paid states remain distinct.
+
+The Shadow Master sees global totals and cross-partner/product/provider breakdowns. A partner sees only their own eligible attributable orders, confirmed sales and agreement-derived commission. A partner must never see the global total or another partner's contribution.
+
+## F. Security and audit requirements
+
+- RLS and server-side authorization must enforce Shadow Master global scope, partner self-scope and consumer own-order scope.
+- Do not authorize based on user-editable metadata or browser-supplied IDs.
+- The consumer declaration endpoint must be rate-limited, idempotent and bound to a valid journey/session/order context; duplicate taps must not create duplicate declarations.
+- Provider import and financial confirmation are Shadow Master-only server operations; no partner or consumer can set paid/refunded/commission status.
+- Mask customer PII in partner and general analytics views. Keep sensitive fields out of UTM, logs and partner-visible audit metadata.
+- Append every import, match, rejection, manual override, payment-state change, refund and correction to an auditable history with actor, time, source, reason and correlation ID.
+- No production migration or production data write is authorized by this architecture amendment.
+
+## G. Delivery sequence and acceptance gates
+
+1. Reconcile current-main commerce spine, referral/analytics sources, confirmed-sale ledger, commission calculation, audit system, RLS and grants. Produce a source-to-screen map before coding.
+2. Implement the optional consumer declaration and secure Meus pedidos projection on existing order/event structures. Test idempotency, unauthenticated/anonymous continuity where supported, auth ownership and return prompt frequency controls.
+3. Implement the Shadow Master report-import preview/validation and idempotent reconciliation workflow for the first actually available Kairos export format.
+4. Add status mapping, manual exception review, immutable import history and atomic audit/confirmed-sale integration.
+5. Build global administration dashboards and partner self-scoped dashboards as separate server-authorized projections over the same canonical records.
+6. Add consumer timeline and only display provider-supported fulfillment states.
+7. Run RLS/IDOR tests for all three scopes, cross-partner isolation, declaration forgery tests, duplicate/reimport tests, refund/reversal tests, financial metric tests, TypeScript, lint, build, E2E and all required same-HEAD CI gates.
+8. Keep feature flags off until the complete acceptance suite passes. No claims of automatic Kairos integration until the external mechanism is documented and verified.
+
+**Release rule:** architecture documentation, UI counters, a consumer declaration, UTM visibility or a successful test fixture do not establish a real paid sale. Only reconciled provider evidence or the existing authorized documentary verification path can update confirmed sales and commission calculations.
