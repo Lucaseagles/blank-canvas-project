@@ -164,7 +164,7 @@ function LoginPage() {
       const safeReturn = safeInternalReturn(search.returnTo);
       if (search.audience === "consumer" && data.user) {
         const { data: consumerProfile, error: profileError } = await supabase
-          .from("commercial_profiles")
+          .from("commercial_profiles" as any)
           .select("id")
           .eq("user_id", data.user.id)
           .eq("audience", "consumer")
