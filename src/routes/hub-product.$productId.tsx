@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 import { getRetailHubProduct } from "@/lib/hub-catalog.functions";
 import { trackEvent } from "@/lib/analytics";
+import { RUBI_EVENT, trackRubiEvent } from "@/lib/rubi-event-taxonomy";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft,ArrowRight,PlayCircle,ShieldCheck,ShoppingBag } from "lucide-react";
 import { RubiPreCheckout } from "@/components/store/RubiPreCheckout";
@@ -39,7 +40,8 @@ function HubProductDetail() {
     const attribution = currentRubiOrganicAttribution(product.id);
     const source = attribution?.source ?? "rubi_store";
     const campaign = attribution?.campaign ?? null;
-    void trackEvent("RUBI_STORE_PRODUCT_VIEW", {
+    void trackRubiEvent(RUBI_EVENT.PRODUCT_OFFER_VIEWED, {
+      event_legacy_name: "RUBI_STORE_PRODUCT_VIEW",
       product_id: product.id,
       source,
       utm_medium: attribution ? "organic_social" : null,
