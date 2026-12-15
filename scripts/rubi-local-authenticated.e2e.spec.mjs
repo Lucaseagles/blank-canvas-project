@@ -180,7 +180,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   if (!messageResponse.ok) throw new Error("Mailpit could not return the isolated confirmation message.");
   const message = await messageResponse.json();
   const body = [message.HTML || "", message.Text || ""].join("\n");
-  const candidates = [...body.matchAll(/https?:\\/\\/[^\\s"'<>]+/g)].map(match => match[0].replace(/&amp;/g, "&"));
+  const candidates = [...body.matchAll(/https?:\/\/[^\s"'<>]+/g)].map(match => match[0].replace(/&amp;/g, "&"));
   const confirmationUrl = candidates.find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
   if (!confirmationUrl) throw new Error("Signup email did not contain a Supabase signup confirmation link.");
 
