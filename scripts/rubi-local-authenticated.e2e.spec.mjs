@@ -143,3 +143,70 @@ for (const viewport of viewports) {
     });
   });
 }
+
+
+// Real local email-confirmation round trip: signup -> Mailpit message -> Supabase
+// verification link -> /auth callback -> authenticated server-side first-touch binding.
+test("email confirmation preserves partner_ref and installs first-touch acquisition", async ({ page }) => {
+  const code = process.env.RUBI_QA_PARTNER_REFERRAL_CODE;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!code || !supabaseUrl || !serviceKey) throw new Error("Missing isolated partner/email QA configuration.");
+
+  const email = `rubi-confirm-${Date.now()}@example.test`;
+  const password = `Rubi-QA-${Date.now()}-Aa9!`;
+  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=%2Ffeed`);
+  await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
+  await page.getByPlaceholder("Nome do Link Neural").fill("RUBI Email Confirmation QA");
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  await expect(page.getByText(/Verificação de Identidade/)).toBeVisible({ timeout: 20000 });
+
+  const mailpit = "http://127.0.0.1:54324/api/v1";
+  let messageId = null;
+  await expect.poll(async () => {
+    const response = await fetch(`${mailpit}/messages?limit=50`);
+    if (!response.ok) return false;
+    const payload = await response.json();
+    const message = (payload.messages || []).find(item =>
+      (item.To || []).some(recipient => String(recipient.Address || "").toLowerCase() === email.toLowerCase())
+    );
+    messageId = message?.ID || null;
+    return Boolean(messageId);
+  }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+
+  const messageResponse = await fetch(`${mailpit}/message/${encodeURIComponent(messageId)}`);
+  if (!messageResponse.ok) throw new Error("Mailpit could not return the isolated confirmation message.");
+  const message = await messageResponse.json();
+  const body = [message.HTML || "", message.Text || ""].join("\\n");
+  const candidates = [...body.matchAll(/https?:\\/\\/[^\\s"'<>]+/g)].map(match => match[0].replace(/&amp;/g, "&"));
+  const confirmationUrl = candidates.find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
+  if (!confirmationUrl) throw new Error("Signup email did not contain a Supabase signup confirmation link.");
+
+  await page.goto(confirmationUrl);
+  await expect.poll(() => {
+    const current = new URL(page.url());
+    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
+  }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe(true);
+
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  const linkResponse = await fetch(
+    `${supabaseUrl}/rest/v1/hub_partner_referral_links?code=eq.${encodeURIComponent(code)}&select=id`,
+    { headers }
+  );
+  if (!linkResponse.ok) throw new Error("Could not verify the isolated partner referral link.");
+  const links = await linkResponse.json();
+  if (!links.length) throw new Error("The partner referral link disappeared during email confirmation.");
+  const referralLinkId = links[0].id;
+
+  await expect.poll(async () => {
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/hub_partner_customer_acquisitions?referral_link_id=eq.${referralLinkId}&select=customer_user_id&limit=10`,
+      { headers }
+    );
+    if (!response.ok) return false;
+    const rows = await response.json();
+    return rows.some(row => Boolean(row.customer_user_id));
+  }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+});
