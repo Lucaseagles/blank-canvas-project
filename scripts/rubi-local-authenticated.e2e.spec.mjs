@@ -161,7 +161,13 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   await page.getByPlaceholder("operator@system.io").fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Inicializar Acesso" }).click();
-  await expect(page.getByText(/Verificação de Identidade/)).toBeVisible({ timeout: 20000 });
+  // The registration page intentionally redirects to /auth immediately after
+  // Supabase accepts signup; confirmation is delivered out-of-band by email.
+  // Assert the callback context here, then prove delivery through Mailpit below.
+  await expect.poll(() => {
+    const current = new URL(page.url());
+    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
+  }, { timeout: 20000, intervals: [250, 500, 1000] }).toBe(true);
 
   const mailpit = "http://127.0.0.1:54324/api/v1";
   let messageId = null;
