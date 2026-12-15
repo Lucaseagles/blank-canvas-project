@@ -46,6 +46,19 @@ function CommercialOnboarding() {
   const [restockFrequency,setRestockFrequency]=useState("unsure");
   const [batchSize,setBatchSize]=useState("unsure");
   const [creatorChannel,setCreatorChannel]=useState("");
+  // Google OAuth supplies a verified profile name; prefill it as a convenience.
+  // The consumer can edit it before the profile is saved.
+  useEffect(() => {
+    if (displayName.trim()) return;
+    let active = true;
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (!active || error || !data.user) return;
+      const metadata = data.user.user_metadata ?? {};
+      const candidate = metadata.display_name ?? metadata.full_name ?? metadata.name;
+      if (typeof candidate === "string" && candidate.trim().length >= 2) setDisplayName(candidate.trim().slice(0, 120));
+    });
+    return () => { active = false; };
+  }, [displayName]);
   useEffect(()=>{let active=true;void supabase.from("categories").select("id,name").eq("is_active",true).order("name").then(({data})=>{
    if(active)setCategories((data??[]).filter(c=>typeof c.name==="string") as Array<{id:string;name:string}>);
   });return()=>{active=false;};},[]);
