@@ -238,3 +238,18 @@ Only provider-reported or authorized verified evidence can update financial stat
 7. Run TypeScript, lint, build, E2E and all required CI gates on the same HEAD. Feature flags remain off until gates pass.
 
 No claim of production availability, automatic Kairos integration, payment confirmation or fulfillment may be made without matching deployed/runtime evidence.
+
+
+## 18. Sprint 383 correction — cart/order spine is repository-only and not the approved checkout
+
+The Sprint 382 migration creates a generic cart capable of multiple items and both catalog types. This is not approval to launch a multi-item RUBI/Kairos checkout. The commercial V1 remains one HUB product → existing RUBI pre-checkout → external provider checkout. Do not wire the generic cart into that path without a separately approved product decision.
+
+The production read-only reconciliation recorded in `docs/coverage/sprint-383-production-readonly-reconciliation-2026-12-15.md` confirms 219 deployed migrations ending at `20261118001747`; the repository contains 60 newer migration files, including the commerce spine. The production public schema inspection did not find `rubi_orders` or its related tables. Therefore:
+- the migration is present in GitHub main, not proven deployed to production;
+- no production order feature may depend on it yet;
+- no production migration may be applied selectively before the full 60-file ordered reconciliation;
+- no declaration UI should claim it can persist to production before schema deployment and runtime verification.
+
+The migration's `rubi_orders.user_id` is required and references `auth.users`; it does not support anonymous/guest order declarations. Its status constraint is limited to draft, pending_payment, redirected, cancelled and expired. It does not contain the Sprint 383 declaration, paid/refund or fulfillment lifecycle. Do not imply otherwise. Authenticated Meus pedidos can be designed on this spine only after migration deployment and authorization tests; guest continuity needs a separately designed secure capability or an explicit sign-in requirement for saving the declaration.
+
+The current migration defines `rubi_carts` as a generic multi-item structure. Do not add a second cart, order or declaration table to work around these gaps. First prove whether the existing order/event model can be extended safely after production migration reconciliation. Preserve the existing canonical pre-checkout, partner attribution and confirmed-sale path.
