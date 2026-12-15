@@ -20,6 +20,13 @@ const authSearchSchema = z.object({
   audience: z.enum(["consumer", "merchant", "partner"]).optional(),
 });
 
+const safeInternalReturn = (value?: string) => {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  const candidate = new URL(value, window.location.origin);
+  if (candidate.origin !== window.location.origin || ["/auth", "/register", "/onboarding"].includes(candidate.pathname)) return null;
+  return candidate.pathname + candidate.search + candidate.hash;
+};
+
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
@@ -43,38 +50,70 @@ function LoginPage() {
   const search = useSearch({ from: '/auth' });
   const trackReferral = useServerFn(processReferral);
   const bindPartnerAcquisition = useServerFn(bindMyPartnerCustomerAcquisition);
-  // Supabase email confirmation may establish a session automatically at emailRedirectTo.
-  // Bind the preserved partner code on the initial callback session only.
+  // Email-confirmation and OAuth callbacks also serve ordinary consumers;
+  // partner_ref is optional and only controls the separate acquisition binding.
   useEffect(() => {
-    if (!search.partner_ref) return;
+    if (!search.partner_ref && !search.returnTo && !search.audience) return;
     let active = true;
     void supabase.auth.getSession().then(async ({ data, error }) => {
-      if (!active || error || !data.session?.access_token) return;
-      try {
-        const acquisition = await bindPartnerAcquisition({
-          data: { accessToken: data.session.access_token, code: search.partner_ref! },
-        });
-        if (acquisition.bound && acquisition.status === "bound") {
-          toast.success("Convite de parceiro reconhecido. Bem-vindo à Hub Eagles.");
+      const session = data.session;
+      if (!active || error || !session?.access_token || !session.user?.id) return;
+      if (search.partner_ref) {
+        try {
+          const acquisition = await bindPartnerAcquisition({
+            data: { accessToken: session.access_token, code: search.partner_ref },
+          });
+          if (acquisition.bound && acquisition.status === "bound") {
+            toast.success("Convite de parceiro reconhecido. Bem-vindo à Hub Eagles.");
+          }
+        } catch (err) {
+          console.error("Partner acquisition confirmation binding failed:", err);
+          toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
         }
-      } catch (err) {
-        console.error("Partner acquisition confirmation binding failed:", err);
-        toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
       }
       if (!active) return;
-      const safeReturn = (() => {
-        if (!search.returnTo || !search.returnTo.startsWith("/") || search.returnTo.startsWith("//")) return null;
-        const candidate = new URL(search.returnTo, window.location.origin);
-        if (candidate.origin !== window.location.origin || ["/auth", "/register"].includes(candidate.pathname)) return null;
-        return candidate.pathname + candidate.search + candidate.hash;
-      })();
-      if (search.audience) {
+      const safeReturn = safeInternalReturn(search.returnTo);
+      if (search.audience === "consumer") {
+        const { data: consumerProfile, error: profileError } = await supabase
+          .from("commercial_profiles")
+          .select("id")
+          .eq("user_id", session.user.id)
+          .eq("audience", "consumer")
+          .maybeSingle();
+        if (!active) return;
+        if (!profileError && consumerProfile) {
+          await navigate({ to: safeReturn ?? "/feed", replace: true });
+        } else {
+          await navigate({ to: "/onboarding", search: { audience: "consumer", returnTo: safeReturn ?? undefined }, replace: true });
+        }
+      } else if (search.audience) {
         await navigate({ to: "/onboarding", search: { audience: search.audience, returnTo: safeReturn ?? undefined }, replace: true });
       } else if (safeReturn) {
         await navigate({ to: safeReturn, replace: true });
       }
     });
-    return () => { active = false; };
+    const handleGoogleLogin = async () => {
+    setIsLoading(true);
+    try {
+      const callback = new URL("/auth", window.location.origin);
+      callback.searchParams.set("audience", search.audience ?? "consumer");
+      const safeReturn = safeInternalReturn(search.returnTo);
+      if (safeReturn) callback.searchParams.set("returnTo", safeReturn);
+      if (search.partner_ref) callback.searchParams.set("partner_ref", search.partner_ref);
+      if (search.ref) callback.searchParams.set("ref", search.ref);
+      if (search.campaign_id) callback.searchParams.set("campaign_id", search.campaign_id);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callback.toString() },
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível iniciar o acesso com Google.");
+      setIsLoading(false);
+    }
+  };
+
+  return () => { active = false; };
   }, [search.partner_ref, search.returnTo, search.audience, bindPartnerAcquisition, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -122,8 +161,20 @@ function LoginPage() {
       }
 
       toast.success("Login realizado com sucesso. Acessando sistema...");
-      const safeReturn = search.returnTo && /^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo) && !["/auth", "/register"].includes(search.returnTo) ? search.returnTo : null;
-      if (search.audience) {
+      const safeReturn = safeInternalReturn(search.returnTo);
+      if (search.audience === "consumer" && data.user) {
+        const { data: consumerProfile, error: profileError } = await supabase
+          .from("commercial_profiles")
+          .select("id")
+          .eq("user_id", data.user.id)
+          .eq("audience", "consumer")
+          .maybeSingle();
+        if (!profileError && consumerProfile) {
+          await navigate({ to: safeReturn ?? "/feed", replace: true });
+        } else {
+          await navigate({ to: "/onboarding", search: { audience: "consumer", returnTo: safeReturn ?? undefined }, replace: true });
+        }
+      } else if (search.audience) {
         await navigate({ to: "/onboarding", search: { audience: search.audience, returnTo: safeReturn ?? undefined }, replace: true });
       } else if (safeReturn) {
         await navigate({ to: safeReturn, replace: true });
@@ -205,6 +256,11 @@ function LoginPage() {
               )}
             </Button>
           </form>
+
+          <Button type="button" variant="outline" className="mt-4 h-12 w-full rounded-2xl font-semibold" onClick={() => void handleGoogleLogin()} disabled={isLoading}>
+            <span aria-hidden="true" className="mr-3 text-lg font-black">G</span>
+            Continuar com Google
+          </Button>
 
           <div className="mt-4 text-center">
             <Link to="/reset-password" className="text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors inline-flex items-center justify-center min-h-[44px] px-2">
