@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createMyPartnerReferralLink, getMyPartnerReferralLinks } from "@/lib/partner-referrals.functions";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import { RubiPartnerStorefrontManager } from "@/components/partner/RubiPartnerSt
 import { RubiStorefrontEntry } from "@/components/store/RubiStorefrontEntry";
 import { RubiConversionGuide } from "@/components/growth/RubiConversionGuide";
 import { rubiAffiliateMilestoneFromConfirmedSales } from "@/lib/rubi-affiliate-commission-policy";
+import { RUBI_EVENT, trackRubiEvent } from "@/lib/rubi-event-taxonomy";
 
 export const Route = createFileRoute("/partner/portal")({ component: PartnerPortal });
 
@@ -74,6 +76,13 @@ function PartnerPortal() {
     retry: false,
   });
   const profile = query.data?.profile;
+  useEffect(() => {
+    if (!profile?.id || profile.status !== "approved") return;
+    void trackRubiEvent(RUBI_EVENT.PARTNER_PORTAL_VIEWED, {
+      actor_scope: "self",
+      partner_type: profile.partner_type ?? "partner",
+    }, { source: "rubi_partner_portal" });
+  }, [profile?.id, profile?.status, profile?.partner_type]);
   const products = (query.data?.products ?? []) as Product[];
   return <main className="mx-auto max-w-6xl space-y-8 px-4 py-28">
     <RubiStorefrontEntry audience="partner" />
