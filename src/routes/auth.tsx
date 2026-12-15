@@ -96,7 +96,7 @@ function LoginPage() {
       const safeReturn = safeInternalReturn(search.returnTo);
       if (search.audience === "consumer") {
         const { data: consumerProfile, error: profileError } = await (supabase as any)
-          .from("commercial_profiles")
+          .from("commercial_profiles" as any)
           .select("id")
           .eq("user_id", session.user.id)
           .eq("audience", "consumer")
