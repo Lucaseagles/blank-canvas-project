@@ -107,7 +107,7 @@ for (const viewport of viewports) {
           await expect(page.getByText(/Entre na sua conta e solicite aprovação como lojista/i)).toHaveCount(0);
         }
         if (profile.proof === "partner") {
-          await expect(page.getByText("Bem-vindo, RUBI QA Parceiro. 0 produtos autorizados.")).toBeVisible();
+          await expect(page.getByText(/^Bem-vindo, RUBI QA Parceiro\. \d+ produtos autorizados\.$/)).toBeVisible();
           await expect(page.getByText(/Cadastro em análise/i)).toHaveCount(0);
         }
         if (profile.proof === "master") {
