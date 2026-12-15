@@ -160,14 +160,28 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   await page.getByPlaceholder("Nome do Link Neural").fill("RUBI Email Confirmation QA");
   await page.getByPlaceholder("operator@system.io").fill(email);
   await page.locator('input[type="password"]').fill(password);
+  const authSignupResponses = [];
+  const pageErrors = [];
+  page.on("response", response => {
+    if (response.url().includes("/auth/v1/signup")) authSignupResponses.push({ status: response.status(), url: response.url() });
+  });
+  page.on("pageerror", error => pageErrors.push(error.message));
   await page.getByRole("button", { name: "Inicializar Acesso" }).click();
-  // The registration page intentionally redirects to /auth immediately after
-  // Supabase accepts signup; confirmation is delivered out-of-band by email.
-  // Assert the callback context here, then prove delivery through Mailpit below.
-  await expect.poll(() => {
-    const current = new URL(page.url());
-    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
-  }, { timeout: 20000, intervals: [250, 500, 1000] }).toBe(true);
+  // Signup must return to /auth with the original partner context before the
+  // out-of-band confirmation email is checked in Mailpit.
+  await expect.poll(async () => {
+    const state = await page.evaluate(() => ({
+      url: window.location.href,
+      text: document.body.innerText.slice(-1200),
+    }));
+    const current = new URL(state.url);
+    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code) return "redirected";
+    const failure = state.text.match(/Falha no registro[^\\n]*|User already registered|Email rate limit exceeded|Password should[^\\n]*/i);
+    if (failure) return `signup rejected: ${failure[0]} | ${JSON.stringify(authSignupResponses)}`;
+    if (authSignupResponses.some(item => item.status >= 400)) return `signup HTTP error: ${JSON.stringify(authSignupResponses)}`;
+    if (pageErrors.length) return `browser error: ${pageErrors.join(" | ")}`;
+    return `waiting at ${state.url}`;
+  }, { timeout: 20000, intervals: [250, 500, 1000] }).toBe("redirected");
 
   const mailpit = "http://127.0.0.1:54324/api/v1";
   let messageId = null;
