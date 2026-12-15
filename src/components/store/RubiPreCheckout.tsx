@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RubiStoreActivityProof } from "@/components/store/RubiStoreActivityProof";
 import { RubiEditorialDeadline } from "@/components/store/RubiEditorialDeadline";
 import { Link } from "@tanstack/react-router";
@@ -13,6 +13,7 @@ import { getRubiRelatedProducts, getRubiCheckoutReadiness } from "@/lib/rubi-pre
 import { markRubiPartnerPrecheckoutViewed } from "@/lib/rubi-partner-precheckout-stage.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/analytics";
+import { RUBI_EVENT, trackRubiEvent } from "@/lib/rubi-event-taxonomy";
 import { RubiPostSignupActivation } from "@/components/store/RubiPostSignupActivation";
 import { currentRubiOrganicAttribution } from "@/lib/rubi-organic-campaigns";
 import { getRubiEditorialSection } from "@/lib/rubi-editorial-context";
@@ -56,6 +57,75 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
   const [redirecting, setRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [inviteEligible, setInviteEligible] = useState(false);
+  const exitRecorded = useRef(false);
+
+  // Observe one pre-checkout exposure and a best-effort page exit. An exit
+  // signal is not proof of abandonment; page lifecycle events are imperfect.
+  useEffect(() => {
+    const journeyKey = `rubi_precheckout_viewed:${product.id}:${partnerCode || "direct"}`;
+    let shouldRecord = true;
+    try {
+      if (window.sessionStorage.getItem(journeyKey) === "1") shouldRecord = false;
+      else window.sessionStorage.setItem(journeyKey, "1");
+    } catch {
+      // Analytics remains best-effort when browser storage is unavailable.
+    }
+    if (shouldRecord) {
+      void trackRubiEvent(RUBI_EVENT.PRECHECKOUT_VIEWED, {
+        product_id: product.id,
+        origin,
+        referral_context_present: Boolean(partnerCode),
+      }, { productId: product.id, source: origin === "partner" ? "rubi_partner" : "rubi_store" });
+    }
+
+    const recordExit = (signal: "pagehide" | "visibility_hidden") => {
+      if (exitRecorded.current) return;
+      exitRecorded.current = true;
+      void trackRubiEvent(RUBI_EVENT.PRECHECKOUT_EXIT_OBSERVED, {
+        product_id: product.id,
+        origin,
+        exit_signal: signal,
+        referral_context_present: Boolean(partnerCode),
+      }, { productId: product.id, source: origin === "partner" ? "rubi_partner" : "rubi_store" });
+    };
+    const onPageHide = () => recordExit("pagehide");
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") recordExit("visibility_hidden");
+    };
+    window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [product.id, partnerCode, origin]);
+
+  // This marker records only that the browser returned to the RUBI page after
+  // an outbound attempt. It is not a provider callback, order, or payment proof.
+  useEffect(() => {
+    const key = `rubi_checkout_attempt:${product.id}`;
+    let raw: string | null = null;
+    try {
+      raw = window.sessionStorage.getItem(key);
+      if (!raw) return;
+      const attempt = JSON.parse(raw) as { id?: unknown; startedAt?: unknown; origin?: unknown; partnerContext?: unknown };
+      if (typeof attempt.id !== "string" || typeof attempt.startedAt !== "number") return;
+      window.sessionStorage.removeItem(key);
+      void trackRubiEvent(RUBI_EVENT.CHECKOUT_RETURN_OBSERVED, {
+        product_id: product.id,
+        journey_attempt_id: attempt.id,
+        outbound_started_at: new Date(attempt.startedAt).toISOString(),
+        return_observed_at: new Date().toISOString(),
+        origin: attempt.origin === "partner" ? "partner" : "store",
+        referral_context_present: attempt.partnerContext === true,
+        evidence_type: "same_browser_session_return_marker",
+        payment_status: "unknown",
+      }, { productId: product.id, source: attempt.origin === "partner" ? "rubi_partner" : "rubi_store" });
+    } catch {
+      // Malformed or unavailable browser storage is ignored safely.
+      try { window.sessionStorage.removeItem(key); } catch { /* no-op */ }
+    }
+  }, [product.id]);
 
   const related = useQuery({
     queryKey: ["rubi-precheckout-related", product.id],
@@ -126,16 +196,44 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       // Editorial campaign context applies only to a direct Store visit.
       // Partner referral attribution always stays with its verified code.
       const organic = origin === "store" ? currentRubiOrganicAttribution(product.id) : null;
+      const attemptId = crypto.randomUUID();
+      const eventOptions = {
+        productId: product.id,
+        source: origin === "partner" ? "rubi_partner" : organic?.source ?? "rubi_store",
+      };
+      // Await the intent event before navigation, but never block a valid
+      // checkout if telemetry is unavailable.
       try {
-        await trackEvent("RUBI_PRECHECKOUT_CONTINUE", {
-        product_id: product.id, origin, has_partner_referral: !!partnerCode,
-        action: "external_checkout_intent",
-        utm_medium: organic ? "organic_social" : null,
-        utm_campaign: organic?.campaign ?? null,
-        editorial_section_id: origin === "store" ? getRubiEditorialSection(product.id) : null,
-        }, { productId: product.id, source: origin === "partner" ? "rubi_partner" : organic?.source ?? "rubi_store" });
+        await trackRubiEvent(RUBI_EVENT.CHECKOUT_CTA_CLICKED, {
+          product_id: product.id,
+          origin,
+          journey_attempt_id: attemptId,
+          referral_context_present: Boolean(partnerCode),
+          editorial_section_id: origin === "store" ? getRubiEditorialSection(product.id) : null,
+        }, eventOptions);
+        await trackRubiEvent(RUBI_EVENT.CHECKOUT_REDIRECT_STARTED, {
+          product_id: product.id,
+          origin,
+          journey_attempt_id: attemptId,
+          referral_context_present: Boolean(partnerCode),
+          utm_medium: organic ? "organic_social" : null,
+          utm_campaign: organic?.campaign ?? null,
+          editorial_section_id: origin === "store" ? getRubiEditorialSection(product.id) : null,
+          destination_host: url.hostname,
+          payment_status: "unknown",
+        }, eventOptions);
       } catch {
         // A telemetry outage must never prevent a freshly authorized purchase.
+      }
+      try {
+        window.sessionStorage.setItem(`rubi_checkout_attempt:${product.id}`, JSON.stringify({
+          id: attemptId,
+          startedAt: Date.now(),
+          origin,
+          partnerContext: Boolean(partnerCode),
+        }));
+      } catch {
+        // Return observation is best-effort; checkout remains available.
       }
       window.location.assign(url.toString());
     } catch {
