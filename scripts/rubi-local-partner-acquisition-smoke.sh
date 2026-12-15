@@ -64,4 +64,5 @@ privileges="$(psqlq -c "select has_table_privilege('authenticated','public.hub_p
 [[ "$privileges" == "false:false" ]]
 
 
+echo "RUBI_QA_PARTNER_REFERRAL_CODE=$code" >> "$GITHUB_ENV"
 echo "PASS: PostgreSQL 17 partner acquisition positive/idempotent path, 90-day window, self-referral/inactive-link rejection, client privilege isolation and concurrent first-touch uniqueness."
