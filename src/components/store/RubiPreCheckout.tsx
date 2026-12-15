@@ -74,6 +74,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       void trackRubiEvent(RUBI_EVENT.PRECHECKOUT_VIEWED, {
         product_id: product.id,
         origin,
+        referral_link_code: partnerCode ?? null,
         referral_context_present: Boolean(partnerCode),
       }, { productId: product.id, source: origin === "partner" ? "rubi_partner" : "rubi_store" });
     }
@@ -117,6 +118,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         outbound_started_at: new Date(attempt.startedAt).toISOString(),
         return_observed_at: new Date().toISOString(),
         origin: attempt.origin === "partner" ? "partner" : "store",
+        referral_link_code: typeof attempt.partnerCode === "string" ? attempt.partnerCode : null,
         referral_context_present: attempt.partnerContext === true,
         evidence_type: "same_browser_session_return_marker",
         payment_status: "unknown",
@@ -208,6 +210,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           product_id: product.id,
           origin,
           journey_attempt_id: attemptId,
+          referral_link_code: partnerCode ?? null,
           referral_context_present: Boolean(partnerCode),
           editorial_section_id: origin === "store" ? getRubiEditorialSection(product.id) : null,
         }, eventOptions);
@@ -215,6 +218,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           product_id: product.id,
           origin,
           journey_attempt_id: attemptId,
+          referral_link_code: partnerCode ?? null,
           referral_context_present: Boolean(partnerCode),
           utm_medium: organic ? "organic_social" : null,
           utm_campaign: organic?.campaign ?? null,
@@ -231,6 +235,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           startedAt: Date.now(),
           origin,
           partnerContext: Boolean(partnerCode),
+          partnerCode: partnerCode ?? null,
         }));
       } catch {
         // Return observation is best-effort; checkout remains available.
