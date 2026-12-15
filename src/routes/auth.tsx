@@ -50,6 +50,27 @@ function LoginPage() {
   const search = useSearch({ from: '/auth' });
   const trackReferral = useServerFn(processReferral);
   const bindPartnerAcquisition = useServerFn(bindMyPartnerCustomerAcquisition);
+  const handleGoogleLogin = async () => {
+  setIsLoading(true);
+  try {
+    const callback = new URL("/auth", window.location.origin);
+    callback.searchParams.set("audience", search.audience ?? "consumer");
+    const safeReturn = safeInternalReturn(search.returnTo);
+    if (safeReturn) callback.searchParams.set("returnTo", safeReturn);
+    if (search.partner_ref) callback.searchParams.set("partner_ref", search.partner_ref);
+    if (search.ref) callback.searchParams.set("ref", search.ref);
+    if (search.campaign_id) callback.searchParams.set("campaign_id", search.campaign_id);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: callback.toString() },
+    });
+    if (error) throw error;
+  } catch (error: any) {
+    toast.error(error.message || "Não foi possível iniciar o acesso com Google.");
+    setIsLoading(false);
+  }
+  };
+
   // Email-confirmation and OAuth callbacks also serve ordinary consumers;
   // partner_ref is optional and only controls the separate acquisition binding.
   useEffect(() => {
@@ -74,7 +95,7 @@ function LoginPage() {
       if (!active) return;
       const safeReturn = safeInternalReturn(search.returnTo);
       if (search.audience === "consumer") {
-        const { data: consumerProfile, error: profileError } = await supabase
+        const { data: consumerProfile, error: profileError } = await (supabase as any)
           .from("commercial_profiles")
           .select("id")
           .eq("user_id", session.user.id)
@@ -92,27 +113,6 @@ function LoginPage() {
         await navigate({ to: safeReturn, replace: true });
       }
     });
-    const handleGoogleLogin = async () => {
-    setIsLoading(true);
-    try {
-      const callback = new URL("/auth", window.location.origin);
-      callback.searchParams.set("audience", search.audience ?? "consumer");
-      const safeReturn = safeInternalReturn(search.returnTo);
-      if (safeReturn) callback.searchParams.set("returnTo", safeReturn);
-      if (search.partner_ref) callback.searchParams.set("partner_ref", search.partner_ref);
-      if (search.ref) callback.searchParams.set("ref", search.ref);
-      if (search.campaign_id) callback.searchParams.set("campaign_id", search.campaign_id);
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: callback.toString() },
-      });
-      if (error) throw error;
-    } catch (error: any) {
-      toast.error(error.message || "Não foi possível iniciar o acesso com Google.");
-      setIsLoading(false);
-    }
-  };
-
   return () => { active = false; };
   }, [search.partner_ref, search.returnTo, search.audience, bindPartnerAcquisition, navigate]);
 
