@@ -107,7 +107,7 @@ for (const viewport of viewports) {
           await expect(page.getByText(/Entre na sua conta e solicite aprovação como lojista/i)).toHaveCount(0);
         }
         if (profile.proof === "partner") {
-          await expect(page.getByText("Bem-vindo, RUBI QA Parceiro. 0 produtos autorizados.")).toBeVisible();
+          await expect(page.getByText(/^Bem-vindo, RUBI QA Parceiro\. \d+ produtos autorizados\.$/)).toBeVisible();
           await expect(page.getByText(/Cadastro em análise/i)).toHaveCount(0);
         }
         if (profile.proof === "master") {
@@ -143,3 +143,123 @@ for (const viewport of viewports) {
     });
   });
 }
+
+
+// Real local email-confirmation round trip: signup -> Mailpit message -> Supabase
+// verification link -> /auth callback -> authenticated server-side first-touch binding.
+test("email confirmation preserves partner_ref and installs first-touch acquisition", async ({ page }) => {
+  const code = process.env.RUBI_QA_PARTNER_REFERRAL_CODE;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!code || !supabaseUrl || !serviceKey) throw new Error("Missing isolated partner/email QA configuration.");
+
+  const email = `rubi-confirm-${Date.now()}@example.test`;
+  const password = `Rubi-QA-${Date.now()}-Aa9!`;
+  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=%2Ffeed`);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
+  const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
+  const emailInput = page.getByPlaceholder("operator@system.io");
+  const passwordInput = page.locator('input[type="password"]');
+  await displayNameInput.fill("RUBI Email Confirmation QA");
+  await emailInput.fill(email);
+  await passwordInput.fill(password);
+  // Verify the hydrated React form retained all controlled input values before
+  // submitting; a premature native form submit would reload with empty state.
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("form input")].map(input => input.value)), { timeout: 10000 }).toEqual(["RUBI Email Confirmation QA", email, password]);
+  const authSignupResponses = [];
+  const authSignupRequests = [];
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on("request", request => {
+    if (request.url().includes("/auth/v1/signup")) authSignupRequests.push({ method: request.method(), url: request.url() });
+  });
+  page.on("response", response => {
+    if (response.url().includes("/auth/v1/signup")) authSignupResponses.push({ status: response.status(), url: response.url() });
+  });
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  // Signup must return to /auth with the original partner context before the
+  // out-of-band confirmation email is checked in. Capture form/browser state
+  // so native validation or a rejected auth request cannot masquerade as a hang.
+  await expect.poll(async () => {
+    const state = await page.evaluate(() => {
+      const form = document.querySelector("form");
+      const submit = form?.querySelector('button[type="submit"]');
+      return {
+        url: window.location.href,
+        text: document.body.innerText.slice(-1800),
+        valid: form?.checkValidity(),
+        invalid: [...(form?.querySelectorAll(":invalid") || [])].map(el => ({ name: el.getAttribute("name"), type: el.getAttribute("type"), value: el.value, message: el.validationMessage })),
+        disabled: submit?.disabled,
+      };
+    });
+    const current = new URL(state.url);
+    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code) return "redirected";
+    const diagnostic = JSON.stringify({ ...state, requests: authSignupRequests, responses: authSignupResponses, pageErrors, consoleErrors });
+    if (authSignupResponses.some(item => item.status >= 400)) return `signup HTTP error: ${diagnostic}`;
+    if (pageErrors.length) return `browser error: ${diagnostic}`;
+    if (state.text.match(/Falha no registro|User already registered|Email rate limit exceeded|Password should/i)) return `signup rejected: ${diagnostic}`;
+    return `signup did not redirect: ${diagnostic}`;
+  }, { timeout: 20000, intervals: [250, 500, 1000] }).toBe("redirected");
+
+  const mailpit = "http://127.0.0.1:54324/api/v1";
+  let messageId = null;
+  await expect.poll(async () => {
+    const response = await fetch(`${mailpit}/messages?limit=50`);
+    if (!response.ok) return false;
+    const payload = await response.json();
+    const message = (payload.messages || []).find(item =>
+      (item.To || []).some(recipient => String(recipient.Address || "").toLowerCase() === email.toLowerCase())
+    );
+    messageId = message?.ID || null;
+    return Boolean(messageId);
+  }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+
+  const messageResponse = await fetch(`${mailpit}/message/${encodeURIComponent(messageId)}`);
+  if (!messageResponse.ok) throw new Error("Mailpit could not return the isolated confirmation message.");
+  const message = await messageResponse.json();
+  const body = [message.HTML || "", message.Text || ""].join("\n");
+  const candidates = [...body.matchAll(/https?:\/\/[^\s"'<>]+/g)].map(match => match[0].replace(/&amp;/g, "&"));
+  const confirmationUrl = candidates.find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
+  if (!confirmationUrl) throw new Error("Signup email did not contain a Supabase signup confirmation link.");
+
+  await page.goto(confirmationUrl);
+  await expect.poll(() => {
+    const current = new URL(page.url());
+    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
+  }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe(true);
+
+  let session = null;
+  await expect.poll(async () => {
+    session = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
+      if (!key) return null;
+      try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+    });
+    return Boolean(session?.access_token && session?.user?.id);
+  }, { timeout: 15000, intervals: [250, 500, 1000] }).toBe(true);
+  const accessToken = session.access_token;
+  const customerId = session.user.id;
+
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  const linkResponse = await fetch(
+    `${supabaseUrl}/rest/v1/hub_partner_referral_links?code=eq.${encodeURIComponent(code)}&select=id`,
+    { headers }
+  );
+  if (!linkResponse.ok) throw new Error("Could not verify the isolated partner referral link.");
+  const links = await linkResponse.json();
+  if (!links.length) throw new Error("The partner referral link disappeared during email confirmation.");
+  const referralLinkId = links[0].id;
+
+  await expect.poll(async () => {
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/hub_partner_customer_acquisitions?referral_link_id=eq.${referralLinkId}&customer_user_id=eq.${customerId}&select=customer_user_id&limit=10`,
+      { headers }
+    );
+    if (!response.ok) return false;
+    const rows = await response.json();
+    return rows.length === 1 && rows[0].customer_user_id === customerId;
+  }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+});

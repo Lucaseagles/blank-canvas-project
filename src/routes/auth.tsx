@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +43,39 @@ function LoginPage() {
   const search = useSearch({ from: '/auth' });
   const trackReferral = useServerFn(processReferral);
   const bindPartnerAcquisition = useServerFn(bindMyPartnerCustomerAcquisition);
+  // Supabase email confirmation may establish a session automatically at emailRedirectTo.
+  // Bind the preserved partner code on the initial callback session only.
+  useEffect(() => {
+    if (!search.partner_ref) return;
+    let active = true;
+    void supabase.auth.getSession().then(async ({ data, error }) => {
+      if (!active || error || !data.session?.access_token) return;
+      try {
+        const acquisition = await bindPartnerAcquisition({
+          data: { accessToken: data.session.access_token, code: search.partner_ref! },
+        });
+        if (acquisition.bound && acquisition.status === "bound") {
+          toast.success("Convite de parceiro reconhecido. Bem-vindo à Hub Eagles.");
+        }
+      } catch (err) {
+        console.error("Partner acquisition confirmation binding failed:", err);
+        toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
+      }
+      if (!active) return;
+      const safeReturn = (() => {
+        if (!search.returnTo || !search.returnTo.startsWith("/") || search.returnTo.startsWith("//")) return null;
+        const candidate = new URL(search.returnTo, window.location.origin);
+        if (candidate.origin !== window.location.origin || ["/auth", "/register"].includes(candidate.pathname)) return null;
+        return candidate.pathname + candidate.search + candidate.hash;
+      })();
+      if (search.audience) {
+        await navigate({ to: "/onboarding", search: { audience: search.audience, returnTo: safeReturn ?? undefined }, replace: true });
+      } else if (safeReturn) {
+        await navigate({ to: safeReturn, replace: true });
+      }
+    });
+    return () => { active = false; };
+  }, [search.partner_ref, search.returnTo, search.audience, bindPartnerAcquisition, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,12 +89,12 @@ function LoginPage() {
 
       if (error) throw error;
       
-      // Partner acquisition is a separate ledger from consumer-to-consumer referrals.
-      // Bind only after the authenticated identity is known; the server enforces first-touch.
-      if (search.partner_ref && data.user) {
+      // Bind partner first-touch after password authentication; callback sessions
+      // are handled by the initial-session effect above.
+      if (search.partner_ref && data.user && data.session?.access_token) {
         try {
           const acquisition = await bindPartnerAcquisition({
-            data: { accessToken: data.session?.access_token ?? "", code: search.partner_ref }
+            data: { accessToken: data.session.access_token, code: search.partner_ref },
           });
           if (acquisition.bound && acquisition.status === "bound") {
             toast.success("Convite de parceiro reconhecido. Bem-vindo à Hub Eagles.");

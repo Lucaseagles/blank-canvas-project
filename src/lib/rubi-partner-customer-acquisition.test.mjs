@@ -17,7 +17,7 @@ test("partner acquisition binds only an authenticated customer to a validated pa
 });
 
 test("database acquisition is immutable first-touch, self-referral resistant and time bounded",()=>{
- const migration=read("../../supabase/migrations/20261126140000_rubi_partner_customer_acquisition.sql");
+ const migration=read("../../supabase/migrations/20261214223000_rubi_partner_customer_acquisition.sql");
  assert.match(migration,/customer_user_id uuid primary key/);
  assert.match(migration,/on conflict\(customer_user_id\) do nothing/);
  assert.match(migration,/partner_user_id=p_actor/);
@@ -39,9 +39,17 @@ test("partner referral survives precheckout, signup and login with clear custome
  assert.match(auth,/partner_ref: z\.string\(\)\.uuid\(\)\.optional\(\)/);
  assert.match(auth,/bindMyPartnerCustomerAcquisition/);
  assert.match(auth,/bindPartnerAcquisition/);
+ assert.match(auth,/candidate\.origin !== window\.location\.origin/);
+ assert.doesNotMatch(auth,/onAuthStateChange/);
+ assert.match(auth,/getSession\(\)/);
+ assert.match(auth,/Partner acquisition confirmation binding failed/);
  assert.match(register,/partner_ref: z\.string\(\)\.uuid\(\)\.optional\(\)/);
  assert.match(register,/origem do convite poderá ficar vinculada por até 90 dias/);
  assert.match(register,/partner_ref: search\.partner_ref/);
+ assert.match(register,/emailRedirectTo:/);
+ assert.ok(register.includes('new URL("/auth", window.location.origin)'));
+ assert.match(register,/callback\.searchParams\.set\("partner_ref", search\.partner_ref\)/);
+ assert.match(register,/safe internal return context through/);
 });
 
 test("partner acquisition dashboard reveals aggregate counts only, never customer identities",()=>{
