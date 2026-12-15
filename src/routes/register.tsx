@@ -97,6 +97,28 @@ function RegisterPage() {
     }
   };
 
+  const handleGoogleRegister = async () => {
+    setIsLoading(true);
+    try {
+      const callback = new URL("/auth", window.location.origin);
+      callback.searchParams.set("audience", search.audience ?? "consumer");
+      if (search.returnTo && /^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo) && !["/auth", "/register", "/onboarding"].includes(search.returnTo)) {
+        callback.searchParams.set("returnTo", search.returnTo);
+      }
+      if (search.partner_ref) callback.searchParams.set("partner_ref", search.partner_ref);
+      if (search.ref) callback.searchParams.set("ref", search.ref);
+      if (search.campaign_id) callback.searchParams.set("campaign_id", search.campaign_id);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callback.toString() },
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível iniciar o cadastro com Google.");
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4 py-32 relative overflow-hidden">
       {/* Background Accents */}
@@ -179,11 +201,15 @@ function RegisterPage() {
               )}
             </Button>
           </form>
+          <Button type="button" variant="outline" className="mt-4 h-12 w-full rounded-2xl font-semibold" onClick={() => void handleGoogleRegister()} disabled={isLoading}>
+            <span aria-hidden="true" className="mr-3 text-lg font-black">G</span>
+            Continuar com Google
+          </Button>
 
           <div className="mt-8 pt-8 border-t border-glass-border text-center space-y-4">
             <p className="text-sm text-muted-foreground font-medium">
               Já registrado?{" "}
-              <Link to="/auth" search={{ ref: search.ref, campaign_id: search.campaign_id, partner_ref: search.partner_ref, returnTo: search.returnTo }} className="text-primary font-black uppercase tracking-tighter italic hover:underline">
+              <Link to="/auth" search={{ ref: search.ref, campaign_id: search.campaign_id, partner_ref: search.partner_ref, returnTo: search.returnTo, audience: search.audience }} className="text-primary font-black uppercase tracking-tighter italic hover:underline">
                 Engajar Login
               </Link>
             </p>
