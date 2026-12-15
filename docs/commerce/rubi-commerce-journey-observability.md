@@ -160,3 +160,81 @@ The algorithm must label each output as observed, estimated, or confirmed. It ca
 9. Run role-isolation, LGPD/privacy, idempotency, concurrency, reversals, TypeScript, lint, build, CI and browser tests.
 
 No migration is applied to production by this specification. Provider integration stays disabled until there is official documentation and a verifiable mechanism.
+
+
+---
+
+# Sprint 383 — authoritative order declaration, UTM and administration amendment
+
+**This amendment supersedes earlier target-state statements in this document where they conflict.** It is a design/implementation contract; it does not assert production deployment or live provider integration.
+
+## 12. Repository migration versus production deployment
+
+The current repository main branch contains `supabase/migrations/20261211120000_rubi_commerce_spine.sql`, which defines `rubi_carts`, `rubi_cart_items`, `rubi_orders`, `rubi_order_items` and append-only `rubi_order_events`. Therefore older statements in this document that say the repository has no commerce spine are stale and are superseded.
+
+This does **not** prove those tables are deployed in production. The previous read-only production baseline reported migration history ending at `20261118001747`, before the Sprint 382 migration. All migrations after that production head must be reconciled in timestamp order, reviewed and deployed through the approved process before any production feature relies on these tables. No production write or migration is authorized by this amendment.
+
+The Sprint 382 schema is not automatically suitable for the Sprint 383 return-declaration flow:
+- `rubi_orders.user_id` is NOT NULL and references `auth.users`; guest/anonymous order declarations are not supported by this schema as written.
+- Current order statuses are `draft`, `pending_payment`, `redirected`, `cancelled`, `expired`; none means consumer-declared purchase, provider-matched, paid, refunded or fulfilled.
+- The cart model supports multiple catalog items and marketplace items, while the approved V1 commercial purchase journey remains **one HUB product → one RUBI pre-checkout → one external provider checkout**. Do not turn this cart into a multi-product Kairos checkout or bypass the canonical `RubiPreCheckout` journey.
+- Browser roles have SELECT-only access; trusted server operations use service role. Existing RLS/policies must be tested against the deployed schema, not assumed from migration text.
+
+Before implementation, inspect migration order, production drift, constraints, indexes, grants, RLS, auth ownership and the actual pre-checkout redirect/callback. Do not create a parallel order/declaration table merely because the current schema lacks a required field. Prefer extending the canonical order/event model only after the exact gap and safe migration path are proven. If guest order tracking is required, design a secure opaque, hashed, revocable guest capability with rate limits and no enumerable IDs; do not weaken `user_id` or expose records by guessable reference. Until that capability exists, require sign-in to save a declaration to Meus pedidos while keeping product browsing and checkout access optional.
+
+## 13. Sprint 383 — voluntary purchase declaration
+
+On a valid return to RUBI after an external checkout redirect, offer a small dismissible prompt, with frequency control:
+
+> Você realizou sua compra? Confirme para acompanhar seu pedido.
+
+- **Sim, quero acompanhar minha compra:** authenticated consumer submits a declaration associated server-side with the original checkout/order context, HUB product, referral link, partner code, campaign and preserved UTM snapshot.
+- **Ainda não comprei:** dismiss; do not create a declaration.
+- Returning to RUBI, clicking the button, a return URL, partner claim or UTM is not proof of an order or payment.
+- A declaration is labeled **Declaração recebida — aguardando confirmação financeira**. It is never a confirmed sale, commission or fulfillment event.
+- Any external order number supplied by the consumer remains unverified until matched to provider evidence.
+- No unnecessary CPF, card data or payment credentials. Partner views must not expose consumer PII.
+
+The declaration endpoint must derive user, product, referral and campaign from a validated server-side journey context, not browser-supplied IDs. It must be idempotent and rate-limited. The prompt is optional and must not block browsing or checkout.
+
+## 14. Four product areas, shared canonical sources
+
+These are navigation/workflow areas, not four separate databases:
+1. **RUBI Orders:** consumer declarations, external order references and Meus pedidos timeline.
+2. **RUBI Sales:** global and partner-scoped financial projections over canonical confirmed records.
+3. **RUBI Intelligence:** first-party funnel, referral, UTM and campaign attribution.
+4. **RUBI Reconciliation:** Shadow Master-only provider report intake, validation, matching, exceptions and audit.
+
+Reuse the existing pre-checkout, partner profiles, agreements, product grants, referral links/visits, `analytics_events`, `rubi_orders`/events only after production/schema verification, `hub_partner_confirmed_sales` and existing audit/commission workflows. Do not duplicate partner/acquisition, confirmed-sale, commission or payout ledgers. Preserve `hub_products ≠ products` and first-touch 90 days; acquisition ≠ sale.
+
+## 15. Kairos UTM and report evidence boundary
+
+A manual user test established that UTM data appeared in the tested Kairos order/request record. This proves visibility for that tested path only. It does not prove an API, webhook, automatic report delivery, email automation, payment callback or complete preservation on every checkout route.
+
+RUBI should generate a stable, non-PII partner attribution code and map approved values into UTM fields where Kairos accepts them. For example, source and medium describe traffic, campaign identifies the campaign/product, and content can carry the stable partner code or creative variant. Never put customer PII in UTM values.
+
+UTM is attribution metadata, not a payment event or notification channel. Until an official return mechanism is documented and tested, import only a provider report/export that the operator can actually obtain. Do not claim CSV/XLSX support until the real file structure is inspected.
+
+## 16. Reconciliation and status truth
+
+The first import workflow is Shadow Master-only and must include preview, explicit column/status mapping, validation, content hash/batch provenance, idempotent deduplication, exact external order ID matching, UTM/partner attribution matching, ambiguity review and append-only audit. Reimporting the same report cannot create duplicate sales. Preserve original provider status and map it only when documented.
+
+Keep separate dimensions:
+- consumer declaration: none / declared-awaiting-reconciliation / linked;
+- provider financial state: unknown / pending / paid-settled / failed / cancelled / refunded / partially-refunded;
+- fulfillment: unknown / preparing / shipped-in-transit / delivered;
+- reconciliation: unmatched / suggested / matched / manual-review / rejected.
+
+Only provider-reported or authorized verified evidence can update financial state. Only a source that actually reports fulfillment can update shipping state. Do not infer net revenue without known fees, discounts and refunds. Show shipping separately. Pending declarations and unmatched orders never enter confirmed revenue or payable commission.
+
+## 17. Delivery and release gates
+
+1. Reconcile all pending migrations from the verified production history head and confirm deployed tables/RLS/grants read-only.
+2. Map current pre-checkout, referral visit, partner sales summary, admin reconciliation and audit sources to screens.
+3. Implement authenticated consumer declaration/Meus pedidos against the canonical schema; add secure guest capability only as a separately reviewed requirement.
+4. Implement actual available provider report import with preview, validation, idempotency, exception review and audit.
+5. Build separate Shadow Master and partner projections over the same canonical facts, with server-enforced scope.
+6. Test cross-partner isolation, consumer ownership/IDOR, forged declarations, duplicate taps/imports, refunds, status mapping, audit atomicity and financial calculations.
+7. Run TypeScript, lint, build, E2E and all required CI gates on the same HEAD. Feature flags remain off until gates pass.
+
+No claim of production availability, automatic Kairos integration, payment confirmation or fulfillment may be made without matching deployed/runtime evidence.
