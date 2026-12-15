@@ -156,10 +156,17 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   const email = `rubi-confirm-${Date.now()}@example.test`;
   const password = `Rubi-QA-${Date.now()}-Aa9!`;
   await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=%2Ffeed`);
+  await page.waitForLoadState("networkidle");
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
-  await page.getByPlaceholder("Nome do Link Neural").fill("RUBI Email Confirmation QA");
-  await page.getByPlaceholder("operator@system.io").fill(email);
-  await page.locator('input[type="password"]').fill(password);
+  const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
+  const emailInput = page.getByPlaceholder("operator@system.io");
+  const passwordInput = page.locator('input[type="password"]');
+  await displayNameInput.fill("RUBI Email Confirmation QA");
+  await emailInput.fill(email);
+  await passwordInput.fill(password);
+  // Verify the hydrated React form retained all controlled input values before
+  // submitting; a premature native form submit would reload with empty state.
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("form input")].map(input => input.value)), { timeout: 10000 }).toEqual(["RUBI Email Confirmation QA", email, password]);
   const authSignupResponses = [];
   const authSignupRequests = [];
   const pageErrors = [];
