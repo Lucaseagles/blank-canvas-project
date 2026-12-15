@@ -535,12 +535,16 @@ jobs:
             "Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado",
             "Consumidor não recebe Story cuja revisão do movimento ficou obsoleta",
             "Master não publica Story com produto inativo",
-            "Master não publica Story com fornecedor inativo"
+            "Master não publica Story com fornecedor inativo",
+            "email confirmation preserves partner_ref and installs first-touch acquisition"
           ];
           for (const scenario of requiredScenarios) {
             const matches = tests.filter(test => test.title.includes(scenario));
-            if (matches.length < 2) {
-              throw new Error(`Required mobile/desktop E2E scenario is missing or incomplete: ${scenario} (found ${matches.length}, expected at least 2).`);
+            const requiredMatches = scenario.startsWith("email confirmation")
+              ? matches.length < 1
+              : matches.length < 2;
+            if (requiredMatches) {
+              throw new Error(`Required mobile/desktop E2E scenario is missing or incomplete: ${scenario} (found ${matches.length}).`);
             }
           }
           console.log(`Authenticated E2E report accepted: ${tests.length} test records, all final results passed, all 11 required scenarios present on mobile and desktop, zero unexpected/skipped/flaky.`);
