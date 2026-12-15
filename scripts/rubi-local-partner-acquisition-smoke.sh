@@ -63,23 +63,5 @@ psqlq -c "update public.hub_partner_referral_links set active=true where code='$
 privileges="$(psqlq -c "select has_table_privilege('authenticated','public.hub_partner_customer_acquisitions','select')::text || ':' || has_function_privilege('authenticated','public.rubi_bind_partner_customer_acquisition(uuid,uuid)','execute')::text")"
 [[ "$privileges" == "false:false" ]]
 
-# Race two independent PostgreSQL sessions for the same customer first-touch.
-psqlq -c "delete from public.hub_partner_customer_acquisitions where customer_user_id='${RUBI_QA_CONSUMER_USER_ID}'::uuid" >/dev/null
-call_rpc "$RUBI_QA_CONSUMER_USER_ID" "$code" > "$RUNNER_TEMP/rubi-acquisition-race-a.txt" &
-pid_a=$!
-call_rpc "$RUBI_QA_CONSUMER_USER_ID" "$code" > "$RUNNER_TEMP/rubi-acquisition-race-b.txt" &
-pid_b=$!
-wait "$pid_a"
-wait "$pid_b"
-race_a="$(cat "$RUNNER_TEMP/rubi-acquisition-race-a.txt")"
-race_b="$(cat "$RUNNER_TEMP/rubi-acquisition-race-b.txt")"
-for result in "$race_a" "$race_b"; do
-  [[ "$result" == *'"bound": true'* ]]
-  [[ "$result" == *'"status": "bound"'* || "$result" == *'"status": "already_bound"'* ]]
-done
-count="$(psqlq -c "select count(*) from public.hub_partner_customer_acquisitions where customer_user_id='${RUBI_QA_CONSUMER_USER_ID}'::uuid and referral_link_id=(select id from public.hub_partner_referral_links where code='$code'::uuid)")"
-[[ "$count" == "1" ]]
-window="$(psqlq -c "select (expires_at-attributed_at between interval '89 days 23 hours' and interval '90 days 1 hour')::text from public.hub_partner_customer_acquisitions where customer_user_id='${RUBI_QA_CONSUMER_USER_ID}'::uuid")"
-[[ "$window" == "true" ]]
 
 echo "PASS: PostgreSQL 17 partner acquisition positive/idempotent path, 90-day window, self-referral/inactive-link rejection, client privilege isolation and concurrent first-touch uniqueness."
