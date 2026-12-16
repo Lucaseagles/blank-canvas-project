@@ -72,13 +72,17 @@ test("marketplace acquisition CTA cannot appear actionable without a validated d
 
 test("consumer purchase declaration is authenticated, correlated and never payment proof", () => {
   assert.match(precheckout, /setAuthenticatedUserId\(data\.user\?\.id \?\? null\)/);
-  assert.match(precheckout, /RUBI_EVENT\.PURCHASE_DECLARATION_SUBMITTED/);
+  assert.match(precheckout, /rubi_submit_consumer_purchase_declaration/);
   assert.match(declarationMigration, /declaration_type.*consumer_self_declaration/);
   assert.match(declarationMigration, /awaiting_external_reconciliation/);
   assert.match(declarationMigration, /payment_status.*unknown/);
-  assert.match(precheckout, /journey_attempt_id: returnAttempt\.id/);
+  assert.match(precheckout, /p_journey_attempt_id: returnAttempt\.id/);
   assert.match(precheckout, /if \(!returnAttempt \|\| !authenticatedUserId/);
   assert.match(precheckout, /Declaração registrada — aguardando conciliação externa/);
   assert.match(precheckout, /não confirma pagamento/);
   assert.match(precheckout, /returned\.length === 1/);
+  assert.match(declarationMigration, /pg_advisory_xact_lock/);
+  assert.match(declarationMigration, /grant execute .* to authenticated/i);
+  assert.match(declarationMigration, /revoke all .* from public, anon/i);
+  assert.match(declarationMigration, /duplicate.*true/s);
 });
