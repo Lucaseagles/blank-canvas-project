@@ -67,3 +67,17 @@ test("marketplace acquisition CTA cannot appear actionable without a validated d
   assert.match(productCard, /validateLink\(/);
   assert.match(productCard, /trackOutboundClick\(/);
 });
+
+
+test("consumer purchase declaration is authenticated, correlated and never payment proof", () => {
+  assert.match(precheckout, /setAuthenticatedUserId\(data\.user\?\.id \?\? null\)/);
+  assert.match(precheckout, /RUBI_EVENT\.PURCHASE_DECLARATION_SUBMITTED/);
+  assert.match(precheckout, /declaration_type: "consumer_self_declaration"/);
+  assert.match(precheckout, /reconciliation_status: "awaiting_external_reconciliation"/);
+  assert.match(precheckout, /payment_status: "unknown"/);
+  assert.match(precheckout, /journey_attempt_id: returnAttempt\.id/);
+  assert.match(precheckout, /if \(!returnAttempt \|\| !authenticatedUserId/);
+  assert.match(precheckout, /Declaração registrada — aguardando conciliação externa/);
+  assert.match(precheckout, /A declaração não confirma pagamento/);
+  assert.match(precheckout, /returned\.length === 1/);
+});
