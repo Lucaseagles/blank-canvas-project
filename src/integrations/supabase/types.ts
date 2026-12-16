@@ -3311,6 +3311,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      rubi_record_checkout_intent: {
+        Args: { p_origin: string; p_product_id: string }
+        Returns: string
+      }
       rubi_submit_consumer_purchase_declaration: {
         Args: {
           p_journey_attempt_id: string
