@@ -29,6 +29,12 @@ begin
     raise exception 'invalid_declaration_origin' using errcode='22023';
   end if;
 
+  if not exists (
+    select 1 from public.hub_products hp where hp.id = p_product_id
+  ) then
+    raise exception 'unknown_hub_product' using errcode='22023';
+  end if;
+
   -- Serialize retries for this user/attempt without introducing another ledger.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(v_user_id::text || ':' || p_journey_attempt_id::text, 0)
