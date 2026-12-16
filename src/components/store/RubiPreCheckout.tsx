@@ -135,11 +135,11 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       // could misattribute a return to another partner/context. Observe only
       // when exactly one candidate exists; otherwise preserve all attempts.
       const candidates = attempts.filter((item: any) =>
-        item.productId === product.id && !item.returnObservedAt
+        item.productId === product.id && item.serverIntentRecorded === true && !item.returnObservedAt
       );
       if (candidates.length !== 1) {
         const returned = attempts.filter((item: any) =>
-          item.productId === product.id && typeof item.returnObservedAt === "number" &&
+          item.productId === product.id && item.serverIntentRecorded === true && typeof item.returnObservedAt === "number" &&
           now - item.returnObservedAt <= ttlMs && item.returnObservedAt <= now
         );
         if (returned.length === 1) {
@@ -261,7 +261,18 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       // Editorial campaign context applies only to a direct Store visit.
       // Partner referral attribution always stays with its verified code.
       const organic = origin === "store" ? currentRubiOrganicAttribution(product.id) : null;
-      const attemptId = crypto.randomUUID();
+      let serverAttemptId: string | null = null;
+      try {
+        const { data, error } = await supabase.rpc("rubi_record_checkout_intent", {
+          p_product_id: product.id,
+          p_origin: origin,
+        });
+        if (!error && typeof data === "string") serverAttemptId = data;
+      } catch {
+        // Checkout remains available; without a server intent, no declaration
+        // can be offered or accepted after the browser returns.
+      }
+      const attemptId = serverAttemptId ?? crypto.randomUUID();
       const eventOptions = {
         productId: product.id,
         source: origin === "partner" ? "rubi_partner" : organic?.source ?? "rubi_store",
@@ -309,6 +320,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           partnerContext: Boolean(partnerCode),
           partnerCode: partnerCode ?? null,
           returnObservedAt: null,
+          serverIntentRecorded: serverAttemptId !== null,
         });
         // Keep a bounded history for multiple products/attempts in this browser.
         window.localStorage.setItem(attemptKey, JSON.stringify(attempts.slice(-50)));
