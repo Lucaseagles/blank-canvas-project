@@ -24,6 +24,7 @@ import { ProfileStorefront } from "@/components/profile/ProfileStorefront";
 import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniInvite";
 import { ReferralLeaderboard } from "@/referral/ReferralLeaderboard";
 import { ReferralTiers } from "@/referral/ReferralTiers";
+import { getConsumerPurchaseFollowup } from "@/lib/consumer-purchase-followup.functions";
 
 export const Route = createFileRoute("/profile")({ head: () => ({ meta: [{ title: "Perfil — Sua Conta" }, { name: "description", content: "Perfil, loja, favoritos, atividade, preferências e configurações." }] }), component: ProfilePage });
 
@@ -36,18 +37,14 @@ function ProfilePage() {
   const { data: interests = [] } = useQuery({ queryKey: ["user-interests", userId], queryFn: async () => { const { data, error } = await supabase.from("user_interests").select("score, categories(name)").eq("user_id", userId!).order("score", { ascending: false }); if (error) throw error; return data || []; }, enabled: !!userId });
   const { data: categories = [] } = useQuery({ queryKey: ["all-categories"], queryFn: async () => { const { data, error } = await supabase.from("categories").select("id,name").eq("is_active", true); if (error) throw error; return data || []; } });
   const { data: marketplaces = [] } = useQuery({ queryKey: ["all-marketplaces"], queryFn: async () => { const { data, error } = await supabase.from("marketplaces").select("id,name").eq("status", "active"); if (error) throw error; return data || []; } });
+  const getPurchaseFollowupFn = useServerFn(getConsumerPurchaseFollowup);
   const { data: purchaseDeclarations = [], isLoading: purchaseDeclarationsLoading, error: purchaseDeclarationsError } = useQuery({
     queryKey: ["consumer-purchase-declarations", userId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("analytics_events")
-        .select("id, created_at, metadata")
-        .eq("user_id", userId!)
-        .eq("event_type", "purchase_declaration_submitted")
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data || [];
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (sessionError || !accessToken) throw new Error("Sessão expirada. Entre novamente.");
+      return getPurchaseFollowupFn({ data: { accessToken } });
     },
     enabled: !!userId,
   });
@@ -75,16 +72,17 @@ function ProfilePage() {
           <p className="mt-1 text-sm text-muted-foreground">Quando você informar à RUBI que realizou uma compra após voltar do checkout, ela aparecerá aqui aguardando conciliação.</p>
         </div>
       ) : purchaseDeclarations.map((declaration) => {
-        const metadata = declaration.metadata && typeof declaration.metadata === "object" && !Array.isArray(declaration.metadata)
-          ? declaration.metadata as Record<string, unknown>
-          : {};
-        const origin = metadata["origin"] === "partner" ? "Link de parceiro" : "RUBI Store";
+        const origin = declaration.origin === "partner" ? "Link de parceiro" : "RUBI Store";
         return (
           <div key={declaration.id} className="flex flex-col gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ShoppingBag className="h-5 w-5" /></div>
+              {declaration.product?.image_url ? (
+                <img src={declaration.product.image_url} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-xl border border-border object-cover" />
+              ) : (
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ShoppingBag className="h-5 w-5" /></div>
+              )}
               <div className="min-w-0">
-                <p className="truncate font-semibold">Declaração de compra</p>
+                <p className="truncate font-semibold">{declaration.product?.title ?? "Produto indisponível no catálogo"}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{origin} · {new Date(declaration.created_at).toLocaleString("pt-BR")}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Declaração enviada por você</p>
               </div>
