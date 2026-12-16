@@ -3311,6 +3311,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      rubi_submit_consumer_purchase_declaration: {
+        Args: {
+          p_journey_attempt_id: string
+          p_origin: string
+          p_product_id: string
+        }
+        Returns: Json
+      }
       rubi_manage_video_audited: {
         Args: {
           p_action: string
