@@ -138,6 +138,14 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         item.productId === product.id && !item.returnObservedAt
       );
       if (candidates.length !== 1) {
+        const returned = attempts.filter((item: any) =>
+          item.productId === product.id && typeof item.returnObservedAt === "number" &&
+          now - item.returnObservedAt <= ttlMs && item.returnObservedAt <= now
+        );
+        if (returned.length === 1) {
+          const prior = returned[0];
+          setReturnAttempt({ id: prior.id, origin: prior.origin === "partner" ? "partner" : "store" });
+        }
         window.localStorage.setItem(key, JSON.stringify(attempts.slice(-50)));
         return;
       }
