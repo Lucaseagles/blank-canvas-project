@@ -87,7 +87,12 @@ test("consumer purchase declaration is authenticated, correlated and never payme
   assert.match(declarationMigration, /duplicate.*true/s);
   assert.match(declarationMigration, /checkout_attempt_not_found_for_user/);
   assert.match(declarationMigration, /ae\.user_id = v_user_id/);
-  assert.match(declarationMigration, /ae\.event_type = 'checkout_redirect_started'/);
+  assert.match(declarationMigration, /create or replace function public\.rubi_record_checkout_intent/);
+  assert.match(declarationMigration, /security definer/);
+  assert.match(declarationMigration, /'checkout_intent_recorded'/);
+  assert.match(declarationMigration, /event_type <> 'checkout_intent_recorded'/);
+  assert.match(declarationMigration, /ae\.event_type = 'checkout_intent_recorded'/);
+  assert.match(declarationMigration, /ae\.id = p_journey_attempt_id/);
   assert.match(declarationMigration, /ae\.product_id = p_product_id/);
   assert.match(declarationMigration, /ae\.metadata->>'journey_attempt_id' = p_journey_attempt_id::text/);
   assert.match(declarationMigration, /unknown_hub_product/);
