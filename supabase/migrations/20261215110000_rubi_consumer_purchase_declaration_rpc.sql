@@ -108,7 +108,7 @@ begin
       and ae.product_id = p_product_id
       and ae.metadata->>'journey_attempt_id' = p_journey_attempt_id::text
       and ae.metadata->>'origin' = p_origin
-      and (ae.user_id is null or ae.user_id = v_user_id)
+      and ae.user_id = v_user_id
   ) then
     raise exception 'checkout_attempt_not_found_for_user' using errcode='42501';
   end if;
