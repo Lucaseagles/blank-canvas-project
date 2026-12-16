@@ -59,21 +59,16 @@ begin
   insert into public.analytics_events (
     user_id,
     event_type,
-    event_name,
-    product_id,
-    source,
     metadata
   ) values (
     v_user_id,
     'purchase_declaration_submitted',
-    'purchase_declaration_submitted',
-    p_product_id,
-    case when p_origin = 'partner' then 'rubi_partner' else 'rubi_store' end,
     pg_catalog.jsonb_build_object(
       'event_schema_version', 1,
       'product_id', p_product_id,
       'journey_attempt_id', p_journey_attempt_id,
       'origin', p_origin,
+      'source', case when p_origin = 'partner' then 'rubi_partner' else 'rubi_store' end,
       'declaration_type', 'consumer_self_declaration',
       'reconciliation_status', 'awaiting_external_reconciliation',
       'payment_status', 'unknown'
