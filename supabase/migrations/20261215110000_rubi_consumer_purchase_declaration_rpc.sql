@@ -1,6 +1,68 @@
--- Sprint 382: authenticated, idempotent consumer purchase declaration.
--- This records a consumer claim only. It never confirms an order or payment.
+-- Sprint 382: server-recorded checkout intent and authenticated consumer declaration.
+-- Intent/return/declaration are behavioral claims, never payment evidence.
 begin;
+
+-- Client analytics inserts are intentionally unable to mint this server-owned
+-- intent event. The RPC records it for the current JWT identity (or anonymous
+-- session) and returns the database-generated opaque event ID.
+drop policy if exists "Users can insert their own events" on public.analytics_events;
+create policy "Users can insert their own events"
+  on public.analytics_events
+  for insert to authenticated
+  with check (auth.uid() = user_id and event_type <> 'checkout_intent_recorded');
+
+drop policy if exists "Anonymous events must be unattributed" on public.analytics_events;
+create policy "Anonymous events must be unattributed"
+  on public.analytics_events
+  for insert to anon
+  with check (user_id is null and event_type <> 'checkout_intent_recorded');
+
+create or replace function public.rubi_record_checkout_intent(
+  p_product_id uuid,
+  p_origin text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_event_id uuid;
+begin
+  if p_product_id is null then
+    raise exception 'invalid_checkout_product' using errcode='22023';
+  end if;
+  if p_origin is null or p_origin not in ('store','partner') then
+    raise exception 'invalid_checkout_origin' using errcode='22023';
+  end if;
+  if not exists (select 1 from public.hub_products hp where hp.id = p_product_id) then
+    raise exception 'unknown_hub_product' using errcode='22023';
+  end if;
+
+  insert into public.analytics_events(user_id,event_type,product_id,metadata)
+  values (
+    auth.uid(),
+    'checkout_intent_recorded',
+    p_product_id,
+    pg_catalog.jsonb_build_object(
+      'event_schema_version',1,
+      'origin',p_origin,
+      'intent_source','rubi_server_rpc',
+      'payment_status','unknown'
+    )
+  )
+  returning id into v_event_id;
+
+  update public.analytics_events
+  set metadata = metadata || pg_catalog.jsonb_build_object('journey_attempt_id',v_event_id)
+  where id = v_event_id;
+
+  return v_event_id;
+end;
+$function$;
+
+revoke all on function public.rubi_record_checkout_intent(uuid,text) from public;
+grant execute on function public.rubi_record_checkout_intent(uuid,text) to anon, authenticated;
 
 create or replace function public.rubi_submit_consumer_purchase_declaration(
   p_product_id uuid,
@@ -41,11 +103,12 @@ begin
   if not exists (
     select 1
     from public.analytics_events ae
-    where ae.user_id = v_user_id
-      and ae.event_type = 'checkout_redirect_started'
+    where ae.id = p_journey_attempt_id
+      and ae.event_type = 'checkout_intent_recorded'
       and ae.product_id = p_product_id
       and ae.metadata->>'journey_attempt_id' = p_journey_attempt_id::text
       and ae.metadata->>'origin' = p_origin
+      and (ae.user_id is null or ae.user_id = v_user_id)
   ) then
     raise exception 'checkout_attempt_not_found_for_user' using errcode='42501';
   end if;
