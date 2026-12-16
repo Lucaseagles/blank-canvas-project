@@ -21,7 +21,8 @@ test("commerce contract separates behavior, order, evidence and settlement", () 
 });
 
 test("current external pre-checkout is explicitly an intent, never a paid order", () => {
-  assert.match(precheckout, /external_checkout_intent/);
+  assert.match(precheckout, /RUBI_EVENT\.CHECKOUT_CTA_CLICKED/);
+  assert.match(precheckout, /RUBI_EVENT\.CHECKOUT_REDIRECT_STARTED/);
   assert.match(precheckout, /RUBI_PRECHECKOUT_CONTINUE/);
   assert.match(journey, /does not prove that the destination accepted an order or payment/);
   assert.match(journey, /Client-generated events are untrusted observations/);
