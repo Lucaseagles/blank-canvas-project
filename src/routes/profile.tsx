@@ -51,26 +51,6 @@ function ProfilePage() {
     },
     enabled: !!userId,
   });
-  const declarationProductIds = [...new Set(purchaseDeclarations.map((declaration) => {
-    const metadata = declaration.metadata && typeof declaration.metadata === "object" && !Array.isArray(declaration.metadata)
-      ? declaration.metadata as Record<string, unknown>
-      : {};
-    return typeof metadata["product_id"] === "string" ? metadata["product_id"] : null;
-  }).filter((id): id is string => Boolean(id)))];
-  const { data: declarationProducts = [] } = useQuery({
-    queryKey: ["consumer-purchase-declaration-products", userId, declarationProductIds],
-    queryFn: async () => {
-      if (!declarationProductIds.length) return [];
-      const { data, error } = await supabase
-        .from("hub_products")
-        .select("id, title, image_url")
-        .in("id", declarationProductIds);
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!userId && declarationProductIds.length > 0,
-  });
-  const declarationProductById = new Map(declarationProducts.map((product) => [product.id, product]));
   const getGamificationFn = useServerFn(getUserGamificationStats);
   const { data: gamification } = useQuery({ queryKey: ["gamification-stats", userId], queryFn: () => getGamificationFn({ data: {} as never }), enabled: !!userId });
   const saveProfile = useMutation({ mutationFn: async () => { if (!userId) throw new Error("Usuário não autenticado"); const { error: profileError } = await supabase.from("profiles").update({ display_name: displayName, updated_at: new Date().toISOString() }).eq("user_id", userId); if (profileError) throw profileError; const { data: existing } = await supabase.from("user_preferences").select("id").eq("user_id", userId).maybeSingle(); if (existing) { const { error } = await supabase.from("user_preferences").update({ preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces }).eq("user_id", userId); if (error) throw error; } else { const { error } = await supabase.from("user_preferences").insert({ user_id: userId, preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces }); if (error) throw error; } await trackEvent("PREFERENCE_UPDATED", { display_name: displayName, categories: selectedCategories, marketplaces: selectedMarketplaces }); }, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["profile", userId] }); queryClient.invalidateQueries({ queryKey: ["user-preferences", userId] }); toast.success("Perfil atualizado com sucesso"); }, onError: (error) => toast.error(error.message) });
@@ -99,18 +79,12 @@ function ProfilePage() {
           ? declaration.metadata as Record<string, unknown>
           : {};
         const origin = metadata["origin"] === "partner" ? "Link de parceiro" : "RUBI Store";
-        const productId = typeof metadata["product_id"] === "string" ? metadata["product_id"] : null;
-        const product = productId ? declarationProductById.get(productId) : undefined;
         return (
           <div key={declaration.id} className="flex flex-col gap-3 rounded-2xl border border-glass-border bg-white/[.03] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              {product?.image_url ? (
-                <img src={product.image_url} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-              ) : (
-                <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ShoppingBag className="h-5 w-5" /></div>
-              )}
+              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ShoppingBag className="h-5 w-5" /></div>
               <div className="min-w-0">
-                <p className="truncate font-bold">{product?.title || "Produto da RUBI Store"}</p>
+                <p className="truncate font-bold">Declaração de compra</p>
                 <p className="mt-1 text-xs text-muted-foreground">{origin} · {new Date(declaration.created_at).toLocaleString("pt-BR")}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Declaração enviada por você</p>
               </div>
