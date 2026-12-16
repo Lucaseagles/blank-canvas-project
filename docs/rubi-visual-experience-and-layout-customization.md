@@ -84,3 +84,12 @@ A direção visual deve ser minimalista e funcional. Evitar excesso de nomes de 
 - O padrão é parecer um produto de comércio maduro, rápido e organizado, não uma landing page promocional em cada tela.
 
 Este ajuste vale para todas as rotas e perfis, inclusive consumidor, RUBI Store, parceiros, lojistas e Shadow Master. Não altera a ordem das sprints funcionais; entra como critério transversal em cada PR visual.
+
+## 10. Abas existentes e espaços ilustrados
+- Preservar as abas e rotas que já existem em cada perfil; a evolução visual não deve apagá-las, renomeá-las sem motivo nem criar abas duplicadas.
+- Quando uma aba abrir uma área própria, ela pode receber uma imagem de capa ou ilustração contextual, ou uma imagem de apoio que ajude a identificar o conteúdo e dê acabamento premium.
+- A imagem deve ter função: contextualizar a área, orientar a pessoa ou valorizar conteúdo real. Não inserir imagem genérica em toda aba apenas para preencher espaço.
+- Se ainda não houver imagem aprovada, manter uma composição neutra e bem acabada, com espaço preparado para conectar o asset posteriormente.
+- Manter dimensões, proporções, alinhamento e comportamento responsivo previsíveis; a imagem nunca deve sobrepor textos, empurrar títulos ou provocar layout shift.
+- Aplicar o mesmo princípio nas áreas de parceiros e lojistas: abas existentes continuam disponíveis, com apresentação adequada ao perfil e sem copiar a mesma tela administrativa para todos.
+- A administração deve permitir, quando implementada, associar ou substituir a imagem ilustrativa de cada espaço sem alterar o conteúdo funcional da aba nem exigir mudança de código para cada troca.
