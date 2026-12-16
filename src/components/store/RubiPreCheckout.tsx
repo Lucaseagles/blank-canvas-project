@@ -126,15 +126,18 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         typeof item.startedAt === "number" && now - item.startedAt <= ttlMs &&
         now >= item.startedAt
       ) : [];
-      // Match this product to the most recent still-pending attempt. Keeping
-      // returned attempts prevents repeated page loads from emitting duplicates.
-      const attempt = [...attempts].reverse().find((item: any) =>
+      // A plain product-page return carries no provider correlation token.
+      // If multiple attempts for this product are pending, choosing the newest
+      // could misattribute a return to another partner/context. Observe only
+      // when exactly one candidate exists; otherwise preserve all attempts.
+      const candidates = attempts.filter((item: any) =>
         item.productId === product.id && !item.returnObservedAt
       );
-      if (!attempt) {
+      if (candidates.length !== 1) {
         window.localStorage.setItem(key, JSON.stringify(attempts.slice(-50)));
         return;
       }
+      const attempt = candidates[0];
       attempt.returnObservedAt = now;
       window.localStorage.setItem(key, JSON.stringify(attempts.slice(-50)));
       void trackRubiEvent(RUBI_EVENT.CHECKOUT_RETURN_OBSERVED, {
