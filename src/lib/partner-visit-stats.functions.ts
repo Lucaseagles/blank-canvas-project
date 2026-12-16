@@ -23,13 +23,13 @@ export const getMyPartnerVisitStats = createServerFn({ method: "POST" })
       .from("hub_partner_referral_links").select("id,product_id")
       .eq("commercial_profile_id", profile.id).eq("active", true).limit(200);
     if (linksError) throw linksError;
-    if (!links?.length) return { links: 0, visits: 0, byProduct: [] };
+    if (!links?.length) return { links: 0, visits: 0, precheckoutViews: 0, byProduct: [] };
     const { data: grants, error: grantsError } = await (supabaseAdmin as any)
       .from("hub_partner_product_grants").select("product_id")
       .eq("commercial_profile_id", profile.id).eq("active", true).limit(200);
     if (grantsError) throw grantsError;
     const allowedIds = (grants ?? []).map((grant: { product_id: string }) => grant.product_id);
-    if (!allowedIds.length) return { links: 0, visits: 0, byProduct: [] };
+    if (!allowedIds.length) return { links: 0, visits: 0, precheckoutViews: 0, byProduct: [] };
     const { data: products, error: productsError } = await (supabaseAdmin as any)
       .from("hub_products").select("id,checkout_url,checkout_verified,hub_suppliers!inner(active,checkout_host)")
       .in("id", allowedIds).eq("hub_suppliers.active", true).eq("active", true).gt("retail_price", 0);
