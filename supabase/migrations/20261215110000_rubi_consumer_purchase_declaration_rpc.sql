@@ -25,7 +25,7 @@ begin
     raise exception 'invalid_declaration_reference' using errcode='22023';
   end if;
 
-  if p_origin not in ('store','partner') then
+  if p_origin is null or p_origin not in ('store','partner') then
     raise exception 'invalid_declaration_origin' using errcode='22023';
   end if;
 
