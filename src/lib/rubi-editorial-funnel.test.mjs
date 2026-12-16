@@ -23,7 +23,7 @@ test("Click to product view to supplier exit preserves editorial label without p
  assert.match(p,/editorial_section_id: origin === "store" \? getRubiEditorialSection\(product\.id\) : null/);
  assert.match(p,/referral_context_present: Boolean\(partnerCode\)/);
  assert.match(p,/referral_link_code: partnerCode \?\? null/);
- assert.match(p,/origin: origin === "partner" \? "partner" : "store"/);
+ assert.match(p,/origin: attempt\.origin === "partner" \? "partner" : "store"/);
 });
 test("RPC offers aggregated stages only to the service role",()=>{
  const sql=root("../../supabase/migrations/20261111140000_rubi_editorial_funnel_summary.sql");
