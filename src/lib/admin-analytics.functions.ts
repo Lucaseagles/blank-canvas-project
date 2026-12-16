@@ -10,7 +10,7 @@ export const getAdminMarketingAnalytics = createServerFn({ method: "GET" })
   .handler(async ({ data: { days } }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = new Date(Date.now() - days * 86400000).toISOString();
-    const [eventsRes, popupRes, rulesRes, experimentsRes, assignmentsRes, campaignsRes, referralsRes] = await Promise.all([
+    const [eventsRes, popupRes, rulesRes, experimentsRes, assignmentsRes, campaignsRes, referralsRes, partnerVisitsRes] = await Promise.all([
       supabaseAdmin.from("analytics_events").select("id,event_type,user_id,metadata,created_at,source,campaign_id,product_id,session_id,anonymous_id").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
       supabaseAdmin.from("popup_events").select("id,popup_rule_id,event_type,user_id,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
       supabaseAdmin.from("popup_rules").select("id,name,trigger_type,content,is_active"),
@@ -18,14 +18,31 @@ export const getAdminMarketingAnalytics = createServerFn({ method: "GET" })
       supabaseAdmin.from("ab_assignments").select("experiment_id,variant,assigned_at").gte("assigned_at", since).limit(5000),
       supabaseAdmin.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }).limit(100),
       supabaseAdmin.from("referral_events").select("id,campaign_id,status,created_at").gte("created_at", since).not("campaign_id", "is", null).limit(5000),
+      (supabaseAdmin as any).from("hub_partner_referral_visits").select("id,precheckout_viewed_at,created_at").gte("created_at", since).limit(5000),
     ]);
-    for (const result of [eventsRes, popupRes, rulesRes, experimentsRes, assignmentsRes, campaignsRes, referralsRes]) if (result.error) throw result.error;
+    for (const result of [eventsRes, popupRes, rulesRes, experimentsRes, assignmentsRes, campaignsRes, referralsRes, partnerVisitsRes]) if (result.error) throw result.error;
 
     const events = eventsRes.data ?? [];
     const popupEvents = popupRes.data ?? [];
     const rules = rulesRes.data ?? [];
     const campaigns = campaignsRes.data ?? [];
     const referrals = referralsRes.data ?? [];
+    const partnerVisits = partnerVisitsRes.data ?? [];
+    const journeyEvents = events.reduce((acc: Record<string, number>, event: any) => {
+      acc[event.event_type] = (acc[event.event_type] ?? 0) + 1;
+      return acc;
+    }, {});
+    const journeySummary = {
+      storefrontViews: journeyEvents["storefront_viewed"] ?? 0,
+      productViews: journeyEvents["product_offer_viewed"] ?? events.filter((e: any) => e.event_type === "RUBI_STORE_PRODUCT_VIEW").length,
+      precheckoutViews: journeyEvents["precheckout_viewed"] ?? 0,
+      checkoutCtaClicks: journeyEvents["checkout_cta_clicked"] ?? 0,
+      checkoutRedirects: journeyEvents["checkout_redirect_started"] ?? events.filter((e: any) => e.event_type === "RUBI_PRECHECKOUT_CONTINUE").length,
+      checkoutReturnsObserved: journeyEvents["checkout_return_observed"] ?? 0,
+      precheckoutExitSignals: journeyEvents["precheckout_exit_observed"] ?? 0,
+      partnerPrecheckoutViews: partnerVisits.filter((v: any) => !!v.precheckout_viewed_at).length,
+      partnerReferralVisits: partnerVisits.length,
+    };
     const ruleById = new Map(rules.map((r: any) => [r.id, r]));
     const campaignById = new Map(campaigns.map((c: any) => [c.id, c]));
 
@@ -94,7 +111,7 @@ export const getAdminMarketingAnalytics = createServerFn({ method: "GET" })
       events, popupEvents, rules, experiments: experimentsRes.data ?? [], assignments: assignmentsRes.data ?? [], views, clicks,
       byStrategy,
       timing: Array.from(timing, ([trigger, stats]) => ({ trigger, ...stats, ctr: stats.views ? stats.clicks / stats.views * 100 : 0 })),
-      hour, generalViews, generalClicks, roiAvailable, days, since,
+      hour, generalViews, generalClicks, roiAvailable, days, since, journeySummary,
       campaigns,
       campaignAttribution,
       attributionSummary: { campaignsTracked: campaignAttribution.length, totalAttributedEvents, totalOutboundClicks, totalActivatedReferrals, revenueAvailable: false },

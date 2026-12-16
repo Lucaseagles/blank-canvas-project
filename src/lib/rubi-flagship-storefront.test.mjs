@@ -37,9 +37,12 @@ test("Authorized checkout remains reachable when analytics fails, with a visible
  const code=source("../components/store/RubiPreCheckout.tsx");
  assert.match(code,/const latest = await getReadiness/);
  assert.match(code,/if \(!latest\.ready\)/);
- assert.match(code,/try \{\s*await trackEvent\("RUBI_PRECHECKOUT_CONTINUE"/);
+ assert.match(code,/try \{\s*await trackRubiEvent\(RUBI_EVENT\.CHECKOUT_CTA_CLICKED/);
+ assert.match(code,/await trackRubiEvent\(RUBI_EVENT\.CHECKOUT_REDIRECT_STARTED/);
  assert.match(code,/A telemetry outage must never prevent a freshly authorized purchase/);
  assert.match(code,/window\.location\.assign\(url\.toString\(\)\)/);
+ assert.match(code,/candidates\.length !== 1/);
+ assert.match(code,/evidence_type: "same_browser_persistent_return_marker"/);
  assert.match(code,/checkoutError && <p role="alert"/);
 });
 

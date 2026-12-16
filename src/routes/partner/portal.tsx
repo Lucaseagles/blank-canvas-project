@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { createMyPartnerReferralLink, getMyPartnerReferralLinks } from "@/lib/partner-referrals.functions";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ import { RubiPartnerStorefrontManager } from "@/components/partner/RubiPartnerSt
 import { RubiStorefrontEntry } from "@/components/store/RubiStorefrontEntry";
 import { RubiConversionGuide } from "@/components/growth/RubiConversionGuide";
 import { rubiAffiliateMilestoneFromConfirmedSales } from "@/lib/rubi-affiliate-commission-policy";
+import { RUBI_EVENT, trackRubiEvent } from "@/lib/rubi-event-taxonomy";
 
 export const Route = createFileRoute("/partner/portal")({ component: PartnerPortal });
 
@@ -74,6 +76,13 @@ function PartnerPortal() {
     retry: false,
   });
   const profile = query.data?.profile;
+  useEffect(() => {
+    if (!profile?.id || profile.status !== "approved") return;
+    void trackRubiEvent(RUBI_EVENT.PARTNER_PORTAL_VIEWED, {
+      actor_scope: "self",
+      partner_type: profile.partner_type ?? "partner",
+    }, { source: "rubi_partner_portal" });
+  }, [profile?.id, profile?.status, profile?.partner_type]);
   const products = (query.data?.products ?? []) as Product[];
   return <main className="mx-auto max-w-6xl space-y-8 px-4 py-28">
     <RubiStorefrontEntry audience="partner" />
@@ -130,8 +139,9 @@ function PartnerPortal() {
         {statsQuery.data && <div className="grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Links de produtos disponíveis</p><p className="text-3xl font-black">{statsQuery.data.links}</p></div>
           <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Visitas dos links disponíveis</p><p className="text-3xl font-black">{statsQuery.data.visits}</p></div>
+          <div className="rounded-2xl border bg-card p-5"><p className="text-sm text-muted-foreground">Pré-checkouts visualizados</p><p className="text-3xl font-black">{statsQuery.data.precheckoutViews ?? 0}</p></div>
         </div>}
-        <p className="text-xs text-muted-foreground">Os indicadores de links e visitas incluem apenas ofertas atualmente disponíveis e autorizadas. Visitas históricas de ofertas revogadas permanecem registradas, mas não entram nesses indicadores. Visitas não representam compradores únicos, pedidos pagos ou comissões.</p>
+        <p className="text-xs text-muted-foreground">Os indicadores de links e visitas incluem apenas ofertas atualmente disponíveis e autorizadas. Visitas históricas de ofertas revogadas permanecem registradas, mas não entram nesses indicadores. Visitas e pré-checkouts visualizados não representam compradores únicos, retornos da Kairos, pedidos pagos ou comissões.</p>
       </section>
       {profile.partner_type==="affiliate"&&salesQuery.data&&(()=>{
         const goal=rubiAffiliateMilestoneFromConfirmedSales(salesQuery.data.sales);
