@@ -7,6 +7,7 @@ import { trackEvent, type AnalyticsOptions } from "@/lib/analytics";
 export const RUBI_EVENT = {
   STOREFRONT_VIEWED: "storefront_viewed",
   PRODUCT_OFFER_VIEWED: "product_offer_viewed",
+  VIDEO_PRODUCT_CLICKED: "video_product_clicked",
   PRECHECKOUT_VIEWED: "precheckout_viewed",
   PRECHECKOUT_EXIT_OBSERVED: "precheckout_exit_observed",
   CHECKOUT_CTA_CLICKED: "checkout_cta_clicked",
