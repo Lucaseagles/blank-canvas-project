@@ -85,6 +85,11 @@ test("consumer purchase declaration is authenticated, correlated and never payme
   assert.match(declarationMigration, /grant execute .* to authenticated/i);
   assert.match(declarationMigration, /revoke all .* from public, anon/i);
   assert.match(declarationMigration, /duplicate.*true/s);
+  assert.match(declarationMigration, /checkout_attempt_not_found_for_user/);
+  assert.match(declarationMigration, /ae\.user_id = v_user_id/);
+  assert.match(declarationMigration, /ae\.event_type = 'checkout_redirect_started'/);
+  assert.match(declarationMigration, /ae\.product_id = p_product_id/);
+  assert.match(declarationMigration, /ae\.metadata->>'journey_attempt_id' = p_journey_attempt_id::text/);
   assert.match(declarationMigration, /unknown_hub_product/);
   assert.match(declarationMigration, /from public\.hub_products hp where hp\.id = p_product_id/);
 
