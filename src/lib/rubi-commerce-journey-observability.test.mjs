@@ -85,4 +85,7 @@ test("consumer purchase declaration is authenticated, correlated and never payme
   assert.match(declarationMigration, /grant execute .* to authenticated/i);
   assert.match(declarationMigration, /revoke all .* from public, anon/i);
   assert.match(declarationMigration, /duplicate.*true/s);
+  assert.match(declarationMigration, /unknown_hub_product/);
+  assert.match(declarationMigration, /from public\.hub_products hp where hp\.id = p_product_id/);
+
 });
