@@ -57,6 +57,10 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
   const [redirecting, setRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [inviteEligible, setInviteEligible] = useState(false);
+  const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
+  const [returnAttempt, setReturnAttempt] = useState<{ id: string; origin: "store" | "partner" } | null>(null);
+  const [declarationSubmitting, setDeclarationSubmitting] = useState(false);
+  const [declarationSubmitted, setDeclarationSubmitted] = useState(false);
   const exitRecorded = useRef(false);
 
   // Observe one pre-checkout exposure and a best-effort page exit. An exit
@@ -138,6 +142,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         return;
       }
       const attempt = candidates[0];
+      setReturnAttempt({ id: attempt.id, origin: attempt.origin === "partner" ? "partner" : "store" });
       attempt.returnObservedAt = now;
       window.localStorage.setItem(key, JSON.stringify(attempts.slice(-50)));
       void trackRubiEvent(RUBI_EVENT.CHECKOUT_RETURN_OBSERVED, {
@@ -172,7 +177,9 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
     let canceled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     void supabase.auth.getUser().then(({ data, error }) => {
-      if (canceled || error || data.user) return;
+      if (canceled || error) return;
+      setAuthenticatedUserId(data.user?.id ?? null);
+      if (data.user) return;
       setInviteEligible(true);
       try {
         if (window.sessionStorage.getItem("rubi_precheckout_invite_seen") === "1") return;
@@ -201,6 +208,35 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
     void trackEvent("RUBI_SIGNUP_INVITE_ACTION", {
       product_id: product.id, origin, action,
     }, { productId: product.id, source: origin === "partner" ? "rubi_partner" : "rubi_store" });
+  };
+
+  const submitPurchaseDeclaration = async () => {
+    if (!returnAttempt || !authenticatedUserId || declarationSubmitting || declarationSubmitted) return;
+    const storageKey = `rubi_purchase_declaration_v1:${authenticatedUserId}:${returnAttempt.id}`;
+    try {
+      if (window.localStorage.getItem(storageKey) === "1") {
+        setDeclarationSubmitted(true);
+        return;
+      }
+    } catch {
+      // Storage is optional; the analytics event remains the durable record.
+    }
+    setDeclarationSubmitting(true);
+    try {
+      const recorded = await trackRubiEvent(RUBI_EVENT.PURCHASE_DECLARATION_SUBMITTED, {
+        product_id: product.id,
+        journey_attempt_id: returnAttempt.id,
+        origin: returnAttempt.origin,
+        declaration_type: "consumer_self_declaration",
+        reconciliation_status: "awaiting_external_reconciliation",
+        payment_status: "unknown",
+      }, { productId: product.id, source: returnAttempt.origin === "partner" ? "rubi_partner" : "rubi_store" });
+      if (!recorded) return;
+      try { window.localStorage.setItem(storageKey, "1"); } catch { /* best-effort local duplicate suppression */ }
+      setDeclarationSubmitted(true);
+    } finally {
+      setDeclarationSubmitting(false);
+    }
   };
 
   const checkout = readiness.data;
@@ -338,6 +374,21 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         </div>
       </article>
 
+      {returnAttempt && <section aria-label="Declaração de compra" className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold">Você voltou do checkout?</h2>
+          <p className="text-sm text-muted-foreground">Se você realizou a compra, pode informar à RUBI para acompanhar a conciliação. Esta declaração não confirma pagamento nem substitui a confirmação do fornecedor.</p>
+        </div>
+        {declarationSubmitted ? (
+          <p role="status" className="text-sm font-semibold">Declaração registrada — aguardando conciliação externa.</p>
+        ) : authenticatedUserId ? (
+          <Button type="button" variant="outline" disabled={declarationSubmitting} onClick={() => void submitPurchaseDeclaration()}>
+            {declarationSubmitting ? "Registrando declaração..." : "Sim, quero informar minha compra"}
+          </Button>
+        ) : (
+          <p className="text-sm text-muted-foreground">Entre na sua conta para registrar uma declaração vinculada ao seu histórico. Você também pode continuar navegando sem declarar.</p>
+        )}
+      </section>}
       <section aria-label="Descubra a RUBI" className="grid gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:grid-cols-[auto_1fr] sm:items-center">
         <Heart aria-hidden="true" className="h-8 w-8 text-primary" />
         <div className="space-y-2">
