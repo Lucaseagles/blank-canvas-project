@@ -18,8 +18,9 @@ export const getAdminMarketingAnalytics = createServerFn({ method: "GET" })
       supabaseAdmin.from("ab_assignments").select("experiment_id,variant,assigned_at").gte("assigned_at", since).limit(5000),
       supabaseAdmin.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }).limit(100),
       supabaseAdmin.from("referral_events").select("id,campaign_id,status,created_at").gte("created_at", since).not("campaign_id", "is", null).limit(5000),
+      supabaseAdmin.from("hub_partner_referral_visits").select("id,precheckout_viewed_at,created_at").gte("created_at", since).limit(5000),
     ]);
-    for (const result of [eventsRes, popupRes, rulesRes, experimentsRes, assignmentsRes, campaignsRes, referralsRes]) if (result.error) throw result.error;
+    for (const result of [eventsRes, popupRes, rulesRes, experimentsRes, assignmentsRes, campaignsRes, referralsRes, partnerVisitsRes]) if (result.error) throw result.error;
 
     const events = eventsRes.data ?? [];
     const popupEvents = popupRes.data ?? [];
