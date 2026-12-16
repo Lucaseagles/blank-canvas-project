@@ -3,6 +3,7 @@ import { getPersonalizedFeed } from "@/lib/personalization.functions";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useServerFn } from "@tanstack/react-start";
 import { RubiConsumerExperienceHero } from "@/components/store/RubiConsumerExperienceHero";
+import { RubiStorefrontEntry } from "@/components/store/RubiStorefrontEntry";
 import { RubiConversionGuide } from "@/components/growth/RubiConversionGuide";
 import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMovementShelf";
 import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniInvite";
@@ -22,6 +23,7 @@ function FeedPage() {
   useEffect(() => { let mounted = true; const load = async () => { try { const { data: { session } } = await supabase.auth.getSession(); const data = await fetchFeed({ data: { userId: session?.user.id ?? null, accessToken: session?.access_token ?? null, limit: 12 } }); if (mounted) { setUserId(session?.user.id ?? null); setProducts(data || []); setIsLoading(false); } } catch (err) { console.error("Feed load error:", err); if (mounted) setIsLoading(false); } }; load(); return () => { mounted = false; }; }, [fetchFeed]);
   return (<><main className="container mx-auto max-w-7xl space-y-8 px-4 pb-16 pt-20 sm:space-y-10 sm:px-6 sm:pt-24 lg:px-8">
     <RubiConsumerExperienceHero />
+    <RubiStorefrontEntry audience="consumer" />
     <RubiConversionGuide audience="consumer" />
     <RubiApprovedMovementShelf />
     <section aria-labelledby="rubi-feed-title" className="space-y-6">
