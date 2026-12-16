@@ -220,28 +220,19 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
 
   const submitPurchaseDeclaration = async () => {
     if (!returnAttempt || !authenticatedUserId || declarationSubmitting || declarationSubmitted) return;
-    const storageKey = `rubi_purchase_declaration_v1:${authenticatedUserId}:${returnAttempt.id}`;
-    try {
-      if (window.localStorage.getItem(storageKey) === "1") {
-        setDeclarationSubmitted(true);
-        return;
-      }
-    } catch {
-      // Storage is optional; the analytics event remains the durable record.
-    }
     setDeclarationSubmitting(true);
     try {
-      const recorded = await trackRubiEvent(RUBI_EVENT.PURCHASE_DECLARATION_SUBMITTED, {
-        product_id: product.id,
-        journey_attempt_id: returnAttempt.id,
-        origin: returnAttempt.origin,
-        declaration_type: "consumer_self_declaration",
-        reconciliation_status: "awaiting_external_reconciliation",
-        payment_status: "unknown",
-      }, { productId: product.id, source: returnAttempt.origin === "partner" ? "rubi_partner" : "rubi_store" });
-      if (!recorded) return;
-      try { window.localStorage.setItem(storageKey, "1"); } catch { /* best-effort local duplicate suppression */ }
-      setDeclarationSubmitted(true);
+      const { data, error } = await supabase.rpc("rubi_submit_consumer_purchase_declaration", {
+        p_product_id: product.id,
+        p_journey_attempt_id: returnAttempt.id,
+        p_origin: returnAttempt.origin,
+      });
+      if (error) throw error;
+      if (data?.recorded === true || data?.duplicate === true) {
+        setDeclarationSubmitted(true);
+      }
+    } catch (error) {
+      console.error("Unable to submit RUBI purchase declaration:", error);
     } finally {
       setDeclarationSubmitting(false);
     }
