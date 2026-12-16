@@ -18,7 +18,7 @@ export const getAdminMarketingAnalytics = createServerFn({ method: "GET" })
       supabaseAdmin.from("ab_assignments").select("experiment_id,variant,assigned_at").gte("assigned_at", since).limit(5000),
       supabaseAdmin.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }).limit(100),
       supabaseAdmin.from("referral_events").select("id,campaign_id,status,created_at").gte("created_at", since).not("campaign_id", "is", null).limit(5000),
-      supabaseAdmin.from("hub_partner_referral_visits").select("id,precheckout_viewed_at,created_at").gte("created_at", since).limit(5000),
+      (supabaseAdmin as any).from("hub_partner_referral_visits").select("id,precheckout_viewed_at,created_at").gte("created_at", since).limit(5000),
     ]);
     for (const result of [eventsRes, popupRes, rulesRes, experimentsRes, assignmentsRes, campaignsRes, referralsRes, partnerVisitsRes]) if (result.error) throw result.error;
 
@@ -33,13 +33,13 @@ export const getAdminMarketingAnalytics = createServerFn({ method: "GET" })
       return acc;
     }, {});
     const journeySummary = {
-      storefrontViews: journeyEvents.storefront_viewed ?? 0,
-      productViews: journeyEvents.product_offer_viewed ?? events.filter((e: any) => e.event_type === "RUBI_STORE_PRODUCT_VIEW").length,
-      precheckoutViews: journeyEvents.precheckout_viewed ?? 0,
-      checkoutCtaClicks: journeyEvents.checkout_cta_clicked ?? 0,
-      checkoutRedirects: journeyEvents.checkout_redirect_started ?? events.filter((e: any) => e.event_type === "RUBI_PRECHECKOUT_CONTINUE").length,
-      checkoutReturnsObserved: journeyEvents.checkout_return_observed ?? 0,
-      precheckoutExitSignals: journeyEvents.precheckout_exit_observed ?? 0,
+      storefrontViews: journeyEvents["storefront_viewed"] ?? 0,
+      productViews: journeyEvents["product_offer_viewed"] ?? events.filter((e: any) => e.event_type === "RUBI_STORE_PRODUCT_VIEW").length,
+      precheckoutViews: journeyEvents["precheckout_viewed"] ?? 0,
+      checkoutCtaClicks: journeyEvents["checkout_cta_clicked"] ?? 0,
+      checkoutRedirects: journeyEvents["checkout_redirect_started"] ?? events.filter((e: any) => e.event_type === "RUBI_PRECHECKOUT_CONTINUE").length,
+      checkoutReturnsObserved: journeyEvents["checkout_return_observed"] ?? 0,
+      precheckoutExitSignals: journeyEvents["precheckout_exit_observed"] ?? 0,
       partnerPrecheckoutViews: partnerVisits.filter((v: any) => !!v.precheckout_viewed_at).length,
       partnerReferralVisits: partnerVisits.length,
     };
