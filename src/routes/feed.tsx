@@ -24,6 +24,7 @@ function FeedPage() {
   return (<><main className="container mx-auto max-w-7xl space-y-8 px-4 pb-16 pt-20 sm:space-y-10 sm:px-6 sm:pt-24 lg:px-8">
     <RubiConsumerExperienceHero />
     <RubiStorefrontEntry audience="consumer" />
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground"><span>Cria conteúdo?</span><Link to="/creators" className="font-medium text-primary hover:underline">Conheça o programa de criadores</Link></div>
     <RubiConversionGuide audience="consumer" />
     <RubiApprovedMovementShelf />
     <section aria-labelledby="rubi-feed-title" className="space-y-6">
