@@ -71,3 +71,16 @@ Antes de implementar, auditar buckets, policies, funções e referências já ex
 
 ## 8. Critério de conclusão visual
 Build aprovado não significa experiência premium concluída. Cada rota relevante precisa de inspeção visual em mobile e desktop, estados de conteúdo real e vazio, foco/teclado, leitores de tela, contraste, estabilidade de layout, legibilidade, consistência e performance. Homologação humana e conteúdo comercial real permanecem na fase final.
+
+## 9. Ajuste confirmado de acabamento visual
+A direção visual deve ser minimalista e funcional. Evitar excesso de nomes de módulos, títulos promocionais, etiquetas, badges, textos explicativos, ilustrações decorativas, fundos chamativos, gradientes pesados, brilhos, efeitos de blur e animações contínuas.
+
+- Priorizar conteúdo real (especialmente produtos) e ações essenciais; a interface não deve competir com o catálogo.
+- Usar ícones pequenos e familiares apenas quando melhorarem a compreensão; manter rótulos curtos e poucos.
+- Usar superfícies simples, alinhamento consistente, tipografia legível, espaços bem dimensionados e hierarquia curta.
+- Microinterações discretas somente em resposta a clique, seleção ou mudança de estado; respeitar prefers-reduced-motion.
+- Evitar elementos absolutos sobre textos e cards, alturas artificiais, efeitos que causem layout shift e animações que possam sobrepor nomes.
+- Não adicionar ilustrações ou imagens genéricas como decoração de módulos. Quando faltar mídia real, preferir espaço limpo e fallback neutro.
+- O padrão é parecer um produto de comércio maduro, rápido e organizado, não uma landing page promocional em cada tela.
+
+Este ajuste vale para todas as rotas e perfis, inclusive consumidor, RUBI Store, parceiros, lojistas e Shadow Master. Não altera a ordem das sprints funcionais; entra como critério transversal em cada PR visual.
