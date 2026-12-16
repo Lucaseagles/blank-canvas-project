@@ -388,8 +388,8 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
 
       {returnAttempt && <section aria-label="Declaração de compra" className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
         <div className="space-y-1">
-          <h2 className="text-lg font-bold">Você voltou do checkout?</h2>
-          <p className="text-sm text-muted-foreground">Se você realizou a compra, pode informar à RUBI para acompanhar a conciliação. Esta declaração não confirma pagamento nem substitui a confirmação do fornecedor.</p>
+          <h2 className="text-lg font-bold">Você retornou a esta página depois de iniciar o checkout?</h2>
+          <p className="text-sm text-muted-foreground">A RUBI encontrou uma tentativa anterior deste produto neste navegador. Se você realizou a compra, pode informar à RUBI para acompanhar a conciliação. Esse retorno observado não comprova que o fornecedor concluiu a compra; a declaração também não confirma pagamento.</p>
         </div>
         {declarationSubmitted ? (
           <p role="status" className="text-sm font-semibold">Declaração registrada — aguardando conciliação externa.</p>
