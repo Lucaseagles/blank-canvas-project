@@ -7,6 +7,7 @@ const journey = read("../../docs/commerce/rubi-commerce-journey-observability.md
 const finance = read("../../docs/finance/rubi-financial-control-center-foundation.md");
 const analytics = read("./analytics.ts");
 const precheckout = read("../components/store/RubiPreCheckout.tsx");
+const declarationMigration = read("../../supabase/migrations/20261215110000_rubi_consumer_purchase_declaration_rpc.sql");
 
 test("commerce contract separates behavior, order, evidence and settlement", () => {
   for (const phrase of [
@@ -72,12 +73,12 @@ test("marketplace acquisition CTA cannot appear actionable without a validated d
 test("consumer purchase declaration is authenticated, correlated and never payment proof", () => {
   assert.match(precheckout, /setAuthenticatedUserId\(data\.user\?\.id \?\? null\)/);
   assert.match(precheckout, /RUBI_EVENT\.PURCHASE_DECLARATION_SUBMITTED/);
-  assert.match(precheckout, /declaration_type: "consumer_self_declaration"/);
-  assert.match(precheckout, /reconciliation_status: "awaiting_external_reconciliation"/);
-  assert.match(precheckout, /payment_status: "unknown"/);
+  assert.match(declarationMigration, /declaration_type.*consumer_self_declaration/);
+  assert.match(declarationMigration, /awaiting_external_reconciliation/);
+  assert.match(declarationMigration, /payment_status.*unknown/);
   assert.match(precheckout, /journey_attempt_id: returnAttempt\.id/);
   assert.match(precheckout, /if \(!returnAttempt \|\| !authenticatedUserId/);
   assert.match(precheckout, /Declaração registrada — aguardando conciliação externa/);
-  assert.match(precheckout, /A declaração não confirma pagamento/);
+  assert.match(precheckout, /não confirma pagamento/);
   assert.match(precheckout, /returned\.length === 1/);
 });
