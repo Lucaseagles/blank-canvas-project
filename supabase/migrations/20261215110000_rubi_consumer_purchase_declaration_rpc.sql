@@ -69,7 +69,7 @@ end;
 $function$;
 
 revoke all on function public.rubi_record_checkout_intent(uuid,text) from public;
-grant execute on function public.rubi_record_checkout_intent(uuid,text) to anon, authenticated;
+grant execute on function public.rubi_record_checkout_intent(uuid,text) to authenticated;
 
 create or replace function public.rubi_submit_consumer_purchase_declaration(
   p_product_id uuid,
