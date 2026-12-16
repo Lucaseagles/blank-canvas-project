@@ -228,7 +228,8 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         p_origin: returnAttempt.origin,
       });
       if (error) throw error;
-      if (data?.recorded === true || data?.duplicate === true) {
+      const declarationResult = data as { recorded?: boolean; duplicate?: boolean } | null;
+      if (declarationResult?.recorded === true || declarationResult?.duplicate === true) {
         setDeclarationSubmitted(true);
       }
     } catch (error) {
