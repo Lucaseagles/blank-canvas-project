@@ -7,6 +7,7 @@ const journey = read("../../docs/commerce/rubi-commerce-journey-observability.md
 const finance = read("../../docs/finance/rubi-financial-control-center-foundation.md");
 const analytics = read("./analytics.ts");
 const precheckout = read("../components/store/RubiPreCheckout.tsx");
+const declarationMigration = read("../../supabase/migrations/20261215110000_rubi_consumer_purchase_declaration_rpc.sql");
 
 test("commerce contract separates behavior, order, evidence and settlement", () => {
   for (const phrase of [
@@ -66,4 +67,40 @@ test("marketplace acquisition CTA cannot appear actionable without a validated d
   assert.match(productCard, /Link indisponível/);
   assert.match(productCard, /validateLink\(/);
   assert.match(productCard, /trackOutboundClick\(/);
+});
+
+
+test("consumer purchase declaration is authenticated, correlated and never payment proof", () => {
+  assert.match(precheckout, /setAuthenticatedUserId\(data\.user\?\.id \?\? null\)/);
+  assert.match(precheckout, /rubi_submit_consumer_purchase_declaration/);
+  assert.match(declarationMigration, /declaration_type.*consumer_self_declaration/);
+  assert.match(declarationMigration, /awaiting_external_reconciliation/);
+  assert.match(declarationMigration, /payment_status.*unknown/);
+  assert.match(precheckout, /p_journey_attempt_id: returnAttempt\.id/);
+  assert.match(precheckout, /if \(!returnAttempt \|\| !authenticatedUserId/);
+  assert.match(precheckout, /Declaração registrada — aguardando conciliação externa/);
+  assert.match(precheckout, /não confirma pagamento/);
+  assert.match(precheckout, /returned\.length === 1/);
+  assert.match(precheckout, /serverIntentRecorded: serverAttemptId !== null/);
+  assert.match(precheckout, /item\.serverIntentRecorded === true && !item\.returnObservedAt/);
+  assert.match(precheckout, /item\.serverIntentRecorded === true && typeof item\.returnObservedAt/);
+  assert.match(declarationMigration, /if auth\.uid\(\) is null then\s+return null/);
+  assert.match(declarationMigration, /to authenticated;/);
+  assert.match(declarationMigration, /pg_advisory_xact_lock/);
+  assert.match(declarationMigration, /grant execute .* to authenticated/i);
+  assert.match(declarationMigration, /revoke all .* from public, anon/i);
+  assert.match(declarationMigration, /duplicate.*true/s);
+  assert.match(declarationMigration, /checkout_attempt_not_found_for_user/);
+  assert.match(declarationMigration, /ae\.user_id = v_user_id/);
+  assert.match(declarationMigration, /create or replace function public\.rubi_record_checkout_intent/);
+  assert.match(declarationMigration, /security definer/);
+  assert.match(declarationMigration, /'checkout_intent_recorded'/);
+  assert.match(declarationMigration, /event_type <> 'checkout_intent_recorded'/);
+  assert.match(declarationMigration, /ae\.event_type = 'checkout_intent_recorded'/);
+  assert.match(declarationMigration, /ae\.id = p_journey_attempt_id/);
+  assert.match(declarationMigration, /ae\.product_id = p_product_id/);
+  assert.match(declarationMigration, /ae\.metadata->>'journey_attempt_id' = p_journey_attempt_id::text/);
+  assert.match(declarationMigration, /unknown_hub_product/);
+  assert.match(declarationMigration, /from public\.hub_products hp where hp\.id = p_product_id/);
+
 });

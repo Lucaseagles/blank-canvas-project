@@ -57,6 +57,10 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
   const [redirecting, setRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [inviteEligible, setInviteEligible] = useState(false);
+  const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
+  const [returnAttempt, setReturnAttempt] = useState<{ id: string; origin: "store" | "partner" } | null>(null);
+  const [declarationSubmitting, setDeclarationSubmitting] = useState(false);
+  const [declarationSubmitted, setDeclarationSubmitted] = useState(false);
   const exitRecorded = useRef(false);
 
   // Observe one pre-checkout exposure and a best-effort page exit. An exit
@@ -131,13 +135,22 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       // could misattribute a return to another partner/context. Observe only
       // when exactly one candidate exists; otherwise preserve all attempts.
       const candidates = attempts.filter((item: any) =>
-        item.productId === product.id && !item.returnObservedAt
+        item.productId === product.id && item.serverIntentRecorded === true && !item.returnObservedAt
       );
       if (candidates.length !== 1) {
+        const returned = attempts.filter((item: any) =>
+          item.productId === product.id && item.serverIntentRecorded === true && typeof item.returnObservedAt === "number" &&
+          now - item.returnObservedAt <= ttlMs && item.returnObservedAt <= now
+        );
+        if (returned.length === 1) {
+          const prior = returned[0];
+          setReturnAttempt({ id: prior.id, origin: prior.origin === "partner" ? "partner" : "store" });
+        }
         window.localStorage.setItem(key, JSON.stringify(attempts.slice(-50)));
         return;
       }
       const attempt = candidates[0];
+      setReturnAttempt({ id: attempt.id, origin: attempt.origin === "partner" ? "partner" : "store" });
       attempt.returnObservedAt = now;
       window.localStorage.setItem(key, JSON.stringify(attempts.slice(-50)));
       void trackRubiEvent(RUBI_EVENT.CHECKOUT_RETURN_OBSERVED, {
@@ -172,7 +185,9 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
     let canceled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     void supabase.auth.getUser().then(({ data, error }) => {
-      if (canceled || error || data.user) return;
+      if (canceled || error) return;
+      setAuthenticatedUserId(data.user?.id ?? null);
+      if (data.user) return;
       setInviteEligible(true);
       try {
         if (window.sessionStorage.getItem("rubi_precheckout_invite_seen") === "1") return;
@@ -203,6 +218,27 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
     }, { productId: product.id, source: origin === "partner" ? "rubi_partner" : "rubi_store" });
   };
 
+  const submitPurchaseDeclaration = async () => {
+    if (!returnAttempt || !authenticatedUserId || declarationSubmitting || declarationSubmitted) return;
+    setDeclarationSubmitting(true);
+    try {
+      const { data, error } = await supabase.rpc("rubi_submit_consumer_purchase_declaration", {
+        p_product_id: product.id,
+        p_journey_attempt_id: returnAttempt.id,
+        p_origin: returnAttempt.origin,
+      });
+      if (error) throw error;
+      const declarationResult = data as { recorded?: boolean; duplicate?: boolean } | null;
+      if (declarationResult?.recorded === true || declarationResult?.duplicate === true) {
+        setDeclarationSubmitted(true);
+      }
+    } catch (error) {
+      console.error("Unable to submit RUBI purchase declaration:", error);
+    } finally {
+      setDeclarationSubmitting(false);
+    }
+  };
+
   const checkout = readiness.data;
   const ready = checkout?.ready === true;
   const continueToSupplier = async () => {
@@ -225,7 +261,18 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       // Editorial campaign context applies only to a direct Store visit.
       // Partner referral attribution always stays with its verified code.
       const organic = origin === "store" ? currentRubiOrganicAttribution(product.id) : null;
-      const attemptId = crypto.randomUUID();
+      let serverAttemptId: string | null = null;
+      try {
+        const { data, error } = await supabase.rpc("rubi_record_checkout_intent", {
+          p_product_id: product.id,
+          p_origin: origin,
+        });
+        if (!error && typeof data === "string") serverAttemptId = data;
+      } catch {
+        // Checkout remains available; without a server intent, no declaration
+        // can be offered or accepted after the browser returns.
+      }
+      const attemptId = serverAttemptId ?? crypto.randomUUID();
       const eventOptions = {
         productId: product.id,
         source: origin === "partner" ? "rubi_partner" : organic?.source ?? "rubi_store",
@@ -273,6 +320,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           partnerContext: Boolean(partnerCode),
           partnerCode: partnerCode ?? null,
           returnObservedAt: null,
+          serverIntentRecorded: serverAttemptId !== null,
         });
         // Keep a bounded history for multiple products/attempts in this browser.
         window.localStorage.setItem(attemptKey, JSON.stringify(attempts.slice(-50)));
@@ -338,6 +386,21 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         </div>
       </article>
 
+      {returnAttempt && <section aria-label="Declaração de compra" className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold">Você retornou a esta página depois de iniciar o checkout?</h2>
+          <p className="text-sm text-muted-foreground">A RUBI encontrou uma tentativa anterior deste produto neste navegador. Se você realizou a compra, pode informar à RUBI para acompanhar a conciliação. Esse retorno observado não comprova que o fornecedor concluiu a compra; a declaração também não confirma pagamento.</p>
+        </div>
+        {declarationSubmitted ? (
+          <p role="status" className="text-sm font-semibold">Declaração registrada — aguardando conciliação externa.</p>
+        ) : authenticatedUserId ? (
+          <Button type="button" variant="outline" disabled={declarationSubmitting} onClick={() => void submitPurchaseDeclaration()}>
+            {declarationSubmitting ? "Registrando declaração..." : "Sim, quero informar minha compra"}
+          </Button>
+        ) : (
+          <p className="text-sm text-muted-foreground">Entre na sua conta para registrar uma declaração vinculada ao seu histórico. Você também pode continuar navegando sem declarar.</p>
+        )}
+      </section>}
       <section aria-label="Descubra a RUBI" className="grid gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:grid-cols-[auto_1fr] sm:items-center">
         <Heart aria-hidden="true" className="h-8 w-8 text-primary" />
         <div className="space-y-2">
