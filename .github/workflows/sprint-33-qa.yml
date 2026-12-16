@@ -42,6 +42,9 @@ jobs:
       - name: Sprint 307 administrative video and compliance audit regression
         run: npm run test:rubi-video-atomic-audit
 
+      - name: Sprint 382 commerce journey and consumer declaration contract
+        run: node --test src/lib/rubi-commerce-journey-observability.test.mjs
+
       - name: Sprint 379 video retention completion ordering regression
         run: npm run test:rubi-video-retention
 
