@@ -78,7 +78,7 @@ function ProfilePage() {
         const metadata = declaration.metadata && typeof declaration.metadata === "object" && !Array.isArray(declaration.metadata)
           ? declaration.metadata as Record<string, unknown>
           : {};
-        const origin = metadata.origin === "partner" ? "Link de parceiro" : "RUBI Store";
+        const origin = metadata["origin"] === "partner" ? "Link de parceiro" : "RUBI Store";
         return (
           <div key={declaration.id} className="flex flex-col gap-3 rounded-2xl border border-glass-border bg-white/[.03] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
