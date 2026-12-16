@@ -2,9 +2,9 @@ name: Sprint 33 QA
 
 on:
   push:
-    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration, sprint/379-integration, sprint/381-integration]
+    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration, sprint/379-integration, sprint/381-integration, sprint/382-consumer-purchase-declaration]
   pull_request:
-    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration, sprint/379-integration]
+    branches: [main, sprint/365-admin-audit-closure, sprint/378-integration, sprint/379-integration, sprint/382-consumer-purchase-declaration]
 
 permissions:
   contents: read
