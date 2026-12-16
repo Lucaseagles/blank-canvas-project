@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireOwnerRole } from "./auth-guards.server";
+import { mergeRubiVideoFeed } from "./rubi-unified-video-feed";
 
 const videoInput = z.object({
   id: z.string().uuid().optional(), title: z.string().trim().min(1).max(200), storage_path: z.string().trim().max(2000).optional().nullable(), external_url: z.string().url().max(2000).optional().nullable(),
@@ -28,7 +29,7 @@ export const getVideos = createServerFn({ method: "GET" })
     query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
     const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
     if (error) throw error;
-    return Promise.all((data ?? []).map(async (video: any) => {
+    const nativeVideos = await Promise.all((data ?? []).map(async (video: any) => {
       const playbackUrl = video.storage_path
         ? await supabaseAdmin.storage.from(VIDEO_BUCKET).createSignedUrl(video.storage_path, VIDEO_SIGNED_URL_SECONDS)
         : null;
@@ -39,9 +40,25 @@ export const getVideos = createServerFn({ method: "GET" })
         ...video,
         storage_path: undefined,
         playback_url: playbackUrl?.data?.signedUrl ?? video.external_url ?? video.video_url,
+        content_source: "native" as const,
         video_products: (video.video_products ?? []).filter((entry: any) => ["active", "published"].includes(entry.products?.status)),
       };
     }));
+
+    // Bridge records remain in bridge_videos; only unfiltered discovery mixes both sources.
+    // Category/campaign filters are not inferred for bridge content because that schema has no such fields.
+    if (categoryId || campaignId) return nativeVideos;
+
+    const { data: bridgeRows, error: bridgeError } = await supabaseAdmin
+      .from("bridge_videos")
+      .select("id,product_id,title,subtitle,thumbnail,platform,link,created_at,products!inner(id,slug,title,current_price,images,status)")
+      .eq("is_active", true)
+      .in("products.status", ["active", "published"])
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (bridgeError) throw bridgeError;
+
+    return mergeRubiVideoFeed(nativeVideos, (bridgeRows ?? []) as any[], limit);
   });
 
 export const getAdminVideos = createServerFn({ method: "GET" })
