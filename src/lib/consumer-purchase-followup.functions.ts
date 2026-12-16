@@ -32,7 +32,7 @@ export const getConsumerPurchaseFollowup = createServerFn({ method: "POST" })
       const metadata = row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
         ? row.metadata as Record<string, unknown>
         : {};
-      const productId = metadata.product_id;
+      const productId = metadata["product_id"];
       return typeof productId === "string" && z.string().uuid().safeParse(productId).success
         ? [productId]
         : [];
@@ -61,11 +61,11 @@ export const getConsumerPurchaseFollowup = createServerFn({ method: "POST" })
       const metadata = row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
         ? row.metadata as Record<string, unknown>
         : {};
-      const productId = typeof metadata.product_id === "string" ? metadata.product_id : null;
+      const productId = typeof metadata["product_id"] === "string" ? metadata["product_id"] : null;
       return {
         id: row.id,
         created_at: row.created_at,
-        origin: metadata.origin === "partner" ? "partner" as const : "store" as const,
+        origin: metadata["origin"] === "partner" ? "partner" as const : "store" as const,
         product: productId ? productsById.get(productId) ?? null : null,
       };
     });
