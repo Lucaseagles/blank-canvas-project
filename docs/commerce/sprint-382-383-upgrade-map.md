@@ -107,3 +107,31 @@ Score remains 39/48 until an actual order is paid using real approved evidence. 
 - S383 architecture contract: https://github.com/Lucaseagles/blank-canvas-project/pull/448
 - S383 partner attribution continuity: https://github.com/Lucaseagles/blank-canvas-project/pull/446
 - S383 consumer auth continuity: https://github.com/Lucaseagles/blank-canvas-project/pull/447
+
+
+## Owner clarification — implementation boundary (2026-12-15)
+
+The prompts must be treated as requirements only where RUBI has technical control. RUBI controls its product discovery, pre-checkout validation, partner/UTM attribution, journey reference, outbound attempt, and the limited return context it can observe. Once the consumer enters the external Kairos/Kaiross checkout, RUBI does not control the checkout, gateway, payment method, authorization, capture, settlement, currency charged, fees, split, or provider refund. A return to RUBI is only a return observation.
+
+| Prompt capability | Decision | What RUBI should do |
+|---|---|---|
+| Single-product pre-checkout and safe outbound redirect | **Implement / reuse now** | Keep the existing HUB product validation, partner eligibility and approved HTTPS destination. |
+| Stable journey/attempt identity | **Upgrade now** | Persist/reuse an idempotent RUBI journey reference before redirect. It is not the provider order/transaction ID. |
+| Partner attribution, UTM, first-touch and return recognition | **Reuse / complete only proven gaps** | Preserve existing S383/S384 work and existing event source. Return/UTM never prove sale or payment. |
+| Consumer purchase declaration | **Implement as declaration only** | Record a clearly unverified consumer statement, with ownership/privacy controls. It must not update paid status. |
+| Provider transaction/evidence import | **Blocked on real provider material** | Wait for anonymized real export and official documentation; do not invent format, fields, currency precision, IDs or status meanings. |
+| Currency, amount, fees, FX, split and settlement | **External facts only** | Store/report only what a real provider source explicitly supplies and documents. No conversion, fee inference, split or settlement calculation. |
+| Owner review and matching | **Conditional/manual** | Review actual supplied report rows; preserve provenance; unmatched/ambiguous rows remain unresolved. Manual typing or approving a declaration is not provider evidence. |
+| Payment-confirmed consumer state | **Blocked until verified external evidence** | Only an audited server-side match to real, documented and approved evidence may update this state. |
+| Checkout/gateway/webhook/API/refund execution | **Out of scope** | Do not build or simulate provider-owned functionality. |
+| Generic multi-item cart or duplicate ledgers | **Do not build** | Preserve the approved one-HUB-product journey and reuse existing data/event sources. |
+
+### Practical sequencing
+
+1. S382 upgrade: finish only the RUBI-controlled journey/attempt identity and any missing safe persistence around the existing pre-checkout. Do not turn it into a provider order or a generic cart. Reconcile the existing migration chain before any schema choice; no production migration/write.
+2. S383 PR A: build only the provider-neutral evidence envelope and audited review foundation if fields can remain faithful to source values without guessed currency/amount semantics. Otherwise defer those field-specific constraints until provider documentation arrives. No paid transition from declarations or return events.
+3. S383 PR B: remain blocked until an anonymized real export, official docs, provider identity and Owner confirmation of accepted reconciliation evidence are available.
+4. S383 PR C: implement the honest journey/declaration/review states that can be supported now. Keep “awaiting external reconciliation” distinct from “payment confirmed”.
+5. Do not change the 39/48 score based on instrumentation, declarations, synthetic fixtures or test-only evidence. No production deployment authorization is implied.
+
+The deliverable is a reliable journey and attribution layer plus a controlled process for reconciling external evidence when it becomes available—not a RUBI-owned payment system.
