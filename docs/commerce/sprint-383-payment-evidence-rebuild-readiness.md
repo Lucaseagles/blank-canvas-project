@@ -86,3 +86,33 @@ Do not implement a provider-specific parser, column mapping, status semantics, w
 ## Release decision
 
 This audit is not a release approval. S382 is **partially present in repository main but not fully delivered under the revised architecture**. Sprint 383 can proceed with PR A and PR C after the canonical single-product intent boundary and fail-closed server-side state transition are implemented and tested. PR B remains blocked until real provider materials arrive.
+
+
+## Explicit RUBI control boundary — confirmed 2026-12-15
+
+RUBI's technical control ends at its own pre-checkout and resumes only for the parts of the return journey that RUBI can observe and safely associate. The external provider owns the checkout session, payment instrument, gateway authorization, capture, settlement, provider-side refunds and the financial facts it reports. A browser returning to RUBI is not a provider callback and is not proof of payment.
+
+### Implement now (RUBI-controlled)
+
+- Preserve the existing one-HUB-product pre-checkout validation and outbound redirect.
+- Create/reuse a stable, idempotent RUBI journey/attempt reference before redirect, without claiming it is the provider's order or transaction ID.
+- Preserve first-touch partner/UTM context and the available authenticated or privacy-safe return recognition context; keep the 90-day acquisition rule separate from technical browser-storage TTL.
+- Record outbound attempt and observed return as journey events in the existing analytics/event source. Label them as observations, not checkout success or payment.
+- Allow the consumer to declare that they believe they completed a purchase, clearly labelled **self-declared / awaiting external reconciliation**. The declaration is not payment evidence and cannot change financial status.
+- Provide an Owner workflow to associate a later, genuinely received provider-report row with a RUBI journey/order-intent only when the report contains enough reliable identifiers. Unmatched/ambiguous rows stay unmatched.
+
+### Implement only after external material exists
+
+- Provider-specific import, parsing, field mapping, status interpretation, transaction deduplication and amount/currency normalization require the actual provider export plus official documentation. Do not guess decimal precision, currency codes, status meanings, transaction identifiers or whether a report represents authorization, capture, refund or settlement.
+- A report row may be stored as externally reported evidence, preserving its original values/provenance. RUBI may compare amount/currency only after their semantics and representation are documented. RUBI must not convert currencies, calculate exchange rates, infer fees, split payouts or claim settlement unless the source explicitly supplies the relevant facts.
+- Manual Owner review can record a decision about supplied evidence; the act of manually typing a value or approving a customer declaration does not create independent provider evidence.
+- Any consumer-facing **payment confirmed** state remains blocked until a real external record with documented semantics is matched and approved through the audited server-side process.
+
+### Explicitly out of scope / do not build from the prompts
+
+- RUBI checkout, payment gateway, card/bank handling, payment authorization/capture, real-time payment confirmation, provider webhook/API, automatic provider report delivery, currency conversion, fee calculation, split payment, payout, settlement and provider-side refund execution.
+- A guessed Kairos/Kaiross API, report schema, CSV/XLSX format, transaction ID or status mapping.
+- Any path that treats redirect, return, visit, UTM, partner attribution, customer declaration, synthetic fixture or a manually invented row as proof of payment.
+- A parallel generic multi-product cart or duplicated order, financial, commission, acquisition or analytics ledger.
+
+The correct outcome is a trustworthy **journey + attribution + external-reconciliation** system, not a payment processor. When provider evidence is unavailable, RUBI should show the honest state (for example, awaiting external reconciliation) rather than fabricate certainty.
