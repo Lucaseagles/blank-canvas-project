@@ -29,6 +29,13 @@ as $function$
 declare
   v_event_id uuid;
 begin
+  -- Anonymous visitors may browse and continue to external checkout, but a
+  -- durable declaration is intentionally available only to the same signed-in
+  -- identity that initiated the journey.
+  if auth.uid() is null then
+    return null;
+  end if;
+
   if p_product_id is null then
     raise exception 'invalid_checkout_product' using errcode='22023';
   end if;
