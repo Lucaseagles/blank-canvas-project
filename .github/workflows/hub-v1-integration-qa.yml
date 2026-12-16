@@ -20,6 +20,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'src/components/store/**'
+      - 'src/routes/profile.tsx'
       - 'src/routes/hub-product.$productId.tsx'
       - 'src/hooks/useWebPush.ts'
       - 'src/routes/hub-product.$productId.tsx'
@@ -280,6 +281,8 @@ jobs:
         run: npm run test:rubi-finance-fx
       - name: RUBI commerce journey and external evidence contract regression
         run: npm run test:rubi-commerce-journey
+      - name: RUBI consumer purchase follow-up HUB catalog boundary regression
+        run: npm run test:rubi-consumer-purchase-followup
       - name: RUBI profile privilege hardening regression
         run: node --test src/lib/rubi-profile-privilege-hardening.test.mjs
       - name: RUBI profile identity and admin RPC guard regression
