@@ -81,6 +81,11 @@ test("consumer purchase declaration is authenticated, correlated and never payme
   assert.match(precheckout, /Declaração registrada — aguardando conciliação externa/);
   assert.match(precheckout, /não confirma pagamento/);
   assert.match(precheckout, /returned\.length === 1/);
+  assert.match(precheckout, /serverIntentRecorded: serverAttemptId !== null/);
+  assert.match(precheckout, /item\.serverIntentRecorded === true && !item\.returnObservedAt/);
+  assert.match(precheckout, /item\.serverIntentRecorded === true && typeof item\.returnObservedAt/);
+  assert.match(declarationMigration, /if auth\.uid\(\) is null then\s+return null/);
+  assert.match(declarationMigration, /to authenticated;/);
   assert.match(declarationMigration, /pg_advisory_xact_lock/);
   assert.match(declarationMigration, /grant execute .* to authenticated/i);
   assert.match(declarationMigration, /revoke all .* from public, anon/i);
