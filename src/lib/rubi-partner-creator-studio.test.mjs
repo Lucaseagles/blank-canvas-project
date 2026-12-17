@@ -59,3 +59,12 @@ test("partner portal and Owner video workspace expose separate creator and moder
  assert.match(portal,/<RubiPartnerCreatorStudio \/>/);
  assert.match(admin,/<RubiPartnerCreatorReviewQueue \/>/);
 });
+
+test("partner upload never creates or changes the shared video bucket configuration",()=>{
+ const server=read("./rubi-partner-creator-studio.functions.ts");
+ const upload=server.slice(server.indexOf("export const createPartnerCreatorUploadUrl"),server.indexOf("export const discardPartnerCreatorUpload"));
+ assert.match(upload,/getBucket\(VIDEO_BUCKET\)/);
+ assert.match(upload,/storage ainda não foi configurado/);
+ assert.match(upload,/configuração incompatível/);
+ assert.doesNotMatch(upload,/createBucket\(|updateBucket\(/);
+});
