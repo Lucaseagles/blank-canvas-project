@@ -147,3 +147,54 @@ For the 44 no-policy tables and related RPCs:
 The database is not simply "open" because 44 tables have no policies: current catalog evidence shows RLS enabled and no direct table privileges for anon/authenticated on those tables. The remaining risk is in privileged server pathways, RPCs, views, function grants, and migration drift, which require a precise audit rather than blanket policy changes.
 
 This sprint delivers a documented, evidence-based release/security gate only. No application runtime capability, schema, data, Auth configuration, extension, policy, index or production setting was changed.
+
+
+## 9. Focused function and object reconciliation — 2026-12-17
+
+A second read-only catalog pass checked the exact objects expected by four repository migrations and the current public SECURITY DEFINER function inventory.
+
+### Exact object presence
+
+| Repository migration object | Production catalog result |
+|---|---|
+| `rubi_partner_creator_submissions` table | Missing |
+| `rubi_review_partner_creator_submission(uuid,uuid,text,text)` | Missing |
+| `hub_partner_customer_acquisitions` table | Missing |
+| `rubi_bind_partner_customer_acquisition(uuid,uuid)` | Missing |
+| `hub_b2b_quote_requests` table | Present |
+| `rubi_update_business_quote_admin_audited(uuid,timestamptz,text,text,uuid)` | Missing |
+| `rubi_record_checkout_intent(uuid,text)` | Missing |
+| `rubi_submit_consumer_purchase_declaration(uuid,uuid,text)` | Missing |
+
+Interpretation:
+- The B2B quote table exists, but the Owner admin mutation RPC from migration `20261126123000` was not found under its exact signature. The existing table is not proof that the full audited admin workflow is deployed.
+- Creator Studio submission storage and Owner review RPC from `20261126130000` are absent in the inspected production catalog.
+- Partner first-touch customer acquisition storage and binding RPC from `20261126140000` are absent in the inspected production catalog.
+- The two consumer checkout intent/declaration RPCs from `20261215110000` are absent in the inspected production catalog.
+- This does not establish that every other object in those migrations is absent; only the exact named objects above were checked. It also does not authorize applying any migration before full dependency comparison and rehearsal.
+
+### Public SECURITY DEFINER inventory
+
+A read-only query over `pg_proc` returned:
+- 61 public SECURITY DEFINER routines.
+- 0 executable by `anon` or `authenticated` according to effective function privilege checks.
+- All 61 executable by `service_role`.
+- 51 have `search_path=public`; 10 use another explicit configured search_path; 0 lack a function-level search_path configuration.
+
+This narrows the immediate exposure concern: the inspected public SECURITY DEFINER functions are not directly executable by client roles, while service_role has the execution grants. However, a full security review still must inspect function bodies, trigger invocation paths, ownership, grants inherited through roles, and the server-only handling of service_role. A function called by a trigger does not require client EXECUTE permission and must be evaluated through the trigger's table-write authorization path.
+
+The 51 routines using `search_path=public` are candidates for a prioritized hardening review, not automatic defects. Each requires dependency and object-qualification analysis before changing its configuration.
+
+### Revised acceptance status
+
+- [x] Exact presence checked for creator submission table and review RPC.
+- [x] Exact presence checked for partner customer acquisition table and binding RPC.
+- [x] Exact presence checked for B2B quote table and Owner admin RPC.
+- [x] Exact presence checked for consumer checkout-intent and declaration RPCs.
+- [x] Public SECURITY DEFINER count and effective EXECUTE privileges checked.
+- [ ] Inspect bodies and trigger call paths for the 61 SECURITY DEFINER routines.
+- [ ] Prioritize the 51 `search_path=public` routines by sensitive object reachability.
+- [ ] Reconcile complete DDL/dependencies for the four named repository migrations.
+- [ ] Rehearse exact migration sequence on a production-equivalent disposable PostgreSQL 17.6 baseline.
+
+No database or Auth configuration was changed in this follow-up pass.
