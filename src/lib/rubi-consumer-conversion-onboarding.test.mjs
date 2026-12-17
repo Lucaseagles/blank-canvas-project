@@ -47,7 +47,7 @@ test("precheckout authentication callback preserves consumer intent for email an
  const onboarding=read("../routes/onboarding.tsx");
  const pre=read("../components/store/RubiPreCheckout.tsx");
  assert.match(pre,/audience: "consumer"/);
- assert.match(auth,/if \(!search\.partner_ref && !search\.returnTo && !search\.audience\) return/);
+ assert.match(auth,/if \(!search\.partner_ref && !search\.ref && !search\.returnTo && !search\.audience\) return/);\n assert.match(auth,/if \(search\.ref\) \{/);\n assert.match(auth,/campaignId: search\.campaign_id \?\? null/);
  assert.match(auth,/commercial_profiles/);
  assert.match(auth,/eq\("audience", "consumer"\)/);
  assert.match(auth,/safeReturn \?\? "\/feed"/);
