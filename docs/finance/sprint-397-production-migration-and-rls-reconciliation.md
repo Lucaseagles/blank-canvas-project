@@ -198,3 +198,33 @@ The 51 routines using `search_path=public` are candidates for a prioritized hard
 - [ ] Rehearse exact migration sequence on a production-equivalent disposable PostgreSQL 17.6 baseline.
 
 No database or Auth configuration was changed in this follow-up pass.
+
+
+## 10. Exact Creator Studio and partner-acquisition migration reconciliation — 2026-12-17
+
+A follow-up comparison used the exact object names from the migration source rather than inferred aliases.
+
+### Creator Studio
+
+- `public.rubi_creator_prospects` exists in production, with the expected prospect/team/review fields.
+- `public.rubi_partner_creator_submissions` does not exist in the inspected production catalog.
+- `public.rubi_review_partner_creator_submission(uuid,uuid,text,text)` does not exist.
+- The repository migration is `20261126130000_rubi_partner_creator_submissions.sql`. It creates private submission storage and an Owner review routine; approval creates a draft video, not a published feed item.
+- Therefore, Creator Studio is not wholly absent: prospect management exists, while partner content submission/review persistence is missing from the inspected production schema.
+
+### Partner customer acquisition
+
+- `public.hub_partner_customer_acquisitions` and `public.rubi_bind_partner_customer_acquisition(uuid,uuid)` are absent from the inspected production catalog.
+- Two repository migrations define this same logical table and RPC: `20261126140000_rubi_partner_customer_acquisition.sql` and `20261214223000_rubi_partner_customer_acquisition.sql`.
+- The later migration narrows its explicit `service_role` table grant to SELECT, but it does not first revoke the ALL grant that the earlier migration gives to `service_role`. If both migrations run in timestamp order, PostgreSQL's additive GRANT behavior means the later SELECT grant does not remove earlier INSERT/UPDATE/DELETE privileges.
+- Do not apply either migration or mark either as applied until provenance and exact dependency order are reconciled. A reviewed forward migration or corrected not-yet-released migration chain must explicitly `REVOKE ALL ... FROM service_role` before the intended least-privilege grants, then verify function-owner execution behavior and server reads.
+
+### Corrected scope statement
+
+The exact production findings are:
+- Creator prospect pipeline exists; Creator Studio submission table and review RPC are missing.
+- Partner referral link/visit evidence exists; first-touch customer acquisition table and binding RPC are missing.
+- The two acquisition migrations are not interchangeable snapshots: their `service_role` ACL effects differ, and their sequence currently leaves broader privileges than the later file's stated intent.
+- This is a migration-chain defect to fix in source and test on a disposable production-equivalent baseline, not a reason to run SQL against production.
+
+No database, migration registry, grants, policies, or application runtime were changed during this follow-up.
