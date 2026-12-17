@@ -1,0 +1,149 @@
+# Sprint 397 — Production migration and RLS reconciliation
+
+Date: 2026-12-17  
+Project: `heartful-helper-box` (`akfvkjarpgocdsieuvvq`)  
+Scope: read-only production catalog, ACL and Supabase advisor review. No production mutation.
+
+## 1. Executive result
+
+The production migration registry contains 219 entries and ends at `20261118001747` (`rubi_profile_privilege_hardening_sprint234`). The repository contains later migrations, including the Creator Studio submission migration dated `20261126130000` and consumer purchase-declaration migration dated `20261215110000`.
+
+This is confirmed migration-history divergence, but it is **not** proof that every later migration is unapplied. Objects may have been introduced by alternate migration versions or manual schema changes. The existing Sprint 281 release manifest remains the controlling evidence register; this sprint adds a current security/ACL snapshot and narrows what can safely be concluded.
+
+## 2. Production facts confirmed read-only
+
+### Migration history
+
+- Remote registry count: 219.
+- Latest remote version: `20261118001747`.
+- Latest remote migration name: `rubi_profile_privilege_hardening_sprint234`.
+- No migration repair, db push, apply_migration or DDL was executed.
+
+### Public schema RLS coverage
+
+A direct catalog query returned:
+- 127 ordinary tables in `public`.
+- 127/127 have RLS enabled.
+- 0/127 have RLS disabled.
+
+### Tables with RLS enabled and no direct policies
+
+Supabase Security Advisor reported 44 `rls_enabled_no_policy` findings. A second catalog query independently counted 44 public tables with RLS enabled and no `pg_policies` rows.
+
+For those 44 tables, effective table-level privileges were checked:
+- `anon`: 0 tables with direct SELECT/INSERT/UPDATE/DELETE.
+- `authenticated`: 0 tables with direct SELECT/INSERT/UPDATE/DELETE.
+- `service_role`: direct table privileges present on all 44.
+
+This is important nuance: **RLS enabled with no policies does not, by itself, demonstrate public exposure**. The inspected table ACLs do not grant direct table access to anon/authenticated for this 44-table set. However, service-role server paths, RPC EXECUTE grants, views, triggers, SECURITY DEFINER functions and indirect access paths still require function-by-function review. Do not add blanket policies merely to silence the advisor; that could expose sensitive commercial, financial, partner or administrative records.
+
+### Representative sensitive tables
+
+The following tables were present, RLS enabled, and had no direct policies; table-level ACLs in the read-only query showed service_role access only:
+- `hub_b2b_quote_requests`
+- `hub_partner_commission_payouts`
+- `hub_partner_confirmed_sales`
+- `hub_partner_product_grants`
+- `hub_products`
+- `hub_suppliers`
+- `rubi_creator_prospects`
+- `rubi_creator_teams`
+- `rubi_movement_distribution`
+
+These are not candidates for public read policies. Application access should continue through verified server/RPC boundaries with least privilege.
+
+## 3. Additional Supabase advisor findings
+
+The read-only Security Advisor snapshot returned:
+- 44 `rls_enabled_no_policy` INFO findings.
+- 1 `extension_in_public` WARN: `pg_trgm` installed in `public`.
+- 1 `auth_leaked_password_protection` WARN: leaked-password protection disabled.
+
+The Performance Advisor snapshot returned:
+- Multiple `multiple_permissive_policies` findings, including public/authenticated read policy overlaps on content/catalog tables and duplicate permissive policies on some write actions.
+- 18 `duplicate_index` findings, including duplicate indexes in `admin_audit_log`, `analytics_events`, `bridge_videos`, `campaign_products`, `products`, and other tables.
+
+These are review findings, not authorization to make production changes. Some permissive policy pairs may be intentional (e.g. public read plus Owner management); each needs semantic comparison before consolidation. Duplicate indexes require checking index definitions, constraints, query plans, and migration ownership before removing anything.
+
+## 4. Migration release implications
+
+The repository's Sprint 281 migration release manifest documents:
+- 294 SQL migration files in its recorded snapshot.
+- 58 migration candidates newer than the remote baseline `20261118001747`.
+- Several same-version filename collisions.
+- Finance migrations with known schema/signature mismatches and missing canonical finance objects in the prior read-only snapshots.
+- An explicit rule that filename/version prefix comparison is only a first filter, not proof of application.
+
+The manifest's disposable PostgreSQL run is not a replay from a verified production-equivalent baseline. It therefore cannot certify all 58 candidates as safely deployable or unapplied.
+
+A particularly concrete example: the repository migration `20261126130000_rubi_partner_creator_submissions.sql` exists, but the production public schema inspection did not find `rubi_partner_creator_submissions`. That supports a specific missing-object finding for this table at the time of inspection, not blanket permission to apply all preceding migrations.
+
+## 5. Required next work
+
+### Gate A — Reconstruct migration provenance
+
+For each candidate migration:
+1. Calculate SHA-256 from the exact release checkout and record HEAD.
+2. Trace Git history including renames/copies and identify duplicate timestamp collisions.
+3. Extract all created/altered/dropped objects and dependencies.
+4. Compare tables, columns, constraints, indexes, triggers, functions/overloads, grants, RLS and storage objects in production.
+5. Classify as equivalent already applied, applied with drift, missing and proven not applied, superseded/duplicate, or indeterminate.
+
+Do not use `migration repair` until the exact DDL equivalence and provenance are proven. Repair changes migration tracking only; it does not apply SQL.
+
+### Gate B — Verify sensitive server boundaries
+
+For the 44 no-policy tables and related RPCs:
+- Enumerate all functions, views, triggers and grants that can reach the tables.
+- Identify SECURITY DEFINER routines, owner, fixed search_path, EXECUTE ACL and authorization checks.
+- Confirm client roles cannot call privileged routines or infer sensitive data through views.
+- Verify service-role usage is server-only and no secret key reaches browser bundles.
+- Exercise anon, authenticated non-Owner, Owner and service_role in a disposable PostgreSQL 17.6 environment.
+- Preserve private server-only access for partner, finance, supplier, creator-team and campaign-control data.
+
+### Gate C — Remediate advisor findings selectively
+
+- Leaked password protection: review Auth configuration and enable through an authorized configuration change after assessing rollout impact.
+- `pg_trgm` schema: inspect dependencies and extension support before relocation.
+- Multiple permissive policies: compare policy predicates/roles and consolidate only when behavior is equivalent.
+- Duplicate indexes: verify exact definitions and constraint backing; remove only through a reviewed migration with query-plan/locking assessment.
+- Keep RLS enabled on all exposed public tables.
+
+### Gate D — Safe migration release
+
+- Obtain a production-equivalent, data-scrubbed schema baseline.
+- Reconstruct and replay the exact candidate chain on PostgreSQL 17.6 disposable environment.
+- Run SQL contract, RLS/ACL, concurrency, rollback and application CI gates on the same HEAD.
+- Review backup/restore and rollback.
+- Require explicit Owner authorization before production writes.
+
+## 6. Prohibited shortcuts
+
+- Do not blanket-add `USING (true)` policies to clear no-policy findings.
+- Do not mark all 58 migrations applied or reverted based on timestamp.
+- Do not run `db push`, `migration repair`, manual DDL or replay on production as part of this audit.
+- Do not remove duplicate indexes without proving they are not constraint-backed and comparing their exact definitions.
+- Do not expose `service_role` or secret keys to client code.
+- Do not merge the marketplace `products` catalog with HUB `hub_products`.
+- Do not create parallel finance, payout, attribution or order ledgers.
+
+## 7. Acceptance status
+
+- [x] Remote migration registry count and latest version verified.
+- [x] Public table RLS coverage verified: 127/127 enabled.
+- [x] 44 RLS-enabled/no-policy findings independently counted.
+- [x] Direct table ACLs for anon/authenticated/service_role checked for the 44-table set.
+- [x] Security and performance advisor findings captured.
+- [ ] Complete 58-candidate object/provenance reconciliation.
+- [ ] Exact migration baseline exported and verified.
+- [ ] Function/view/trigger reachability and SECURITY DEFINER review completed.
+- [ ] Disposable PostgreSQL 17.6 replay from production-equivalent baseline.
+- [ ] Dynamic role/RLS/ACL and concurrency tests pass.
+- [ ] Selective advisor remediation reviewed and tested.
+- [ ] Explicit authorization and separately verified production release.
+
+## 8. Conclusion
+
+The database is not simply "open" because 44 tables have no policies: current catalog evidence shows RLS enabled and no direct table privileges for anon/authenticated on those tables. The remaining risk is in privileged server pathways, RPCs, views, function grants, and migration drift, which require a precise audit rather than blanket policy changes.
+
+This sprint delivers a documented, evidence-based release/security gate only. No application runtime capability, schema, data, Auth configuration, extension, policy, index or production setting was changed.
