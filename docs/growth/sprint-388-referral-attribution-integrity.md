@@ -1,75 +1,80 @@
 # Sprint 388 — Referral attribution integrity across authentication callbacks
 
-Date: 2026-12-16  
-Base: `main`  
-Status: read-only code/migration audit; no runtime or production mutation.
+Date: 2026-12-17  
+Status: reconciled code + live production catalog evidence; no production mutation.
 
 ## Why this matters
 
-Referral attribution is a foundational identity event. If a consumer referral code is lost during OAuth/email confirmation, or a user can receive multiple attribution rows, downstream milestones, ranking, rewards and campaign reporting become unreliable.
+Referral attribution is a foundational identity event. A callback must preserve the source, and the database must prevent duplicate attribution under retries and concurrent requests. Consumer referrals remain distinct from partner-to-customer acquisition and partner recruitment.
 
-## Verified current behavior
+## 1. Callback behavior — before and after PR #469
 
-### Consumer-to-consumer referral
+The 2026-12-16 audit found that the initial-session callback did not consistently consume consumer `ref` and `campaign_id` on all authenticated return paths.
 
-- `src/routes/auth.tsx` reads `ref` and `campaign_id`.
-- Password login explicitly calls `processReferral`.
-- Google OAuth callback preserves `ref` and `campaign_id` in its redirect URL.
-- The initial-session `useEffect` currently returns early unless `partner_ref`, `returnTo`, or `audience` is present; it does not include `ref` / `campaign_id` in that guard and does not call `processReferral`.
-- Therefore a callback that arrives with a consumer referral but without one of those other parameters can skip callback handling; even when the effect runs for another reason, it binds partner acquisition but does not process consumer referral.
-- `src/routes/register.tsx` preserves `ref` and `campaign_id` in email confirmation redirect and Google OAuth redirect, and forwards them to `/auth`.
-- Thus referral context is carried through the URLs, but not consistently consumed on all authenticated callback paths.
+**Current main has since received PR #469**, merged as `ceb298e0fcf303d30a4cc77080afdde18426d750`:
+- Preserves `partner_ref` separately from consumer `ref`.
+- Handles consumer `ref` and `campaign_id` through the OAuth/email-confirmation callback path.
+- Reuses the existing consumer referral event mechanism; no new referral table or migration was added.
+- CI evidence recorded for the merged commit: Auth Return Flow QA #150, Sprint 33 QA #2500, and E2E Four Profiles #955 passed.
 
-### Referral persistence and idempotency
+This resolves the specific callback gap documented in the earlier snapshot at code/CI level. Hosted real-account OAuth and email-confirmation homologation remains a separate final validation.
 
-- `processReferral` verifies the invited user equals the authenticated user, validates the code, rejects self-referral, and inserts a `registered` row into `referral_events`.
-- Duplicate handling currently depends on the insert returning a duplicate/unique error.
-- Migration `20260824025000_restore_referral_event_schema.sql` creates `referral_events.invited_user_id` and a normal index `idx_referral_events_invited_user`.
-- The inspected migration does not create a unique constraint/index for non-null `invited_user_id`.
-- A normal index does not prevent concurrent duplicate attribution. The repository search did not locate a later unique index in the inspected migration set; a full migration-chain and production-schema reconciliation is still required before concluding none exists anywhere.
-- The invited user FK uses `ON DELETE SET NULL`, so any eventual uniqueness rule must explicitly handle nulls (e.g. unique partial index where invited_user_id is not null) and legacy duplicates must be reconciled safely before deployment.
+## 2. Live production schema — read-only verification on 2026-12-17
 
-### Partner-to-customer acquisition is separate
+The intended Supabase project was inspected through read-only catalog and SELECT queries. No DDL, data writes, migration application or production mutation was performed.
 
-- Partner links and customer acquisitions use `hub_partner_referral_links` and `hub_partner_customer_acquisitions`.
-- Their first-touch 90-day behavior remains distinct from consumer-to-consumer referral events.
-- Do not unify these tables or reuse consumer referral rows for partner acquisition.
-- Do not convert referral registration/activation or customer acquisition into a sale or commission.
+Verified:
+- `public.referral_events` exists and has the expected `invited_user_id` column.
+- Production has `ux_referral_events_invited_user`, defined as a **unique partial index** on `invited_user_id` where it is not null.
+- The older non-unique `idx_referral_events_invited_user` also exists.
+- A live SELECT returned 0 rows in `referral_events`; therefore the duplicate-group query returned 0 groups. This is an empty-table observation, not proof that future callback traffic is already functioning.
+- The unique partial index already provides the database-level uniqueness guard in the inspected production database. Do not add a duplicate index or migration without reconciling its origin.
 
-## Required implementation sequence
+### Important migration drift
 
-1. Audit the complete migration history and intended production catalog for existing duplicate rows, unique constraints, trigger behavior and RLS.
-2. Define immutable first-touch semantics for consumer referrals, including conflict behavior if a user signs up with multiple codes.
-3. Safely reconcile historical duplicates in a reviewed migration plan; do not silently delete or reassign attribution.
-4. Add database-enforced uniqueness for a non-null invited user, if no equivalent constraint exists, with an explicit preflight duplicate report and safe remediation policy.
-5. Make `processReferral` idempotent at the server/database boundary and return the existing attribution for retries.
-6. Process the consumer referral on all authenticated callback paths: password login, Google OAuth return, email confirmation and existing authenticated deep-link entry. Keep partner acquisition binding separate.
-7. Prevent double processing across React Strict Mode, refresh, callback retries and simultaneous requests; database uniqueness is the final authority.
-8. Preserve the original referral and campaign through signup, auth callback and safe internal return navigation.
-9. Add contract tests for callback paths, no-code flows, invalid code, self-referral, duplicate retry, concurrent submissions, campaign preservation and partner_ref + consumer ref coexistence.
-10. Keep any reward milestone dependent on legitimate eligibility and approved policy; no reward or payout is created merely by callback processing.
+The live Supabase migration registry returned latest applied version `20261118001747`. The repository `main` contains later migrations dated December 2026, including consumer purchase-declaration work. Therefore the production migration registry is behind the repository migration history snapshot.
 
-## Security and privacy rules
+The unique partial index exists in the live catalog, but its exact source migration/version was not established in this read-only pass. Reconcile migration history and schema before any future production deployment; do not assume the registry or repository alone fully describes the production schema.
 
-- Authenticated identity comes from the server auth context, never a client-supplied invited user ID.
-- The code is only a source claim; it is not a sale, paid order, partner approval or commission.
-- A consumer referral and partner customer acquisition may coexist in a URL only if their event types and precedence are explicit and independently validated.
-- Do not expose invitee email, phone or raw account identifiers in another user's referral dashboard.
-- Preserve the existing Shadow Master-only administration boundary.
-- Do not invent rewards, percentages, cash values or legal eligibility.
+## 3. Current referral boundaries
 
-## Acceptance criteria
+### Consumer-to-consumer
+- `referrals` and `referral_events` remain the consumer referral mechanism.
+- PR #469 callback correction preserves consumer referral context through auth return.
+- Registration/activation is not a purchase, paid order, commission or payout.
+- The database unique partial index is the final duplicate guard for non-null invited users.
 
-- [ ] One immutable consumer referral attribution per authenticated user, enforced in the database.
-- [ ] Callback processing is idempotent for password, OAuth and email-confirmation paths.
-- [ ] A callback retry never overwrites first-touch attribution.
-- [ ] Campaign context is preserved and validated.
-- [ ] Consumer referral remains independent from partner-to-customer acquisition.
-- [ ] Concurrent requests cannot create multiple attribution rows.
-- [ ] Existing historical rows are reconciled only through a reviewed, evidence-based plan.
-- [ ] Build, TypeScript, ESLint, referral contract tests, Hub V1 QA, Sprint 33 QA and authenticated four-profile E2E pass on the same HEAD.
-- [ ] Production schema/migration application is verified separately; no production writes are part of this audit.
+### Partner-to-customer
+- `hub_partner_referral_links` and `hub_partner_customer_acquisitions` remain separate.
+- Existing policy is immutable first-touch acquisition for 90 days.
+- Acquisition is not a paid sale, order or commission.
 
-## Out of scope
+### Partner-to-partner recruitment
+- Recruitment attribution remains a distinct journey.
+- Consumer referral codes and customer-acquisition links must not be reused as proof of partner recruitment.
+- Approval, team membership, grants and any mentor benefit remain Shadow Master-controlled and require explicit policy.
 
-No production migration, data cleanup, reward issuance, partner recruitment payout, sale confirmation, commission, or new referral ledger.
+## 4. Remaining implementation / validation work
+
+1. Trace the production unique index to its migration/source and reconcile it with repository migration history.
+2. Reconcile all repository migrations after `20261118001747` against the live production catalog before deploying any of them.
+3. Confirm `processReferral` returns a stable/idempotent result on unique conflict and does not overwrite first-touch attribution.
+4. Keep password, OAuth, email-confirmation and authenticated deep-link behavior covered by callback contract tests.
+5. Complete hosted real-account OAuth/email-confirmation homologation when test accounts and provider configuration are available.
+6. Preserve the separation between consumer referrals, partner customer acquisition and partner recruitment.
+7. Do not add another unique index, referral ledger, reward ledger or commission ledger.
+
+## 5. Acceptance criteria
+
+- [x] Production unique partial index on non-null `invited_user_id` verified read-only.
+- [x] Production referral event table currently has zero rows; duplicate-group query returned zero.
+- [x] PR #469 merged callback correction and its three named CI checks passed on the merged commit.
+- [ ] Exact migration/source provenance of the production unique index reconciled.
+- [ ] Repository-to-production migration drift reconciled before deployment.
+- [ ] Hosted OAuth/email-confirmation homologation with real test accounts.
+- [ ] Idempotent unique-conflict behavior verified at the function/contract test layer.
+- [ ] Consumer referral remains separate from partner acquisition and recruitment.
+
+## 6. Explicit safety boundaries
+
+No production migration, data cleanup, referral reward, partner recruitment payout, sale confirmation, commission or payout was executed or authorized by this audit.
