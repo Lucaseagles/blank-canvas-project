@@ -54,17 +54,12 @@ export const createPartnerCreatorUploadUrl=createServerFn({method:"POST"})
   const bucket=await supabaseAdmin.storage.getBucket(VIDEO_BUCKET);
   if(bucket.error){
     const missing=bucket.error.statusCode==="404"||/not found|does not exist/i.test(bucket.error.message);
-    if(!missing)throw new Error(bucket.error.message);
-    const {error:createError}=await supabaseAdmin.storage.createBucket(VIDEO_BUCKET,{
-      public:false,fileSizeLimit:VIDEO_MAX_BYTES,allowedMimeTypes:[...VIDEO_MIME_TYPES]
-    });
-    if(createError)throw new Error(createError.message);
-  }else if(bucket.data.public||bucket.data.file_size_limit!==VIDEO_MAX_BYTES||
+    if(missing)throw new Error("O armazenamento de vídeos ainda não foi configurado pelo administrador.");
+    throw new Error(bucket.error.message);
+  }
+  if(bucket.data.public||bucket.data.file_size_limit!==VIDEO_MAX_BYTES||
     JSON.stringify([...(bucket.data.allowed_mime_types??[])].sort())!==JSON.stringify([...VIDEO_MIME_TYPES].sort())){
-    const {error:updateError}=await supabaseAdmin.storage.updateBucket(VIDEO_BUCKET,{
-      public:false,fileSizeLimit:VIDEO_MAX_BYTES,allowedMimeTypes:[...VIDEO_MIME_TYPES]
-    });
-    if(updateError)throw new Error(updateError.message);
+    throw new Error("O armazenamento de vídeos está com configuração incompatível. Solicite a revisão do administrador; nenhum ajuste global foi feito pelo envio do parceiro.");
   }
   const {data:existingUploads,error:uploadsError}=await supabaseAdmin.storage.from(VIDEO_BUCKET)
     .list(`partner/${userId}`,{limit:50});
