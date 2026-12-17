@@ -74,7 +74,7 @@ function LoginPage() {
   // Email-confirmation and OAuth callbacks also serve ordinary consumers;
   // partner_ref is optional and only controls the separate acquisition binding.
   useEffect(() => {
-    if (!search.partner_ref && !search.returnTo && !search.audience) return;
+    if (!search.partner_ref && !search.ref && !search.returnTo && !search.audience) return;
     let active = true;
     void supabase.auth.getSession().then(async ({ data, error }) => {
       const session = data.session;
@@ -90,6 +90,22 @@ function LoginPage() {
         } catch (err) {
           console.error("Partner acquisition confirmation binding failed:", err);
           toast.warning("Sua conta foi acessada, mas não foi possível registrar a origem do convite.");
+        }
+      }
+      // Consumer-to-consumer referrals must also be processed after OAuth and
+      // email-confirmation callbacks, not only after password login. The
+      // database's unique invited-user index makes retries/callback re-entry safe.
+      if (search.ref) {
+        try {
+          await trackReferral({
+            data: {
+              code: search.ref,
+              invitedUserId: session.user.id,
+              campaignId: search.campaign_id ?? null,
+            },
+          });
+        } catch (err) {
+          console.error("Referral callback processing failed:", err);
         }
       }
       if (!active) return;
@@ -114,7 +130,7 @@ function LoginPage() {
       }
     });
   return () => { active = false; };
-  }, [search.partner_ref, search.returnTo, search.audience, bindPartnerAcquisition, navigate]);
+  }, [search.partner_ref, search.ref, search.campaign_id, search.returnTo, search.audience, bindPartnerAcquisition, trackReferral, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
