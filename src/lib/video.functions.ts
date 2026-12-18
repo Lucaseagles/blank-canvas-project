@@ -70,9 +70,12 @@ export const getHubProductVideos = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const { data: rows, error } = await db
       .from("video_products")
-      .select("position,videos!inner(id,title,status,storage_path,external_url,video_url,thumbnail_url,created_at,scheduled_for)")
+      .select("position,hub_products!inner(active,checkout_verified,hub_suppliers!inner(active)),videos!inner(id,title,status,storage_path,external_url,video_url,thumbnail_url,created_at,scheduled_for)")
       .eq("source_kind", "hub_product")
       .eq("hub_product_id", data.productId)
+      .eq("hub_products.active", true)
+      .eq("hub_products.checkout_verified", true)
+      .eq("hub_products.hub_suppliers.active", true)
       .eq("videos.status", "published")
       .or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`, { referencedTable: "videos" })
       .order("position", { ascending: true })
