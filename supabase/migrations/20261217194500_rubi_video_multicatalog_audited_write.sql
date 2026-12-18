@@ -34,7 +34,7 @@ begin
     for v_ref in select value from jsonb_array_elements(p_product_refs)
     loop
       v_count := v_count + 1;
-      if jsonb_typeof(v_ref) is distinct from 'object' or jsonb_object_length(v_ref) <> 2 then
+      if jsonb_typeof(v_ref) is distinct from 'object' or (select count(*) from jsonb_object_keys(v_ref)) <> 2 then
         raise exception 'Invalid video product reference';
       end if;
       v_kind := v_ref->>'source_kind';
@@ -57,7 +57,12 @@ begin
         if v_hub_product_id = any(v_hub_ids) then
           raise exception 'Duplicate RUBI Store product association';
         end if;
-        if not exists (select 1 from public.hub_products p where p.id=v_hub_product_id and p.active=true) then
+        if not exists (
+          select 1 from public.hub_products p
+          join public.hub_suppliers s on s.id=p.supplier_id
+          where p.id=v_hub_product_id and p.active=true and p.checkout_verified=true
+            and p.checkout_url is not null and p.retail_price>0 and s.active=true
+        ) then
           raise exception 'RUBI Store product does not exist or is inactive';
         end if;
         v_hub_ids := array_append(v_hub_ids,v_hub_product_id);
@@ -68,6 +73,8 @@ begin
   end if;
 
   if p_action = 'save' and p_id is not null and p_product_refs is not null then
+    perform 1 from public.videos where id=p_id for update;
+    if not found then raise exception 'Video not found'; end if;
     select coalesce(jsonb_agg(jsonb_build_object(
       'source_kind',source_kind,
       'product_id',product_id,
