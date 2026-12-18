@@ -3106,23 +3106,29 @@ export type Database = {
       video_products: {
         Row: {
           created_at: string | null
+          hub_product_id: string | null
           id: string
           position: number | null
-          product_id: string
+          product_id: string | null
+          source_kind: string
           video_id: string
         }
         Insert: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           position?: number | null
-          product_id: string
+          product_id?: string | null
+          source_kind?: string
           video_id: string
         }
         Update: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           position?: number | null
-          product_id?: string
+          product_id?: string | null
+          source_kind?: string
           video_id?: string
         }
         Relationships: [
@@ -3330,6 +3336,16 @@ export type Database = {
           p_id: string | null
           p_payload: Json | null
           p_product_ids: Json | null
+        }
+        Returns: Json
+      }
+      rubi_manage_video_multicatalog_audited: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_id: string | null
+          p_payload: Json | null
+          p_product_refs: Json | null
         }
         Returns: Json
       }
