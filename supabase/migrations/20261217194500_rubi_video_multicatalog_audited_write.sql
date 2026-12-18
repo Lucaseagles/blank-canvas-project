@@ -29,6 +29,10 @@ begin
   if p_product_refs is not null and p_action <> 'save' then
     raise exception 'Product references can only be changed when saving a video';
   end if;
+  if p_action = 'save' and p_product_refs is not null and p_id is not null then
+    perform 1 from public.videos where id=p_id for update;
+    if not found then raise exception 'Video not found'; end if;
+  end if;
 
   if p_product_refs is not null then
     if jsonb_typeof(p_product_refs) is distinct from 'array'
@@ -77,8 +81,6 @@ begin
   end if;
 
   if p_action = 'save' and p_id is not null and p_product_refs is not null then
-    perform 1 from public.videos where id=p_id for update;
-    if not found then raise exception 'Video not found'; end if;
     select coalesce(jsonb_agg(jsonb_build_object(
       'source_kind',source_kind,
       'product_id',product_id,
