@@ -38,6 +38,7 @@ test("bridge video writes and deletes are owner-gated and audited", () => {
 test("SQL enforces Owner, row locks, atomic associations and audit writes", () => {
   const sql = read("../../supabase/migrations/20261116200000_rubi_video_atomic_audit.sql");
   assert.match(sql, /security invoker/);
+  assert.match(sql, /user_roles r where r.user_id=p_actor and r.role='owner'/);
   assert.match(sql, /Owner authorization required/);
   assert.match(sql, /for update/);
   assert.match(sql, /delete from public\.video_products/);
