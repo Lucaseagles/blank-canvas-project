@@ -120,3 +120,11 @@ test("multi-catalog RPC validates exact catalog identity and audits prior and ne
   assert.match(sql, /for update/);
   assert.match(sql, /to service_role/);
 });
+
+test("multi-catalog Marketplace eligibility matches the public feed", () => {
+  const api = read("./video.functions.ts");
+  const sql = read("../../supabase/migrations/20261217194500_rubi_video_multicatalog_audited_write.sql");
+  assert.match(api, /from\("products"\)\.select\("id,title,status"\)\.in\("status", \["active", "published"\]\)/);
+  assert.match(sql, /public\.products p where p\.id=v_product_id and p\.status in \('active','published'\)/);
+  assert.match(api, /\["active", "published"\]\.includes\(entry\.products\?\.status\)/);
+});
