@@ -23,6 +23,7 @@ declare
   v_count integer := 0;
   v_result jsonb;
   v_video_id uuid;
+  v_previous_refs jsonb := '[]'::jsonb;
 begin
   if p_product_refs is not null then
     if jsonb_typeof(p_product_refs) is distinct from 'array'
@@ -33,7 +34,7 @@ begin
     for v_ref in select value from jsonb_array_elements(p_product_refs)
     loop
       v_count := v_count + 1;
-      if jsonb_typeof(v_ref) is distinct from 'object' then
+      if jsonb_typeof(v_ref) is distinct from 'object' or jsonb_object_length(v_ref) <> 2 then
         raise exception 'Invalid video product reference';
       end if;
       v_kind := v_ref->>'source_kind';
@@ -66,6 +67,17 @@ begin
     end loop;
   end if;
 
+  if p_action = 'save' and p_id is not null and p_product_refs is not null then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'source_kind',source_kind,
+      'product_id',product_id,
+      'hub_product_id',hub_product_id,
+      'position',position
+    ) order by position,id),'[]'::jsonb)
+    into v_previous_refs
+    from public.video_products where video_id=p_id;
+  end if;
+
   v_result := public.rubi_manage_video_audited(
     p_action,p_id,p_payload,
     case when p_product_refs is null then null else v_marketplace_ids end,
@@ -85,7 +97,8 @@ begin
       where item->>'source_kind'='hub_product';
 
     insert into public.admin_audit_log(actor_user_id,actor_email,action_type,entity_type,entity_id,previous_value,new_value)
-    values(p_actor,null,'RUBI_VIDEO_CATALOG_ASSOCIATIONS_SET','video',v_video_id,'{}'::jsonb,
+    values(p_actor,null,'RUBI_VIDEO_CATALOG_ASSOCIATIONS_SET','video',v_video_id,
+      public.sanitize_admin_audit_value(jsonb_build_object('product_refs',v_previous_refs)),
       public.sanitize_admin_audit_value(jsonb_build_object('product_refs',p_product_refs)));
   end if;
 
