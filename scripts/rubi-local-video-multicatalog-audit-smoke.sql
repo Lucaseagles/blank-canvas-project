@@ -81,7 +81,7 @@ begin
         or (source_kind='hub_product' and product_id is null and hub_product_id=v_hub));
   if v_count<>2 then raise exception 'QA failure: expected exactly two typed catalog associations, got %',v_count; end if;
   if not exists(select 1 from public.admin_audit_log
-    where entity_type='video' and entity_id=v_video_id and action_type='RUBI_VIDEO_CATALOG_ASSOCIATIONS_SET') then
+    where entity_type='video' and entity_id=v_video_id::text and action_type='RUBI_VIDEO_CATALOG_ASSOCIATIONS_SET') then
     raise exception 'QA failure: catalog association audit event missing';
   end if;
 
