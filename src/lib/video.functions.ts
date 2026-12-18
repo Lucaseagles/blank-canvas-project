@@ -23,7 +23,8 @@ export const getVideos = createServerFn({ method: "GET" })
     if (status && status !== "published") throw new Error("Only published videos are available publicly");
     if (includeScheduled) throw new Error("Scheduled videos are not available through the public feed");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let query = supabaseAdmin.from("videos").select(videoSelect).eq("status", "published");
+    const db = supabaseAdmin as any;
+    let query = db.from("videos").select(videoSelect).eq("status", "published");
     if (categoryId) query = query.eq("category_id", categoryId);
     if (campaignId) query = query.eq("campaign_id", campaignId);
     query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
@@ -66,7 +67,8 @@ export const getAdminVideos = createServerFn({ method: "GET" })
   .validator((data: unknown) => z.object({ status: z.enum(["published", "draft", "archived"]).optional(), limit: z.number().int().min(1).max(100).optional().default(50), includeScheduled: z.boolean().optional().default(true) }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let query = supabaseAdmin.from("videos").select(videoSelect);
+    const db = supabaseAdmin as any;
+    let query = db.from("videos").select(videoSelect);
     if (data.status) query = query.eq("status", data.status);
     if (!data.includeScheduled) query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
     const { data: rows, error } = await query.order("created_at", { ascending: false }).limit(data.limit);
@@ -78,11 +80,12 @@ export const getAdminVideoFormOptions = createServerFn({ method: "GET" })
   .middleware([requireOwnerRole])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
     const [productsResult, hubProductsResult, categoriesResult, campaignsResult] = await Promise.all([
-      supabaseAdmin.from("products").select("id,title,status").order("title"),
-      supabaseAdmin.from("hub_products").select("id,title,active,checkout_verified,hub_suppliers!inner(active)").eq("active", true).eq("checkout_verified", true).order("title"),
-      supabaseAdmin.from("categories").select("id,name,is_active").order("name"),
-      supabaseAdmin.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }),
+      db.from("products").select("id,title,status").order("title"),
+      db.from("hub_products").select("id,title,active,checkout_verified,hub_suppliers!inner(active)").eq("active", true).eq("checkout_verified", true).order("title"),
+      db.from("categories").select("id,name,is_active").order("name"),
+      db.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }),
     ]);
     const errors = [productsResult.error, hubProductsResult.error, categoriesResult.error, campaignsResult.error].filter(Boolean);
     if (errors.length) throw new Error(errors.map((error: any) => error.message).join(" | "));
