@@ -12,7 +12,7 @@ test("video association migration preserves existing marketplace rows", () => {
   assert.match(migration, /source_kind = 'hub_product' and product_id is null and hub_product_id is not null/);
   assert.match(migration, /references public\.hub_products\(id\) on delete cascade/);
   assert.match(migration, /begin;[\s\S]*commit;/i);
-  assert.match(legacy, /product_id uuid references public\.products\(id\) on delete cascade not null/);
+  assert.match(legacy, /product_id\\s+uuid\\s+references\\s+public\\.products\\(id\\)\\s+on delete cascade not null/i);
 });
 
 test("video association migration enforces separate catalog uniqueness", () => {
