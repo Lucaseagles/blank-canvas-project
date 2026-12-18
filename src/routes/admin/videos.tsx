@@ -233,7 +233,7 @@ function AdminVideosContent() {
                         <SelectValue placeholder="Select" />
                       </SelectTrigger>
                       <SelectContent className="bg-glass-fallback border-glass-border backdrop-blur-xl">
-                        {categories.filter((cat: any) => cat.is_active).map((cat: any) => (
+                        {categories.filter((cat: { id: string; name: string; is_active: boolean }) => cat.is_active).map((cat: { id: string; name: string; is_active: boolean }) => (
                           <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                         ))}
                       </SelectContent>
@@ -263,7 +263,7 @@ function AdminVideosContent() {
                       </SelectTrigger>
                       <SelectContent className="bg-glass-fallback border-glass-border backdrop-blur-xl">
                         <SelectItem value="none">No Campaign</SelectItem>
-                        {campaigns.map((campaign: any) => <SelectItem key={campaign.id} value={campaign.id}>{campaign.name} · {campaign.status}</SelectItem>)}
+                        {campaigns.map((campaign: { id: string; name: string; status: string }) => <SelectItem key={campaign.id} value={campaign.id}>{campaign.name} · {campaign.status}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </div>
