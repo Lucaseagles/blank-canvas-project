@@ -48,8 +48,9 @@ begin
       v_kind := v_ref->>'source_kind';
 
       if v_kind = 'marketplace_product'
-        and nullif(v_ref->>'product_id','') is not null
-        and nullif(v_ref->>'hub_product_id','') is null then
+        and v_ref ? 'source_kind' and v_ref ? 'product_id'
+        and not (v_ref ? 'hub_product_id')
+        and nullif(v_ref->>'product_id','') is not null then
         v_product_id := (v_ref->>'product_id')::uuid;
         if exists (select 1 from jsonb_array_elements(v_marketplace_ids) x where x.value = to_jsonb(v_product_id::text)) then
           raise exception 'Duplicate marketplace product association';
@@ -59,8 +60,9 @@ begin
         end if;
         v_marketplace_ids := v_marketplace_ids || jsonb_build_array(v_product_id::text);
       elsif v_kind = 'hub_product'
-        and nullif(v_ref->>'hub_product_id','') is not null
-        and nullif(v_ref->>'product_id','') is null then
+        and v_ref ? 'source_kind' and v_ref ? 'hub_product_id'
+        and not (v_ref ? 'product_id')
+        and nullif(v_ref->>'hub_product_id','') is not null then
         v_hub_product_id := (v_ref->>'hub_product_id')::uuid;
         if v_hub_product_id = any(v_hub_ids) then
           raise exception 'Duplicate RUBI Store product association';
