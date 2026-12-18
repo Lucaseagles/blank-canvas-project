@@ -31,7 +31,7 @@ function AdminVideosContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVideo, setEditingVideo] = useState<any>(null);
-  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [selectedProductRefs, setSelectedProductRefs] = useState<Array<{ source_kind: "marketplace_product"; product_id: string } | { source_kind: "hub_product"; hub_product_id: string }>>([]);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [productSearchTerm, setProductSearchTerm] = useState("");
   
@@ -46,9 +46,9 @@ function AdminVideosContent() {
 
   useEffect(() => {
     if (editingVideo) {
-      setSelectedProductIds(editingVideo.video_products?.map((vp: any) => vp.product_id) || []);
+      setSelectedProductRefs(editingVideo.video_products?.map((vp: any) => vp.source_kind === "hub_product" ? ({ source_kind: "hub_product" as const, hub_product_id: vp.hub_product_id }) : ({ source_kind: "marketplace_product" as const, product_id: vp.product_id })) || []);
     } else {
-      setSelectedProductIds([]);
+      setSelectedProductRefs([]);
     }
   }, [editingVideo]);
 
@@ -61,7 +61,10 @@ function AdminVideosContent() {
     queryKey: ["admin-video-form-options"],
     queryFn: () => fetchOptionsFn(),
   });
-  const allProducts = formOptions?.products ?? [];
+  const allProducts = [
+    ...(formOptions?.products ?? []).map((product: any) => ({ ...product, source_kind: "marketplace_product" as const, reference_id: product.id })),
+    ...(formOptions?.hubProducts ?? []).map((product: any) => ({ ...product, source_kind: "hub_product" as const, reference_id: product.id, status: product.active ? "active" : "inactive" })),
+  ];
   const categories = formOptions?.categories ?? [];
   const campaigns = formOptions?.campaigns ?? [];
   const filteredProducts = allProducts.filter((product) =>
@@ -133,7 +136,7 @@ function AdminVideosContent() {
         storage_path: selectedVideoFile ? uploadedPath : externalUrl ? null : editingVideo?.storage_path ?? null,
         category_id: String(formData.get("category_id") ?? "").trim() || null,
         status: (formData.get("status") as any) || 'draft',
-        productIds: selectedProductIds,
+        productRefs: selectedProductRefs,
         scheduled_for: String(formData.get("scheduled_for") ?? "").trim() ? new Date(String(formData.get("scheduled_for"))).toISOString() : null,
         campaign_id: String(formData.get("campaign_id") ?? "").trim() && formData.get("campaign_id") !== "none" ? String(formData.get("campaign_id")) : null,
       };
@@ -143,7 +146,7 @@ function AdminVideosContent() {
       else toast.success(editingVideo ? "Video updated" : "Video created");
       setIsDialogOpen(false);
       setEditingVideo(null);
-      setSelectedProductIds([]);
+      setSelectedProductRefs([]);
       setSelectedVideoFile(null);
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
     } catch (error) {
@@ -158,12 +161,17 @@ function AdminVideosContent() {
     }
   };
 
-  const toggleProduct = (productId: string) => {
-    setSelectedProductIds(prev => 
-      prev.includes(productId) 
-        ? prev.filter(id => id !== productId) 
-        : [...prev, productId]
-    );
+  const toggleProduct = (product: any) => {
+    const ref = product.source_kind === "hub_product"
+      ? { source_kind: "hub_product" as const, hub_product_id: product.id }
+      : { source_kind: "marketplace_product" as const, product_id: product.id };
+    const key = product.source_kind === "hub_product" ? product.id : product.id;
+    setSelectedProductRefs((previous) => {
+      const exists = previous.some((item) => item.source_kind === product.source_kind && (item.source_kind === "hub_product" ? item.hub_product_id : item.product_id) === key);
+      return exists
+        ? previous.filter((item) => !(item.source_kind === product.source_kind && (item.source_kind === "hub_product" ? item.hub_product_id : item.product_id) === key))
+        : [...previous, ref];
+    });
   };
 
   return (
@@ -274,7 +282,7 @@ function AdminVideosContent() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">Associated Products</Label>
-                    <span className="text-[10px] font-bold text-primary tabular-nums">{selectedProductIds.length} Selected</span>
+                    <span className="text-[10px] font-bold text-primary tabular-nums">{selectedProductRefs.length} Selected</span>
                   </div>
                   
                   <div className="relative">
@@ -294,15 +302,15 @@ function AdminVideosContent() {
                           <div 
                             key={product.id} 
                             className="flex items-center space-x-2 px-2 py-1.5 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group"
-                            onClick={() => toggleProduct(product.id)}
+                            onClick={() => toggleProduct(product)}
                           >
                             <Checkbox 
-                              checked={selectedProductIds.includes(product.id)} 
-                              onCheckedChange={() => toggleProduct(product.id)}
+                              checked={selectedProductRefs.some((item) => item.source_kind === product.source_kind && (item.source_kind === "hub_product" ? item.hub_product_id : item.product_id) === product.id)} 
+                              onCheckedChange={() => toggleProduct(product)}
                               className="border-glass-border data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                             />
                             <span className="text-xs font-medium line-clamp-1 group-hover:text-primary transition-colors">
-                              {product.title}
+                              <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide">{product.source_kind === "hub_product" ? "RUBI Store" : "Marketplace"}</span>{product.title}
                             </span>
                           </div>
                         ))}
