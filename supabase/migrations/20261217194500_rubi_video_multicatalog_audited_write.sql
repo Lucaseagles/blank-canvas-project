@@ -25,6 +25,13 @@ declare
   v_video_id uuid;
   v_previous_refs jsonb := '[]'::jsonb;
 begin
+  if p_action is null or p_action not in ('save','status','delete') then
+    raise exception 'Invalid video action';
+  end if;
+  if p_product_refs is not null and p_action <> 'save' then
+    raise exception 'Product references can only be changed when saving a video';
+  end if;
+
   if p_product_refs is not null then
     if jsonb_typeof(p_product_refs) is distinct from 'array'
       or jsonb_array_length(p_product_refs) > 100 then
