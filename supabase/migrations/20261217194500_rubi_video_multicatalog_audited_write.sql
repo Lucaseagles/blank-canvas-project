@@ -1,0 +1,99 @@
+-- Sprint 401: audited write path for explicitly typed video product references.
+begin;
+
+create or replace function public.rubi_manage_video_multicatalog_audited(
+  p_action text,
+  p_id uuid,
+  p_payload jsonb,
+  p_product_refs jsonb,
+  p_actor uuid
+) returns jsonb
+language plpgsql
+security invoker
+set search_path=''
+as $function$
+declare
+  v_refs jsonb;
+  v_marketplace_ids jsonb := '[]'::jsonb;
+  v_hub_ids uuid[] := array[]::uuid[];
+  v_ref jsonb;
+  v_kind text;
+  v_product_id uuid;
+  v_hub_product_id uuid;
+  v_count integer := 0;
+  v_result jsonb;
+  v_video_id uuid;
+begin
+  if p_product_refs is not null then
+    if jsonb_typeof(p_product_refs) is distinct from 'array'
+      or jsonb_array_length(p_product_refs) > 100 then
+      raise exception 'Invalid video product reference list';
+    end if;
+
+    for v_ref in select value from jsonb_array_elements(p_product_refs)
+    loop
+      v_count := v_count + 1;
+      if jsonb_typeof(v_ref) is distinct from 'object' then
+        raise exception 'Invalid video product reference';
+      end if;
+      v_kind := v_ref->>'source_kind';
+
+      if v_kind = 'marketplace_product'
+        and nullif(v_ref->>'product_id','') is not null
+        and nullif(v_ref->>'hub_product_id','') is null then
+        v_product_id := (v_ref->>'product_id')::uuid;
+        if exists (select 1 from jsonb_array_elements(v_marketplace_ids) x where x.value = to_jsonb(v_product_id::text)) then
+          raise exception 'Duplicate marketplace product association';
+        end if;
+        if not exists (select 1 from public.products p where p.id=v_product_id) then
+          raise exception 'One or more marketplace products do not exist';
+        end if;
+        v_marketplace_ids := v_marketplace_ids || jsonb_build_array(v_product_id::text);
+      elsif v_kind = 'hub_product'
+        and nullif(v_ref->>'hub_product_id','') is not null
+        and nullif(v_ref->>'product_id','') is null then
+        v_hub_product_id := (v_ref->>'hub_product_id')::uuid;
+        if v_hub_product_id = any(v_hub_ids) then
+          raise exception 'Duplicate RUBI Store product association';
+        end if;
+        if not exists (select 1 from public.hub_products p where p.id=v_hub_product_id and p.active=true) then
+          raise exception 'RUBI Store product does not exist or is inactive';
+        end if;
+        v_hub_ids := array_append(v_hub_ids,v_hub_product_id);
+      else
+        raise exception 'Video product reference must identify exactly one catalog';
+      end if;
+    end loop;
+  end if;
+
+  v_result := public.rubi_manage_video_audited(
+    p_action,p_id,p_payload,
+    case when p_product_refs is null then null else v_marketplace_ids end,
+    p_actor
+  );
+
+  if p_action = 'save' and p_product_refs is not null then
+    v_video_id := (v_result->>'id')::uuid;
+    delete from public.video_products where video_id=v_video_id;
+    insert into public.video_products(video_id,source_kind,product_id,hub_product_id,position)
+    select v_video_id,'marketplace_product',(item->>'product_id')::uuid,null,(ordinality-1)::integer
+      from jsonb_array_elements(p_product_refs) with ordinality as refs(item,ordinality)
+      where item->>'source_kind'='marketplace_product'
+    union all
+    select v_video_id,'hub_product',null,(item->>'hub_product_id')::uuid,(ordinality-1)::integer
+      from jsonb_array_elements(p_product_refs) with ordinality as refs(item,ordinality)
+      where item->>'source_kind'='hub_product';
+
+    insert into public.admin_audit_log(actor_user_id,actor_email,action_type,entity_type,entity_id,previous_value,new_value)
+    values(p_actor,null,'RUBI_VIDEO_CATALOG_ASSOCIATIONS_SET','video',v_video_id,'{}'::jsonb,
+      public.sanitize_admin_audit_value(jsonb_build_object('product_refs',p_product_refs)));
+  end if;
+
+  return v_result;
+end;
+$function$;
+
+revoke all on function public.rubi_manage_video_multicatalog_audited(text,uuid,jsonb,jsonb,uuid) from public,anon,authenticated;
+grant execute on function public.rubi_manage_video_multicatalog_audited(text,uuid,jsonb,jsonb,uuid) to service_role;
+
+commit;
