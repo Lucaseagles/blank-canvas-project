@@ -1,3 +1,4 @@
+# Sprint 401: keep multi-catalog video migration and audited association changes covered by this disposable E2E gate.
 name: RUBI Local Authenticated E2E — Four Profiles
 
 # Revalidate Sprint 307 together with the current main security regressions after branch synchronization.
