@@ -13,14 +13,12 @@ security invoker
 set search_path=''
 as $function$
 declare
-  v_refs jsonb;
   v_marketplace_ids jsonb := '[]'::jsonb;
   v_hub_ids uuid[] := array[]::uuid[];
   v_ref jsonb;
   v_kind text;
   v_product_id uuid;
   v_hub_product_id uuid;
-  v_count integer := 0;
   v_result jsonb;
   v_video_id uuid;
   v_previous_refs jsonb := '[]'::jsonb;
@@ -40,7 +38,6 @@ begin
 
     for v_ref in select value from jsonb_array_elements(p_product_refs)
     loop
-      v_count := v_count + 1;
       if jsonb_typeof(v_ref) is distinct from 'object' or (select count(*) from jsonb_object_keys(v_ref)) <> 2 then
         raise exception 'Invalid video product reference';
       end if;
