@@ -59,8 +59,8 @@ begin
         if exists (select 1 from jsonb_array_elements(v_marketplace_ids) x where x.value = to_jsonb(v_product_id::text)) then
           raise exception 'Duplicate marketplace product association';
         end if;
-        if not exists (select 1 from public.products p where p.id=v_product_id) then
-          raise exception 'One or more marketplace products do not exist';
+        if not exists (select 1 from public.products p where p.id=v_product_id and p.status in ('active','published')) then
+          raise exception 'One or more marketplace products do not exist or are inactive';
         end if;
         v_marketplace_ids := v_marketplace_ids || jsonb_build_array(v_product_id::text);
       elsif v_kind = 'hub_product'
