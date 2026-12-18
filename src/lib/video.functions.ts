@@ -112,7 +112,7 @@ export const getAdminVideoFormOptions = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const [productsResult, hubProductsResult, categoriesResult, campaignsResult] = await Promise.all([
       db.from("products").select("id,title,status").order("title"),
-      db.from("hub_products").select("id,title,active,checkout_verified,hub_suppliers!inner(active)").eq("active", true).eq("checkout_verified", true).order("title"),
+      db.from("hub_products").select("id,title,active,checkout_verified,hub_suppliers!inner(active)").eq("active", true).eq("checkout_verified", true).eq("hub_suppliers.active", true).order("title"),
       db.from("categories").select("id,name,is_active").order("name"),
       db.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }),
     ]);
