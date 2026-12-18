@@ -94,7 +94,7 @@ begin
 
   v_result := public.rubi_manage_video_audited(
     p_action,p_id,p_payload,
-    case when p_product_refs is null then null else v_marketplace_ids end,
+    null,
     p_actor
   );
 
