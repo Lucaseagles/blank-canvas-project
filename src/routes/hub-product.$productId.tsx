@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 import { getRetailHubProduct } from "@/lib/hub-catalog.functions";
+import { getHubProductVideos } from "@/lib/video.functions";
+import { VideoPlayback } from "@/components/video/VideoPlayback";
 import { trackEvent } from "@/lib/analytics";
 import { RUBI_EVENT, trackRubiEvent } from "@/lib/rubi-event-taxonomy";
 import { Button } from "@/components/ui/button";
@@ -26,6 +28,13 @@ const money = (price: number): string =>
 function HubProductDetail() {
   const { productId } = Route.useParams();
   const getProduct = useServerFn(getRetailHubProduct);
+  const fetchProductVideos = useServerFn(getHubProductVideos);
+  const videosQuery = useQuery({
+    queryKey: ["rubi-store-product-videos", productId],
+    queryFn: () => fetchProductVideos({ data: { productId, limit: 6 } }),
+    enabled: !!productId,
+    retry: false,
+  });
   const query = useQuery({
     queryKey: ["rubi-store-product", productId],
     queryFn: () => getProduct({ data: { productId } }),
@@ -92,6 +101,19 @@ function HubProductDetail() {
                   <Link to="/videos" className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline"><PlayCircle className="h-4 w-4"/> Explorar o feed de vídeos da RUBI</Link>
                 </div>
               </div>
+            </section>
+            <section aria-labelledby="rubi-product-videos-title" className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Conteúdo relacionado</p>
+                  <h2 id="rubi-product-videos-title" className="text-2xl font-black tracking-tight">Vídeos deste produto</h2>
+                </div>
+                <Link to="/videos" className="text-sm font-semibold text-primary hover:underline">Ver feed completo</Link>
+              </div>
+              {videosQuery.isLoading && <p role="status" className="text-sm text-muted-foreground">Carregando vídeos relacionados...</p>}
+              {videosQuery.isError && <p role="alert" className="text-sm text-muted-foreground">Os vídeos relacionados estão temporariamente indisponíveis.</p>}
+              {!videosQuery.isLoading && !videosQuery.isError && (videosQuery.data?.length ?? 0) === 0 && <p className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">Ainda não há vídeos publicados para este produto.</p>}
+              {(videosQuery.data?.length ?? 0) > 0 && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{videosQuery.data?.map((video: any) => <article key={video.id} className="overflow-hidden rounded-2xl border bg-card"><div className="aspect-[9/16] max-h-[420px] bg-black"><VideoPlayback src={video.playback_url || video.external_url || video.video_url || ""} poster={video.thumbnail_url} title={video.title} className="h-full w-full object-cover" /></div><div className="p-3"><h3 className="line-clamp-2 text-sm font-bold">{video.title}</h3><Link to="/videos" className="mt-2 inline-flex text-xs font-semibold text-primary hover:underline">Abrir feed de vídeos</Link></div></article>)}</div>}
             </section>
             <RubiStoreActivityProof productId={product.id} />
             <RubiEditorialDeadline productId={product.id} />
