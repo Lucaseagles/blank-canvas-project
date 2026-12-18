@@ -300,7 +300,7 @@ function AdminVideosContent() {
                       <div className="p-2 space-y-1">
                         {filteredProducts?.map((product) => (
                           <div 
-                            key={product.id} 
+                            key={`${product.source_kind}:${product.id}`} 
                             className="flex items-center space-x-2 px-2 py-1.5 rounded-lg hover:bg-white/5 transition-colors cursor-pointer group"
                             onClick={() => toggleProduct(product)}
                           >
