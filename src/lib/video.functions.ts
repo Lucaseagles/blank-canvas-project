@@ -62,6 +62,35 @@ export const getVideos = createServerFn({ method: "GET" })
     return mergeRubiVideoFeed(nativeVideos, (bridgeRows ?? []) as any[], limit);
   });
 
+
+export const getHubProductVideos = createServerFn({ method: "GET" })
+  .validator((input: unknown) => z.object({ productId: z.string().uuid(), limit: z.number().int().min(1).max(12).optional().default(6) }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: rows, error } = await db
+      .from("video_products")
+      .select("position,videos!inner(id,title,status,storage_path,external_url,video_url,thumbnail_url,created_at,scheduled_for)")
+      .eq("source_kind", "hub_product")
+      .eq("hub_product_id", data.productId)
+      .eq("videos.status", "published")
+      .or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`, { referencedTable: "videos" })
+      .order("position", { ascending: true })
+      .limit(data.limit);
+    if (error) throw new Error(error.message);
+    return await Promise.all((rows ?? []).map(async (row: any) => {
+      const video = Array.isArray(row.videos) ? row.videos[0] : row.videos;
+      if (!video) return null;
+      const signed = video.storage_path
+        ? await supabaseAdmin.storage.from(VIDEO_BUCKET).createSignedUrl(video.storage_path, VIDEO_SIGNED_URL_SECONDS)
+        : null;
+      if (signed?.error || (video.storage_path && !signed?.data?.signedUrl)) {
+        throw new Error("Não foi possível gerar acesso temporário ao vídeo publicado.");
+      }
+      return { ...video, playback_url: signed?.data?.signedUrl ?? video.external_url ?? video.video_url };
+    })).then((items: any[]) => items.filter(Boolean));
+  });
+
 export const getAdminVideos = createServerFn({ method: "GET" })
   .middleware([requireOwnerRole])
   .validator((data: unknown) => z.object({ status: z.enum(["published", "draft", "archived"]).optional(), limit: z.number().int().min(1).max(100).optional().default(50), includeScheduled: z.boolean().optional().default(true) }).parse(data))
