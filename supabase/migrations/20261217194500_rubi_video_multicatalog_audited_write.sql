@@ -23,6 +23,10 @@ declare
   v_video_id uuid;
   v_previous_refs jsonb := '[]'::jsonb;
 begin
+  if p_actor is null or not exists (
+    select 1 from public.user_roles r where r.user_id=p_actor and r.role='owner'
+  ) then raise exception 'Owner authorization required'; end if;
+
   if p_action is null or p_action not in ('save','status','delete') then
     raise exception 'Invalid video action';
   end if;
