@@ -12,11 +12,6 @@ export const Route = createFileRoute("/onboarding")({ validateSearch: (search: R
 
 type Audience = "consumer" | "merchant" | "partner";
 type PartnerType = "micro_influencer" | "influencer" | "affiliate" | "expert";
-const audiences = [
-  { id: "consumer" as const, icon: ShoppingBag, title: "Quero comprar para mim", detail: "Ofertas, cupons, vídeos e recomendações pessoais." },
-  { id: "merchant" as const, icon: Store, title: "Tenho uma loja ou comércio", detail: "Solicite acesso ao catálogo para revenda e preços de fornecedor." },
-  { id: "partner" as const, icon: Megaphone, title: "Quero divulgar e ganhar comissões", detail: "Campanhas e produtos elegíveis da Hub Eagles." },
-];
 const partnerTypes: { id: PartnerType; title: string; detail: string; promise: string; dashboard: string }[] = [
   { id: "affiliate", title: "Afiliado", detail: "Recomende produtos, compartilhe links e construa sua audiência por conteúdo, comunidades e indicações.", promise: "Você não precisa ter muitos seguidores nem comprar produtos. O foco é divulgação responsável e vendas confirmadas.", dashboard: "Links e vitrines, campanhas elegíveis, materiais de divulgação, metas e comissões conciliadas." },
   { id: "micro_influencer", title: "Nano ou microcriador", detail: "Transforme a confiança da sua comunidade e seus conteúdos em recomendações úteis.", promise: "O programa considera relevância, consistência e aderência ao nicho — não apenas o tamanho do perfil.", dashboard: "Estúdio de vídeos, vitrine própria, campanhas por nicho, calendário e resultados por conteúdo." },
