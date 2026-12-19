@@ -41,20 +41,22 @@ function ConsumerHome() {
 
   useEffect(() => {
     let active = true;
-    const refreshIdentity = () => {
-      void supabase.auth.getSession().then(({ data }) => {
-        if (active) {
-          setIdentity({
-            userId: data.session?.user.id ?? null,
-            accessToken: data.session?.access_token ?? null,
-          });
-        }
-      }).catch(() => {
-        if (active) setIdentity({ userId: null, accessToken: null });
+    const applySession = (session: { user?: { id: string } } | null) => {
+      if (!active) return;
+      setIdentity({
+        userId: session?.user?.id ?? null,
+        accessToken: (session as { access_token?: string } | null)?.access_token ?? null,
       });
     };
-    refreshIdentity();
-    const { data: subscription } = supabase.auth.onAuthStateChange(() => refreshIdentity());
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) throw error;
+      applySession(data.session);
+    }).catch(() => applySession(null));
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Apply the session delivered by Supabase immediately; avoid a second async
+      // getSession call that could race with a subsequent sign-in/sign-out event.
+      applySession(session);
+    });
     return () => {
       active = false;
       subscription.subscription.unsubscribe();
