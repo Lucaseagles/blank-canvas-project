@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { getPublicBrandIdentity } from "@/lib/brand-identity.functions";
 import { getPersonalizedFeed } from "@/lib/personalization.functions";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -35,14 +37,44 @@ export const Route = createFileRoute("/")({
 });
 
 function ConsumerHome() {
+  const [identity, setIdentity] = useState<{ userId: string | null; accessToken: string | null } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const refreshIdentity = () => {
+      void supabase.auth.getSession().then(({ data }) => {
+        if (active) {
+          setIdentity({
+            userId: data.session?.user.id ?? null,
+            accessToken: data.session?.access_token ?? null,
+          });
+        }
+      }).catch(() => {
+        if (active) setIdentity({ userId: null, accessToken: null });
+      });
+    };
+    refreshIdentity();
+    const { data: subscription } = supabase.auth.onAuthStateChange(() => refreshIdentity());
+    return () => {
+      active = false;
+      subscription.subscription.unsubscribe();
+    };
+  }, []);
+
   const { data: brand } = useQuery({
     queryKey: ["brand-identity"],
     queryFn: () => getPublicBrandIdentity(),
     staleTime: 60_000,
   });
   const { data: products } = useSuspenseQuery({
-    queryKey: ["personalizedFeed", null, 8],
-    queryFn: () => getPersonalizedFeed({ data: { userId: null, limit: 8 } }),
+    queryKey: ["personalizedFeed", identity?.userId ?? null, 8],
+    queryFn: () => getPersonalizedFeed({
+      data: {
+        userId: identity?.userId ?? null,
+        accessToken: identity?.accessToken ?? null,
+        limit: 8,
+      },
+    }),
   });
 
   return (
