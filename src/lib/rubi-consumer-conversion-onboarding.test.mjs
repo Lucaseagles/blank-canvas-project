@@ -61,8 +61,10 @@ test("precheckout authentication callback preserves consumer intent for email an
  assert.match(onboarding,/audience === "consumer"/);
 });
 
-test("a journey with an explicit audience cannot switch into another audience during onboarding",()=>{
+test("consumer onboarding is the default and audience switching is not exposed in the consumer journey",()=>{
  const onboarding=read("../routes/onboarding.tsx");
- assert.match(onboarding, /!search\.audience && <div className="grid gap-4 md:grid-cols-3">/);
- assert.match(onboarding, /useState<Audience>\(\(search\['audience'\] as Audience \| undefined\) \?\? "consumer"\)/);
+ assert.match(onboarding, /: "consumer"/);
+ assert.doesNotMatch(onboarding, /const audiences = \[/);
+ assert.doesNotMatch(onboarding, /audiences\.map/);
+ assert.match(onboarding, /audience === "consumer"/);
 });
