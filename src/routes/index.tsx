@@ -7,6 +7,7 @@ import { CategoryStrip } from "@/components/product/CategoryStrip";
 import { BannerCarousel } from "@/components/product/BannerCarousel";
 import { FlashDeals } from "@/components/product/FlashDeals";
 import { RubiStorefrontSections } from "@/components/store/RubiStorefrontSections";
+import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMovementShelf";
 import { ArrowRight, BadgeCheck, Heart, Search, Sparkles, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -85,6 +86,7 @@ function ConsumerHome() {
         <CategoryStrip />
         <BannerCarousel />
         <FlashDeals />
+        <RubiApprovedMovementShelf />
         <RubiStorefrontSections />
         <section aria-labelledby="rubi-featured-products" className="space-y-5">
           <header className="flex flex-wrap items-end justify-between gap-3">
