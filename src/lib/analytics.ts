@@ -86,11 +86,28 @@ export async function trackEvent(
   }
 }
 
-export const trackDiscoveryEvent = (
+const DISCOVERY_DEDUPE_PREFIX = "rubi_discovery_event:";
+
+export const trackDiscoveryEvent = async (
   eventName: "product_repeat_view" | "banner_view" | "popup_view" | "popup_click" | "popup_dismiss" | "recommendation_view" | "recommendation_click" | "promotion_view" | "promotion_click",
   metadata: Record<string, any> = {},
   options: AnalyticsOptions = {},
-) => trackEvent(eventName, metadata, options);
+): Promise<boolean> => {
+  // Impression events are deduplicated per tab session to avoid inflated counts
+  // when lists/cards remount during navigation or query refreshes.
+  const shouldDedupe = eventName === "recommendation_view" || eventName === "banner_view";
+  const dedupeKey = shouldDedupe && typeof window !== "undefined"
+    ? DISCOVERY_DEDUPE_PREFIX + [eventName, options.productId || metadata.product_id || metadata.banner_id || "unknown", metadata.placement || metadata.target_device || "default"].join(":")
+    : null;
+  if (dedupeKey) {
+    try { if (window.sessionStorage.getItem(dedupeKey)) return false; } catch { /* Storage may be unavailable; continue without dedupe. */ }
+  }
+  const saved = await trackEvent(eventName, metadata, options);
+  if (saved && dedupeKey) {
+    try { window.sessionStorage.setItem(dedupeKey, "1"); } catch { /* Analytics should not fail because storage is unavailable. */ }
+  }
+  return saved;
+};
 
 export async function trackOutboundClick(
   productId: string,
