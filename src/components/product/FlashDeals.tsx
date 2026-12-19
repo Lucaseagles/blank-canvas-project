@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { ProductCard } from "./ProductCard";
@@ -6,6 +6,7 @@ import { Zap, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function FlashDeals() {
+  const queryClient = useQueryClient();
   const { data: products } = useQuery({
     queryKey: ["flash-deals"],
     staleTime: 30_000,
@@ -76,7 +77,7 @@ export function FlashDeals() {
             <Timer className="w-6 h-6" />
             <div className="flex flex-col">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Expira em</span>
-              <Countdown targetDate={mainFlashDeal.flashDealEndsAt} />
+              <Countdown targetDate={mainFlashDeal.flashDealEndsAt} onExpire={() => { void queryClient.invalidateQueries({ queryKey: ["flash-deals"] }); }} />
             </div>
           </div>
         )}
@@ -91,27 +92,30 @@ export function FlashDeals() {
   );
 }
 
-function Countdown({ targetDate }: { targetDate: string }) {
+function Countdown({ targetDate, onExpire }: { targetDate: string; onExpire: () => void }) {
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      const distance = new Date(targetDate).getTime() - new Date().getTime();
-      if (distance < 0) {
+    let expired = false;
+    const update = () => {
+      const distance = new Date(targetDate).getTime() - Date.now();
+      if (!Number.isFinite(distance) || distance <= 0) {
         setTimeLeft("EXPIRADO");
-        clearInterval(timer);
+        if (!expired) {
+          expired = true;
+          onExpire();
+        }
         return;
       }
-      
-      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const hours = Math.floor(distance / (1000 * 60 * 60));
       const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-      
-      setTimeLeft(`${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
-    }, 1000);
-
+      setTimeLeft(`${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`);
+    };
+    update();
+    const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [targetDate]);
+  }, [targetDate, onExpire]);
 
-  return <span className="text-2xl font-black tracking-tight font-mono">{timeLeft}</span>;
+  return <span className="text-2xl font-black tracking-tight font-mono" aria-live="off">{timeLeft}</span>;
 }
