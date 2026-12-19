@@ -1,6 +1,31 @@
 -- Sprint 401: audited write path for explicitly typed video product references.
 begin;
 
+-- Production has a legacy sanitizer name; local migration history uses the canonical value name.
+-- Keep the write path portable across both already-existing schemas without weakening access.
+do $compat$
+begin
+  if to_regprocedure('public.sanitize_admin_audit_value(jsonb)') is null then
+    if to_regprocedure('public.sanitize_admin_audit_json(jsonb)') is null then
+      raise exception 'No compatible admin audit sanitizer exists';
+    end if;
+    execute $ddl$
+      create function public.sanitize_admin_audit_value(input jsonb)
+      returns jsonb
+      language sql
+      immutable
+      set search_path=''
+      as $body$
+        select public.sanitize_admin_audit_json(input)
+      $body$
+    $ddl$;
+  end if;
+end;
+$compat$;
+
+revoke all on function public.sanitize_admin_audit_value(jsonb) from public,anon,authenticated;
+grant execute on function public.sanitize_admin_audit_value(jsonb) to service_role;
+
 create or replace function public.rubi_manage_video_multicatalog_audited(
   p_action text,
   p_id uuid,
