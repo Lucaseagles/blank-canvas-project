@@ -24,7 +24,7 @@ export function useEngagement(productId: string, categoryId?: string | null) {
     try {
       const result = await toggleFavFn({ data: { productId } });
       setIsFavorited(result.favorited);
-      void trackDiscoveryEvent("recommendation_click", { product_id: productId, action: result.favorited ? "favorite_added" : "favorite_removed", placement: window.location.pathname }, { productId, categoryId: categoryId ?? undefined });
+      void trackDiscoveryEvent("recommendation_click", { product_id: productId, action: result.favorited ? "favorite_added" : "favorite_removed", placement: window.location.pathname }, { productId, ...(categoryId ? { categoryId } : {}) });
       
       if (result.favorited && categoryId) {
         await updateInterestFn({ data: { userId, categoryId, action: 'favorite' } });
