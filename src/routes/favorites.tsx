@@ -1,24 +1,18 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
-import { getFavorites } from '@/lib/engagement.functions';
-import { ProductCard } from '@/components/product/ProductCard';
-import { Badge } from '@/components/ui/badge';
-import { Heart, Search, Sparkles } from 'lucide-react';
-import { useServerFn } from '@tanstack/react-start';
-import { supabase } from '@/integrations/supabase/client';
-import { useEffect, useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { Button } from '@/components/ui/button';
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { getFavorites } from "@/lib/engagement.functions";
+import { ProductCard } from "@/components/product/ProductCard";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Heart, LockKeyhole, Search, Sparkles } from "lucide-react";
 
-export const Route = createFileRoute('/favorites')({
+export const Route = createFileRoute("/favorites")({
   head: () => ({
     meta: [
-      { title: "Favoritos — Seu Cofre de Ofertas" },
-      { name: "description", content: "Salve produtos e acompanhe variações de preço em um só lugar, sincronizado na sua conta." },
-      { property: "og:title", content: "Favoritos — Seu Cofre de Ofertas" },
-      { property: "og:description", content: "Salve produtos e acompanhe variações de preço em um só lugar, sincronizado na sua conta." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Favoritos — RUBI Eagles" },
+      { name: "description", content: "Guarde produtos que você gostou e volte para comparar as oportunidades com calma." },
     ],
   }),
   component: FavoritesPage,
@@ -26,76 +20,92 @@ export const Route = createFileRoute('/favorites')({
 
 function FavoritesPage() {
   const [userId, setUserId] = useState<string | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
   const getFavsFn = useServerFn(getFavorites);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setUserId(user.id);
+    let mounted = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      setUserId(data.session?.user?.id ?? null);
+      setSessionReady(true);
     });
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      setUserId(session?.user?.id ?? null);
+      setSessionReady(true);
+    });
+    return () => {
+      mounted = false;
+      subscription.subscription.unsubscribe();
+    };
   }, []);
 
-  const { data: favorites, isLoading } = useQuery({
-    queryKey: ['favorites', userId],
+  const { data: favorites, isLoading, isError, refetch } = useQuery({
+    queryKey: ["favorites", userId],
     queryFn: () => getFavsFn({ data: {} }),
     enabled: !!userId,
   });
 
-  if (!userId && !isLoading) {
-    return (
-      <div className="container mx-auto py-24 px-4 text-center space-y-8">
-        <div className="w-24 h-24 rounded-[2rem] bg-muted/20 border border-glass-border flex items-center justify-center mx-auto">
-          <Heart className="w-10 h-10 text-muted-foreground opacity-20" />
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-4xl font-black italic uppercase tracking-tighter">Acesso Negado</h1>
-          <p className="text-muted-foreground max-w-md mx-auto">Por favor, sincronize seu perfil de operador para acessar sinais de descoberta salvos.</p>
-        </div>
-        <Button asChild className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter">
-          <Link to="/profile">Sincronizar Perfil</Link>
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <div className="container mx-auto py-12 px-4 max-w-7xl space-y-12">
-      <div className="space-y-4">
-        <Badge variant="outline" className="px-5 py-2 rounded-full border-primary/30 bg-primary/5 text-primary glass-surface">
-          <Sparkles className="w-3.5 h-3.5 mr-2" />
-          ENCRYPTED VAULT STORAGE
-        </Badge>
-        <h1 className="text-6xl font-black italic uppercase tracking-[-0.07em] leading-none">Sinais Salvos</h1>
-        <p className="text-muted-foreground font-medium tracking-tight border-l-2 border-primary/20 pl-6">
-          Monitorando fluxos de descoberta priorizados e pontos de preço de alta fidelidade.
-        </p>
-      </div>
+    <main className="min-h-screen bg-background pb-20 pt-24">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+        <header className="relative overflow-hidden rounded-[2rem] border border-[#d9b2c5]/30 bg-gradient-to-br from-[#fff5f8] via-[#fffaf5] to-[#f1e8f1] p-7 text-[#51213f] shadow-[0_24px_70px_-45px_rgba(83,25,63,.4)] sm:p-10">
+          <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-[#dba9c2]/30 blur-3xl" />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#a64d78]/20 bg-white/70 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.18em] text-[#7d3158]">
+                <Sparkles className="h-3.5 w-3.5" /> Sua seleção pessoal
+              </span>
+              <h1 className="mt-5 text-4xl font-black tracking-[-.05em] sm:text-5xl">Seus favoritos</h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[#765268] sm:text-base">
+                Guarde o que chamou sua atenção, compare com calma e volte quando estiver pronto para decidir.
+              </p>
+            </div>
+            <Button asChild className="h-12 rounded-xl bg-[#7e2859] px-5 font-bold text-white hover:bg-[#632047]">
+              <Link to="/feed">Continuar descobrindo <ArrowRight className="ml-2 h-4 w-4" /></Link>
+            </Button>
+          </div>
+        </header>
 
-      {isLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-[400px] rounded-[2.5rem] bg-muted/20 animate-pulse border border-glass-border" />
-          ))}
-        </div>
-      ) : favorites && favorites.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {favorites.map((product) => (
-            <ProductCard key={product.id} {...product} />
-          ))}
-        </div>
-      ) : (
-        <div className="py-24 text-center space-y-8 glass-surface rounded-[3rem] border border-glass-border p-12">
-          <div className="w-20 h-20 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center mx-auto text-primary/20">
-            <Search className="w-8 h-8" />
+        {!sessionReady ? (
+          <div role="status" aria-label="Verificando sua conta" className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-3xl border bg-muted/50" />)}
           </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-black italic uppercase tracking-tight">Vault Vazio</h2>
-            <p className="text-muted-foreground max-w-sm mx-auto">Nenhum sinal priorizado detectado. Inicie protocolos de busca para popular este setor.</p>
+        ) : !userId ? (
+          <section className="mx-auto max-w-2xl rounded-3xl border border-dashed border-primary/30 bg-card p-8 text-center sm:p-12">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-primary"><LockKeyhole className="h-7 w-7" /></div>
+            <h2 className="mt-5 text-2xl font-black tracking-tight">Seus favoritos acompanham sua conta</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+              Você pode explorar a RUBI sem cadastro. Entre ou crie sua conta gratuita para guardar produtos e acessar sua seleção em outras visitas.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Button asChild className="h-11 rounded-xl"><Link to="/register" search={{ audience: "consumer", returnTo: "/favorites" }}>Criar conta gratuita</Link></Button>
+              <Button asChild variant="outline" className="h-11 rounded-xl"><Link to="/auth" search={{ audience: "consumer", returnTo: "/favorites" }}>Já tenho conta</Link></Button>
+            </div>
+          </section>
+        ) : isLoading ? (
+          <div role="status" aria-label="Carregando favoritos" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-3xl border bg-muted/50" />)}
           </div>
-          <Button asChild variant="outline" className="rounded-xl font-black uppercase tracking-tighter border-primary/20 text-primary hover:bg-primary/5">
-            <Link to="/feed">Iniciar Descoberta</Link>
-          </Button>
-        </div>
-      )}
-    </div>
+        ) : isError ? (
+          <section className="rounded-3xl border border-dashed p-10 text-center">
+            <p className="font-semibold">Não conseguimos carregar seus favoritos agora.</p>
+            <Button onClick={() => void refetch()} className="mt-4 rounded-xl">Tentar novamente</Button>
+          </section>
+        ) : favorites?.length ? (
+          <section aria-label="Produtos favoritos" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {favorites.map((product) => <ProductCard key={product.id} {...product} />)}
+          </section>
+        ) : (
+          <section className="rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center sm:px-12">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-primary"><Heart className="h-7 w-7" /></div>
+            <h2 className="mt-5 text-2xl font-black tracking-tight">Sua seleção começa aqui</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">Quando encontrar um produto interessante, toque no coração para guardá-lo aqui e comparar as opções depois.</p>
+            <Button asChild className="mt-6 rounded-xl"><Link to="/search" search={{ q: "" }}><Search className="mr-2 h-4 w-4" /> Explorar produtos</Link></Button>
+          </section>
+        )}
+      </div>
+    </main>
   );
 }
