@@ -16,7 +16,9 @@ test("native uploads use a private bucket, bounded MIME types, size and user-sco
  assert.match(server,/VIDEO_MAX_BYTES=50\*1024\*1024/);
  assert.match(server,/video\/mp4/);
  assert.match(server,/video\/webm/);
- assert.match(server,/public:false/);
+ assert.match(server,/getBucket\(VIDEO_BUCKET\)/);
+ assert.match(server,/configuração incompatível/);
+ assert.doesNotMatch(server,/createBucket\(|updateBucket\(/);
  assert.match(server,/createSignedUploadUrl/);
  assert.ok(server.includes("partner/")&&server.includes("${userId}"));
  assert.match(server,/startsWith/);
@@ -58,4 +60,13 @@ test("partner portal and Owner video workspace expose separate creator and moder
  const admin=read("../routes/admin/videos.tsx");
  assert.match(portal,/<RubiPartnerCreatorStudio \/>/);
  assert.match(admin,/<RubiPartnerCreatorReviewQueue \/>/);
+});
+
+test("partner upload never creates or changes the shared video bucket configuration",()=>{
+ const server=read("./rubi-partner-creator-studio.functions.ts");
+ const upload=server.slice(server.indexOf("export const createPartnerCreatorUploadUrl"),server.indexOf("export const discardPartnerCreatorUpload"));
+ assert.match(upload,/getBucket\(VIDEO_BUCKET\)/);
+ assert.match(upload,/armazenamento de vídeos ainda não foi configurado/);
+ assert.match(upload,/configuração incompatível/);
+ assert.doesNotMatch(upload,/createBucket\(|updateBucket\(/);
 });

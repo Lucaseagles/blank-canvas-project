@@ -204,7 +204,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     return `signup did not redirect: ${diagnostic}`;
   }, { timeout: 20000, intervals: [250, 500, 1000] }).toBe("redirected");
 
-  const mailpit = "http://127.0.0.1:54324/api/v1";
+  const mailpit = process.env.RUBI_LOCAL_MAILPIT_URL || "http://127.0.0.1:54324/api/v1";
   let messageId = null;
   await expect.poll(async () => {
     const response = await fetch(`${mailpit}/messages?limit=50`);
