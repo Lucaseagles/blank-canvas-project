@@ -26,10 +26,20 @@ export function ProductCard({ id, slug, categoryId, title, price, previousPrice,
   const validateLink = useServerFn(validateAffiliateLink);
   const navigate = useNavigate();
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const hasValidReferencePrice = typeof previousPrice === "number" && typeof price === "number" && previousPrice > price && price >= 0;
+  const hasValidReferencePrice = typeof previousPrice === "number" && Number.isFinite(previousPrice) && previousPrice > 0 && typeof price === "number" && Number.isFinite(price) && previousPrice > price && price > 0;
   const savingsAmount = hasValidReferencePrice ? previousPrice - price : 0;
   const verifiedDiscount = hasValidReferencePrice ? Math.round((savingsAmount / previousPrice) * 100) : null;
-  useEffect(() => { const checkFavorite = async () => { const { data: { user } } = await supabase.auth.getUser(); if (!user) return; const { data } = await supabase.from("favorites").select("id").eq("user_id", user.id).eq("product_id", id).maybeSingle(); if (data) setIsFavorited(true); }; checkFavorite(); }, [id, setIsFavorited]);
+  useEffect(() => {
+    let active = true;
+    const checkFavorite = async (userId: string | null) => {
+      if (!userId) { if (active) setIsFavorited(false); return; }
+      const { data, error } = await supabase.from("favorites").select("id").eq("user_id", userId).eq("product_id", id).maybeSingle();
+      if (active && !error) setIsFavorited(!!data);
+    };
+    void supabase.auth.getSession().then(({ data }) => checkFavorite(data.session?.user?.id ?? null));
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => { void checkFavorite(session?.user?.id ?? null); });
+    return () => { active = false; subscription.subscription.unsubscribe(); };
+  }, [id, setIsFavorited]);
   useEffect(() => {
     const element = cardRef.current;
     if (!element || typeof IntersectionObserver === "undefined") return;
