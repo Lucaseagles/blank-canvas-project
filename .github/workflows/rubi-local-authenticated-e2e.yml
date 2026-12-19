@@ -154,7 +154,8 @@ jobs:
               : text + key + " = " + value + "\n";
             return header + set("port", 55424, set("smtp_port", 55425, set("pop3_port", 55426, body)));
           });
-          await writeFile(path, config);\n          await writeFile("supabase/.temp/postgres-version", "17.6.1.175\n");
+          await writeFile(path, config);
+          await writeFile("supabase/.temp/postgres-version", "17.6.1.175\n");
           console.log("Configured legacy Docker-backed local Supabase with exact historical image supabase/postgres:17.6.1.175.");
           NODE
       - name: Start isolated local Supabase
