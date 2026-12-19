@@ -18,7 +18,7 @@ create index if not exists hub_partner_customer_acquisitions_expiry_idx
   on public.hub_partner_customer_acquisitions(expires_at);
 
 alter table public.hub_partner_customer_acquisitions enable row level security;
-revoke all on public.hub_partner_customer_acquisitions from public, anon, authenticated;
+revoke all on public.hub_partner_customer_acquisitions from public, anon, authenticated, service_role;
 grant select on public.hub_partner_customer_acquisitions to service_role;
 
 create or replace function public.rubi_bind_partner_customer_acquisition(
