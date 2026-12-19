@@ -170,7 +170,10 @@ jobs:
           echo "SUPABASE_PUBLISHABLE_KEY=$(value ANON_KEY)" >> "$GITHUB_ENV"
           echo "SUPABASE_SERVICE_ROLE_KEY=$(value SERVICE_ROLE_KEY)" >> "$GITHUB_ENV"
           echo "SUPABASE_DB_URL=$(value DB_URL)" >> "$GITHUB_ENV"
-          echo "RUBI_LOCAL_MAILPIT_URL=http://127.0.0.1:55424/api/v1" >> "$GITHUB_ENV"
+          MAILPIT_URL="$(value MAILPIT_URL)"
+          if [ -z "$MAILPIT_URL" ]; then echo "Supabase CLI did not report MAILPIT_URL" >&2; exit 1; fi
+          echo "RUBI_LOCAL_MAILPIT_URL=${MAILPIT_URL%/}/api/v1" >> "$GITHUB_ENV"
+          echo "Resolved local Mailpit endpoint from Supabase CLI status."
           echo "VITE_SUPABASE_URL=$(value API_URL)" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=$(value ANON_KEY)" >> "$GITHUB_ENV"
       - name: Apply schema migrations before seeding the disposable Master
