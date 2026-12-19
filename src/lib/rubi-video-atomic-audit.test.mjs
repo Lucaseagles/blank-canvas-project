@@ -6,8 +6,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("video create/update and product associations use one audited RPC", () => {
   const api = read("./video.functions.ts");
   const save = api.slice(api.indexOf("export const saveVideo"), api.indexOf("export const setVideoStatus"));
-  assert.match(save, /rpc\("rubi_manage_video_audited"/);
-  assert.match(save, /p_product_ids: productIds \?\? null/);
+  assert.match(save, /rpc\("rubi_manage_video_multicatalog_audited"/);
+  assert.match(save, /p_product_refs: productRefs \?\? \(productIds \? productIds\.map/);
   assert.match(save, /p_actor: context\.userId/);
   assert.doesNotMatch(save, /\.from\("videos"\)\.(insert|update|delete)|\.from\("video_products"\)\.(insert|update|delete)/);
 });
@@ -38,6 +38,7 @@ test("bridge video writes and deletes are owner-gated and audited", () => {
 test("SQL enforces Owner, row locks, atomic associations and audit writes", () => {
   const sql = read("../../supabase/migrations/20261116200000_rubi_video_atomic_audit.sql");
   assert.match(sql, /security invoker/);
+  assert.match(sql, /user_roles r where r.user_id=p_actor and r.role='owner'/);
   assert.match(sql, /Owner authorization required/);
   assert.match(sql, /for update/);
   assert.match(sql, /delete from public\.video_products/);
@@ -89,4 +90,41 @@ test("disposable PostgreSQL concurrency proof exercises real row-lock serializat
   assert.match(script, /RUBI_VIDEO_STATUS_CHANGED/);
   assert.match(script, /ordered_transitions/);
   assert.ok(workflow.includes("bash scripts/rubi-local-admin-audit-concurrency.sh"));
+});
+
+test("typed video references preserve the two independent catalogs", () => {
+  const api = read("./video.functions.ts");
+  assert.match(api, /source_kind: z\.literal\("marketplace_product"\)/);
+  assert.match(api, /source_kind: z\.literal\("hub_product"\)/);
+  assert.match(api, /hub_product_id: z\.string\(\)\.uuid\(\)/);
+  assert.match(api, /p_product_refs: productRefs/);
+  assert.match(api, /source_kind === "hub_product"/);
+  assert.match(api, /checkout_verified/);
+  assert.match(api, /hub_suppliers!inner\(active\)/);
+  const admin = read("../routes/admin/videos.tsx");
+  assert.match(admin, /RUBI Store/);
+  assert.match(admin, /Marketplace/);
+  assert.match(admin, /productRefs: selectedProductRefs/);
+});
+
+test("multi-catalog RPC validates exact catalog identity and audits prior and new associations", () => {
+  const sql = read("../../supabase/migrations/20261217194500_rubi_video_multicatalog_audited_write.sql");
+  assert.match(sql, /security invoker/);
+  assert.match(sql, /Owner authorization required/);
+  assert.match(sql, /p_product_refs jsonb/);
+  assert.match(sql, /Duplicate marketplace product association/);
+  assert.match(sql, /Duplicate RUBI Store product association/);
+  assert.match(sql, /Video product reference must identify exactly one catalog/);
+  assert.match(sql, /RUBI_VIDEO_CATALOG_ASSOCIATIONS_SET/);
+  assert.match(sql, /sanitize_admin_audit_value/);
+  assert.match(sql, /for update/);
+  assert.match(sql, /to service_role/);
+});
+
+test("multi-catalog Marketplace eligibility matches the public feed", () => {
+  const api = read("./video.functions.ts");
+  const sql = read("../../supabase/migrations/20261217194500_rubi_video_multicatalog_audited_write.sql");
+  assert.match(api, /from\("products"\)\.select\("id,title,status"\)\.in\("status", \["active", "published"\]\)/);
+  assert.match(sql, /public\.products p where p\.id=v_product_id and p\.status in \('active','published'\)/);
+  assert.match(api, /\["active", "published"\]\.includes\(entry\.products\?\.status\)/);
 });
