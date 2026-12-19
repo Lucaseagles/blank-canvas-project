@@ -155,9 +155,31 @@ function ConsumerHome() {
         </section>
         <CategoryStrip />
         <BannerCarousel />
-        <FlashDeals />
-        <RubiApprovedMovementShelf />
-        <RubiStorefrontSections />
+        <div className="space-y-8" aria-label="Achadinhos em marketplaces externos">
+          <header className="space-y-2 rounded-2xl border border-primary/15 bg-card/70 p-5 sm:p-6">
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Achadinhos · marketplaces externos</p>
+            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Descobertas para comparar e aproveitar.</h2>
+            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">Produtos de vendedores e marketplaces externos, apresentados pela RUBI para facilitar a descoberta. O preço, o estoque, o frete e as condições finais precisam ser conferidos no destino da compra.</p>
+          </header>
+          <FlashDeals />
+          <section aria-labelledby="rubi-featured-products" className="space-y-5">
+            <header className="flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Seleção externa para descobrir</p><h2 id="rubi-featured-products" className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Oportunidades em destaque</h2><p className="mt-1 text-sm text-muted-foreground">Compare as informações disponíveis antes de seguir para o vendedor.</p></div>
+              <Link to="/feed" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Ver todas <ArrowRight className="h-4 w-4" /></Link>
+            </header>
+            {products?.length ? <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{products.map((product: any) => <ProductCard key={product.id} id={product.id} slug={product.slug} categoryId={product.categoryId} title={product.title} price={product.price} previousPrice={product.previousPrice} discount={product.discount} image={product.image} marketplace={product.marketplace} rating={product.rating} reviewCount={product.reviewCount} affiliateUrl={product.affiliateUrl ?? null} hasVideo={product.hasVideo} isBestOffer={product.isBestOffer} offerScore={product.offerScore} affinityScore={product.affinityScore} />)}</div> : <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Novas descobertas estarão disponíveis em breve.</div>}
+          </section>
+        </div>
+        <div className="space-y-6" aria-label="Catálogo oficial RUBI Store">
+          <header className="space-y-2 rounded-2xl border border-[#a64d78]/20 bg-gradient-to-r from-[#fff8fb] to-[#f5edf4] p-5 text-[#51213f] dark:from-[#301c2b] dark:to-[#241b29] dark:text-[#fff1f7] sm:p-6">
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#87345f] dark:text-[#f2a9c8]">RUBI Store · catálogo oficial</p>
+            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Uma vitrine própria, separada dos achadinhos externos.</h2>
+            <p className="max-w-3xl text-sm leading-6 opacity-80">Aqui ficam os produtos e movimentos oficiais publicados na RUBI Store. Este catálogo tem origem e condições próprias; não é misturado com os produtos de marketplaces externos.</p>
+          </header>
+          <RubiApprovedMovementShelf />
+          <RubiStorefrontSections />
+          <div className="flex justify-end"><Link to="/hub-shop" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Explorar a RUBI Store <ArrowRight className="h-4 w-4" /></Link></div>
+        </div>
         <section id="rubi-trust-center" aria-labelledby="rubi-trust-title" className="rounded-3xl border border-primary/15 bg-gradient-to-br from-[#fff8fb] to-[#f5edf4] p-6 text-[#51213f] dark:from-[#301c2b] dark:to-[#241b29] dark:text-[#fff1f7] sm:p-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl">
@@ -171,13 +193,6 @@ function ConsumerHome() {
               <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-primary" /> Compra confirmada não é apenas clique</span>
             </div>
           </div>
-        </section>
-        <section aria-labelledby="rubi-featured-products" className="space-y-5">
-          <header className="flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Achadinhos para descobrir</p><h2 id="rubi-featured-products" className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Oportunidades em destaque</h2><p className="mt-1 text-sm text-muted-foreground">Veja os detalhes e confira as condições de cada oferta.</p></div>
-            <Link to="/feed" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Ver todas <ArrowRight className="h-4 w-4" /></Link>
-          </header>
-          {products?.length ? <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{products.map((product: any) => <ProductCard key={product.id} id={product.id} slug={product.slug} categoryId={product.categoryId} title={product.title} price={product.price} previousPrice={product.previousPrice} discount={product.discount} image={product.image} marketplace={product.marketplace} rating={product.rating} reviewCount={product.reviewCount} affiliateUrl={product.affiliateUrl ?? null} hasVideo={product.hasVideo} isBestOffer={product.isBestOffer} offerScore={product.offerScore} affinityScore={product.affinityScore} />)}</div> : <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Novas descobertas estarão disponíveis em breve.</div>}
         </section>
         <section className="rounded-3xl border border-[#a64d78]/20 bg-gradient-to-br from-[#fff4f7] to-[#f5eaf2] p-6 text-[#51213f] sm:p-8">
           <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#87345f]">Sua experiência RUBI</p>
