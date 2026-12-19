@@ -5,6 +5,7 @@ import { updateInterestScore } from "@/lib/personalization.functions";
 import { useWebPush } from "@/hooks/useWebPush";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { trackDiscoveryEvent } from "@/lib/analytics";
 import { Gift } from "lucide-react";
 import React from "react";
 
@@ -23,6 +24,7 @@ export function useEngagement(productId: string, categoryId?: string | null) {
     try {
       const result = await toggleFavFn({ data: { productId } });
       setIsFavorited(result.favorited);
+      void trackDiscoveryEvent("recommendation_click", { product_id: productId, action: result.favorited ? "favorite_added" : "favorite_removed", placement: window.location.pathname }, { productId, ...(categoryId ? { categoryId } : {}) });
       
       if (result.favorited && categoryId) {
         await updateInterestFn({ data: { userId, categoryId, action: 'favorite' } });

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { ProductCard } from "./ProductCard";
@@ -6,8 +6,12 @@ import { Zap, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export function FlashDeals() {
+  const queryClient = useQueryClient();
   const { data: products } = useQuery({
     queryKey: ["flash-deals"],
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -20,22 +24,36 @@ export function FlashDeals() {
       
       if (error) throw error;
       
-      return data.map(p => ({
-        id: p.id,
-        slug: p.slug ?? p.id,
-        categoryId: p.category_id,
-        title: p.title,
-        price: p.current_price ?? 0,
-        previousPrice: p.previous_price,
-        discount: p.discount,
-        image: p.images?.[0] || "",
-        marketplace: (p.marketplaces as any)?.name || "External",
-        rating: p.rating,
-        reviewCount: p.review_count,
-        affiliateUrl: p.affiliate_url || null,
-        hasVideo: p.video_products && p.video_products.length > 0,
-        flashDealEndsAt: p.flash_deal_ends_at
-      }));
+      return (data ?? [])
+        .filter(p => {
+          const currentPrice = Number(p.current_price);
+          const previousPrice = Number(p.previous_price);
+          const endsAt = p.flash_deal_ends_at ? new Date(p.flash_deal_ends_at).getTime() : 0;
+          return Number.isFinite(currentPrice) && currentPrice > 0 &&
+            Number.isFinite(previousPrice) && previousPrice > currentPrice &&
+            Number.isFinite(endsAt) && endsAt > Date.now();
+        })
+        .map(p => {
+          const currentPrice = Number(p.current_price);
+          const previousPrice = Number(p.previous_price);
+          return {
+            id: p.id,
+            slug: p.slug ?? p.id,
+            categoryId: p.category_id,
+            title: p.title,
+            price: currentPrice,
+            previousPrice,
+            // Discount is calculated from the same valid reference-price pair shown to the consumer.
+            discount: Math.round(((previousPrice - currentPrice) / previousPrice) * 100),
+            image: p.images?.[0] || "",
+            marketplace: (p.marketplaces as any)?.name || "External",
+            rating: p.rating,
+            reviewCount: p.review_count,
+            affiliateUrl: p.affiliate_url || null,
+            hasVideo: p.video_products && p.video_products.length > 0,
+            flashDealEndsAt: p.flash_deal_ends_at,
+          };
+        });
     },
   });
 
@@ -59,7 +77,7 @@ export function FlashDeals() {
             <Timer className="w-6 h-6" />
             <div className="flex flex-col">
               <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Expira em</span>
-              <Countdown targetDate={mainFlashDeal.flashDealEndsAt} />
+              <Countdown targetDate={mainFlashDeal.flashDealEndsAt} onExpire={() => { void queryClient.invalidateQueries({ queryKey: ["flash-deals"] }); }} />
             </div>
           </div>
         )}
@@ -74,27 +92,30 @@ export function FlashDeals() {
   );
 }
 
-function Countdown({ targetDate }: { targetDate: string }) {
+function Countdown({ targetDate, onExpire }: { targetDate: string; onExpire: () => void }) {
   const [timeLeft, setTimeLeft] = useState("");
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      const distance = new Date(targetDate).getTime() - new Date().getTime();
-      if (distance < 0) {
+    let expired = false;
+    const update = () => {
+      const distance = new Date(targetDate).getTime() - Date.now();
+      if (!Number.isFinite(distance) || distance <= 0) {
         setTimeLeft("EXPIRADO");
-        clearInterval(timer);
+        if (!expired) {
+          expired = true;
+          onExpire();
+        }
         return;
       }
-      
-      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const hours = Math.floor(distance / (1000 * 60 * 60));
       const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-      
-      setTimeLeft(`${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`);
-    }, 1000);
-
+      setTimeLeft(`${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`);
+    };
+    update();
+    const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [targetDate]);
+  }, [targetDate, onExpire]);
 
-  return <span className="text-2xl font-black tracking-tight font-mono">{timeLeft}</span>;
+  return <span className="text-2xl font-black tracking-tight font-mono" aria-live="off">{timeLeft}</span>;
 }

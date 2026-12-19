@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trackDiscoveryEvent } from "@/lib/analytics";
 
 function currentDevice() {
   if (typeof window === "undefined") return "all";
@@ -13,6 +14,7 @@ function currentDevice() {
 
 export function BannerCarousel() {
   const [device, setDevice] = useState(currentDevice);
+  const trackedBannerViews = useRef(new Set<string>());
   useEffect(() => { const onResize = () => setDevice(currentDevice()); window.addEventListener("resize", onResize); return () => window.removeEventListener("resize", onResize); }, []);
   const { data: banners, isError, refetch } = useQuery({
     queryKey: ["banners", device],
@@ -33,6 +35,15 @@ export function BannerCarousel() {
     },
   });
 
+  useEffect(() => {
+    if (!banners?.length) return;
+    banners.forEach((banner, position) => {
+      if (trackedBannerViews.current.has(banner.id)) return;
+      trackedBannerViews.current.add(banner.id);
+      void trackDiscoveryEvent("banner_view", { banner_id: banner.id, target_device: device, position });
+    });
+  }, [banners, device]);
+
   if (isError) return <div className="mx-auto max-w-7xl px-4 py-8 text-center text-sm text-muted-foreground">Não foi possível carregar os banners. <Button variant="outline" size="sm" onClick={() => void refetch()}>Tentar novamente</Button></div>;
   if (!banners || banners.length === 0) return null;
 
@@ -41,12 +52,12 @@ export function BannerCarousel() {
       <Carousel className="w-full overflow-hidden rounded-[2.5rem] border border-glass-border shadow-2xl">
         <CarouselContent>{banners.map((banner) => (
           <CarouselItem key={banner.id}>
-            <div className="relative aspect-[21/9] md:aspect-[24/7] overflow-hidden group">
-              <img src={banner.image_url} alt={banner.title} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+            <div className="relative aspect-[16/9] overflow-hidden group sm:aspect-[21/9] md:aspect-[24/7]">
+              <img src={banner.image_url} alt={banner.title || "Banner de descoberta RUBI"} loading="lazy" decoding="async" sizes="(max-width: 768px) 100vw, 1200px" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.025]" />
               <div className="absolute inset-0 bg-black/40 flex items-center p-8 md:p-16">
                 <div className="space-y-4 max-w-xl">
                   <h2 className="text-4xl md:text-6xl font-black text-white uppercase italic tracking-tighter leading-none">{banner.title}</h2>
-                  {banner.link_url && (banner.link_url.startsWith("/") || /^https:\/\//i.test(banner.link_url)) && <Button asChild size="lg" className="rounded-xl px-8 font-black uppercase italic tracking-tighter shadow-2xl"><a href={banner.link_url} rel="noopener noreferrer">Ver seleção<ArrowRight className="ml-2 w-5 h-5" /></a></Button>}
+                  {banner.link_url && ((banner.link_url.startsWith("/") && !banner.link_url.startsWith("//")) || /^https:\/\//i.test(banner.link_url)) && <Button asChild size="lg" className="rounded-xl px-8 font-black uppercase italic tracking-tighter shadow-2xl"><a href={banner.link_url} target={banner.link_url.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" onClick={() => { void trackDiscoveryEvent("promotion_click", { banner_id: banner.id, target_device: device }); }}>Ver seleção<ArrowRight className="ml-2 w-5 h-5" /></a></Button>}
                 </div>
               </div>
             </div>
