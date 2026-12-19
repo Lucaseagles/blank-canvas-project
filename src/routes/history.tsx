@@ -26,7 +26,7 @@ type Item = {
 
 function videoIdFromMetadata(metadata: unknown) {
   if (!metadata || Array.isArray(metadata) || typeof metadata !== 'object') return undefined;
-  const value = (metadata as Record<string, unknown>).video_id;
+  const value = (metadata as Record<string, unknown>)["video_id"];
   return typeof value === 'string' ? value : undefined;
 }
 
