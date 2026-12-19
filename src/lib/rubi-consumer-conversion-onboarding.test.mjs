@@ -60,3 +60,9 @@ test("precheckout authentication callback preserves consumer intent for email an
  assert.match(onboarding,/metadata\[['"]full_name['"]\]/);
  assert.match(onboarding,/audience === "consumer"/);
 });
+
+test("a journey with an explicit audience cannot switch into another audience during onboarding",()=>{
+ const onboarding=read("../routes/onboarding.tsx");
+ assert.match(onboarding, /!search\.audience && <div className="grid gap-4 md:grid-cols-3">/);
+ assert.match(onboarding, /useState<Audience>\(\(search\['audience'\] as Audience \| undefined\) \?\? "consumer"\)/);
+});
