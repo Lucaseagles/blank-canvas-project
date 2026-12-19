@@ -56,10 +56,10 @@ function ConsumerHome() {
               <Sparkles className="h-4 w-4" /> {brand?.displayName ?? "RUBI Eagles"} · Descobertas inteligentes
             </span>
             <h1 id="rubi-home-title" className="mt-7 max-w-xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-[#401a35] sm:text-5xl lg:text-7xl">
-              Comprar bem é encontrar oportunidades de verdade.
+              O futuro das ofertas começa com uma descoberta melhor.
             </h1>
             <p className="mt-5 max-w-lg text-sm leading-7 text-[#69465b] sm:text-base sm:leading-8">
-              Achadinhos, vídeos, cupons e produtos selecionados em um só lugar. Compare condições, descubra vantagens e escolha com tranquilidade.
+              Achadinhos, ofertas, vídeos e produtos reunidos em uma experiência de descoberta inteligente. Encontre oportunidades, compare informações disponíveis e decida com mais confiança.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" className="h-12 rounded-xl bg-[#7e2859] px-6 font-bold text-white shadow-lg shadow-[#7e2859]/20 hover:bg-[#632047]">
@@ -83,11 +83,43 @@ function ConsumerHome() {
           <div><p className="text-sm font-bold">Sua próxima boa compra pode estar aqui.</p><p className="mt-1 text-xs text-muted-foreground">Explore por categoria, preço, vídeo ou seleção.</p></div>
           <Button asChild variant="outline" className="rounded-xl"><Link to="/search" search={{ q: "" }}><Search className="mr-2 h-4 w-4" /> Buscar produtos</Link></Button>
         </section>
+        <section aria-label="Explore a RUBI" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link to="/search" search={{ q: "" }} className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+            <Search className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Busca global</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Encontre produtos e compare oportunidades no catálogo disponível.</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Buscar agora <ArrowRight className="h-3 w-3" /></span>
+          </Link>
+          <Link to="/videos" className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+            <Video className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Comércio em vídeo</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Descubra produtos por demonstrações e conteúdos relacionados.</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Assistir vídeos <ArrowRight className="h-3 w-3" /></span>
+          </Link>
+          <Link to="/alerts" className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+            <Sparkles className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Alertas de preço</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Acompanhe seus produtos e os sinais de preço registrados pela RUBI.</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Ver alertas <ArrowRight className="h-3 w-3" /></span>
+          </Link>
+          <Link to="/profile" className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+            <Heart className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Seu espaço RUBI</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Acesse preferências, favoritos e acompanhamento das suas declarações de compra.</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Entrar no perfil <ArrowRight className="h-3 w-3" /></span>
+          </Link>
+        </section>
         <CategoryStrip />
         <BannerCarousel />
         <FlashDeals />
         <RubiApprovedMovementShelf />
         <RubiStorefrontSections />
+        <section id="rubi-trust-center" aria-labelledby="rubi-trust-title" className="rounded-3xl border border-primary/15 bg-gradient-to-br from-[#fff8fb] to-[#f5edf4] p-6 text-[#51213f] dark:from-[#301c2b] dark:to-[#241b29] dark:text-[#fff1f7] sm:p-8">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Confiança faz parte da descoberta</p>
+              <h2 id="rubi-trust-title" className="mt-2 text-2xl font-black">Compare com clareza. Compre com consciência.</h2>
+              <p className="mt-2 text-sm leading-6 opacity-80">A RUBI apresenta as informações disponíveis sobre preço, referência e origem da oferta. Estoque, frete, prazo e condições finais devem ser confirmados no ambiente do vendedor antes da compra.</p>
+            </div>
+            <div className="grid min-w-[220px] gap-2 text-xs font-semibold">
+              <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-primary" /> Economia só com referência válida</span>
+              <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-primary" /> Checkout no destino informado</span>
+              <span className="inline-flex items-center gap-2"><BadgeCheck className="h-4 w-4 text-primary" /> Compra confirmada não é apenas clique</span>
+            </div>
+          </div>
+        </section>
         <section aria-labelledby="rubi-featured-products" className="space-y-5">
           <header className="flex flex-wrap items-end justify-between gap-3">
             <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Achadinhos para descobrir</p><h2 id="rubi-featured-products" className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Oportunidades em destaque</h2><p className="mt-1 text-sm text-muted-foreground">Veja os detalhes e confira as condições de cada oferta.</p></div>
