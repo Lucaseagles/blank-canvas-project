@@ -110,6 +110,26 @@ function ConsumerHome() {
         </div>
       </section>
 
+      <div className="mx-auto mt-5 max-w-[1400px] px-3 sm:px-6 lg:px-8">
+        <section aria-label="Sincronização do perfil do consumidor" className="relative overflow-hidden rounded-2xl border border-[#a64d78]/20 bg-gradient-to-r from-[#fff8fb] via-[#fff3f7] to-[#f3eaf3] p-4 text-[#51213f] shadow-[0_18px_55px_-42px_rgba(83,25,63,.45)] dark:from-[#301c2b] dark:via-[#2b1e2b] dark:to-[#241b29] dark:text-[#fff1f7] sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-5">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/75 text-[#87345f] shadow-sm dark:bg-white/10 dark:text-[#f5b7d0]"><Sparkles className="h-5 w-5" /></span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#87345f] dark:text-[#f2a9c8]">{identity?.userId ? "Perfil conectado" : "Sua RUBI começa com você"}</p>
+              <h2 className="mt-1 text-base font-black sm:text-lg">{identity?.userId ? "Suas descobertas podem acompanhar suas preferências." : "Sincronize seu perfil e leve suas descobertas com você."}</h2>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-[#765268] dark:text-[#e5cbd9]">{identity?.userId ? "Sua sessão está ativa. Acesse seu espaço para ajustar interesses, acompanhar favoritos e organizar sua experiência." : "Entre ou crie uma conta gratuita para salvar favoritos, escolher categorias e continuar de onde parou. Explorar continua livre, mesmo sem cadastro."}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0 sm:justify-end">
+            {identity?.userId ? (
+              <Button asChild className="rounded-xl bg-[#7e2859] font-bold text-white hover:bg-[#632047]"><Link to="/profile">Abrir meu perfil <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+            ) : (
+              <><Button asChild className="rounded-xl bg-[#7e2859] font-bold text-white hover:bg-[#632047]"><Link to="/auth">Entrar no sistema</Link></Button><Button asChild variant="outline" className="rounded-xl border-[#a64d78]/30 bg-white/70 font-bold text-[#632047] dark:bg-white/5 dark:text-[#ffe7f0]"><Link to="/register" search={{ audience: "consumer" }}>Criar conta gratuita</Link></Button></>
+            )}
+          </div>
+        </section>
+      </div>
+
       <div className="mx-auto mt-8 max-w-7xl space-y-8 px-3 sm:px-6 lg:px-8">
         <section aria-label="Buscar oportunidades" className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div><p className="text-sm font-bold">Sua próxima boa compra pode estar aqui.</p><p className="mt-1 text-xs text-muted-foreground">Explore por categoria, preço, vídeo ou seleção.</p></div>
