@@ -8,6 +8,9 @@ import { useEffect, useState } from "react";
 export function FlashDeals() {
   const { data: products } = useQuery({
     queryKey: ["flash-deals"],
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
@@ -20,22 +23,36 @@ export function FlashDeals() {
       
       if (error) throw error;
       
-      return data.map(p => ({
-        id: p.id,
-        slug: p.slug ?? p.id,
-        categoryId: p.category_id,
-        title: p.title,
-        price: p.current_price ?? 0,
-        previousPrice: p.previous_price,
-        discount: p.discount,
-        image: p.images?.[0] || "",
-        marketplace: (p.marketplaces as any)?.name || "External",
-        rating: p.rating,
-        reviewCount: p.review_count,
-        affiliateUrl: p.affiliate_url || null,
-        hasVideo: p.video_products && p.video_products.length > 0,
-        flashDealEndsAt: p.flash_deal_ends_at
-      }));
+      return (data ?? [])
+        .filter(p => {
+          const currentPrice = Number(p.current_price);
+          const previousPrice = Number(p.previous_price);
+          const endsAt = p.flash_deal_ends_at ? new Date(p.flash_deal_ends_at).getTime() : 0;
+          return Number.isFinite(currentPrice) && currentPrice > 0 &&
+            Number.isFinite(previousPrice) && previousPrice > currentPrice &&
+            Number.isFinite(endsAt) && endsAt > Date.now();
+        })
+        .map(p => {
+          const currentPrice = Number(p.current_price);
+          const previousPrice = Number(p.previous_price);
+          return {
+            id: p.id,
+            slug: p.slug ?? p.id,
+            categoryId: p.category_id,
+            title: p.title,
+            price: currentPrice,
+            previousPrice,
+            // Discount is calculated from the same valid reference-price pair shown to the consumer.
+            discount: Math.round(((previousPrice - currentPrice) / previousPrice) * 100),
+            image: p.images?.[0] || "",
+            marketplace: (p.marketplaces as any)?.name || "External",
+            rating: p.rating,
+            reviewCount: p.review_count,
+            affiliateUrl: p.affiliate_url || null,
+            hasVideo: p.video_products && p.video_products.length > 0,
+            flashDealEndsAt: p.flash_deal_ends_at,
+          };
+        });
     },
   });
 
