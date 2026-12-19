@@ -47,7 +47,7 @@ export function ProductCard({ id, slug, categoryId, title, price, previousPrice,
     const observer = new IntersectionObserver((entries) => {
       if (tracked || !entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.5)) return;
       tracked = true;
-      void trackDiscoveryEvent("recommendation_view", { product_id: id, placement: window.location.pathname }, { productId: id, categoryId: categoryId ?? undefined });
+      void trackDiscoveryEvent("recommendation_view", { product_id: id, placement: window.location.pathname }, { productId: id, ...(categoryId ? { categoryId } : {}) });
       observer.disconnect();
     }, { threshold: [0.5] });
     observer.observe(element);
