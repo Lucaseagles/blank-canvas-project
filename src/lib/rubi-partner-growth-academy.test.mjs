@@ -65,7 +65,7 @@ test("all three onboarding audiences share the premium responsive and accessible
   const styles = read("../styles.css");
   assert.match(onboarding, /hub-onboarding-shell/);
   assert.match(onboarding, /hub-premium-surface hub-interactive/);
-  assert.match(onboarding, /aria-pressed=\{audience === item\.id\}/);
+  assert.match(onboarding, /aria-pressed=\{partnerType === type\.id\}/);
   assert.match(onboarding, /focus-visible:outline/);
   for (const audience of ['consumer', 'merchant', 'partner']) assert.ok(onboarding.includes('id: "' + audience + '"'));
   assert.match(styles, /\.hub-onboarding-shell/);
