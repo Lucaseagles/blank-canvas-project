@@ -68,3 +68,12 @@ test("consumer onboarding is the default and audience switching is not exposed i
  assert.doesNotMatch(onboarding, /audiences\.map/);
  assert.match(onboarding, /audience === "consumer"/);
 });
+
+test("product cards show savings only when the reference price is valid and never invent installment terms",()=>{
+ const card=read("../components/product/ProductCard.tsx");
+ assert.match(card,/previousPrice > price && price >= 0/);
+ assert.match(card,/Você economiza/);
+ assert.match(card,/verifiedDiscount/);
+ assert.doesNotMatch(card,/ou 10x de R\$/);
+ assert.doesNotMatch(card,/Oferta Verificada por IA/);
+});
