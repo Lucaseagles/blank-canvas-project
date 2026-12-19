@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { trackOutboundClick } from "@/lib/analytics";
 import { validateAffiliateLink } from "@/lib/compliance.functions";
 import { useServerFn } from "@tanstack/react-start";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { AggregatedSocialProof } from "@/components/AggregatedSocialProof";
 
 export interface ProductCardProps {
@@ -24,6 +24,7 @@ export interface ProductCardProps {
 export function ProductCard({ id, slug, categoryId, title, price, previousPrice, image, marketplace, rating, reviewCount, affiliateUrl, isLoading, hasVideo, isBestOffer, offerScore, affinityScore }: ProductCardProps) {
   const { isFavorited, setIsFavorited, handleToggleFavorite } = useEngagement(id, categoryId);
   const validateLink = useServerFn(validateAffiliateLink);
+  const navigate = useNavigate();
   const hasValidReferencePrice = typeof previousPrice === "number" && typeof price === "number" && previousPrice > price && price >= 0;
   const savingsAmount = hasValidReferencePrice ? previousPrice - price : 0;
   const verifiedDiscount = hasValidReferencePrice ? Math.round((savingsAmount / previousPrice) * 100) : null;
@@ -33,7 +34,7 @@ export function ProductCard({ id, slug, categoryId, title, price, previousPrice,
     <div className="relative aspect-[4/5] overflow-hidden bg-muted">
       {image ? <img src={image} alt={title} loading="lazy" decoding="async" className="object-cover w-full h-full group-hover:scale-[1.04] transition-transform duration-200 ease-out"/> : <div className="flex items-center justify-center w-full h-full text-muted-foreground">No image</div>}
       <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-60"/>
-      <Button variant="ghost" size="icon" className={`absolute top-4 right-4 z-40 w-10 h-10 rounded-xl backdrop-blur-md border border-white/10 transition-colors duration-150 group/heart ${isFavorited ? 'bg-primary text-primary-foreground' : 'bg-background/20 text-white hover:bg-primary/20'}`} onClick={async (e) => { e.preventDefault(); e.stopPropagation(); const { data: { user } } = await supabase.auth.getUser(); if (!user) { toast.error("Por favor, faça login para salvar favoritos"); return; } handleToggleFavorite(user.id); }}><Heart className={`w-5 h-5 group-hover/heart:scale-110 transition-transform ${isFavorited ? 'fill-current' : ''}`}/></Button>
+      <Button variant="ghost" size="icon" className={`absolute top-4 right-4 z-40 w-10 h-10 rounded-xl backdrop-blur-md border border-white/10 transition-colors duration-150 group/heart ${isFavorited ? 'bg-primary text-primary-foreground' : 'bg-background/20 text-white hover:bg-primary/20'}`} onClick={async (e) => { e.preventDefault(); e.stopPropagation(); const { data: { user } } = await supabase.auth.getUser(); if (!user) { navigate({ to: "/register", search: { audience: "consumer", returnTo: window.location.pathname + window.location.search } }); return; } handleToggleFavorite(user.id); }}><Heart className={`w-5 h-5 group-hover/heart:scale-110 transition-transform ${isFavorited ? 'fill-current' : ''}`}/></Button>
       {verifiedDiscount !== null && verifiedDiscount > 0 && <Badge className="absolute top-4 left-4 bg-primary text-primary-foreground font-black rounded-tr-none rounded-bl-none rounded-tl-xl rounded-br-xl px-4 py-1.5 shadow-2xl text-[10px] tracking-tighter z-30 border-none">-{verifiedDiscount}%</Badge>}
       {affinityScore !== null && affinityScore !== undefined && affinityScore >= 70 && <Badge className="absolute bottom-4 left-4 z-40 rounded-full border border-primary/30 bg-background/80 px-3 py-1.5 text-[10px] font-black tracking-wide text-primary shadow-xl backdrop-blur-md"><Target className="mr-1.5 h-3 w-3"/> {Math.round(affinityScore)}% compatível com você</Badge>}
       {hasVideo && <div className="absolute top-16 left-4 z-30"><div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white text-[9px] font-black uppercase tracking-widest"><PlayCircle className="w-3 h-3 text-primary"/>Assistir</div></div>}
