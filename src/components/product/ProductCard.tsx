@@ -21,7 +21,7 @@ export interface ProductCardProps {
   offerScore?: number; affinityScore?: number | null;
 }
 
-export function ProductCard({ id, slug, categoryId, title, price, previousPrice, discount, image, marketplace, rating, reviewCount, affiliateUrl, isLoading, hasVideo, isBestOffer, offerScore, affinityScore }: ProductCardProps) {
+export function ProductCard({ id, slug, categoryId, title, price, previousPrice, image, marketplace, rating, reviewCount, affiliateUrl, isLoading, hasVideo, isBestOffer, offerScore, affinityScore }: ProductCardProps) {
   const { isFavorited, setIsFavorited, handleToggleFavorite } = useEngagement(id, categoryId);
   const validateLink = useServerFn(validateAffiliateLink);
   const hasValidReferencePrice = typeof previousPrice === "number" && typeof price === "number" && previousPrice > price && price >= 0;
