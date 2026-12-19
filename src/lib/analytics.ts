@@ -97,7 +97,7 @@ export const trackDiscoveryEvent = async (
   // when lists/cards remount during navigation or query refreshes.
   const shouldDedupe = eventName === "recommendation_view" || eventName === "banner_view";
   const dedupeKey = shouldDedupe && typeof window !== "undefined"
-    ? DISCOVERY_DEDUPE_PREFIX + [eventName, options.productId || metadata.product_id || metadata.banner_id || "unknown", metadata.placement || metadata.target_device || "default"].join(":")
+    ? DISCOVERY_DEDUPE_PREFIX + [eventName, options.productId || metadata["product_id"] || metadata["banner_id"] || "unknown", metadata["placement"] || metadata["target_device"] || "default"].join(":")
     : null;
   if (dedupeKey) {
     try { if (window.sessionStorage.getItem(dedupeKey)) return false; } catch { /* Storage may be unavailable; continue without dedupe. */ }
