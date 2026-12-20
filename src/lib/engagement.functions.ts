@@ -102,3 +102,18 @@ export const deletePriceAlert = createServerFn({ method: "POST" })
     if (error) throw error;
     return { success: true };
   });
+
+
+export const markAllNotificationsRead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data, error } = await supabase
+      .from("notifications")
+      .update({ read: true })
+      .eq("user_id", userId)
+      .eq("read", false)
+      .select("id");
+    if (error) throw error;
+    return { success: true, updated: data?.length ?? 0 };
+  });
