@@ -36,3 +36,14 @@ test("notification reads are scoped to the authenticated owner and missing rows 
   assert.match(api, /\.eq\("id", notificationId\)\s*\.eq\("user_id", userId\)\s*\.select\("id"\)\s*\.maybeSingle\(\)/);
   assert.match(api, /if \(!data\) throw new Error\("Notification not found or access denied\."\)/);
 });
+
+
+test("mark-all-read updates only unread notifications owned by the authenticated user and is exposed in the alert center", () => {
+  const api = read("../lib/engagement.functions.ts");
+  const route = read("../routes/alerts.tsx");
+  assert.match(api, /export const markAllNotificationsRead = createServerFn/);
+  assert.match(api, /\.from\("notifications"\)[\s\S]*?\.update\(\{ read: true \}\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.eq\("read", false\)[\s\S]*?\.select\("id"\)/);
+  assert.match(route, /markAllNotificationsRead/);
+  assert.match(route, /Marcar todas como lidas/);
+  assert.match(route, /markAllReadMutation\.mutate\(\)/);
+});
