@@ -139,11 +139,11 @@ function ConsumerHome() {
           <Button asChild variant="outline" className="rounded-xl"><Link to="/search" search={{ q: "" }}><Search className="mr-2 h-4 w-4" /> Buscar produtos</Link></Button>
         </section>
         <section aria-label="Explore a RUBI" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Link to="/search" search={{ q: "" }} className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+          <Link to="/search" search={{ q: "" }} className="group rounded-2xl border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <Search className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Busca global</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Encontre produtos e compare oportunidades no catálogo disponível.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Buscar agora <ArrowRight className="h-3 w-3" /></span>
           </Link>
-          <Link to="/videos" className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+          <Link to="/videos" className="group rounded-2xl border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <Video className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Comércio em vídeo</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Descubra produtos por demonstrações e conteúdos relacionados.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Assistir vídeos <ArrowRight className="h-3 w-3" /></span>
           </Link>
