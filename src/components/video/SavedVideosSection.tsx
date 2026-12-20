@@ -12,7 +12,7 @@ type SavedVideo = {
   video: {
     id: string;
     title: string;
-        thumbnail_url: string | null;
+    thumbnail_url: string | null;
     caption: string | null;
   } | null;
 };
@@ -27,27 +27,30 @@ export function SavedVideosSection() {
   const load = async () => {
     setLoading(true);
     setError(false);
-    const { data: auth } = await supabase.auth.getUser();
-    const id = auth.user?.id ?? null;
-    setUserId(id);
-    if (!id) {
-      setItems([]);
-      setLoading(false);
-      return;
-    }
-    const db = supabase as any;
-    const { data, error: queryError } = await db
-      .from("rubi_saved_videos")
-      .select("id, video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
-      .eq("user_id", id)
-      .order("created_at", { ascending: false });
-    if (queryError) {
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      const id = auth.user?.id ?? null;
+      setUserId(id);
+      if (!id) {
+        setItems([]);
+        return;
+      }
+      const db = supabase as any;
+      const { data, error: queryError } = await db
+        .from("rubi_saved_videos")
+        .select("id, video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
+        .eq("user_id", id)
+        .order("created_at", { ascending: false });
+      if (queryError) throw queryError;
+      setItems((data ?? []) as SavedVideo[]);
+    } catch (loadError) {
+      console.error("Saved videos load error:", loadError);
       setError(true);
       setItems([]);
-    } else {
-      setItems((data ?? []) as SavedVideo[]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
