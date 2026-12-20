@@ -69,7 +69,17 @@ function AlertsPage() {
     mutationFn: (notificationId: string) => markReadFn({ data: { notificationId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
-    }
+    },
+    onError: () => toast.error("Não foi possível atualizar esta notificação.")
+  });
+
+  const markAllReadMutation = useMutation({
+    mutationFn: () => markAllReadFn(),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
+      toast.success(result.updated > 0 ? "Histórico atualizado." : "Não há notificações pendentes.");
+    },
+    onError: () => toast.error("Não foi possível atualizar o histórico.")
   });
 
   if (!userId) {
