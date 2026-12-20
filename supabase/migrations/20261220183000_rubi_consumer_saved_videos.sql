@@ -9,6 +9,8 @@ create table if not exists public.rubi_saved_videos (
 
 alter table public.rubi_saved_videos enable row level security;
 
+grant select, insert, delete on public.rubi_saved_videos to authenticated;
+
 drop policy if exists "Consumers read own saved videos" on public.rubi_saved_videos;
 create policy "Consumers read own saved videos"
   on public.rubi_saved_videos for select to authenticated
