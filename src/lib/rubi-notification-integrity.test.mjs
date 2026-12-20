@@ -47,3 +47,15 @@ test("mark-all-read updates only unread notifications owned by the authenticated
   assert.match(route, /Marcar todas como lidas/);
   assert.match(route, /markAllReadMutation\.mutate\(\)/);
 });
+
+test("alert history filters and counters are derived from the authenticated notification result", () => {
+  const route = read("../routes/alerts.tsx");
+  assert.match(route, /useState<"all" \| "unread" \| "read">\("all"\)/);
+  assert.match(route, /const unreadCount = notifications\?\.filter/);
+  assert.match(route, /notificationFilter === "unread"/);
+  assert.match(route, /notificationFilter === "read"/);
+  assert.match(route, /filteredNotifications\.map\(/);
+  assert.match(route, /Todas \(/);
+  assert.match(route, /Não lidas \(/);
+  assert.match(route, /Lidas \(/);
+});
