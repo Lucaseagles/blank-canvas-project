@@ -30,3 +30,11 @@ test("video feed resolves deep links from history, saved videos and shared hashe
   assert.match(source, /document\.getElementById\(targetId\)/);
   assert.match(source, /target\.scrollIntoView/);
 });
+
+
+test("continue browsing video cards open the same clip and keep history removal separate", () => {
+  const source = read("../components/product/ContinueBrowsing.tsx");
+  assert.match(source, /<Link to="\/videos" hash=\{item\.videoId\}/);
+  assert.match(source, /Retomar vídeo/);
+  assert.match(source, /onClick=\{\(\) => void hide\(item\)\}/);
+});
