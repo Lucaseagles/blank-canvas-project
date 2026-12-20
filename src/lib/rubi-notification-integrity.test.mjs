@@ -59,3 +59,15 @@ test("alert history filters and counters are derived from the authenticated noti
   assert.match(route, /Não lidas \(/);
   assert.match(route, /Lidas \(/);
 });
+
+test("notification preferences are retrieved and cached for the authenticated user", () => {
+  const api = read("../lib/push.functions.ts");
+  const hook = read("../hooks/useNotificationPreferences.ts");
+  assert.match(api, /export const getNotificationPreferences = createServerFn/);
+  assert.match(api, /\.from\("notification_preferences"\)[\s\S]*?\.eq\("user_id", userId\)/);
+  assert.match(api, /push_enabled: true,[\s\S]*?retention_enabled: true,[\s\S]*?frequency_cap_days: 1/);
+  assert.match(hook, /queryKey: \["notification-preferences", userId\]/);
+  assert.match(hook, /enabled: !!userId/);
+  assert.match(hook, /preferences: preferencesQuery\.data \?\? DEFAULT_PREFERENCES/);
+  assert.match(hook, /queryClient\.invalidateQueries\(\{ queryKey: \["notification-preferences", userId\] \}\)/);
+});
