@@ -14,3 +14,11 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
     assert.match(source, /video_complete/);
   }
 });
+
+
+test("video history cards resume the exact video in the vertical video feed", () => {
+  const source = read("../routes/history.tsx");
+  assert.match(source, /<Link to="\/videos" hash=\{item\.videoId\}/);
+  assert.match(source, /videoIdFromMetadata/);
+  assert.match(source, /VIDEO_PROGRESS/);
+});
