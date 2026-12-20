@@ -49,12 +49,22 @@ function VideoFeedPage() {
         setVideos(data || []);
         if (user?.id) {
           const db = supabase as any;
-          const { data: saved, error: savedError } = await db
-            .from("rubi_saved_videos")
-            .select("video_id")
-            .eq("user_id", user.id);
-          if (!savedError && mounted) {
-            setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
+          const { data: consumerProfile, error: profileError } = await db
+            .from("commercial_profiles")
+            .select("id")
+            .eq("user_id", user.id)
+            .eq("audience", "consumer")
+            .maybeSingle();
+          if (profileError) throw profileError;
+          if (consumerProfile) {
+            const { data: saved, error: savedError } = await db
+              .from("rubi_saved_videos")
+              .select("video_id")
+              .eq("user_id", user.id);
+            if (savedError) throw savedError;
+            if (mounted) setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
+          } else {
+            setSavedVideoIds(new Set());
           }
         } else {
           setSavedVideoIds(new Set());
