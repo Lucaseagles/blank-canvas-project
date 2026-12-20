@@ -14,17 +14,29 @@ grant select, insert, delete on public.rubi_saved_videos to authenticated;
 drop policy if exists "Consumers read own saved videos" on public.rubi_saved_videos;
 create policy "Consumers read own saved videos"
   on public.rubi_saved_videos for select to authenticated
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id
+    and exists (
+      select 1 from public.commercial_profiles cp
+      where cp.user_id = auth.uid() and cp.audience = 'consumer'
+    ));
 
 drop policy if exists "Consumers save own videos" on public.rubi_saved_videos;
 create policy "Consumers save own videos"
   on public.rubi_saved_videos for insert to authenticated
-  with check (auth.uid() = user_id);
+  with check (auth.uid() = user_id
+    and exists (
+      select 1 from public.commercial_profiles cp
+      where cp.user_id = auth.uid() and cp.audience = 'consumer'
+    ));
 
 drop policy if exists "Consumers remove own saved videos" on public.rubi_saved_videos;
 create policy "Consumers remove own saved videos"
   on public.rubi_saved_videos for delete to authenticated
-  using (auth.uid() = user_id);
+  using (auth.uid() = user_id
+    and exists (
+      select 1 from public.commercial_profiles cp
+      where cp.user_id = auth.uid() and cp.audience = 'consumer'
+    ));
 
 create index if not exists idx_rubi_saved_videos_user_created
   on public.rubi_saved_videos (user_id, created_at desc);
