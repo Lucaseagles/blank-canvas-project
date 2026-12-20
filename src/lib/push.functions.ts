@@ -95,3 +95,22 @@ export const updateNotificationPreferences = createServerFn({ method: "POST" })
     if (!saved) throw new Error("Notification preferences could not be saved.");
     return { success: true };
   });
+
+
+export const getNotificationPreferences = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data, error } = await supabase
+      .from("notification_preferences")
+      .select("push_enabled,retention_enabled,frequency_cap_days,updated_at")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw error;
+    return data ?? {
+      push_enabled: true,
+      retention_enabled: true,
+      frequency_cap_days: 1,
+      updated_at: null
+    };
+  });
