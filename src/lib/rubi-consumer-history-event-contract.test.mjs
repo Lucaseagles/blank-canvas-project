@@ -22,3 +22,11 @@ test("video history cards resume the exact video in the vertical video feed", ()
   assert.match(source, /videoIdFromMetadata/);
   assert.match(source, /VIDEO_PROGRESS/);
 });
+
+
+test("video feed resolves deep links from history, saved videos and shared hashes", () => {
+  const source = read("../routes/videos.tsx");
+  assert.match(source, /window\.location\.hash\.slice\(1\)/);
+  assert.match(source, /document\.getElementById\(targetId\)/);
+  assert.match(source, /target\.scrollIntoView/);
+});
