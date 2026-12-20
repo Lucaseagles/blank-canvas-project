@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { getPriceAlerts, getNotifications, deletePriceAlert, markNotificationRead } from "@/lib/engagement.functions";
+import { getPriceAlerts, getNotifications, deletePriceAlert, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -33,7 +33,7 @@ function AlertsPage() {
   const getAlertsFn = useServerFn(getPriceAlerts);
   const getNotifsFn = useServerFn(getNotifications);
   const deleteAlertFn = useServerFn(deletePriceAlert);
-  const markReadFn = useServerFn(markNotificationRead);
+  const markReadFn = useServerFn(markNotificationRead);\n  const markAllReadFn = useServerFn(markAllNotificationsRead);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -189,7 +189,7 @@ function AlertsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="history" className="space-y-4">
+        <TabsContent value="history" className="space-y-4">\n          {!!notifications?.some(n => !n.read) && (\n            <div className="flex justify-end">\n              <Button variant="outline" size="sm" className="rounded-xl" onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending || markReadMutation.isPending}>\n                <CheckCircle2 className="mr-2 h-4 w-4" />\n                {markAllReadMutation.isPending ? "Atualizando..." : "Marcar todas como lidas"}\n              </Button>\n            </div>\n          )}
           {loadingNotifs ? (
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
