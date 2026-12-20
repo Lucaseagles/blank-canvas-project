@@ -64,8 +64,8 @@ function VideoFeedPage() {
     try {
       await trackVideoInterest({ data: { userId, categoryId: categoryId || 'general', action, metadata: { video_id: videoId } } });
       if (action === 'favorite') {
-        setVideos(prev => prev.map(v => v.id === videoId ? { ...v, is_favorited: !v.is_favorited } : v));
-        toast.success("Sinal priorizado no seu vault.");
+        setVideos(prev => prev.map(v => v.id === videoId ? { ...v, is_liked: !v.is_liked } : v));
+        toast.success("Preferência registrada para personalizar suas recomendações.");
       }
     } catch (err) { console.error("Video tracking error:", err); }
   };
@@ -87,7 +87,7 @@ function VideoFeedPage() {
       <VideoPlayback src={video.playback_url || video.external_url || video.video_url || ""} poster={video.poster_url || video.thumbnail_url} title={video.title} className="h-full w-full object-cover rounded-none border-none shadow-none" autoPlay loop onStart={() => { void trackDiscoveryEvent("recommendation_view", { video_id: video.id, placement: "video_commerce" }); handleVideoEvent(video.id, video.category_id, 'video_start'); }} onComplete={() => handleVideoEvent(video.id, video.category_id, 'video_complete')} />
       {index > 0 && index % 5 === 0 && <div className="absolute top-[max(5rem,env(safe-area-inset-top)+4rem)] left-0 right-0 z-40 pointer-events-none"><div className="pointer-events-auto"><VideoSocialMilestone /></div></div>}
       <div className="absolute right-4 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-40 flex flex-col gap-4 items-center">
-        <Button size="icon" variant="ghost" aria-label="Favoritar vídeo" className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 hover:scale-110 transition-all", video.is_favorited && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); handleVideoEvent(video.id, video.category_id, 'favorite'); }}><Heart className={cn("w-7 h-7", video.is_favorited && "fill-current")} /></Button>
+        <Button size="icon" variant="ghost" aria-label={video.is_liked ? "Remover gostei deste vídeo" : "Gostei deste vídeo; ajuda a personalizar recomendações"} aria-pressed={Boolean(video.is_liked)} className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 hover:scale-110 transition-all", video.is_liked && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); handleVideoEvent(video.id, video.category_id, 'favorite'); }}><Heart className={cn("w-7 h-7", video.is_liked && "fill-current")} /></Button>
         <Button size="icon" variant="ghost" aria-label="Compartilhar vídeo" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 transition-all" onClick={() => handleShare(video)}><Share2 className="w-7 h-7" /></Button>
         {video.video_products?.[0]?.products?.slug && <Link to="/product/$slug" params={{ slug: video.video_products[0].products.slug }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: video.video_products[0].products.id, destination: "video_product" }); }} aria-label="Ver produto"><Button size="icon" variant="ghost" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-primary text-white shadow-2xl shadow-primary/30 hover:scale-110 transition-all"><ShoppingBag className="w-7 h-7" /></Button></Link>}
       </div>
