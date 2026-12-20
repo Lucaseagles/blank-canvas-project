@@ -140,7 +140,7 @@ function HistoryItemCard({ item, onRemove }: { item: Item; onRemove: (item: Item
 
   return (
     <Card className="relative overflow-hidden border-white/10 bg-white/5 p-3">
-      <Link to="/" className="block">
+      <Link to="/videos" hash={item.videoId} className="block">
         <div className="aspect-video overflow-hidden rounded-xl bg-black">
           <img
             src={item.video.thumbnail_url || ''}
