@@ -21,7 +21,7 @@ async function getRecent(limit = 8): Promise<RecentItem[]> {
   const { data: hidden } = await db.from('hidden_from_recently_viewed').select('product_id, video_id').eq('user_id', auth.user.id);
   const hiddenProducts = new Set((hidden || []).map((x: any) => x.product_id).filter(Boolean));
   const hiddenVideos = new Set((hidden || []).map((x: any) => x.video_id).filter(Boolean));
-  const { data: events, error } = await supabase.from('analytics_events').select('id,event_type,product_id,created_at,metadata').eq('user_id', auth.user.id).in('event_type', ['PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS']).order('created_at', { ascending: false }).limit(Math.max(limit * 8, 80));
+  const { data: events, error } = await supabase.from('analytics_events').select('id,event_type,product_id,created_at,metadata').eq('user_id', auth.user.id).in('event_type', ['PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete']).order('created_at', { ascending: false }).limit(Math.max(limit * 8, 80));
   if (error) throw error;
   const seen = new Set<string>(); const result: RecentItem[] = [];
   for (const event of events || []) {
