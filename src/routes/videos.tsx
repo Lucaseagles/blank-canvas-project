@@ -87,6 +87,21 @@ function VideoFeedPage() {
     return () => { mounted = false; };
   }, [fetchVideos]);
 
+  // Deep links from history, saved videos and shared URLs must open the exact clip.
+  useEffect(() => {
+    if (isLoading || !videos.length || typeof window === "undefined") return;
+    const rawHash = window.location.hash.slice(1);
+    if (!rawHash) return;
+    let targetId = rawHash;
+    try {
+      targetId = decodeURIComponent(rawHash);
+    } catch {
+      // Keep the literal hash if it is not valid URI encoding.
+    }
+    const target = document.getElementById(targetId);
+    if (target) target.scrollIntoView({ behavior: "auto", block: "start" });
+  }, [isLoading, videos]);
+
   const handleVideoEvent = async (videoId: string, categoryId: string | null, action: string) => {
     if (!userId) return;
     try {
