@@ -25,7 +25,6 @@ export function useWebPush() {
       if (supported) {
         try {
           setPermission(Notification.permission);
-          // Explicit registration ensures navigator.serviceWorker.ready resolves.
           const registration = await navigator.serviceWorker.register("/sw.js");
           const sub = await registration.pushManager.getSubscription();
           setSubscription(sub);
@@ -36,15 +35,12 @@ export function useWebPush() {
       }
     };
 
-    checkSupport();
+    void checkSupport();
   }, []);
 
   const subscribeMutation = useMutation({
     mutationFn: async () => {
       if (!isSupported) throw new Error("Push not supported");
-
-      // Permission requests must be triggered directly by the user interaction.
-      // Do not await a server call before asking for browser permission.
       if (Notification.permission !== "granted") {
         const result = await Notification.requestPermission();
         setPermission(result);
@@ -88,19 +84,15 @@ export function useWebPush() {
   const unsubscribeMutation = useMutation({
     mutationFn: async () => {
       if (!subscription) return;
-
-      await unsubscribeFn({
-        data: { endpoint: subscription.endpoint }
-      });
-
+      await unsubscribeFn({ data: { endpoint: subscription.endpoint } });
       await subscription.unsubscribe();
       setSubscription(null);
     },
     onSuccess: () => {
       toast.success("Notificações desativadas neste dispositivo.");
     },
-    onError: (err: any) => {
-      toast.error("Failed to disable notifications");
+    onError: () => {
+      toast.error("Não foi possível desativar as notificações.");
     }
   });
 
@@ -109,8 +101,9 @@ export function useWebPush() {
     permission,
     subscription,
     isSubscribed: !!subscription,
-    subscribe: subscribeMutation.mutate,
-    unsubscribe: unsubscribeMutation.mutate,
+    // The caller must await subscription success before persisting preferences.
+    subscribe: subscribeMutation.mutateAsync,
+    unsubscribe: unsubscribeMutation.mutateAsync,
     isPending: subscribeMutation.isPending || unsubscribeMutation.isPending
   };
 }
