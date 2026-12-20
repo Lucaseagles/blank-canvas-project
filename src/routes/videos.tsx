@@ -47,6 +47,18 @@ function VideoFeedPage() {
         if (!mounted) return;
         setUserId(user?.id || null);
         setVideos(data || []);
+        if (user?.id) {
+          const db = supabase as any;
+          const { data: saved, error: savedError } = await db
+            .from("rubi_saved_videos")
+            .select("video_id")
+            .eq("user_id", user.id);
+          if (!savedError && mounted) {
+            setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
+          }
+        } else {
+          setSavedVideoIds(new Set());
+        }
       } catch (error) {
         console.error("Video feed load error:", error);
         if (mounted) {
