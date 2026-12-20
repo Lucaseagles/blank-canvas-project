@@ -1,11 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getPushPublicKey, subscribeToPush, unsubscribeFromPush } from "@/lib/push.functions";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 
 export function useWebPush() {
-  const queryClient = useQueryClient();
   const fetchPublicKey = useServerFn(getPushPublicKey);
   const subscribeFn = useServerFn(subscribeToPush);
   const unsubscribeFn = useServerFn(unsubscribeFromPush);
@@ -15,11 +14,13 @@ export function useWebPush() {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
 
   useEffect(() => {
+    let active = true;
     const checkSupport = async () => {
       const supported = typeof window !== "undefined"
         && window.isSecureContext
         && "serviceWorker" in navigator && "PushManager" in window
         && "Notification" in window;
+      if (!active) return;
       setIsSupported(supported);
 
       if (supported) {
@@ -27,15 +28,16 @@ export function useWebPush() {
           setPermission(Notification.permission);
           const registration = await navigator.serviceWorker.register("/sw.js");
           const sub = await registration.pushManager.getSubscription();
-          setSubscription(sub);
+          if (active) setSubscription(sub);
         } catch (error) {
           console.error("Push service worker unavailable:", error);
-          setIsSupported(false);
+          if (active) setIsSupported(false);
         }
       }
     };
 
     void checkSupport();
+    return () => { active = false; };
   }, []);
 
   const subscribeMutation = useMutation({
@@ -51,23 +53,32 @@ export function useWebPush() {
       if (!publicKey) throw new Error("Chave pública de notificações indisponível.");
 
       const registration = await navigator.serviceWorker.ready;
-      const sub = await registration.pushManager.subscribe({
+      const existingSubscription = await registration.pushManager.getSubscription();
+      const sub = existingSubscription ?? await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: publicKey
       });
 
       const subJson = sub.toJSON();
-      if (!subJson.endpoint || !subJson['keys']?.['p256dh'] || !subJson['keys']?.['auth']) {
+      if (!subJson.endpoint || !subJson["keys"]?.["p256dh"] || !subJson["keys"]?.["auth"]) {
+        if (!existingSubscription) await sub.unsubscribe();
         throw new Error("Invalid subscription format");
       }
 
-      await subscribeFn({
-        data: {
-          endpoint: subJson.endpoint,
-          p256dh: subJson['keys']['p256dh'] as string,
-          auth: subJson['keys']['auth'] as string
-        }
-      });
+      try {
+        await subscribeFn({
+          data: {
+            endpoint: subJson.endpoint,
+            p256dh: subJson["keys"]["p256dh"] as string,
+            auth: subJson["keys"]["auth"] as string
+          }
+        });
+      } catch (error) {
+        // Roll back a newly created browser subscription if the server rejects
+        // ownership or persistence. Do not destroy an existing local one.
+        if (!existingSubscription) await sub.unsubscribe();
+        throw error;
+      }
 
       setSubscription(sub);
       return sub;
@@ -75,7 +86,7 @@ export function useWebPush() {
     onSuccess: () => {
       toast.success("Notificações ativadas neste dispositivo.");
     },
-    onError: (err: any) => {
+    onError: (err: Error) => {
       console.error("Push subscription error:", err);
       toast.error(err.message || "Não foi possível ativar notificações.");
     }
@@ -101,7 +112,6 @@ export function useWebPush() {
     permission,
     subscription,
     isSubscribed: !!subscription,
-    // The caller must await subscription success before persisting preferences.
     subscribe: subscribeMutation.mutateAsync,
     unsubscribe: unsubscribeMutation.mutateAsync,
     isPending: subscribeMutation.isPending || unsubscribeMutation.isPending
