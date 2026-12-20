@@ -112,7 +112,7 @@ export function SavedVideosSection() {
           {items.filter((item) => item.video).map((item) => (
             <article key={item.id} className="group overflow-hidden rounded-2xl border bg-card shadow-sm">
               <Link to="/videos" hash={item.video_id} className="relative block aspect-[4/5] overflow-hidden bg-muted">
-                {item.video?.thumbnail_url ? <img src={item.video.thumbnail_url alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-muted-foreground"><Video className="h-10 w-10" /></div>}
+                {item.video?.thumbnail_url ? <img src={item.video.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-muted-foreground"><Video className="h-10 w-10" /></div>}
                 <span className="absolute inset-0 grid place-items-center bg-black/15 text-white"><span className="grid h-11 w-11 place-items-center rounded-full bg-black/45 backdrop-blur"><Play className="h-5 w-5 fill-current" /></span></span>
               </Link>
               <div className="flex items-start justify-between gap-2 p-3">
