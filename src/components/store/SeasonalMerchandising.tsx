@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarDays, Sparkles } from "lucide-react";
-import { getPublicSeasonalCollections } from "@/lib/seasonal-merchandising.functions";
+import { getPublicSeasonalCollections, type PublicSeasonalCollection } from "@/lib/seasonal-merchandising.functions";
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -36,7 +36,7 @@ export function SeasonalMerchandising() {
   if (!query.data?.length) return null;
 
   return <section aria-label="Campanhas sazonais RUBI" className="space-y-5">
-    {query.data.map((collection) => {
+    {query.data.map((collection: PublicSeasonalCollection) => {
       const palette = seasonalPalette(collection.slug);
       return <article key={collection.id} className={`relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br ${palette.shell} p-5 text-white shadow-[0_24px_70px_-38px_rgba(35,15,42,.65)] sm:p-8`}>
         {collection.image_url && <img src={collection.image_url} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-30 mix-blend-screen" />}
@@ -51,7 +51,7 @@ export function SeasonalMerchandising() {
           <Link to="/collections/$slug" params={{ slug: collection.slug }} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20">Explorar coleção <ArrowRight className="h-4 w-4" /></Link>
         </header>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {collection.items.slice(0, 4).map((item) => <Link key={item.id} to="/product/$slug" params={{ slug: item.slug }} className="group rounded-2xl border border-white/15 bg-black/10 p-3 backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-black/20">
+          {collection.items.slice(0, 4).map((item: PublicSeasonalCollection["items"][number]) => <Link key={item.id} to="/product/$slug" params={{ slug: item.slug }} className="group rounded-2xl border border-white/15 bg-black/10 p-3 backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-black/20">
             <div className="flex h-24 items-center justify-center overflow-hidden rounded-xl bg-white/10">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" className="h-full w-full object-contain p-2" /> : <Sparkles className="h-7 w-7 text-white/75" />}</div>
             <h3 className="mt-3 line-clamp-2 min-h-10 text-xs font-bold leading-5 text-white">{item.title}</h3>
             <p className="mt-2 text-sm font-black text-white">{money(item.current_price)}</p>
