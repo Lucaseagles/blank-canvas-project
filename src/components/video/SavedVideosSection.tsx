@@ -37,6 +37,17 @@ export function SavedVideosSection() {
         return;
       }
       const db = supabase as any;
+      const { data: consumerProfile, error: profileError } = await db
+        .from("commercial_profiles")
+        .select("id")
+        .eq("user_id", id)
+        .eq("audience", "consumer")
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (!consumerProfile) {
+        setItems([]);
+        return;
+      }
       const { data, error: queryError } = await db
         .from("rubi_saved_videos")
         .select("id, video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
