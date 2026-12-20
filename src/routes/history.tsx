@@ -136,7 +136,7 @@ function HistoryItemCard({ item, onRemove }: { item: Item; onRemove: (item: Item
     );
   }
 
-  if (!item.video) return null;
+  if (!item.video || !item.videoId) return null;
 
   return (
     <Card className="relative overflow-hidden border-white/10 bg-white/5 p-3">
