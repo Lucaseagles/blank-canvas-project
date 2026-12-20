@@ -33,7 +33,6 @@ export const getFavorites = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data, error } = await supabase.from("favorites").select("product_id, products(*, marketplaces(name))").eq("user_id", userId).range(offset, offset + limit - 1);
     if (error) throw error;
-
     return (data || []).flatMap(f => {
       const p = f.products as any;
       if (!p) return [];
@@ -58,7 +57,12 @@ export const getNotifications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const { data, error } = await supabase.from("notifications").select("*").eq("user_id", userId).order("created_at", { ascending: false });
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("id,user_id,type,title,body,product_id,read,created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100);
     if (error) throw error;
     return data || [];
   });
@@ -68,8 +72,15 @@ export const markNotificationRead = createServerFn({ method: "POST" })
   .validator((data: { notificationId: string }) => z.object({ notificationId: z.string().uuid() }).parse(data))
   .handler(async ({ data: { notificationId }, context }) => {
     const { supabase, userId } = context;
-    const { error } = await supabase.from("notifications").update({ read: true }).eq("id", notificationId).eq("user_id", userId);
+    const { data, error } = await supabase
+      .from("notifications")
+      .update({ read: true })
+      .eq("id", notificationId)
+      .eq("user_id", userId)
+      .select("id")
+      .maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error("Notification not found or access denied.");
     return { success: true };
   });
 
