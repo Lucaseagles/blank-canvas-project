@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { Bookmark, Play, Trash2, Video } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+
+type SavedVideo = {
+  id: string;
+  video_id: string;
+  created_at: string;
+  video: {
+    id: string;
+    title: string;
+    poster_url: string | null;
+    thumbnail_url: string | null;
+    caption: string | null;
+  } | null;
+};
+
+export function SavedVideosSection() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [items, setItems] = useState<SavedVideo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(false);
+    const { data: auth } = await supabase.auth.getUser();
+    const id = auth.user?.id ?? null;
+    setUserId(id);
+    if (!id) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
+    const db = supabase as any;
+    const { data, error: queryError } = await db
+      .from("rubi_saved_videos")
+      .select("id, video_id, created_at, video:videos(id, title, poster_url, thumbnail_url, caption)")
+      .eq("user_id", id)
+      .order("created_at", { ascending: false });
+    if (queryError) {
+      setError(true);
+      setItems([]);
+    } else {
+      setItems((data ?? []) as SavedVideo[]);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    void load().then(() => {
+      if (!mounted) return;
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange(() => {
+      if (mounted) void load();
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const remove = async (videoId: string) => {
+    if (!userId || removing) return;
+    setRemoving(videoId);
+    const db = supabase as any;
+    const { error: deleteError } = await db
+      .from("rubi_saved_videos")
+      .delete()
+      .eq("user_id", userId)
+      .eq("video_id", videoId);
+    if (deleteError) {
+      toast.error("Não foi possível remover este vídeo agora.");
+    } else {
+      setItems((current) => current.filter((item) => item.video_id !== videoId));
+      toast.success("Vídeo removido dos salvos.");
+    }
+    setRemoving(null);
+  };
+
+  return (
+    <section aria-labelledby="saved-videos-heading" className="space-y-5">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[.16em] text-[#8a4268]"><Bookmark className="h-3.5 w-3.5" /> Sua biblioteca</span>
+          <h2 id="saved-videos-heading" className="mt-2 text-2xl font-black tracking-tight text-foreground">Vídeos salvos</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Vídeos que você escolheu guardar para assistir novamente.</p>
+        </div>
+        <Button asChild variant="outline" className="shrink-0 rounded-xl"><Link to="/videos">Explorar vídeos</Link></Button>
+      </div>
+
+      {!userId && !loading ? (
+        <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+          Entre na sua conta para manter seus vídeos salvos entre dispositivos.
+          <div className="mt-3"><Button asChild size="sm"><Link to="/auth" search={{ audience: "consumer", returnTo: "/favorites" }}>Entrar</Link></Button></div>
+        </div>
+      ) : loading ? (
+        <div role="status" aria-label="Carregando vídeos salvos" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-2xl bg-muted" />)}
+        </div>
+      ) : error ? (
+        <div role="alert" className="rounded-2xl border border-dashed p-6 text-center">
+          <p className="text-sm text-muted-foreground">Não foi possível carregar seus vídeos salvos.</p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>Tentar novamente</Button>
+        </div>
+      ) : items.length ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {items.filter((item) => item.video).map((item) => (
+            <article key={item.id} className="group overflow-hidden rounded-2xl border bg-card shadow-sm">
+              <Link to="/videos" hash={item.video_id} className="relative block aspect-[4/5] overflow-hidden bg-muted">
+                {item.video?.poster_url || item.video?.thumbnail_url ? <img src={item.video.poster_url || item.video.thumbnail_url || ""} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-muted-foreground"><Video className="h-10 w-10" /></div>}
+                <span className="absolute inset-0 grid place-items-center bg-black/15 text-white"><span className="grid h-11 w-11 place-items-center rounded-full bg-black/45 backdrop-blur"><Play className="h-5 w-5 fill-current" /></span></span>
+              </Link>
+              <div className="flex items-start justify-between gap-2 p-3">
+                <div className="min-w-0"><p className="line-clamp-2 text-sm font-bold">{item.video?.title}</p><p className="mt-1 text-[11px] text-muted-foreground">Salvo na sua biblioteca</p></div>
+                <Button type="button" variant="ghost" size="icon" aria-label="Remover vídeo dos salvos" disabled={removing === item.video_id} onClick={() => void remove(item.video_id)} className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-2xl border border-dashed bg-card px-6 py-10 text-center">
+          <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Bookmark className="h-5 w-5" /></div>
+          <p className="mt-4 font-bold">Sua biblioteca ainda está vazia</p>
+          <p className="mt-1 text-sm text-muted-foreground">Toque em salvar nos vídeos que quiser rever depois.</p>
+          <Button asChild className="mt-4 rounded-xl"><Link to="/videos">Descobrir vídeos</Link></Button>
+        </div>
+      )}
+    </section>
+  );
+}
