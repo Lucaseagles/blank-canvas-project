@@ -13,3 +13,13 @@ test("video heart is an honest preference signal, not a persistent saved-video c
   assert.doesNotMatch(videoRoute, /Favoritar vídeo/);
   assert.doesNotMatch(videoRoute, /is_favorited/);
 });
+
+
+test("consumer profile summary renders real favorites, notifications and activity counts", () => {
+  const profile = readFileSync(new URL("../routes/profile.tsx", import.meta.url), "utf8");
+  assert.match(profile, /<ActivityMetric icon=\{Heart\} label="Favoritos" table="favorites" userId=\{userId\}/);
+  assert.match(profile, /<ActivityMetric icon=\{Bell\} label="Alertas" table="notifications" userId=\{userId\}/);
+  assert.match(profile, /<ActivityMetric icon=\{Activity\} label="Atividade" table="analytics_events" userId=\{userId\}/);
+  assert.match(profile, /if \(error\) throw error; return count \?\? 0/);
+  assert.match(profile, /isPending \? "…" : isError \? "—"/);
+});
