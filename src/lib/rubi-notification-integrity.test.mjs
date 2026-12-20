@@ -7,12 +7,27 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("push subscription persistence matches the live global endpoint uniqueness constraint", () => {
   const api = read("../lib/push.functions.ts");
   const hook = read("../hooks/useWebPush.ts");
-  assert.match(api, /\.eq\('endpoint', data\.endpoint\)/);
+  assert.match(api, /\.eq\("endpoint", data\.endpoint\)/);
   assert.match(api, /existing\.user_id !== userId/);
-  assert.match(api, /\.eq\('id', existing\.id\)\s*\.eq\('user_id', userId\)/);
-  assert.doesNotMatch(api, /onConflict:\s*'user_id, endpoint'/);
+  assert.match(api, /\.eq\("id", existing\.id\)\s*\.eq\("user_id", userId\)/);
+  assert.doesNotMatch(api, /onConflict:\s*["']user_id, endpoint["']/);
+  assert.doesNotMatch(api, /context as any/);
   assert.match(hook, /subscribe: subscribeMutation\.mutateAsync/);
   assert.match(hook, /unsubscribe: unsubscribeMutation\.mutateAsync/);
+  assert.match(hook, /existingSubscription \?\? await registration\.pushManager\.subscribe/);
+  assert.match(hook, /if \(!existingSubscription\) await sub\.unsubscribe\(\)/);
+});
+
+test("notification preferences persist through the authenticated user's existing row", () => {
+  const api = read("../lib/push.functions.ts");
+  const consumer = read("../hooks/useNotificationPreferences.ts");
+  assert.match(api, /const \{ supabase, userId \} = context/);
+  assert.match(api, /\.from\("notification_preferences"\)/);
+  assert.match(api, /onConflict: "user_id"/);
+  assert.match(api, /\.eq\("user_id", userId\)/);
+  assert.match(consumer, /await webPush\.subscribe\(\)/);
+  assert.match(consumer, /await webPush\.unsubscribe\(\)/);
+  assert.match(consumer, /return updatePrefsFn\(\{ data: apiData \}\)/);
 });
 
 test("notification reads are scoped to the authenticated owner and missing rows are not reported as success", () => {
