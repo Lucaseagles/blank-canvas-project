@@ -29,6 +29,7 @@ export const Route = createFileRoute("/alerts")({
 function AlertsPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
+  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "read">("all");
   
   const getAlertsFn = useServerFn(getPriceAlerts);
   const getNotifsFn = useServerFn(getNotifications);
@@ -83,6 +84,9 @@ function AlertsPage() {
     onError: () => toast.error("Não foi possível atualizar o histórico.")
   });
 
+  const unreadCount = notifications?.filter((notification) => !notification.read).length ?? 0;
+  const filteredNotifications = (notifications ?? []).filter((notification) => notificationFilter === "all" || (notificationFilter === "unread" ? !notification.read : notification.read));
+
   if (!userId) {
     return (
       <div className="container mx-auto py-32 px-4 text-center space-y-8">
@@ -119,7 +123,7 @@ function AlertsPage() {
             Monitores Ativos ({alerts?.length || 0})
           </TabsTrigger>
           <TabsTrigger value="history" className="h-full rounded-xl px-8 font-black uppercase tracking-tighter italic data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">
-            Histórico de Sinais ({notifications?.filter(n => !n.read).length || 0} Novos)
+            Histórico de Sinais ({unreadCount} Novos)
           </TabsTrigger>
         </TabsList>
 
