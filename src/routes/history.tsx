@@ -47,7 +47,7 @@ async function getHistory(): Promise<Item[]> {
     .from('analytics_events')
     .select('id,event_type,product_id,created_at,metadata')
     .eq('user_id', auth.user.id)
-    .in('event_type', ['PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS'])
+    .in('event_type', ['PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
     .order('created_at', { ascending: false })
     .limit(500);
 
