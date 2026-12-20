@@ -201,6 +201,11 @@ function AlertsPage() {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-4">
+          <div className="flex flex-wrap gap-2" aria-label="Filtrar notificações">
+            <Button type="button" size="sm" variant={notificationFilter === "all" ? "default" : "outline"} className="rounded-xl" onClick={() => setNotificationFilter("all")}>Todas ({notifications?.length ?? 0})</Button>
+            <Button type="button" size="sm" variant={notificationFilter === "unread" ? "default" : "outline"} className="rounded-xl" onClick={() => setNotificationFilter("unread")}>Não lidas ({unreadCount})</Button>
+            <Button type="button" size="sm" variant={notificationFilter === "read" ? "default" : "outline"} className="rounded-xl" onClick={() => setNotificationFilter("read")}>Lidas ({(notifications?.length ?? 0) - unreadCount})</Button>
+          </div>
           {!!notifications?.some(n => !n.read) && (
             <div className="flex justify-end">
               <Button variant="outline" size="sm" className="rounded-xl" onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending || markReadMutation.isPending}>
@@ -215,9 +220,9 @@ function AlertsPage() {
                 <div key={i} className="h-20 rounded-2xl bg-muted/20 animate-pulse border border-glass-border" />
               ))}
             </div>
-          ) : notifications && notifications.length > 0 ? (
+          ) : filteredNotifications.length > 0 ? (
             <div className="grid gap-3">
-              {notifications.map((notif: any) => (
+              {filteredNotifications.map((notif: any) => (
                 <div 
                   key={notif.id}
                   className={`p-5 rounded-2xl border transition-all flex items-start gap-4 ${
@@ -264,7 +269,7 @@ function AlertsPage() {
           ) : (
             <div className="py-24 text-center space-y-6 opacity-30">
               <Bell className="w-12 h-12 mx-auto" />
-              <p className="text-[10px] font-black uppercase tracking-widest">Histórico de Sinais Vazio</p>
+              <p className="text-[10px] font-black uppercase tracking-widest">{notificationFilter === "unread" ? "Nenhuma notificação não lida" : notificationFilter === "read" ? "Nenhuma notificação lida" : "Histórico de Sinais Vazio"}</p>
             </div>
           )}
         </TabsContent>
