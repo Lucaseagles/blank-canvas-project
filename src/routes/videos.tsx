@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, Share2, ShoppingBag, ArrowLeft, Play, Sparkles, Compass } from "lucide-react";
+import { Heart, Share2, ShoppingBag, ArrowLeft, Play, Sparkles, Compass, Bookmark } from "lucide-react";
 import { toast } from "sonner";
 import { trackDiscoveryEvent } from "@/lib/analytics";
 
@@ -34,7 +34,7 @@ function VideoFeedPage() {
   const [videos, setVideos] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [userId, setUserId] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);\n  const [savedVideoIds, setSavedVideoIds] = useState<Set<string>>(new Set());\n  const [savingVideoId, setSavingVideoId] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -70,6 +70,33 @@ function VideoFeedPage() {
     } catch (err) { console.error("Video tracking error:", err); }
   };
 
+  const handleSaveVideo = async (videoId: string) => {
+    if (!userId) {
+      toast.info("Entre na sua conta para guardar vídeos.");
+      window.location.href = "/auth?audience=consumer&returnTo=%2Fvideos";
+      return;
+    }
+    if (savingVideoId) return;
+    setSavingVideoId(videoId);
+    const db = supabase as any;
+    const alreadySaved = savedVideoIds.has(videoId);
+    const result = alreadySaved
+      ? await db.from("rubi_saved_videos").delete().eq("user_id", userId).eq("video_id", videoId)
+      : await db.from("rubi_saved_videos").insert({ user_id: userId, video_id: videoId });
+    if (result.error) {
+      toast.error("Não foi possível atualizar seus vídeos salvos.");
+    } else {
+      setSavedVideoIds((current) => {
+        const next = new Set(current);
+        if (alreadySaved) next.delete(videoId);
+        else next.add(videoId);
+        return next;
+      });
+      toast.success(alreadySaved ? "Vídeo removido dos salvos." : "Vídeo guardado na sua biblioteca.");
+    }
+    setSavingVideoId(null);
+  };
+
   const handleShare = async (video: any) => {
     const url = `${window.location.origin}/videos#${video.id}`;
     try {
@@ -87,7 +114,7 @@ function VideoFeedPage() {
       <VideoPlayback src={video.playback_url || video.external_url || video.video_url || ""} poster={video.poster_url || video.thumbnail_url} title={video.title} className="h-full w-full object-cover rounded-none border-none shadow-none" autoPlay loop onStart={() => { void trackDiscoveryEvent("recommendation_view", { video_id: video.id, placement: "video_commerce" }); handleVideoEvent(video.id, video.category_id, 'video_start'); }} onComplete={() => handleVideoEvent(video.id, video.category_id, 'video_complete')} />
       {index > 0 && index % 5 === 0 && <div className="absolute top-[max(5rem,env(safe-area-inset-top)+4rem)] left-0 right-0 z-40 pointer-events-none"><div className="pointer-events-auto"><VideoSocialMilestone /></div></div>}
       <div className="absolute right-4 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-40 flex flex-col gap-4 items-center">
-        <Button size="icon" variant="ghost" aria-label={video.is_liked ? "Remover gostei deste vídeo" : "Gostei deste vídeo; ajuda a personalizar recomendações"} aria-pressed={Boolean(video.is_liked)} className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 hover:scale-110 transition-all", video.is_liked && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); handleVideoEvent(video.id, video.category_id, 'favorite'); }}><Heart className={cn("w-7 h-7", video.is_liked && "fill-current")} /></Button>
+        <Button size="icon" variant="ghost" aria-label={video.is_liked ? "Remover gostei deste vídeo" : "Gostei deste vídeo; ajuda a personalizar recomendações"} aria-pressed={Boolean(video.is_liked)} className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 hover:scale-110 transition-all", video.is_liked && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); handleVideoEvent(video.id, video.category_id, 'favorite'); }}><Heart className={cn("w-7 h-7", video.is_liked && "fill-current")} /></Button>\n        <Button size="icon" variant="ghost" aria-label={savedVideoIds.has(video.id) ? "Remover vídeo dos salvos" : "Salvar vídeo na biblioteca"} aria-pressed={savedVideoIds.has(video.id)} disabled={savingVideoId === video.id} className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 transition-all", savedVideoIds.has(video.id) && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); void handleSaveVideo(video.id); }}><Bookmark className={cn("w-7 h-7", savedVideoIds.has(video.id) && "fill-current")} /></Button>
         <Button size="icon" variant="ghost" aria-label="Compartilhar vídeo" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 transition-all" onClick={() => handleShare(video)}><Share2 className="w-7 h-7" /></Button>
         {video.video_products?.[0]?.products?.slug && <Link to="/product/$slug" params={{ slug: video.video_products[0].products.slug }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: video.video_products[0].products.id, destination: "video_product" }); }} aria-label="Ver produto"><Button size="icon" variant="ghost" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-primary text-white shadow-2xl shadow-primary/30 hover:scale-110 transition-all"><ShoppingBag className="w-7 h-7" /></Button></Link>}
       </div>
