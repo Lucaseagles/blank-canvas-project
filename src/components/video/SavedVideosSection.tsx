@@ -19,6 +19,7 @@ type SavedVideo = {
 
 export function SavedVideosSection() {
   const [userId, setUserId] = useState<string | null>(null);
+  const [isConsumer, setIsConsumer] = useState(false);
   const [items, setItems] = useState<SavedVideo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -33,6 +34,7 @@ export function SavedVideosSection() {
       const id = auth.user?.id ?? null;
       setUserId(id);
       if (!id) {
+        setIsConsumer(false);
         setItems([]);
         return;
       }
@@ -45,9 +47,11 @@ export function SavedVideosSection() {
         .maybeSingle();
       if (profileError) throw profileError;
       if (!consumerProfile) {
+        setIsConsumer(false);
         setItems([]);
         return;
       }
+      setIsConsumer(true);
       const { data, error: queryError } = await db
         .from("rubi_saved_videos")
         .select("id, video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
@@ -58,6 +62,7 @@ export function SavedVideosSection() {
     } catch (loadError) {
       console.error("Saved videos load error:", loadError);
       setError(true);
+      setIsConsumer(false);
       setItems([]);
     } finally {
       setLoading(false);
@@ -95,6 +100,8 @@ export function SavedVideosSection() {
     }
     setRemoving(null);
   };
+
+  if (userId && !isConsumer && !loading) return null;
 
   return (
     <section aria-labelledby="saved-videos-heading" className="space-y-5">
