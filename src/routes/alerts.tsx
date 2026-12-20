@@ -33,7 +33,8 @@ function AlertsPage() {
   const getAlertsFn = useServerFn(getPriceAlerts);
   const getNotifsFn = useServerFn(getNotifications);
   const deleteAlertFn = useServerFn(deletePriceAlert);
-  const markReadFn = useServerFn(markNotificationRead);\n  const markAllReadFn = useServerFn(markAllNotificationsRead);
+  const markReadFn = useServerFn(markNotificationRead);
+  const markAllReadFn = useServerFn(markAllNotificationsRead);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -199,7 +200,15 @@ function AlertsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="history" className="space-y-4">\n          {!!notifications?.some(n => !n.read) && (\n            <div className="flex justify-end">\n              <Button variant="outline" size="sm" className="rounded-xl" onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending || markReadMutation.isPending}>\n                <CheckCircle2 className="mr-2 h-4 w-4" />\n                {markAllReadMutation.isPending ? "Atualizando..." : "Marcar todas como lidas"}\n              </Button>\n            </div>\n          )}
+        <TabsContent value="history" className="space-y-4">
+          {!!notifications?.some(n => !n.read) && (
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" className="rounded-xl" onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending || markReadMutation.isPending}>
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                {markAllReadMutation.isPending ? "Atualizando..." : "Marcar todas como lidas"}
+              </Button>
+            </div>
+          )}
           {loadingNotifs ? (
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
