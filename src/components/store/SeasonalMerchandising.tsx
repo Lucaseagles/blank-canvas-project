@@ -52,7 +52,7 @@ export function SeasonalMerchandising() {
         </header>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {collection.items.slice(0, 4).map((item) => <Link key={item.id} to="/product/$slug" params={{ slug: item.slug }} className="group rounded-2xl border border-white/15 bg-black/10 p-3 backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-black/20">
-            <div className="flex h-24 items-center justify-center rounded-xl bg-white/10"><Sparkles className="h-7 w-7 text-white/75" /></div>
+            <div className="flex h-24 items-center justify-center overflow-hidden rounded-xl bg-white/10">{item.image_url ? <img src={item.image_url} alt="" loading="lazy" className="h-full w-full object-contain p-2" /> : <Sparkles className="h-7 w-7 text-white/75" />}</div>
             <h3 className="mt-3 line-clamp-2 min-h-10 text-xs font-bold leading-5 text-white">{item.title}</h3>
             <p className="mt-2 text-sm font-black text-white">{money(item.current_price)}</p>
           </Link>)}
