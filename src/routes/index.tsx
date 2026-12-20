@@ -10,6 +10,7 @@ import { BannerCarousel } from "@/components/product/BannerCarousel";
 import { FlashDeals } from "@/components/product/FlashDeals";
 import { RubiStorefrontSections } from "@/components/store/RubiStorefrontSections";
 import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMovementShelf";
+import { SeasonalMerchandising } from "@/components/store/SeasonalMerchandising";
 import { ArrowRight, BadgeCheck, Heart, Search, Sparkles, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -156,6 +157,7 @@ function ConsumerHome() {
           </Link>
         </section>
         <CategoryStrip />
+        <SeasonalMerchandising />
         <BannerCarousel />
         <div className="space-y-8" aria-label="Achadinhos em marketplaces externos">
           <header className="space-y-2 rounded-2xl border border-primary/15 bg-card/70 p-5 sm:p-6">
