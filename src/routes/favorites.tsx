@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { getFavorites } from "@/lib/engagement.functions";\nimport { SavedVideosSection } from "@/components/video/SavedVideosSection";
+import { getFavorites } from "@/lib/engagement.functions";
+import { SavedVideosSection } from "@/components/video/SavedVideosSection";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,7 +69,9 @@ function FavoritesPage() {
           </div>
         </header>
 
-        <SavedVideosSection />\n\n        {!sessionReady ? (
+        <SavedVideosSection />
+
+        {!sessionReady ? (
           <div role="status" aria-label="Verificando sua conta" className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-3xl border bg-muted/50" />)}
           </div>
