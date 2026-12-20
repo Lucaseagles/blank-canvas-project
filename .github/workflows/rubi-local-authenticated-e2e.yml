@@ -145,10 +145,10 @@ jobs:
           config = config.replace(/^\[db\]\s*$/m, "[db]\nmajor_version = 17");
           await writeFile(path, config);
           await (await import("node:fs/promises")).mkdir("supabase/.temp", { recursive: true });
-          if (!/^\[inbucket\]\s*$/m.test(config)) {
+          if (!/^\[local_smtp\]\s*$/m.test(config)) {
             config += "\n[local_smtp]\n";
           }
-          config = config.replace(/(^\[inbucket\]\s*\n)([\s\S]*?)(?=^\[|\s*$)/m, (_, header, body) => {
+          config = config.replace(/(^\[local_smtp\]\s*\n)([\s\S]*?)(?=^\[|\s*$)/m, (_, header, body) => {
             const set = (key, value, text) => new RegExp("^" + key + "\\s*=.*$", "m").test(text)
               ? text.replace(new RegExp("^" + key + "\\s*=.*$", "m"), key + " = " + value)
               : text + key + " = " + value + "\n";
