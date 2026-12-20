@@ -21,8 +21,32 @@ export const subscribeToPush = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const userId = (context as any).userId;
     if (!userId) throw new Error("Authenticated user required");
-    const { error } = await supabaseAdmin.from('push_subscriptions').upsert({ user_id: userId, endpoint: data.endpoint, p256dh: data.p256dh, auth: data.auth }, { onConflict: 'user_id, endpoint' });
-    if (error) throw error;
+
+    // The database uses endpoint as its global unique key. Never use a
+    // non-existent (user_id, endpoint) conflict target or transfer ownership.
+    const { data: existing, error: lookupError } = await supabaseAdmin
+      .from('push_subscriptions')
+      .select('id,user_id')
+      .eq('endpoint', data.endpoint)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existing && existing.user_id !== userId) {
+      throw new Error("This push subscription is already linked to another account.");
+    }
+
+    if (existing) {
+      const { error } = await supabaseAdmin
+        .from('push_subscriptions')
+        .update({ p256dh: data.p256dh, auth: data.auth, updated_at: new Date().toISOString() })
+        .eq('id', existing.id)
+        .eq('user_id', userId);
+      if (error) throw error;
+    } else {
+      const { error } = await supabaseAdmin
+        .from('push_subscriptions')
+        .insert({ user_id: userId, endpoint: data.endpoint, p256dh: data.p256dh, auth: data.auth });
+      if (error) throw error;
+    }
     return { success: true };
   });
 
@@ -45,7 +69,8 @@ export const updateNotificationPreferences = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const userId = (context as any).userId;
     if (!userId) throw new Error("Authenticated user required");
-    const { data: current } = await supabaseAdmin.from('notification_preferences').select('push_enabled,retention_enabled,frequency_cap_days').eq('user_id', userId).maybeSingle();
+    const { data: current, error: readError } = await supabaseAdmin.from('notification_preferences').select('push_enabled,retention_enabled,frequency_cap_days').eq('user_id', userId).maybeSingle();
+    if (readError) throw readError;
     const { error } = await supabaseAdmin.from('notification_preferences').upsert({ user_id: userId, retention_enabled: data.retention_enabled ?? current?.retention_enabled ?? true, frequency_cap_days: data.frequency_cap_days ?? current?.frequency_cap_days ?? 1, push_enabled: data.push_enabled ?? current?.push_enabled ?? true, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     if (error) throw error;
     return { success: true };
