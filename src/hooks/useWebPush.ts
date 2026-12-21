@@ -10,6 +10,7 @@ export function useWebPush() {
   const unsubscribeFn = useServerFn(unsubscribeFromPush);
 
   const [isSupported, setIsSupported] = useState(false);
+  const [isReady, setIsReady] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission>("default");
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
 
@@ -34,6 +35,7 @@ export function useWebPush() {
           if (active) setIsSupported(false);
         }
       }
+      if (active) setIsReady(true);
     };
 
     void checkSupport();
@@ -109,6 +111,7 @@ export function useWebPush() {
 
   return {
     isSupported,
+    isReady,
     permission,
     subscription,
     isSubscribed: !!subscription,
