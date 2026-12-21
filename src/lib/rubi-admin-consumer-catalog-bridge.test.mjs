@@ -37,6 +37,24 @@ test("admin product and supplier changes invalidate the consumer Store cache", (
   assert.equal([...adminCatalog.matchAll(consumerCatalogKey)].length, 2);
 });
 
+test("consumer signup preserves the selected audience and handles email confirmation", () => {
+  const register = read("../routes/register.tsx");
+  const auth = read("../routes/auth.tsx");
+  assert.match(register, /const selectedAudience = search\.audience \?\? "consumer"/);
+  assert.match(register, /data\.session\?\.access_token \? undefined : "1"/);
+  assert.match(register, /emailRedirectTo:/);
+  assert.match(auth, /signup: z\.enum\(\["1"\]\)\.optional\(\)/);
+  assert.match(auth, /search\.signup === "1"/);
+  assert.match(auth, /Confirme seu e-mail/);
+});
+
+test("consumer login sends a completed consumer profile to the feed", () => {
+  const auth = read("../routes/auth.tsx");
+  assert.match(auth, /search\.audience === "consumer"/);
+  assert.match(auth, /navigate\(\{ to: safeReturn \?\? "\/feed", replace: true \}\)/);
+  assert.match(auth, /audience: "consumer", returnTo: safeReturn \?\? undefined/);
+});
+
 test("the consumer Store page loads the canonical RUBI Store catalog", () => {
   const shop = read("../routes/hub-shop.tsx");
   assert.match(shop, /getRetailHubCatalog/);
