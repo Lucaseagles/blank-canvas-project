@@ -3315,6 +3315,10 @@ export type Database = {
         Args: { p_category_id: string; p_delta: number; p_user_id: string }
         Returns: number
       }
+      record_consumer_interest_signal: {
+        Args: { p_category_id: string; p_delta: number; p_event_type: string; p_metadata?: Json; p_user_id: string }
+        Returns: number
+      }
       rubi_record_checkout_intent: {
         Args: { p_origin: string; p_product_id: string }
         Returns: string
