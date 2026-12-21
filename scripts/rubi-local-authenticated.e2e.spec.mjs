@@ -331,7 +331,44 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
       .catch(() => ({ kind: "timeout" })),
   ]);
   if (outcome.kind === "error") {
-    throw new Error("Consumer onboarding rejected by application: " + outcome.message);
+    // Diagnostic-only replay against the same isolated database and exact payload.
+    // This distinguishes a database/RPC rejection from server-function transport,
+    // environment or caller-context failures without bypassing the UI assertion.
+    const identityLookup = await fetch(
+      `${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1000`,
+      { headers },
+    );
+    if (!identityLookup.ok) {
+      throw new Error("Consumer onboarding failed in UI; diagnostic identity lookup failed: " + identityLookup.status);
+    }
+    const identityPayload = await identityLookup.json();
+    const identity = (identityPayload.users || []).find(user =>
+      String(user.email || "").toLowerCase() === email.toLowerCase()
+    );
+    if (!identity?.id) throw new Error("Consumer onboarding failed in UI; fresh auth identity was not found for RPC diagnosis.");
+    const rpcResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/rubi_complete_commercial_onboarding`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_actor: identity.id,
+        p_audience: "consumer",
+        p_partner_type: null,
+        p_name: displayName,
+        p_business_name: "",
+        p_instagram: "",
+        p_document: "",
+        p_notes: "",
+        p_answers: {},
+        p_categories: [],
+      }),
+    });
+    const rpcBody = await rpcResponse.text();
+    throw new Error(
+      "Consumer onboarding rejected by UI: " + outcome.message +
+      ". Isolated direct RPC diagnostic: HTTP " + rpcResponse.status +
+      "; response=" + rpcBody.slice(0, 1200) +
+      ". A successful direct RPC is diagnostic only and does not count as UI onboarding success."
+    );
   }
   if (outcome.kind === "timeout") {
     const pageText = (await page.locator("body").innerText()).slice(-2400);
