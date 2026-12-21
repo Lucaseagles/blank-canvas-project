@@ -48,6 +48,11 @@ test("consumer signup preserves the selected audience and handles email confirma
   assert.match(auth, /Falta só confirmar seu e-mail/);
 });
 
+test("completed consumer onboarding goes to feed", () => {
+  const onboarding = read("../routes/onboarding.tsx");
+  assert.match(onboarding, /audience === "consumer" \? \(safeReturn \?\? "\/feed"\) : "\/profile"/);
+});
+
 test("consumer login sends a completed consumer profile to the feed", () => {
   const auth = read("../routes/auth.tsx");
   assert.match(auth, /search\.audience === "consumer"/);
