@@ -3311,10 +3311,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      increment_user_interest_score: {
-        Args: { p_category_id: string; p_delta: number; p_user_id: string }
-        Returns: number
-      }
       record_consumer_interest_signal: {
         Args: { p_category_id: string; p_delta: number; p_event_type: string; p_metadata?: Json; p_user_id: string }
         Returns: number
