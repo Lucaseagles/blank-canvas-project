@@ -58,7 +58,7 @@ function RegisterPage() {
             const callback = new URL("/auth", window.location.origin);
             if (search.partner_ref) callback.searchParams.set("partner_ref", search.partner_ref);
             if (search.returnTo && /^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo) && !["/auth", "/register"].includes(search.returnTo)) callback.searchParams.set("returnTo", search.returnTo);
-            if (search.audience) callback.searchParams.set("audience", search.audience);
+            callback.searchParams.set("audience", search.audience ?? "consumer");
             if (search.ref) callback.searchParams.set("ref", search.ref);
             if (search.campaign_id) callback.searchParams.set("campaign_id", search.campaign_id);
             return callback.toString();
