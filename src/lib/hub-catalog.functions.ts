@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireOwnerRole } from "./auth-guards.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { approvedRubiCheckout, normalizeRubiCheckoutHost, verifyRubiCheckoutUrl } from "./rubi-checkout-validation";
 import { requiresSupplierCheckoutReverification } from "./rubi-supplier-host-safety";
 import {rankRubiAudienceCatalog} from "./rubi-audience-catalog-ranking";
