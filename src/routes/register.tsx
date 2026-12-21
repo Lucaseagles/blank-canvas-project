@@ -69,6 +69,10 @@ function RegisterPage() {
       if (error) throw error;
       
       if (data.user) {
+        // Preserve the selected journey even when email confirmation is required.
+        // With confirmation disabled, /auth detects the active session and continues
+        // directly to the matching onboarding step; otherwise it explains next steps.
+        const selectedAudience = search.audience ?? "consumer";
         // Show the optional post-signup activation only when this same user
         // authenticates and returns to a RUBI product or partner offer.
         const safeOfferReturn = search.returnTo
@@ -82,11 +86,12 @@ function RegisterPage() {
             }));
           } catch { /* Storage may be restricted; signup must still work. */ }
         }
-        toast.success("Identidade criada! Verifique seu e-mail para confirmação.");
+        if (data.session?.access_token) toast.success("Conta criada! Vamos concluir seu perfil.");
+        else toast.success("Conta criada! Confirme seu e-mail e depois entre para concluir seu perfil.");
         // Forward ref to login if present
         navigate({ 
           to: "/auth",
-          search: { ref: search.ref, campaign_id: search.campaign_id, partner_ref: search.partner_ref, returnTo: search.returnTo, audience: search.audience }
+          search: { ref: search.ref, campaign_id: search.campaign_id, partner_ref: search.partner_ref, returnTo: search.returnTo, audience: selectedAudience, signup: data.session?.access_token ? undefined : "1" }
         });
 
       }
