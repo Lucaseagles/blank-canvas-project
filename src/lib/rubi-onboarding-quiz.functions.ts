@@ -48,11 +48,17 @@ export const completeRubiOnboarding=createServerFn({method:"POST"})
   if(error){
    // Keep database diagnostics server-side; the browser receives only a stable
    // message, while CI/server logs retain the Postgres code needed for root-cause work.
-   console.error("[RUBI onboarding] atomic profile RPC rejected",{
+   const diagnostic = {
     code:typeof error.code==="string"?error.code:"unknown",
     message:typeof error.message==="string"?error.message:"unknown",
     audience:data.audience
-   });
+   };
+   console.error("[RUBI onboarding] atomic profile RPC rejected",diagnostic);
+   // Only the disposable local E2E runner may receive the database diagnostic.
+   // Production/browser users always receive the stable non-sensitive message.
+   if(process.env.RUBI_E2E_DIAGNOSTICS==="1"){
+    throw new Error("RUBI-ONBOARDING-RPC "+diagnostic.code+": "+diagnostic.message);
+   }
    throw new Error("Não foi possível concluir o cadastro. Código: RUBI-ONBOARDING-RPC.");
   }
   if(!rows?.[0]?.saved_id)throw new Error("O cadastro e as preferências não foram confirmados.");
