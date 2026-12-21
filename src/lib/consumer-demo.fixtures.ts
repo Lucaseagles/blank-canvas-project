@@ -121,3 +121,23 @@ export const consumerDemoCoverage = [
   { area: "Gamificação", examples: ["Conquista", "Progresso", "Desafio"] },
   { area: "Indicações", examples: ["Convite", "Link de teste", "Histórico"] },
 ] as const;
+
+export type ConsumerDemoSearchOptions = {
+  area: ConsumerDemoArea;
+  query?: string;
+  categories?: readonly string[];
+  allCatalogs?: boolean;
+};
+
+export function searchConsumerDemoProducts(options: ConsumerDemoSearchOptions): ConsumerDemoProduct[] {
+  const normalizedQuery = (options.query ?? "").trim().toLocaleLowerCase("pt-BR");
+  const selectedCategories = new Set(options.categories ?? []);
+  return consumerDemoProducts.filter((product) =>
+    (options.allCatalogs === true || product.area === options.area) &&
+    (selectedCategories.size === 0 || selectedCategories.has(product.category)) &&
+    [product.name, product.category, product.tagline, product.description, product.editorialAngle]
+      .join(" ")
+      .toLocaleLowerCase("pt-BR")
+      .includes(normalizedQuery)
+  );
+}
