@@ -141,3 +141,47 @@ export function searchConsumerDemoProducts(options: ConsumerDemoSearchOptions): 
       .includes(normalizedQuery)
   );
 }
+
+export type ConsumerDemoFeedItem = {
+  id: string;
+  format: "editorial" | "product-discovery" | "sponsored-demo";
+  title: string;
+  summary: string;
+  topic: string;
+  relatedProductIds: readonly string[];
+  disclosure: string;
+  mediaStatus: "real-media-pending";
+};
+
+export const consumerDemoFeed: readonly ConsumerDemoFeedItem[] = [
+  {
+    id: "feed-breakfast-routine",
+    format: "editorial",
+    title: "Um café da manhã possível para dias corridos",
+    summary: "Uma pauta de inspiração com combinações simples, organização prévia e liberdade para adaptar ingredientes ao gosto e à rotina de cada pessoa.",
+    topic: "Alimentação e rotina",
+    relatedProductIds: ["store-blend-aura", "store-organiza-glass"],
+    disclosure: "Conteúdo editorial demonstrativo; não é orientação nutricional individual.",
+    mediaStatus: "real-media-pending",
+  },
+  {
+    id: "feed-kitchen-tools",
+    format: "product-discovery",
+    title: "Pequenos utensílios que ajudam na preparação",
+    summary: "Conteúdo de descoberta para mostrar como avaliar função, limpeza, material e segurança antes de escolher um utensílio de cozinha.",
+    topic: "Cozinha prática",
+    relatedProductIds: ["find-corta-facil", "find-fresh-bag"],
+    disclosure: "Produtos conceituais; características técnicas ainda não verificadas.",
+    mediaStatus: "real-media-pending",
+  },
+  {
+    id: "feed-pantry-sponsored",
+    format: "sponsored-demo",
+    title: "Uma despensa organizada por categorias",
+    summary: "Exemplo de formato comercial que apresenta uma solução de organização e explica o contexto de uso sem prometer resultado não comprovado.",
+    topic: "Casa e organização",
+    relatedProductIds: ["store-organiza-glass", "find-organiza-box"],
+    disclosure: "PUBLICIDADE DEMONSTRATIVA — anunciante, campanha e oferta reais não definidos.",
+    mediaStatus: "real-media-pending",
+  },
+] as const;
