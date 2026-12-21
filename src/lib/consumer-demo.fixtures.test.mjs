@@ -32,11 +32,12 @@ test("all consumer areas have three explicit scenarios", () => {
 });
 
 test("catalog search stays scoped unless cross-catalog search is explicitly enabled", () => {
+  // Search includes the editorial angle, so Thermo Move also matches "organiza".
   assert.deepEqual(searchConsumerDemoProducts({ area: "store", query: "organiza" }).map((item) => item.id), [
-    "store-organiza-glass",
+    "store-organiza-glass", "store-thermo-move",
   ]);
   assert.deepEqual(searchConsumerDemoProducts({ area: "store", query: "organiza", allCatalogs: true }).map((item) => item.id), [
-    "store-organiza-glass", "find-organiza-box",
+    "store-organiza-glass", "store-thermo-move", "find-organiza-box",
   ]);
 });
 
