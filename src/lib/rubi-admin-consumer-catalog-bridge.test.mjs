@@ -84,3 +84,47 @@ test("legacy admin product publication is not misrepresented as RUBI Store publi
   assert.match(legacyAdmin, /from\("products"\)/);
   assert.match(legacyAdmin, /setSellerProductStatus/);
 });
+
+test("Hub favorites are authenticated, owner-scoped and isolated from legacy product IDs", () => {
+  const engagement = read("./engagement.functions.ts");
+  assert.match(engagement, /export const toggleHubFavorite[\\s\\S]*?middleware\\(\\[requireSupabaseAuth\\]\\)/);
+  assert.match(engagement, /eq\\("user_id", userId\\)[\\s\\S]*?eq\\("hub_product_id", hubProductId\\)/);
+  assert.match(engagement, /product_id: null, hub_product_id: hubProductId/);
+  assert.match(engagement, /select\\("product_id,hub_product_id,products/);
+  assert.match(engagement, /hub_suppliers!inner\\(active,checkout_host\\)/);
+  assert.match(engagement, /approvedRubiCheckout\\(p\\)/);
+  assert.match(engagement, /row\\.hub_product_id/);
+});
+
+test("Hub product detail tracks catalog identity separately and exposes favorite action", () => {
+  const detail = read("../routes/hub-product.$productId.tsx");
+  assert.match(detail, /toggleHubFavorite/);
+  assert.match(detail, /Adicionar aos favoritos/);
+  assert.match(detail, /hub_product_id: product\\.id/);
+  assert.match(detail, /catalog_type: "hub_product"/);
+  assert.doesNotMatch(detail, /product_id: product\\.id/);
+});
+
+test("consumer history resolves and hides Hub products without deleting analytics", () => {
+  const history = read("../routes/history.tsx");
+  const shelf = read("../components/product/ContinueBrowsing.tsx");
+  for (const source of [history, shelf]) {
+    assert.match(source, /getRetailHubHistoryProducts/);
+    assert.match(source, /hub_product_id/);
+    assert.match(source, /hub-product:/);
+    assert.match(source, /user_id,hub_product_id/);
+  }
+  assert.match(history, /PRODUCT_OFFER_VIEWED/);
+  assert.match(history, /return items\\.filter\\(x => x\\.product \\|\\| x\\.hubProduct \\|\\| x\\.video\\)/);
+});
+
+test("Hub migrations enforce one catalog target and per-user uniqueness", () => {
+  const favorites = read("../../supabase/migrations/20261221131500_rubi_hub_favorites_support.sql");
+  const history = read("../../supabase/migrations/20261221130000_rubi_hub_product_history_support.sql");
+  assert.match(favorites, /favorites_exactly_one_catalog_target/);
+  assert.match(favorites, /FOREIGN KEY \\(hub_product_id\\) REFERENCES public\\.hub_products\\(id\\)/);
+  assert.match(favorites, /uq_favorites_user_hub_product/);
+  assert.match(history, /hidden_from_recently_viewed_exactly_one_target/);
+  assert.match(history, /FOREIGN KEY \\(hub_product_id\\) REFERENCES public\\.hub_products\\(id\\)/);
+  assert.match(history, /uq_hidden_recent_hub_product/);
+});
