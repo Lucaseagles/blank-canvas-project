@@ -517,6 +517,7 @@ jobs:
       - name: Run authenticated profiles and persisted Story-to-offer journeys on mobile and desktop
         env:
           RUBI_E2E_REPORT_PATH: ${{ runner.temp }}/rubi-local-auth-evidence.json
+          RUBI_E2E_DIAGNOSTICS: "1"
         run: npx playwright test --config=rubi-local-playwright.config.mjs
       - name: Enforce complete authenticated E2E report
         if: success()
