@@ -162,6 +162,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
   const supplierSelect = page.getByLabel("Fornecedor", { exact: true });
   await expect(supplierSelect).toBeVisible();
+  await expect(supplierSelect.locator("option", { hasText: supplierName })).toHaveValue(supplierId);
   await supplierSelect.selectOption(supplierId);
   await page.getByLabel("Nome do produto", { exact: true }).fill(title);
   await page.getByLabel("SKU", { exact: true }).fill(\`RUBI-QA-\${unique}\`);
@@ -176,7 +177,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
   const createdRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
   await expect(createdRow).toContainText("Publicado", { timeout: 30000 });
   await page.goto("/hub-shop");
-  await expect(page.getByText(title, { exact: true })).toBeVisible({ timeout: 30000 });
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 30000 });
 
   await page.goto("/admin/hub-catalog");
   const productRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
@@ -189,6 +190,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
   await page.locator("div.rounded-xl.border").filter({ hasText: title }).last()
     .getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByLabel("Descrição", { exact: true })).toHaveValue(editedDescription);
   await page.getByLabel("Publicar produto (exige checkout oficial validado)").uncheck();
   await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
   await expect(page.locator("div.rounded-xl.border").filter({ hasText: title }).last()).toContainText("Rascunho", { timeout: 30000 });
