@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Heart, Search, ShieldCheck, Sparkles, Store, ShoppingBasket, LockKeyhole, ImageOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { consumerDemoCoverage, consumerDemoProducts, searchConsumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
+import { consumerDemoCoverage, consumerDemoFeed, consumerDemoProducts, searchConsumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
 
 export const Route = createFileRoute("/admin/consumer-homologation")({
   ssr: false,
@@ -151,12 +151,20 @@ function ConsumerHomologationPage() {
         </DialogContent>
       </Dialog>
 
-      <section className="space-y-4">
-        <div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Experiência editorial</p><h2 className="mt-1 text-2xl font-black tracking-tight">Conteúdo alimentar e descoberta</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">Exemplos de pauta para conectar inspiração, organização da rotina e produtos relacionados — sem promessas nutricionais, clínicas ou resultados garantidos.</p></div>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card className="overflow-hidden"><div className="aspect-[16/9] bg-gradient-to-br from-[#f8e5d9] to-[#f4d8e5] p-5"><Badge className="bg-white/80 text-[#7d3158]">EDITORIAL · DEMONSTRAÇÃO</Badge><div className="mt-5 text-3xl">🥣</div><p className="mt-2 text-lg font-black text-[#51213f]">Café da manhã sem complicação</p></div><CardContent className="space-y-2 p-4"><p className="text-sm text-muted-foreground">Ideias de combinações simples com frutas, aveia e iogurte, adaptáveis às preferências de cada pessoa.</p><p className="text-xs font-semibold text-primary">Produtos relacionados: Blend Aura · Organiza Glass</p><Badge variant="outline">Roteiro editorial, não orientação clínica</Badge></CardContent></Card>
-          <Card className="overflow-hidden"><div className="aspect-[16/9] bg-gradient-to-br from-[#e5eddf] to-[#f3e8d5] p-5"><Badge className="bg-white/80 text-[#526c43]">EDITORIAL · DEMONSTRAÇÃO</Badge><div className="mt-5 text-3xl">🥗</div><p className="mt-2 text-lg font-black text-[#344b35]">Monte uma refeição colorida</p></div><CardContent className="space-y-2 p-4"><p className="text-sm text-muted-foreground">Uma pauta visual sobre variedade de ingredientes, montagem do prato e praticidade no preparo.</p><p className="text-xs font-semibold text-primary">Produtos relacionados: Blend Aura · Corta Fácil</p><Badge variant="outline">Sem promessa de emagrecimento</Badge></CardContent></Card>
-          <Card className="overflow-hidden"><div className="aspect-[16/9] bg-gradient-to-br from-[#e2e8f1] to-[#e9dff0] p-5"><Badge className="bg-white/80 text-[#654a78]">PUBLICIDADE SIMULADA</Badge><div className="mt-5 text-3xl">🫙</div><p className="mt-2 text-lg font-black text-[#483454]">Despensa organizada por rotina</p></div><CardContent className="space-y-2 p-4"><p className="text-sm text-muted-foreground">Exemplo de conteúdo comercial claramente rotulado, mostrando organização por tipo de ingrediente.</p><p className="text-xs font-semibold text-primary">Produto conceitual: Organiza Glass</p><Badge variant="outline">Patrocinado — demonstração</Badge></CardContent></Card>
+      <section className="space-y-5">
+        <div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Feed do consumidor</p><h2 className="mt-1 text-2xl font-black tracking-tight">Descoberta que conecta conteúdo e produto</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">Três formatos editoriais com caminhos claros para os produtos relacionados. Conteúdo patrocinado é identificado; mídias finais aguardam arquivos reais aprovados.</p></div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {consumerDemoFeed.map((item, index) => {
+            const relatedProducts = item.relatedProductIds.map((id) => consumerDemoProducts.find((product) => product.id === id)).filter((product): product is (typeof consumerDemoProducts)[number] => Boolean(product));
+            const label = item.format === "sponsored-demo" ? "PUBLICIDADE · DEMONSTRAÇÃO" : item.format === "product-discovery" ? "DESCOBERTA DE PRODUTO" : "EDITORIAL";
+            return <Card key={item.id} className="group overflow-hidden border-border/70 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+              <div className={`relative flex aspect-[16/9] flex-col justify-between p-5 ${index === 0 ? "bg-gradient-to-br from-[#f8e5d9] to-[#f4d8e5] text-[#51213f]" : index === 1 ? "bg-gradient-to-br from-[#e5eddf] to-[#f3e8d5] text-[#344b35]" : "bg-gradient-to-br from-[#e2e8f1] to-[#e9dff0] text-[#483454]"}`}>
+                <div className="flex items-center justify-between gap-2"><Badge className="bg-white/85 text-[#654a78]">{label}</Badge><span className="text-xs font-semibold opacity-75">{item.topic}</span></div>
+                <div><p className="text-2xl font-black leading-tight">{item.title}</p><p className="mt-2 text-xs opacity-75">Mídia final aguardando aprovação</p></div>
+              </div>
+              <CardContent className="space-y-3 p-4"><p className="text-sm leading-6 text-muted-foreground">{item.summary}</p><p className="text-xs text-muted-foreground">{item.disclosure}</p><div className="flex flex-wrap gap-2">{relatedProducts.map((product) => <Badge key={product.id} variant="outline">{product.name}</Badge>)}</div><Button className="w-full" variant="outline" disabled={relatedProducts.length === 0} onClick={() => openProduct(relatedProducts[0].id)}>Explorar produtos relacionados</Button></CardContent>
+            </Card>;
+          })}
         </div>
       </section>
 
