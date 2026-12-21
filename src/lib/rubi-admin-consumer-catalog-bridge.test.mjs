@@ -6,8 +6,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("the admin navigation clearly separates RUBI Store catalog from affiliate catalog", () => {
   const sidebar = read("../components/admin/AdminSidebar.tsx");
-  assert.match(sidebar, /name:"RUBI Store · Produtos",path:"\\/admin\\/hub-catalog"/);
-  assert.match(sidebar, /name:"Produtos · Catálogo afiliado",path:"\\/admin\\/products"/);
+  assert.ok(sidebar.includes('name:"RUBI Store · Produtos",path:"/admin/hub-catalog"'));
+  assert.ok(sidebar.includes('name:"Produtos · Catálogo afiliado",path:"/admin/products"'));
 });
 
 test("legacy product admin warns and links to the canonical RUBI Store catalog", () => {
