@@ -103,9 +103,10 @@ function VideoFeedPage() {
   }, [isLoading, videos]);
 
   const handleVideoEvent = async (videoId: string, categoryId: string | null, action: string) => {
-    if (!userId) return;
+    // Interest scoring requires a real category UUID; never invent a "general" category.
+    if (!userId || !categoryId) return;
     try {
-      await trackVideoInterest({ data: { userId, categoryId: categoryId || 'general', action, metadata: { video_id: videoId } } });
+      await trackVideoInterest({ data: { userId, categoryId, action, metadata: { video_id: videoId } } });
       if (action === 'favorite') {
         setVideos(prev => prev.map(v => v.id === videoId ? { ...v, is_liked: !v.is_liked } : v));
         toast.success("Preferência registrada para personalizar suas recomendações.");
