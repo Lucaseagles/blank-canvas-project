@@ -56,7 +56,7 @@ export const completeRubiOnboarding=createServerFn({method:"POST"})
    console.error("[RUBI onboarding] atomic profile RPC rejected",diagnostic);
    // Only the disposable local E2E runner may receive the database diagnostic.
    // Production/browser users always receive the stable non-sensitive message.
-   if(process.env.RUBI_E2E_DIAGNOSTICS==="1"){
+   if(process.env["RUBI_E2E_DIAGNOSTICS"]==="1"){
     throw new Error("RUBI-ONBOARDING-RPC "+diagnostic.code+": "+diagnostic.message);
    }
    throw new Error("Não foi possível concluir o cadastro. Código: RUBI-ONBOARDING-RPC.");
