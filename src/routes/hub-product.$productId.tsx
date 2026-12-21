@@ -49,7 +49,7 @@ function HubProductDetail() {
       utm_campaign: campaign,
       sales_status: "view_only",
       editorial_section_id: getRubiEditorialSection(product.id),
-    }, { productId: product.id, source });
+    }, { source });
   }, [product?.id]);
 
   return (
