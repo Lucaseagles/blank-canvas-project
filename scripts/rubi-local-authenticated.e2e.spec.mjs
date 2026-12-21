@@ -154,11 +154,35 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
   const supplierName = process.env.RUBI_QA_CATALOG_SUPPLIER_NAME;
   if (!supplierId || !supplierName) throw new Error("Missing disposable catalog supplier fixture.");
 
+  const catalogDiagnostics = { pageErrors: [], failedResponses: [] };
+  page.on("pageerror", error => catalogDiagnostics.pageErrors.push(error.message));
+  page.on("response", async response => {
+    if (response.status() < 400) return;
+    let body = "";
+    try { body = (await response.text()).slice(0, 800); } catch { body = "response body unavailable"; }
+    const url = new URL(response.url());
+    catalogDiagnostics.failedResponses.push({ status: response.status(), method: response.request().method(), path: url.pathname, body });
+  });
+
   await signIn(page, "MASTER", "/admin");
   await page.goto("/admin/hub-catalog");
   await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { name: "Catálogo & fornecedores" })).toBeVisible();
 
-  const supplierSelect = page.getByLabel("Fornecedor", { exact: true });
+  const catalogLoadError = page.getByRole("alert").filter({ hasText: "Não foi possível carregar o catálogo." });
+  if (await catalogLoadError.isVisible().catch(() => false)) {
+    throw new Error("Admin catalog query failed before product form rendered. " + JSON.stringify({
+      alert: await catalogLoadError.innerText(),
+      diagnostics: catalogDiagnostics,
+      page: (await page.locator("body").innerText()).slice(0, 1800),
+    }));
+  }
+
+  const productForm = page.locator("form").filter({
+    has: page.getByRole("heading", { name: "Cadastrar produto" }),
+  });
+  await expect(productForm).toBeVisible();
+  const supplierSelect = productForm.locator("select").first();
   await expect(supplierSelect).toBeVisible();
   await expect(supplierSelect.locator("option").filter({ hasText: supplierName })).toHaveCount(1);
   await supplierSelect.selectOption(supplierId);
