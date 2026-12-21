@@ -206,27 +206,12 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
   await page.goto(`/search?q=${encodeURIComponent(title)}`);
   const hubSearchResults = page.getByRole("region", { name: "Resultados da RUBI Store" });
   await expect(hubSearchResults).toBeVisible({ timeout: 30000 });
-  const searchedOffer = hubSearchResults.getByRole("link", { name: new RegExp(title.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\  await page.goto("/hub-shop");
-  await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 30000 });
-
-  await page.goto("/admin/hub-catalog");")) });
+  const searchedOffer = hubSearchResults.locator("a").filter({ hasText: title }).first();
   await expect(searchedOffer).toBeVisible();
   const offerHref = await searchedOffer.getAttribute("href");
   expect(offerHref).toMatch(/^\\/hub-product\\/[0-9a-f-]{36}$/i);
   await searchedOffer.click();
-  await expect(page).toHaveURL(new RegExp(`/hub-product/${offerHref?.split("/").at(-1)}  await page.goto("/hub-shop");
-  await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 30000 });
-
-  // Prove the same admin-published Hub offer is discoverable through consumer search.
-  await page.goto(`/search?q=${encodeURIComponent(title)}`);
-  const hubSearchResults = page.getByRole("region", { name: "Resultados da RUBI Store" });
-  await expect(hubSearchResults).toBeVisible({ timeout: 30000 });
-  const searchedOffer = hubSearchResults.getByRole("link", { name: new RegExp(title.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\  await page.goto("/hub-shop");
-  await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 30000 });
-
-  await page.goto("/admin/hub-catalog");")) });
-  await expect(searchedOffer).toBeVisible();
-));
+  await expect(page).toHaveURL(new RegExp("/hub-product/" + offerHref.split("/").at(-1) + "$"));
 
   await page.goto("/admin/hub-catalog");
   const productRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
