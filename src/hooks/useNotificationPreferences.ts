@@ -33,16 +33,44 @@ export function useNotificationPreferences(userId: string | null) {
     }) => {
       if (!userId) throw new Error("Unauthorized");
 
-      if (data.togglePushSubscription) {
-        if (data.push_enabled) {
-          await webPush.subscribe();
-        } else {
-          await webPush.unsubscribe();
+      const { togglePushSubscription: _togglePushSubscription, ...apiData } = data;
+
+      if (!data.togglePushSubscription) {
+        return updatePrefsFn({ data: apiData });
+      }
+
+      if (data.push_enabled) {
+        // Persist the device subscription first, then enable the account-level
+        // preference. If the preference write fails, compensate by removing
+        // the just-persisted device subscription.
+        await webPush.subscribe();
+        try {
+          return await updatePrefsFn({ data: apiData });
+        } catch (error) {
+          try {
+            await webPush.unsubscribe();
+          } catch (rollbackError) {
+            console.error("Push enable rollback failed:", rollbackError);
+          }
+          throw error;
         }
       }
 
-      const { togglePushSubscription: _togglePushSubscription, ...apiData } = data;
-      return updatePrefsFn({ data: apiData });
+      // Disable the account preference first. If device unsubscription fails,
+      // restore the subscription and the previous preference where possible.
+      const saved = await updatePrefsFn({ data: apiData });
+      try {
+        await webPush.unsubscribe();
+        return saved;
+      } catch (error) {
+        try {
+          await webPush.subscribe();
+          await updatePrefsFn({ data: { push_enabled: true } });
+        } catch (rollbackError) {
+          console.error("Push disable rollback failed:", rollbackError);
+        }
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notification-preferences", userId] });
