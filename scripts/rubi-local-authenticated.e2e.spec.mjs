@@ -102,6 +102,21 @@ for (const viewport of viewports) {
       test(`${profile.key} authenticates and reaches its protected journey`, async ({ page }) => {
         await signIn(page, profile.key, profile.path);
         if (profile.heading) await expect(page.getByRole("heading", { name: profile.heading }).first()).toBeVisible();
+        if (profile.proof === "consumer") {
+          // The video tab must remain useful with either published clips or an
+          // explicitly labeled editorial preview; a backend error is never a valid empty state.
+          await page.goto("/videos");
+          await expect(page.getByRole("heading", { name: "Não foi possível carregar o feed" })).toHaveCount(0);
+          const demoShelf = page.getByRole("region", { name: "Exemplos de vídeos demonstrativos" });
+          if (await demoShelf.isVisible().catch(() => false)) {
+            await expect(demoShelf.getByRole("heading", { name: "Conheça os formatos que farão parte do RUBI Vídeos" })).toBeVisible();
+            await expect(demoShelf.locator("article")).toHaveCount(3);
+            await expect(demoShelf.getByText("DEMONSTRAÇÃO · VÍDEOS NÃO PUBLICADOS")).toBeVisible();
+          } else {
+            await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+            await expect(page.locator('[id].snap-start').first()).toBeVisible();
+          }
+        }
         if (profile.proof === "merchant") {
           await expect(page.getByText("Catálogo em preparação")).toBeVisible();
           await expect(page.getByText(/Entre na sua conta e solicite aprovação como lojista/i)).toHaveCount(0);
