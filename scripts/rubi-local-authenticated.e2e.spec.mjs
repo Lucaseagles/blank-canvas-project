@@ -309,13 +309,14 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   if (!confirmationUrl) throw new Error("New consumer signup email did not contain a Supabase confirmation link.");
 
   await page.goto(confirmationUrl);
+  // The callback's session effect routes a new consumer without a profile to onboarding.
+  // Wait for that stable destination instead of racing the transient /auth URL.
   await expect(page).toHaveURL(url =>
-    url.pathname === "/auth" &&
+    url.pathname === "/onboarding" &&
     url.searchParams.get("audience") === "consumer" &&
     url.searchParams.get("returnTo") === "/feed",
   { timeout: 30000 });
 
-  await expect(page).toHaveURL(/\/onboarding\?/, { timeout: 20000 });
   await expect(page.getByRole("heading", { name: /Descubra mais\. Encontre melhor\./i })).toBeVisible();
   const nameField = page.getByPlaceholder("Como podemos chamar você?");
   await nameField.fill(displayName);
