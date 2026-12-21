@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Heart, LockKeyhole, Search, Sparkles } from "lucide-react";
+import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute("/favorites")({
   head: () => ({
@@ -108,6 +109,7 @@ function FavoritesPage() {
             <Button asChild className="mt-6 rounded-xl"><Link to="/search" search={{ q: "" }}><Search className="mr-2 h-4 w-4" /> Explorar produtos</Link></Button>
           </section>
         )}
+        <ConsumerDemoShelf area="favorites" />
       </div>
     </main>
   );
