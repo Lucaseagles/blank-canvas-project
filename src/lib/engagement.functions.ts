@@ -23,6 +23,24 @@ export const toggleFavorite = createServerFn({ method: "POST" })
     return { favorited: true };
   });
 
+export const toggleHubFavorite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { hubProductId: string }) => z.object({ hubProductId: z.string().uuid() }).parse(data))
+  .handler(async ({ data: { hubProductId }, context }) => {
+    const { supabase, userId } = context;
+    const { data: existing, error: lookupError } = await supabase.from("favorites")
+      .select("id").eq("user_id", userId).eq("hub_product_id", hubProductId).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existing) {
+      const { error } = await supabase.from("favorites").delete().eq("id", existing.id).eq("user_id", userId);
+      if (error) throw error;
+      return { favorited: false };
+    }
+    const { error } = await supabase.from("favorites").insert({ user_id: userId, product_id: null, hub_product_id: hubProductId });
+    if (error) throw error;
+    return { favorited: true };
+  });
+
 export const getFavorites = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((data: { limit?: number, offset?: number }) => z.object({
@@ -31,13 +49,36 @@ export const getFavorites = createServerFn({ method: "GET" })
   }).parse(data))
   .handler(async ({ data: { limit, offset }, context }) => {
     const { supabase, userId } = context;
-    const { data, error } = await supabase.from("favorites").select("product_id, products(*, marketplaces(name))").eq("user_id", userId).range(offset, offset + limit - 1);
+    const { data, error } = await supabase.from("favorites")
+      .select("product_id,hub_product_id,products(*, marketplaces(name))")
+      .eq("user_id", userId).order("created_at", { ascending: false })
+      .range(offset, offset + limit - 1);
     if (error) throw error;
 
-    return (data || []).flatMap(f => {
-      const p = f.products as any;
+    const hubIds = (data || []).map((row: any) => row.hub_product_id).filter(Boolean);
+    let hubById = new Map<string, any>();
+    if (hubIds.length) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: hubProducts, error: hubError } = await (supabaseAdmin as any).from("hub_products")
+        .select("id,title,description,image_url,category,retail_price,checkout_url,checkout_verified,hub_suppliers!inner(active,checkout_host)")
+        .in("id", hubIds).eq("active", true).eq("checkout_verified", true)
+        .eq("hub_suppliers.active", true).not("checkout_url", "is", null).gt("retail_price", 0);
+      if (hubError) throw hubError;
+      hubById = new Map((hubProducts || []).filter((p: any) => approvedRubiCheckout(p))
+        .map(({ hub_suppliers: _supplier, checkout_url: _url, checkout_verified: _verified, ...p }: any) => [p.id, p]));
+    }
+
+    return (data || []).flatMap((row: any): any[] => {
+      if (row.hub_product_id) {
+        const p = hubById.get(row.hub_product_id);
+        return p ? [{ id: p.id, hubProduct: true, title: p.title, description: p.description,
+          image: p.image_url || "", price: Number(p.retail_price), category: p.category || "RUBI Store" }] : [];
+      }
+      const p = row.products as any;
       if (!p) return [];
-      return [{ id: p.id, slug: p.slug, title: p.title, price: p.current_price, previousPrice: p.previous_price, discount: p.discount, image: p.images?.[0] || "", marketplace: p.marketplaces?.name || "External", rating: p.rating, reviewCount: p.review_count, affiliateUrl: p.affiliate_url }];
+      return [{ id: p.id, slug: p.slug, title: p.title, price: p.current_price, previousPrice: p.previous_price,
+        discount: p.discount, image: p.images?.[0] || "", marketplace: p.marketplaces?.name || "External",
+        rating: p.rating, reviewCount: p.review_count, affiliateUrl: p.affiliate_url }];
     });
   });
 
