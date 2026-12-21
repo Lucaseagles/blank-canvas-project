@@ -38,3 +38,13 @@ test("continue browsing video cards open the same clip and keep history removal 
   assert.match(source, /Retomar vídeo/);
   assert.match(source, /onClick=\{\(\) => void hide\(item\)\}/);
 });
+
+test("consumer history cache is scoped to the authenticated user and clears on session changes", () => {
+  const source = read("../routes/history.tsx");
+  assert.match(source, /queryKey: \['analytics-history', userId\]/);
+  assert.match(source, /enabled: authReady && !!userId/);
+  assert.match(source, /onAuthStateChange/);
+  assert.match(source, /removeQueries\(\{ queryKey: \['analytics-history'\] \}\)/);
+  assert.match(source, /auth\.user\.id !== expectedUserId/);
+  assert.match(source, /auth\.user\.id !== userId/);
+});
