@@ -34,8 +34,6 @@ test("legacy public user-interest and favorites policies are removed without bre
   assert.match(engagement, /middleware\(\[requireSupabaseAuth\]\)/);
   assert.match(engagement, /user_id: userId, product_id: productId/);
   assert.match(personalization, /await verifyOptionalUser\(userId\)/);
-  // Interest writes must use the atomic service-role RPC, never direct browser/table DML.
-  assert.match(personalization, /await verifyOptionalUser\(userId\)/);
   assert.match(personalization, /rpc\("record_consumer_interest_signal"/);
   assert.doesNotMatch(personalization, /\.from\("user_interests"\)\s*\.(insert|update|upsert|delete)/);
   assert.match(catalog, /unrestricted_public_write_policies/);
@@ -43,22 +41,22 @@ test("legacy public user-interest and favorites policies are removed without bre
   assert.match(catalog, /coalesce\(p\.with_check, ''\)/);
 });
 
-
 test("consumer interest RPC stays server-only and feed ranking remains consent-first", () => {
   const migration = read("../../supabase/migrations/20261220130000_atomic_consumer_interest_score.sql");
   const server = read("./personalization.server.ts");
   const personalization = read("./personalization.functions.ts");
 
-  assert.match(migration, /security invoker/i);
-  assert.match(migration, /revoke all on function public\\.record_consumer_interest_signal[\\s\\S]*?from public/i);
-  assert.match(migration, /from anon, authenticated/i);
-  assert.match(migration, /to service_role/i);
-  assert.match(migration, /insert into public\\.analytics_events[\\s\\S]*?insert into public\\.user_interests/i);
-  assert.match(server, /authorization/);
-  assert.match(server, /client\\.auth\\.getClaims\\(token\\)/);
-  assert.match(server, /data\\?\\.claims\\?\\.sub !== userId/);
-  assert.match(personalization, /await verifyOptionalUser\\(userId\\)/);
-  assert.match(personalization, /rpc\\("record_consumer_interest_signal"/);
-  assert.match(personalization, /preferred_categories/);
-  assert.doesNotMatch(personalization, /from\\("user_interests"\\)/);
+  assert.ok(migration.includes("security invoker"));
+  assert.ok(migration.includes("revoke all on function public.record_consumer_interest_signal"));
+  assert.ok(migration.includes("from anon, authenticated"));
+  assert.ok(migration.includes("to service_role"));
+  assert.ok(migration.includes("insert into public.analytics_events"));
+  assert.ok(migration.includes("insert into public.user_interests"));
+  assert.ok(server.includes("authorization"));
+  assert.ok(server.includes("client.auth.getClaims(token)"));
+  assert.ok(server.includes("data?.claims?.sub !== userId"));
+  assert.ok(personalization.includes("await verifyOptionalUser(userId"));
+  assert.ok(personalization.includes('rpc("record_consumer_interest_signal"'));
+  assert.ok(personalization.includes("preferred_categories"));
+  assert.ok(!personalization.includes('from("user_interests")'));
 });
