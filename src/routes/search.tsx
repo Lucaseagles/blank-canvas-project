@@ -21,13 +21,23 @@ function SearchPage() {
   const getHubCatalog = useServerFn(getRetailHubCatalog);
   const search = Route.useSearch(); const [query, setQuery] = useState(search.q); const [activeQuery, setActiveQuery] = useState(search.q); const [category, setCategory] = useState(''); const [minPrice, setMinPrice] = useState(''); const [maxPrice, setMaxPrice] = useState(''); const [sort, setSort] = useState<'relevance' | 'price_asc' | 'price_desc' | 'popular'>('relevance');
   useEffect(() => { setQuery(search.q); setActiveQuery(search.q); }, [search.q]);
+  const { data: searchCategories = [] } = useQuery<{ id: string; name: string }[]>({
+    queryKey: ['search-active-categories'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('categories').select('id,name').eq('is_active', true).order('name');
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 300_000,
+  });
   const { data: suggestions = [] } = useQuery<string[]>({ queryKey: ['search-suggestions', query], queryFn: async () => { const q = normalize(query); if (q.length < 2) return []; const { data: auth } = await supabase.auth.getUser(); const db = supabase as any; const historyPromise = auth.user ? db.from('search_history').select('query').eq('user_id', auth.user.id).ilike('query', `${q}%`).order('created_at', { ascending: false }).limit(5) : Promise.resolve({ data: [] as any[] }); const catalogPromise = supabase.from('products').select('title').not('status', 'in', '(inactive,archived,deleted)').ilike('title', `%${q}%`).limit(8); const [{ data: history }, { data: catalog }] = await Promise.all([historyPromise, catalogPromise]); return Array.from(new Set([...(history || []).map((x: any) => x.query), ...(catalog || []).map((x: any) => x.title).filter(Boolean)])).slice(0, 8); }, enabled: query.trim().length >= 2, staleTime: 30_000 });
   const { data: hubProducts = [], isLoading: isHubLoading } = useQuery<any[]>({
-    queryKey: ['search-hub-catalog', activeQuery, minPrice, maxPrice, sort],
+    queryKey: ['search-hub-catalog', activeQuery, category, minPrice, maxPrice, sort],
     queryFn: async () => {
       const catalog = await getHubCatalog();
       const q = normalize(activeQuery);
       let items = (catalog || []).filter((p: any) => !q || normalize([p.title, p.description || '', p.category || ''].join(' ')).includes(q));
+      if (category) { const selectedCategory = searchCategories.find(item => item.id === category)?.name; if (selectedCategory) items = items.filter((p: any) => normalize(p.category || '') === normalize(selectedCategory)); }
       if (minPrice) items = items.filter((p: any) => Number(p.retail_price) >= Number(minPrice));
       if (maxPrice) items = items.filter((p: any) => Number(p.retail_price) <= Number(maxPrice));
       if (sort === 'price_asc') items.sort((a: any,b: any) => Number(a.retail_price)-Number(b.retail_price));
