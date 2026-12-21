@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute('/history')({
   head: () => ({
@@ -279,6 +280,7 @@ function HistoryPage() {
             ))}
           </div>
         )}
+        <div className="mt-10"><ConsumerDemoShelf area="history" /></div>
       </div>
     </div>
   );
