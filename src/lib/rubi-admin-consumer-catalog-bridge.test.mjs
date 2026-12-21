@@ -67,6 +67,18 @@ test("the consumer Store page loads the canonical RUBI Store catalog", () => {
   assert.match(shop, /<RubiStorefrontSections\s*\/>/);
 });
 
+test("consumer search includes verified RUBI Store offers without merging the legacy products catalog", () => {
+  const search = read("../routes/search.tsx");
+  assert.match(search, /useServerFn\(getRetailHubCatalog\)/);
+  assert.match(search, /queryKey: \['search-hub-catalog'/);
+  assert.match(search, /to="\/hub-product\/\$productId"/);
+  assert.match(search, /product\.retail_price/);
+  assert.match(search, /aria-label="Resultados da RUBI Store"/);
+  assert.match(search, /supabase\.rpc\('search_products_fuzzy'/);
+  assert.match(search, /from\('products'\)/);
+  assert.doesNotMatch(search, /from\('hub_products'\)/);
+});
+
 test("legacy admin product publication is not misrepresented as RUBI Store publication", () => {
   const legacyAdmin = read("./seller-center.functions.ts");
   assert.match(legacyAdmin, /from\("products"\)/);
