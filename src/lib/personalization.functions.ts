@@ -18,15 +18,17 @@ export const updateInterestScore = createServerFn({ method: "POST" })
     await verifyOptionalUser(userId);
     try {
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-      await supabaseAdmin.from("analytics_events").insert({ user_id: userId, event_type: action, metadata: { category_id: categoryId, ...metadata } });
       const weights = await loadWeights();
-      const weight = (weights as any)[action] || 0;
-      const { error: scoreError } = await supabaseAdmin.rpc("increment_user_interest_score", {
+      const configuredWeight = Number((weights as any)[action]);
+      const weight = Number.isFinite(configuredWeight) ? configuredWeight : 0;
+      const { error: signalError } = await supabaseAdmin.rpc("record_consumer_interest_signal", {
         p_user_id: userId,
         p_category_id: categoryId,
+        p_event_type: action,
         p_delta: weight,
+        p_metadata: { ...(metadata ?? {}), category_id: categoryId },
       });
-      if (scoreError) throw scoreError;
+      if (signalError) throw signalError;
       if (action === "video_complete") {
         const { error: pointsError } = await supabaseAdmin.rpc("grant_points", {
           _user_id: userId,
