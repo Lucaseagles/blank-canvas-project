@@ -323,11 +323,11 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const errorToast = page.locator('[data-sonner-toast][data-type="error"]').first();
   const outcome = await Promise.race([
     page.waitForURL(url => url.pathname === "/feed", { timeout: 30000 })
-      .then(() => ({ kind: "feed" as const }))
-      .catch(() => ({ kind: "timeout" as const })),
+      .then(() => ({ kind: "feed" }))
+      .catch(() => ({ kind: "timeout" })),
     errorToast.waitFor({ state: "visible", timeout: 30000 })
-      .then(async () => ({ kind: "error" as const, message: await errorToast.innerText() }))
-      .catch(() => ({ kind: "timeout" as const })),
+      .then(async () => ({ kind: "error", message: await errorToast.innerText() }))
+      .catch(() => ({ kind: "timeout" })),
   ]);
   if (outcome.kind === "error") {
     throw new Error("Consumer onboarding rejected by application: " + outcome.message);
