@@ -81,7 +81,7 @@ function CommercialOnboarding() {
       toast.success(audience === "consumer" ? "Perfil registrado!" : "Solicitação recebida! Aguardando aprovação.");
       const safeReturn = search.returnTo && /^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo) && !["/auth", "/register", "/onboarding"].includes(search.returnTo) ? search.returnTo : null;
       // Commercial profiles remain pending until approved; never imply catalog access.
-      navigate({ to: audience === "consumer" ? (safeReturn ?? "/profile") : "/profile" });
+      navigate({ to: audience === "consumer" ? (safeReturn ?? "/feed") : "/profile" });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível concluir o cadastro."); }
     finally { setBusy(false); }
   };
