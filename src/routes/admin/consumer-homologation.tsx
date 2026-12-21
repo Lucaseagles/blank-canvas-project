@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Heart, Search, ShieldCheck, Sparkles, Store, ShoppingBasket, LockKeyhole, ImageOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { consumerDemoCoverage, consumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
@@ -22,6 +23,8 @@ function ConsumerHomologationPage() {
   const [area, setArea] = useState<ConsumerDemoArea>("store");
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState<Set<string>>(() => new Set());
+  const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +41,15 @@ function ConsumerHomologationPage() {
     })();
     return () => { active = false; };
   }, []);
+
+  const selectedProduct = consumerDemoProducts.find((product) => product.id === selectedProductId) ?? null;
+  const favoriteProducts = consumerDemoProducts.filter((product) => favorites.has(product.id));
+  const recentProducts = recentlyViewed.map((id) => consumerDemoProducts.find((product) => product.id === id)).filter((product): product is (typeof consumerDemoProducts)[number] => Boolean(product));
+
+  const openProduct = (id: string) => {
+    setSelectedProductId(id);
+    setRecentlyViewed((current) => [id, ...current.filter((item) => item !== id)].slice(0, 5));
+  };
 
   const products = useMemo(() => consumerDemoProducts.filter((product) =>
     product.area === area && [product.name, product.category, product.tagline, product.description].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR").trim())
@@ -84,13 +96,45 @@ function ConsumerHomologationPage() {
                 <Button size="icon" variant="secondary" className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90" aria-label={favorites.has(product.id) ? "Remover dos favoritos de teste" : "Salvar nos favoritos de teste"} onClick={() => setFavorites((current) => { const next = new Set(current); if (next.has(product.id)) next.delete(product.id); else next.add(product.id); return next; })}><Heart className={favorites.has(product.id) ? "h-4 w-4 fill-current text-rose-600" : "h-4 w-4"}/></Button>
               </div>
               <CardHeader className="space-y-2 pb-3"><div className="flex items-center justify-between gap-2"><Badge variant="outline">{product.category}</Badge><span className="text-xs font-bold text-muted-foreground">PREÇO ILUSTRATIVO</span></div><CardTitle className="text-xl">{product.name}</CardTitle><CardDescription>{product.tagline}</CardDescription></CardHeader>
-              <CardContent className="space-y-4"><p className="text-sm leading-6 text-muted-foreground">{product.description}</p><div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Direção editorial</p><p className="mt-1 text-sm">{product.editorialAngle}</p></div><div className="flex items-center justify-between border-t pt-4"><span className="text-xl font-black">{money(product.priceCents)}</span><Button disabled title="Checkout indisponível no ambiente de demonstração">Ver oferta</Button></div></CardContent>
+              <CardContent className="space-y-4"><p className="text-sm leading-6 text-muted-foreground">{product.description}</p><div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Direção editorial</p><p className="mt-1 text-sm">{product.editorialAngle}</p></div><div className="flex items-center justify-between border-t pt-4"><span className="text-xl font-black">{money(product.priceCents)}</span><Button variant="outline" onClick={() => openProduct(product.id)}>Ver detalhes</Button></div></CardContent>
             </Card>
           ))}
         </div>
         {products.length === 0 && <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Nenhum conceito corresponde à busca. Experimente outro termo.</CardContent></Card>}
         <p className="text-xs text-muted-foreground">Os nomes, descrições e valores são fictícios e servem somente para avaliação visual. Imagens, especificações e condições comerciais ainda precisam de validação. Favoritos funcionam apenas durante esta sessão e não são enviados ao banco.</p>
       </section>
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle className="flex items-center gap-2"><Heart className="h-5 w-5 text-rose-500"/>Favoritos desta sessão</CardTitle><CardDescription>Itens salvos apenas nesta prévia privada; nada é enviado ao banco.</CardDescription></CardHeader>
+          <CardContent className="space-y-2">
+            {favoriteProducts.length ? favoriteProducts.map((product) => <div key={product.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="font-semibold">{product.name}</p><p className="text-xs text-muted-foreground">{product.area === "store" ? "RUBI Store" : "Achadinhos"} · {money(product.priceCents)} ilustrativos</p></div><Button size="sm" variant="outline" onClick={() => openProduct(product.id)}>Abrir</Button></div>) : <p className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">Ainda não há favoritos. Use o coração nos produtos para adicioná-los.</p>}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Vistos recentemente</CardTitle><CardDescription>Histórico local da sessão atual, sem analytics ou eventos persistentes.</CardDescription></CardHeader>
+          <CardContent className="space-y-2">
+            {recentProducts.length ? recentProducts.map((product) => <div key={product.id} className="flex items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="font-semibold">{product.name}</p><p className="text-xs text-muted-foreground">{product.category}</p></div><Button size="sm" variant="outline" onClick={() => openProduct(product.id)}>Continuar</Button></div>) : <p className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">Abra os detalhes de um produto para começar seu histórico de demonstração.</p>}
+          </CardContent>
+        </Card>
+      </section>
+
+      <Dialog open={Boolean(selectedProduct)} onOpenChange={(open) => { if (!open) setSelectedProductId(null); }}>
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+          {selectedProduct && <>
+            <DialogHeader>
+              <div className="mb-2 flex flex-wrap gap-2"><Badge>DEMONSTRAÇÃO</Badge><Badge variant="outline">{selectedProduct.area === "store" ? "RUBI Store" : "Achadinhos"}</Badge></div>
+              <DialogTitle className="text-2xl">{selectedProduct.name}</DialogTitle>
+              <DialogDescription>{selectedProduct.tagline} · {selectedProduct.category}</DialogDescription>
+            </DialogHeader>
+            <div className="flex aspect-[16/7] items-center justify-center rounded-2xl bg-gradient-to-br from-[#fff2f6] via-[#f7edf3] to-[#eee5ef] text-center text-sm text-[#8b5271]"><div><ImageOff className="mx-auto mb-2 h-8 w-8"/><p className="font-semibold">Imagem de produto aguardando aprovação</p></div></div>
+            <p className="text-sm leading-6 text-muted-foreground">{selectedProduct.description}</p>
+            <div className="rounded-xl bg-muted/50 p-4"><p className="text-xs font-bold uppercase tracking-wider text-primary">Contexto de conteúdo</p><p className="mt-1 text-sm leading-6">{selectedProduct.editorialAngle}</p></div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4"><div><p className="text-xs text-muted-foreground">Valor exclusivamente ilustrativo</p><p className="text-2xl font-black">{money(selectedProduct.priceCents)}</p></div><Button variant={favorites.has(selectedProduct.id) ? "secondary" : "default"} onClick={() => setFavorites((current) => { const next = new Set(current); if (next.has(selectedProduct.id)) next.delete(selectedProduct.id); else next.add(selectedProduct.id); return next; })}><Heart className="mr-2 h-4 w-4"/> {favorites.has(selectedProduct.id) ? "Remover favorito" : "Salvar favorito"}</Button></div>
+            <p className="text-xs text-muted-foreground">Não existe oferta ativa, estoque, fornecedor aprovado ou checkout conectado a este conceito. Nenhuma compra pode ser realizada nesta prévia.</p>
+          </>}
+        </DialogContent>
+      </Dialog>
 
       <section className="space-y-4">
         <div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Mapa de cobertura</p><h2 className="mt-1 text-2xl font-black tracking-tight">As 17 áreas da jornada</h2><p className="mt-2 text-sm text-muted-foreground">Cada linha registra três cenários de conteúdo a validar; não significa que a aba esteja implementada ou aprovada.</p></div>
