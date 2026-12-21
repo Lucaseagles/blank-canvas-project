@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireOwnerRole } from "./auth-guards.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { approvedRubiCheckout, normalizeRubiCheckoutHost, verifyRubiCheckoutUrl } from "./rubi-checkout-validation";
 import { requiresSupplierCheckoutReverification } from "./rubi-supplier-host-safety";
 import {rankRubiAudienceCatalog} from "./rubi-audience-catalog-ranking";
@@ -41,6 +42,31 @@ export const getRetailHubProduct = createServerFn({ method: "POST" })
       category: string | null;
       retail_price: number;
     };
+  });
+
+/**
+ * Resolve only currently published, checkout-verified RUBI Store products for
+ * an authenticated user's history. Never queries the legacy products catalog.
+ */
+export const getRetailHubHistoryProducts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ productIds: z.array(z.string().uuid()).max(100) }).parse(input))
+  .handler(async ({ data }) => {
+    if (!data.productIds.length) return [];
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: products, error } = await (supabaseAdmin as any)
+      .from("hub_products")
+      .select("id,title,description,image_url,category,retail_price,checkout_url,checkout_verified,hub_suppliers!inner(active,checkout_host)")
+      .in("id", data.productIds)
+      .eq("hub_suppliers.active", true)
+      .eq("active", true)
+      .eq("checkout_verified", true)
+      .not("checkout_url", "is", null)
+      .gt("retail_price", 0);
+    if (error) throw error;
+    return (products ?? [])
+      .filter((product: any) => approvedRubiCheckout(product))
+      .map(({ hub_suppliers: _supplier, checkout_url: _checkoutUrl, checkout_verified: _verified, ...product }: any) => product);
   });
 
 export const getMerchantHubCatalog = createServerFn({method:"POST"})
