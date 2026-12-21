@@ -31,6 +31,12 @@ test("RUBI Store admin writes and consumer catalog reads the same hub_products s
   assert.doesNotMatch(publicDetail, /supplier_cost|b2b_base_price|hub_b2b_tiers/);
 });
 
+test("admin product and supplier changes invalidate the consumer Store cache", () => {
+  const adminCatalog = read("../routes/admin/hub-catalog.tsx");
+  const consumerCatalogKey = /invalidateQueries\\(\\{\\s*queryKey:\\s*\\["hub-catalog",\\s*"retail"\\]\\s*\\}\\)/g;
+  assert.equal([...adminCatalog.matchAll(consumerCatalogKey)].length, 2);
+});
+
 test("the consumer Store page loads the canonical RUBI Store catalog", () => {
   const shop = read("../routes/hub-shop.tsx");
   assert.match(shop, /getRetailHubCatalog/);
