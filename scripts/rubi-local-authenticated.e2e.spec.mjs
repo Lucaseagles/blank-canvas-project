@@ -107,7 +107,7 @@ for (const viewport of viewports) {
           // explicitly labeled editorial preview; a backend error is never a valid empty state.
           await page.goto("/videos");
           await expect(page.getByRole("heading", { name: "Não foi possível carregar o feed" })).toHaveCount(0);
-          const demoShelf = page.getByRole("region", { name: "Exemplos de vídeos demonstrativos" });
+          const demoShelf = page.locator('section[aria-label="Exemplos de vídeos demonstrativos"]');
           if (await demoShelf.isVisible().catch(() => false)) {
             await expect(demoShelf.getByRole("heading", { name: "Conheça os formatos que farão parte do RUBI Vídeos" })).toBeVisible();
             await expect(demoShelf.locator("article")).toHaveCount(3);
@@ -262,7 +262,8 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     await consumerPage.goto(`/hub-product/${hubProductId}`);
     await consumerPage.waitForLoadState("networkidle");
     await consumerPage.goto("/history");
-    const historyCard = consumerPage.locator("article, [data-slot='card']").filter({ hasText: title }).first();
+    const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
+    const historyCard = historyLink.locator("xpath=..");
     await expect(historyCard).toBeVisible({ timeout: 20000 });
     await historyCard.getByRole("button", { name: `Remover ${title} do histórico` }).click();
     await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
