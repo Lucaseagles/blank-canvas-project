@@ -10,7 +10,7 @@ export const getWeights = createServerFn({ method: "GET" })
 
 export const updateInterestScore = createServerFn({ method: "POST" })
   .validator((data: { userId: string, categoryId: string, action: string, metadata?: any }) => z.object({
-    userId: z.string().uuid(), categoryId: z.string().min(1).max(100),
+    userId: z.string().uuid(), categoryId: z.string().uuid(),
     action: z.enum(['view', 'click', 'favorite', 'video_start', 'video_complete']),
     metadata: z.record(z.any()).optional()
   }).parse(data))
