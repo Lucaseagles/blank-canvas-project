@@ -19,7 +19,8 @@ function videoIdFromMetadata(metadata: unknown) { return metadataString(metadata
 async function getHistory(): Promise<Item[]> {
   const { data: auth } = await supabase.auth.getUser(); if (!auth.user) return [];
   const db = supabase as any;
-  const { data: hidden } = await db.from('hidden_from_recently_viewed').select('product_id,hub_product_id,video_id').eq('user_id', auth.user.id);
+  const { data: hidden, error: hiddenError } = await db.from('hidden_from_recently_viewed').select('product_id,hub_product_id,video_id').eq('user_id', auth.user.id);
+  if (hiddenError) throw hiddenError;
   const hiddenProducts = new Set((hidden || []).map((x: any) => x.product_id).filter(Boolean)); const hiddenHubProducts = new Set((hidden || []).map((x: any) => x.hub_product_id).filter(Boolean)); const hiddenVideos = new Set((hidden || []).map((x: any) => x.video_id).filter(Boolean));
   const { data: events, error } = await supabase.from('analytics_events').select('id,event_type,product_id,created_at,metadata').eq('user_id', auth.user.id).in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS']).order('created_at', { ascending: false }).limit(500);
   if (error) throw error;
@@ -34,7 +35,7 @@ async function getHistory(): Promise<Item[]> {
 
 function HistoryPage() {
   const queryClient = useQueryClient(); const history = useQuery({ queryKey: ['analytics-history'], queryFn: getHistory, staleTime: 30_000 });
-  const remove = async (item: Item) => { const { data: auth } = await supabase.auth.getUser(); if (!auth.user) return; const db = supabase as any; const payload = { user_id: auth.user.id, product_id: item.videoId || item.hubProductId ? null : item.product?.id ?? null, hub_product_id: item.hubProductId ?? null, video_id: item.videoId ?? null }; const conflict = item.videoId ? 'user_id,video_id' : item.hubProductId ? 'user_id,hub_product_id' : 'user_id,product_id'; const { error } = await db.from('hidden_from_recently_viewed').upsert(payload, { onConflict: conflict }); if (!error) await queryClient.invalidateQueries({ queryKey: ['analytics-history'] }); };
+  const remove = async (item: Item) => { const { data: auth } = await supabase.auth.getUser(); if (!auth.user) return; const db = supabase as any; const payload = { user_id: auth.user.id, product_id: item.videoId || item.hubProductId ? null : item.product?.id ?? null, hub_product_id: item.hubProductId ?? null, video_id: item.videoId ?? null }; const { error } = await db.from('hidden_from_recently_viewed').insert(payload); if (!error || error.code === '23505') await queryClient.invalidateQueries({ queryKey: ['analytics-history'] }); };
   if (history.isLoading) return <div className="container mx-auto max-w-7xl px-4 py-16"><div className="grid grid-cols-2 gap-4 md:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="aspect-square rounded-2xl" />)}</div></div>;
   if (history.error) return <div className="container mx-auto max-w-3xl px-4 py-20 text-center"><p className="text-muted-foreground">Não foi possível carregar seu histórico.</p><Button className="mt-6" onClick={() => void history.refetch()}>Tentar novamente</Button></div>;
   const items = history.data || [];
