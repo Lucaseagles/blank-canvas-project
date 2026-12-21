@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
+import { useServerFn } from "@tanstack/react-start";
+import { getRetailHubHistoryProducts } from "@/lib/hub-catalog.functions";
 
 export const Route = createFileRoute('/history')({
   head: () => ({
@@ -20,15 +22,22 @@ export const Route = createFileRoute('/history')({
 type Item = {
   key: string;
   product?: any;
+  hubProduct?: any;
   video?: any;
+  hubProductId?: string;
   viewedAt: string;
   videoId?: string;
 };
 
+function metadataString(metadata: unknown, key: string): string | undefined {
+  if (!metadata || Array.isArray(metadata) || typeof metadata !== 'object') return undefined;
+  const value = (metadata as Record<string, unknown>)[key];
+  return typeof value === 'string' ? value : undefined;
+}
+
 function videoIdFromMetadata(metadata: unknown) {
   if (!metadata || Array.isArray(metadata) || typeof metadata !== 'object') return undefined;
-  const value = (metadata as Record<string, unknown>)["video_id"];
-  return typeof value === 'string' ? value : undefined;
+  return metadataString(metadata, 'video_id');
 }
 
 async function getHistory(): Promise<Item[]> {
@@ -38,17 +47,18 @@ async function getHistory(): Promise<Item[]> {
   const db = supabase as any;
   const { data: hidden } = await db
     .from('hidden_from_recently_viewed')
-    .select('product_id,video_id')
+    .select('product_id,hub_product_id,video_id')
     .eq('user_id', auth.user.id);
 
   const hiddenProducts = new Set((hidden || []).map((item: any) => item.product_id).filter(Boolean));
+  const hiddenHubProducts = new Set((hidden || []).map((item: any) => item.hub_product_id).filter(Boolean));
   const hiddenVideos = new Set((hidden || []).map((item: any) => item.video_id).filter(Boolean));
 
   const { data: events, error } = await supabase
     .from('analytics_events')
-    .select('id,event_type,product_id,created_at,metadata')
+    .select('id,event_type,event_name,product_id,created_at,metadata')
     .eq('user_id', auth.user.id)
-    .in('event_type', ['PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
+    .in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
     .order('created_at', { ascending: false })
     .limit(500);
 
@@ -59,26 +69,33 @@ async function getHistory(): Promise<Item[]> {
 
   for (const event of events || []) {
     const videoId = videoIdFromMetadata(event.metadata);
+    const hubProductId = metadataString(event.metadata, 'hub_product_id')
+      ?? (metadataString(event.metadata, 'catalog_type') === 'hub_product' ? event.product_id ?? undefined : undefined);
+    const legacyProductId = hubProductId ? undefined : event.product_id ?? undefined;
     const key = videoId
       ? `video:${videoId}`
-      : event.product_id
-        ? `product:${event.product_id}`
-        : '';
+      : hubProductId
+        ? `hub-product:${hubProductId}`
+        : legacyProductId
+          ? `product:${legacyProductId}`
+          : '';
 
     if (!key || seen.has(key)) continue;
-    if (videoId ? hiddenVideos.has(videoId) : hiddenProducts.has(event.product_id)) continue;
+    if (videoId ? hiddenVideos.has(videoId) : hubProductId ? hiddenHubProducts.has(hubProductId) : hiddenProducts.has(legacyProductId)) continue;
 
     seen.add(key);
     items.push({
       key,
       viewedAt: event.created_at,
       ...(videoId ? { videoId } : {}),
+      ...(hubProductId ? { hubProductId } : {}),
     });
   }
 
   const productIds = items
     .filter((item) => item.key.startsWith('product:'))
     .map((item) => item.key.slice(8));
+  const hubProductIds = items.flatMap((item) => item.hubProductId ? [item.hubProductId] : []);
   const videoIds = items.flatMap((item) => (item.videoId ? [item.videoId] : []));
 
   if (productIds.length) {
@@ -89,6 +106,14 @@ async function getHistory(): Promise<Item[]> {
     const byId = new Map((data || []).map((product: any) => [product.id, product]));
     for (const item of items) {
       if (item.key.startsWith('product:')) item.product = byId.get(item.key.slice(8));
+    }
+  }
+
+  if (hubProductIds.length) {
+    const hubProducts = await getRetailHubHistoryProducts({ data: { productIds: hubProductIds } });
+    const byId = new Map(hubProducts.map((product: any) => [product.id, product]));
+    for (const item of items) {
+      if (item.hubProductId) item.hubProduct = byId.get(item.hubProductId);
     }
   }
 
@@ -103,10 +128,27 @@ async function getHistory(): Promise<Item[]> {
     }
   }
 
-  return items.filter((item) => item.product || item.video);
+  return items.filter((item) => item.product || item.hubProduct || item.video);
 }
 
 function HistoryItemCard({ item, onRemove }: { item: Item; onRemove: (item: Item) => void }) {
+  if (item.hubProduct) {
+    return (
+      <Card className="group relative overflow-hidden border-white/10 bg-white/5">
+        <Link to="/hub-product/$productId" params={{ productId: item.hubProduct.id }} className="block">
+          <img src={item.hubProduct.image_url || ''} alt={item.hubProduct.title} className="aspect-square w-full object-cover" loading="lazy" />
+          <div className="p-4">
+            <p className="text-[10px] font-black uppercase tracking-wider text-primary">RUBI Store</p>
+            <p className="line-clamp-2 text-sm font-bold">{item.hubProduct.title}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{new Date(item.viewedAt).toLocaleString('pt-BR')}</p>
+          </div>
+        </Link>
+        <Button variant="secondary" size="icon" onClick={() => onRemove(item)} className="absolute right-2 top-2 h-8 w-8 rounded-full bg-background/80 shadow-lg backdrop-blur" aria-label={`Remover ${item.hubProduct.title} do histórico`}>
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </Card>
+    );
+  }
   if (item.product) {
     return (
       <Card className="group relative overflow-hidden border-white/10 bg-white/5">
@@ -184,10 +226,11 @@ function HistoryPage() {
     const db = supabase as any;
     const payload = {
       user_id: auth.user.id,
-      product_id: item.videoId ? null : item.product?.id ?? null,
+      product_id: item.videoId || item.hubProductId ? null : item.product?.id ?? null,
+      hub_product_id: item.hubProductId ?? null,
       video_id: item.videoId ?? null,
     };
-    const conflict = item.videoId ? 'user_id,video_id' : 'user_id,product_id';
+    const conflict = item.videoId ? 'user_id,video_id' : item.hubProductId ? 'user_id,hub_product_id' : 'user_id,product_id';
     const { error } = await db
       .from('hidden_from_recently_viewed')
       .upsert(payload, { onConflict: conflict });
