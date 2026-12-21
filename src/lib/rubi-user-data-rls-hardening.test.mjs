@@ -34,7 +34,10 @@ test("legacy public user-interest and favorites policies are removed without bre
   assert.match(engagement, /middleware\(\[requireSupabaseAuth\]\)/);
   assert.match(engagement, /user_id: userId, product_id: productId/);
   assert.match(personalization, /await verifyOptionalUser\(userId\)/);
-  assert.match(personalization, /supabaseAdmin\.from\("user_interests"\)/);
+  // Interest writes must use the atomic service-role RPC, never direct browser/table DML.
+  assert.match(personalization, /await verifyOptionalUser\(userId\)/);
+  assert.match(personalization, /rpc\("record_consumer_interest_signal"/);
+  assert.doesNotMatch(personalization, /\.from\("user_interests"\)\s*\.(insert|update|upsert|delete)/);
   assert.match(catalog, /unrestricted_public_write_policies/);
   assert.match(catalog, /coalesce\(p\.qual, ''\)/);
   assert.match(catalog, /coalesce\(p\.with_check, ''\)/);
