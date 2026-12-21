@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { consumerDemoCoverage, consumerDemoProducts, searchConsumerDemoProducts } from "./consumer-demo.fixtures.ts";
+import { consumerDemoCoverage, consumerDemoFeed, consumerDemoProducts, searchConsumerDemoProducts } from "./consumer-demo.fixtures.ts";
 
 test("consumer demo catalog is isolated, explicitly fictional and non-transactional", () => {
   assert.equal(consumerDemoProducts.length, 6);
@@ -45,4 +45,15 @@ test("category filtering is explicit and empty results remain empty", () => {
     "find-corta-facil",
   ]);
   assert.deepEqual(searchConsumerDemoProducts({ area: "store", query: "produto inexistente" }), []);
+});
+
+test("consumer feed distinguishes editorial, discovery and sponsored demo disclosures", () => {
+  assert.equal(consumerDemoFeed.length, 3);
+  assert.deepEqual(consumerDemoFeed.map((item) => item.format), ["editorial", "product-discovery", "sponsored-demo"]);
+  for (const item of consumerDemoFeed) {
+    assert.equal(item.mediaStatus, "real-media-pending");
+    assert.ok(item.relatedProductIds.length > 0);
+    assert.ok(item.disclosure.length > 15);
+  }
+  assert.match(consumerDemoFeed[2].disclosure, /PUBLICIDADE DEMONSTRATIVA/);
 });
