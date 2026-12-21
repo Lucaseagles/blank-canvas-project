@@ -538,8 +538,8 @@ jobs:
           for (const key of requiredStats) {
             if (!Number.isInteger(stats[key])) throw new Error(`Playwright report is missing integer stats.${key}`);
           }
-          if (stats.expected < 23 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0) {
-            throw new Error(`Authenticated E2E report rejected: expected=${stats.expected}, unexpected=${stats.unexpected}, skipped=${stats.skipped}, flaky=${stats.flaky}. Require all 23 baseline tests and zero failures/skips/flakes.`);
+          if (stats.expected < 25 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0) {
+            throw new Error(`Authenticated E2E report rejected: expected=${stats.expected}, unexpected=${stats.unexpected}, skipped=${stats.skipped}, flaky=${stats.flaky}. Require all 25 baseline tests and zero failures/skips/flakes.`);
           }
 
           const tests = [];
@@ -557,8 +557,8 @@ jobs:
           };
           for (const suite of report.suites || []) visit(suite);
 
-          if (tests.length < 23) {
-            throw new Error(`Authenticated E2E report contains only ${tests.length} test records; require at least 23.`);
+          if (tests.length < 25) {
+            throw new Error(`Authenticated E2E report contains only ${tests.length} test records; require at least 25.`);
           }
           const incomplete = tests.filter(test => !test.results.length || test.results.at(-1)?.status !== "passed");
           if (incomplete.length) {
