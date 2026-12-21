@@ -108,13 +108,16 @@ for (const viewport of viewports) {
           await page.goto("/videos");
           await expect(page.getByRole("heading", { name: "Não foi possível carregar o feed" })).toHaveCount(0);
           const demoShelf = page.locator('section[aria-label="Exemplos de vídeos demonstrativos"]');
-          if (await demoShelf.isVisible().catch(() => false)) {
+          const publishedClip = page.locator('[id].snap-start').first();
+          // Wait for the asynchronous feed request to settle into either a
+          // published clip or the editorial demo shelf before branching.
+          await expect(demoShelf.or(publishedClip)).toBeVisible();
+          if (await demoShelf.isVisible()) {
             await expect(demoShelf.getByRole("heading", { name: "Conheça os formatos que farão parte do RUBI Vídeos" })).toBeVisible();
             await expect(demoShelf.locator("article")).toHaveCount(3);
             await expect(demoShelf.getByText("DEMONSTRAÇÃO · VÍDEOS NÃO PUBLICADOS")).toBeVisible();
           } else {
-            await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
-            await expect(page.locator('[id].snap-start').first()).toBeVisible();
+            await expect(publishedClip).toBeVisible();
           }
         }
         if (profile.proof === "merchant") {
