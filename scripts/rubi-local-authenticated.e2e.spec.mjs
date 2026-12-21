@@ -320,13 +320,13 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const nameField = page.getByPlaceholder("Como podemos chamar você?");
   await nameField.fill(displayName);
   await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
-  await expect.poll(async () => new URL(page.url()).pathname, { timeout: 12000 }).toBe("/feed");
+  await page.waitForTimeout(5000);
   if (new URL(page.url()).pathname !== "/feed") {
-    const visibleErrors = await page.locator("[data-sonner-toast]").allTextContents().catch(() => []);
-    const pageText = (await page.locator("body").innerText()).slice(-1800);
+    const visibleErrors = await page.locator("[data-sonner-toast], [role='status'], [role='alert']").allTextContents().catch(() => []);
+    const pageText = (await page.locator("body").innerText()).slice(-2400);
     throw new Error(
-      "Consumer onboarding did not navigate to Feed. Toast: " +
-      (visibleErrors.join(" | ") || "none") +
+      "Consumer onboarding did not navigate to Feed. Current URL: " + page.url() +
+      ". Toast/status: " + (visibleErrors.join(" | ") || "none") +
       ". Visible page tail: " + pageText,
     );
   }
