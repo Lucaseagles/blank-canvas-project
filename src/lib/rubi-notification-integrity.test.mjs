@@ -109,3 +109,18 @@ test("consumer interest score updates are atomic and service-role-only", () => {
   assert.doesNotMatch(api, /from\("user_interests"\)\.select\("score"\)/);
   assert.match(types, /increment_user_interest_score: \{[\s\S]*?p_category_id: string; p_delta: number; p_user_id: string[\s\S]*?Returns: number/);
 });
+
+test("consumer signal analytics and interest score commit atomically", () => {
+  const migration = read("../../supabase/migrations/20261220130000_atomic_consumer_interest_score.sql");
+  const api = read("./personalization.functions.ts");
+  const types = read("../integrations/supabase/types.ts");
+  assert.match(migration, /function public\.record_consumer_interest_signal\([\s\S]*?insert into public\.analytics_events[\s\S]*?insert into public\.user_interests[\s\S]*?on conflict \(user_id, category_id\)/);
+  assert.match(migration, /revoke all on function public\.record_consumer_interest_signal\(uuid, uuid, text, numeric, jsonb\) from anon, authenticated/);
+  assert.match(migration, /grant execute on function public\.record_consumer_interest_signal\(uuid, uuid, text, numeric, jsonb\) to service_role/);
+  assert.match(api, /categoryId: z\.string\(\)\.uuid\(\)/);
+  assert.match(api, /await verifyOptionalUser\(userId\)/);
+  assert.match(api, /rpc\("record_consumer_interest_signal"/);
+  assert.doesNotMatch(api, /from\("analytics_events"\)\.insert/);
+  assert.doesNotMatch(api, /rpc\("increment_user_interest_score"/);
+  assert.match(types, /record_consumer_interest_signal: \{[\s\S]*?p_event_type: string[\s\S]*?Returns: number/);
+});
