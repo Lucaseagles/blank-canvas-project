@@ -45,7 +45,16 @@ export const completeRubiOnboarding=createServerFn({method:"POST"})
    p_name:data.displayName,p_business_name:data.businessName,p_instagram:data.instagram,
    p_document:data.document,p_notes:data.notes,p_answers:data.answers,p_categories:data.categoryIds
   });
-  if(error)throw error;
+  if(error){
+   // Keep database diagnostics server-side; the browser receives only a stable
+   // message, while CI/server logs retain the Postgres code needed for root-cause work.
+   console.error("[RUBI onboarding] atomic profile RPC rejected",{
+    code:typeof error.code==="string"?error.code:"unknown",
+    message:typeof error.message==="string"?error.message:"unknown",
+    audience:data.audience
+   });
+   throw new Error("Não foi possível concluir o cadastro. Código: RUBI-ONBOARDING-RPC.");
+  }
   if(!rows?.[0]?.saved_id)throw new Error("O cadastro e as preferências não foram confirmados.");
   if(data.audience==="partner"&&data.partnerType==="affiliate"){
    try{await (supabaseAdmin as any).from("analytics_events").insert({
