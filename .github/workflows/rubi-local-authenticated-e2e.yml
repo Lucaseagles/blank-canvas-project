@@ -538,8 +538,8 @@ jobs:
           for (const key of requiredStats) {
             if (!Number.isInteger(stats[key])) throw new Error(`Playwright report is missing integer stats.${key}`);
           }
-          if (stats.expected < 22 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0) {
-            throw new Error(`Authenticated E2E report rejected: expected=${stats.expected}, unexpected=${stats.unexpected}, skipped=${stats.skipped}, flaky=${stats.flaky}. Require all 22 baseline tests and zero failures/skips/flakes.`);
+          if (stats.expected < 23 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0) {
+            throw new Error(`Authenticated E2E report rejected: expected=${stats.expected}, unexpected=${stats.unexpected}, skipped=${stats.skipped}, flaky=${stats.flaky}. Require all 23 baseline tests and zero failures/skips/flakes.`);
           }
 
           const tests = [];
@@ -557,8 +557,8 @@ jobs:
           };
           for (const suite of report.suites || []) visit(suite);
 
-          if (tests.length < 22) {
-            throw new Error(`Authenticated E2E report contains only ${tests.length} test records; require at least 22.`);
+          if (tests.length < 23) {
+            throw new Error(`Authenticated E2E report contains only ${tests.length} test records; require at least 23.`);
           }
           const incomplete = tests.filter(test => !test.results.length || test.results.at(-1)?.status !== "passed");
           if (incomplete.length) {
@@ -577,18 +577,19 @@ jobs:
             "Consumidor não recebe Story cuja revisão do movimento ficou obsoleta",
             "Master não publica Story com produto inativo",
             "Master não publica Story com fornecedor inativo",
+            "MASTER creates, publishes, edits and unpublishes a product visible in the consumer store",
             "email confirmation preserves partner_ref and installs first-touch acquisition"
           ];
           for (const scenario of requiredScenarios) {
             const matches = tests.filter(test => test.title.includes(scenario));
-            const requiredMatches = scenario.startsWith("email confirmation")
+            const requiredMatches = scenario.startsWith("email confirmation") || scenario.startsWith("MASTER creates, publishes")
               ? matches.length < 1
               : matches.length < 2;
             if (requiredMatches) {
               throw new Error(`Required mobile/desktop E2E scenario is missing or incomplete: ${scenario} (found ${matches.length}).`);
             }
           }
-          console.log(`Authenticated E2E report accepted: ${tests.length} test records, all final results passed, all 11 required scenarios present on mobile and desktop, zero unexpected/skipped/flaky.`);
+          console.log(`Authenticated E2E report accepted: ${tests.length} test records, all final results passed, all required profile/editorial scenarios present on mobile and desktop, plus the catalog CRUD journey, zero unexpected/skipped/flaky.`);
           NODE
       - name: Publish non-secret test evidence
         if: always()
