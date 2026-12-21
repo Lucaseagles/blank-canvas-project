@@ -1147,23 +1147,33 @@ export type Database = {
       favorites: {
         Row: {
           created_at: string | null
+          hub_product_id: string | null
           id: string
           product_id: string | null
           user_id: string | null
         }
         Insert: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id?: string | null
         }
         Update: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "favorites_hub_product_id_fkey"
+            columns: ["hub_product_id"]
+            isOneToOne: false
+            referencedRelation: "hub_products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "favorites_product_id_fkey"
             columns: ["product_id"]
@@ -1221,6 +1231,7 @@ export type Database = {
       hidden_from_recently_viewed: {
         Row: {
           hidden_at: string
+          hub_product_id: string | null
           id: string
           product_id: string | null
           user_id: string
@@ -1228,6 +1239,7 @@ export type Database = {
         }
         Insert: {
           hidden_at?: string
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id: string
@@ -1235,12 +1247,20 @@ export type Database = {
         }
         Update: {
           hidden_at?: string
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id?: string
           video_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "hidden_from_recently_viewed_hub_product_id_fkey"
+            columns: ["hub_product_id"]
+            isOneToOne: false
+            referencedRelation: "hub_products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "hidden_from_recently_viewed_product_id_fkey"
             columns: ["product_id"]
