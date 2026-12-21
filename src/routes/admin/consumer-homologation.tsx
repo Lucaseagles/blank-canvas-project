@@ -162,7 +162,7 @@ function ConsumerHomologationPage() {
                 <div className="flex items-center justify-between gap-2"><Badge className="bg-white/85 text-[#654a78]">{label}</Badge><span className="text-xs font-semibold opacity-75">{item.topic}</span></div>
                 <div><p className="text-2xl font-black leading-tight">{item.title}</p><p className="mt-2 text-xs opacity-75">Mídia final aguardando aprovação</p></div>
               </div>
-              <CardContent className="space-y-3 p-4"><p className="text-sm leading-6 text-muted-foreground">{item.summary}</p><p className="text-xs text-muted-foreground">{item.disclosure}</p><div className="flex flex-wrap gap-2">{relatedProducts.map((product) => <Badge key={product.id} variant="outline">{product.name}</Badge>)}</div><Button className="w-full" variant="outline" disabled={relatedProducts.length === 0} onClick={() => openProduct(relatedProducts[0].id)}>Explorar produtos relacionados</Button></CardContent>
+              <CardContent className="space-y-3 p-4"><p className="text-sm leading-6 text-muted-foreground">{item.summary}</p><p className="text-xs text-muted-foreground">{item.disclosure}</p><div className="flex flex-wrap gap-2">{relatedProducts.map((product) => <Badge key={product.id} variant="outline">{product.name}</Badge>)}</div><Button className="w-full" variant="outline" disabled={relatedProducts.length === 0} onClick={() => { const firstRelatedProduct = relatedProducts[0]; if (firstRelatedProduct) openProduct(firstRelatedProduct.id); }}>Explorar produtos relacionados</Button></CardContent>
             </Card>;
           })}
         </div>
