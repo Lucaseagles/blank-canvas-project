@@ -3,18 +3,18 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowRight, BookOpen, Package, Sparkles } from "lucide-react";
 import { consumerDemoFeed, consumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
 
-type DemoShelfProps = { area: "feed" | "store" | "achadinhos" };
+type DemoShelfProps = { area: "feed" | "store" | "achadinhos" | "search" | "categories" };
 const areaCopy = {
   feed: { eyebrow: "RUBI EDIT · CONTEÚDO DE EXEMPLO", title: "Inspirações para descobrir", description: "Exemplos editoriais conectam uma ideia, uma necessidade e produtos relacionados. São demonstrações, não publicações ou campanhas reais." },
-  store: { eyebrow: "RUBI STORE · CONCEITOS DE PRODUTO", title: "Veja como cada coleção ganha contexto", description: "Conceitos visuais para validar a apresentação do catálogo. Não representam produtos cadastrados, estoque, preços ou ofertas disponíveis." },\n  achadinhos: { eyebrow: "ACHADINHOS · DESCOBERTAS DEMONSTRATIVAS", title: "Descobertas que merecem contexto", description: "Exemplos de como apresentar utilidade, critérios de escolha e cuidados antes de comprar. Não são ofertas, preços ou produtos reais." },
+  store: { eyebrow: "RUBI STORE · CONCEITOS DE PRODUTO", title: "Veja como cada coleção ganha contexto", description: "Conceitos visuais para validar a apresentação do catálogo. Não representam produtos cadastrados, estoque, preços ou ofertas disponíveis." },\n  achadinhos: { eyebrow: "ACHADINHOS · DESCOBERTAS DEMONSTRATIVAS", title: "Descobertas que merecem contexto", description: "Exemplos de como apresentar utilidade, critérios de escolha e cuidados antes de comprar. Não são ofertas, preços ou produtos reais." },\n  search: { eyebrow: "BUSCA · RESULTADOS DE DEMONSTRAÇÃO", title: "Veja como a busca organiza as descobertas", description: "Exemplos fictícios para testar termos, categorias e intenção de compra. Não representam produtos reais disponíveis." },\n  categories: { eyebrow: "CATEGORIAS · NAVEGAÇÃO DE EXEMPLO", title: "Explore por necessidade e contexto", description: "Exemplos de organização editorial por categoria. A listagem real depende das categorias ativas e dos produtos publicados no catálogo." },
 } as const;
 
 export function ConsumerDemoShelf({ area }: DemoShelfProps) {
   const copy = areaCopy[area];
   const feedItems = area === "feed" ? consumerDemoFeed : [];
-  const products = consumerDemoProducts.filter((product) => product.area === (area === "achadinhos" ? "achadinhos" : "store"));
+  const products = consumerDemoProducts.filter((product) => area === "search" ? true : product.area === (area === "achadinhos" ? "achadinhos" : "store"));
   return (
-    <section aria-label={area === "feed" ? "Exemplos demonstrativos do Feed" : area === "store" ? "Exemplos demonstrativos da RUBI Store" : "Exemplos demonstrativos de Achadinhos"} className="space-y-5 rounded-[1.75rem] border border-dashed border-primary/35 bg-gradient-to-br from-primary/[.045] via-card to-card p-5 sm:p-7">
+    <section aria-label={area === "feed" ? "Exemplos demonstrativos do Feed" : area === "store" ? "Exemplos demonstrativos da RUBI Store" : area === "achadinhos" ? "Exemplos demonstrativos de Achadinhos" : area === "search" ? "Exemplos demonstrativos da Busca" : "Exemplos demonstrativos de Categorias"} className="space-y-5 rounded-[1.75rem] border border-dashed border-primary/35 bg-gradient-to-br from-primary/[.045] via-card to-card p-5 sm:p-7">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl space-y-2">
           <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary"><Sparkles className="mr-1 h-3 w-3"/> DEMONSTRAÇÃO · SEM DADOS COMERCIAIS</Badge>
