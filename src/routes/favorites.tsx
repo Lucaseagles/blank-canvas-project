@@ -26,12 +26,19 @@ export const Route = createFileRoute('/favorites')({
 
 function FavoritesPage() {
   const [userId, setUserId] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const getFavsFn = useServerFn(getFavorites);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setUserId(user.id);
+    let active = true;
+    supabase.auth.getUser().then(({ data: { user }, error }) => {
+      if (!active) return;
+      if (!error && user) setUserId(user.id);
+      setAuthLoading(false);
+    }).catch(() => {
+      if (active) setAuthLoading(false);
     });
+    return () => { active = false; };
   }, []);
 
   const { data: favorites, isLoading } = useQuery({
@@ -40,7 +47,11 @@ function FavoritesPage() {
     enabled: !!userId,
   });
 
-  if (!userId && !isLoading) {
+  if (authLoading || (!userId && isLoading)) {
+    return <div className="container mx-auto py-24 px-4"><div className="mx-auto h-12 w-12 animate-pulse rounded-full bg-muted/30" aria-label="Carregando favoritos" /></div>;
+  }
+
+  if (!userId) {
     return (
       <div className="container mx-auto py-24 px-4 text-center space-y-8">
         <div className="w-24 h-24 rounded-[2rem] bg-muted/20 border border-glass-border flex items-center justify-center mx-auto">
