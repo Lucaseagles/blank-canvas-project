@@ -274,7 +274,7 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const unique = Date.now();
   const email = `rubi-consumer-${unique}@example.test`;
   const password = `Rubi-QA-${unique}-Aa9!`;
-  const displayName = "RUBI Consumer Fresh Signup QA";
+  const displayName = `RUBI Consumer Fresh Signup QA ${unique}`;
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 
   await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
