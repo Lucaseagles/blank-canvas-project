@@ -21,11 +21,20 @@ export const updateInterestScore = createServerFn({ method: "POST" })
       await supabaseAdmin.from("analytics_events").insert({ user_id: userId, event_type: action, metadata: { category_id: categoryId, ...metadata } });
       const weights = await loadWeights();
       const weight = (weights as any)[action] || 0;
-      const { data: existing, error: fetchError } = await supabaseAdmin.from("user_interests").select("score").eq("user_id", userId).eq("category_id", categoryId).maybeSingle();
-      if (fetchError) throw fetchError;
-      if (existing) await supabaseAdmin.from("user_interests").update({ score: Number(existing.score) + weight, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("category_id", categoryId);
-      else await supabaseAdmin.from("user_interests").insert({ user_id: userId, category_id: categoryId, score: weight });
-      if (action === 'video_complete') await supabaseAdmin.rpc('grant_points', { _user_id: userId, _action_key: 'video_complete', _ref_id: metadata?.['video_id'] });
+      const { error: scoreError } = await supabaseAdmin.rpc("increment_user_interest_score", {
+        p_user_id: userId,
+        p_category_id: categoryId,
+        p_delta: weight,
+      });
+      if (scoreError) throw scoreError;
+      if (action === "video_complete") {
+        const { error: pointsError } = await supabaseAdmin.rpc("grant_points", {
+          _user_id: userId,
+          _action_key: "video_complete",
+          _ref_id: metadata?.["video_id"],
+        });
+        if (pointsError) console.error("Video completion points were not granted:", pointsError);
+      }
       return { success: true };
     } catch (error) {
       console.error("Error updating interest score:", error);
