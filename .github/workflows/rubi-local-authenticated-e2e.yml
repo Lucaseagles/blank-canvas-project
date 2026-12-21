@@ -78,7 +78,8 @@ concurrency:
 
 jobs:
   authenticated-local:
-    runs-on: ubuntu-latest
+    # Pin to the Playwright-supported GitHub image; ubuntu-latest currently resolves to 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
