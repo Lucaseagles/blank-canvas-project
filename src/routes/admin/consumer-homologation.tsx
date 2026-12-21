@@ -22,6 +22,8 @@ function ConsumerHomologationPage() {
   const [authError, setAuthError] = useState(false);
   const [area, setArea] = useState<ConsumerDemoArea>("store");
   const [query, setQuery] = useState("");
+  const [searchAll, setSearchAll] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(() => new Set());
   const [favorites, setFavorites] = useState<Set<string>>(() => new Set());
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
@@ -51,9 +53,12 @@ function ConsumerHomologationPage() {
     setRecentlyViewed((current) => [id, ...current.filter((item) => item !== id)].slice(0, 5));
   };
 
+  const categories = useMemo(() => Array.from(new Set(consumerDemoProducts.map((product) => product.category))).sort((a, b) => a.localeCompare(b, "pt-BR")), []);
   const products = useMemo(() => consumerDemoProducts.filter((product) =>
-    product.area === area && [product.name, product.category, product.tagline, product.description].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR").trim())
-  ), [area, query]);
+    (searchAll || product.area === area) &&
+    (selectedCategories.size === 0 || selectedCategories.has(product.category)) &&
+    [product.name, product.category, product.tagline, product.description, product.editorialAngle].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR").trim())
+  ), [area, query, searchAll, selectedCategories]);
 
   if (authorized !== true) {
     return <main className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-5"><Card className="w-full"><CardHeader className="items-center text-center"><LockKeyhole className="h-9 w-9 text-muted-foreground"/><CardTitle>Área de homologação restrita</CardTitle><CardDescription>{authError ? "Acesso permitido somente ao Owner/Shadow Master autenticado." : "Verificando autorização..."}</CardDescription></CardHeader></Card></main>;
@@ -85,7 +90,14 @@ function ConsumerHomologationPage() {
             <Button variant={area === "achadinhos" ? "default" : "outline"} onClick={() => setArea("achadinhos")}><ShoppingBasket className="mr-2 h-4 w-4"/>Achadinhos</Button>
           </div>
         </div>
-        <div className="relative max-w-xl"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar produto, categoria ou necessidade..." className="pl-10"/></div>
+        <div className="space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative w-full max-w-xl"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar produto, categoria ou necessidade..." className="pl-10"/></div>
+            <Button type="button" variant={searchAll ? "default" : "outline"} onClick={() => setSearchAll((value) => !value)}>{searchAll ? "Buscando em todos os catálogos" : "Buscar em Store + Achadinhos"}</Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted-foreground">Filtrar categorias:</span>{categories.map((category) => <Button key={category} type="button" size="sm" variant={selectedCategories.has(category) ? "default" : "outline"} onClick={() => setSelectedCategories((current) => { const next = new Set(current); if (next.has(category)) next.delete(category); else next.add(category); return next; })}>{category}</Button>)}{selectedCategories.size > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedCategories(new Set())}>Limpar filtros</Button>}</div>
+          {searchAll && <p className="text-xs text-muted-foreground">Busca ampliada: os resultados continuam identificados por RUBI Store ou Achadinhos; os catálogos não são fundidos.</p>}
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {products.map((product) => (
             <Card key={product.id} className="group overflow-hidden border-border/70 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
@@ -96,7 +108,7 @@ function ConsumerHomologationPage() {
                 <Button size="icon" variant="secondary" className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90" aria-label={favorites.has(product.id) ? "Remover dos favoritos de teste" : "Salvar nos favoritos de teste"} onClick={() => setFavorites((current) => { const next = new Set(current); if (next.has(product.id)) next.delete(product.id); else next.add(product.id); return next; })}><Heart className={favorites.has(product.id) ? "h-4 w-4 fill-current text-rose-600" : "h-4 w-4"}/></Button>
               </div>
               <CardHeader className="space-y-2 pb-3"><div className="flex items-center justify-between gap-2"><Badge variant="outline">{product.category}</Badge><span className="text-xs font-bold text-muted-foreground">PREÇO ILUSTRATIVO</span></div><CardTitle className="text-xl">{product.name}</CardTitle><CardDescription>{product.tagline}</CardDescription></CardHeader>
-              <CardContent className="space-y-4"><p className="text-sm leading-6 text-muted-foreground">{product.description}</p><div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Direção editorial</p><p className="mt-1 text-sm">{product.editorialAngle}</p></div><div className="flex items-center justify-between border-t pt-4"><span className="text-xl font-black">{money(product.priceCents)}</span><Button variant="outline" onClick={() => openProduct(product.id)}>Ver detalhes</Button></div></CardContent>
+              <CardContent className="space-y-4"><p className="text-sm leading-6 text-muted-foreground">{product.description}</p><div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Direção editorial</p><p className="mt-1 text-sm">{product.editorialAngle}</p></div><div className="flex items-center justify-between border-t pt-4"><span className="text-xl font-black">{money(product.priceCents)}</span><div className="flex items-center gap-2"><Badge variant="outline">{product.area === "store" ? "Store" : "Achadinho"}</Badge><Button variant="outline" onClick={() => openProduct(product.id)}>Ver detalhes</Button></div></div></CardContent>
             </Card>
           ))}
         </div>
