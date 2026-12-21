@@ -112,7 +112,7 @@ for (const viewport of viewports) {
           await expect(publishedClip.or(emptyState)).toBeVisible();
           if (await emptyState.isVisible()) {
             await expect(page.getByText("Nenhum vídeo foi publicado ainda. Volte logo para o conteúdo de descoberta mais recente.")).toBeVisible();
-            await expect(page.getByRole("link", { name: "Voltar para o Início" })).toBeVisible();
+            await expect(page.getByRole("link", { name: "Voltar para o Início" }).first()).toBeVisible();
           } else {
             await expect(publishedClip).toBeVisible();
           }
