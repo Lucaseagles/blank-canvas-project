@@ -48,28 +48,25 @@ jobs:
                    current_setting('default_transaction_read_only'),
                    current_setting('transaction_read_only'),
                    coalesce((select ssl from pg_stat_ssl where pid=pg_backend_pid()),false),
-                   r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication,
-                   r.rolbypassrls,
+                   r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication, r.rolbypassrls,
                    has_database_privilege(current_user,current_database(),'CREATE'),
                    has_schema_privilege(current_user,'public','CREATE'),
                    exists (
-                     select 1
-                     from pg_class c
-                     join pg_namespace n on n.oid=c.relnamespace
-                     where n.nspname='public'
-                       and c.relkind in ('r','p','v','m','f')
-                       and (
-                         has_table_privilege(current_user,c.oid,'INSERT')
+                     select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                     where n.nspname='public' and c.relkind in ('r','p','v','m','f')
+                       and (has_table_privilege(current_user,c.oid,'INSERT')
                          or has_table_privilege(current_user,c.oid,'UPDATE')
                          or has_table_privilege(current_user,c.oid,'DELETE')
                          or has_table_privilege(current_user,c.oid,'TRUNCATE')
                          or has_table_privilege(current_user,c.oid,'REFERENCES')
-                         or has_table_privilege(current_user,c.oid,'TRIGGER')
-                       )
+                         or has_table_privilege(current_user,c.oid,'TRIGGER'))
                    )
             from pg_roles r where r.rolname=current_user
           ")"
           IFS=
+          [[ "$role" == "rubi_production_audit" ]] || { echo "::error::Unexpected production role; expected rubi_production_audit."; exit 1; }
+          [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$ssl" == "t" ]] || { echo "::error::Production connection is not read-only over TLS."; exit 1; }
+          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" && "$bypass_rls" == "f" && "$db_create" == "f" && "$public_create" == "f" && "$table_write" == "f" ]] || { echo "::error::Production audit role has elevated or write privileges."; exit 1; }
 
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
             select jsonb_pretty(jsonb_build_object(
@@ -173,10 +170,10 @@ jobs:
             ${{ runner.temp }}/rubi-production-schema-audit-result.json
           if-no-files-found: warn
           retention-days: 14
-\t' read -r role default_ro tx_ro ssl is_super can_createdb can_createrole can_replication bypass_rls db_create public_schema_create public_table_write <<< "$role_check"
-          [[ "$role" == "rubi_production_audit" ]] || { echo "::error::Unexpected production role; expected rubi_production_audit."; exit 1; }
+\t' read -r role default_ro tx_ro ssl is_super can_createdb can_createrole can_replication bypass_rls db_create public_create table_write <<< "$role_check"
+          [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected production role."; exit 1; }
           [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$ssl" == "t" ]] || { echo "::error::Production connection is not read-only over TLS."; exit 1; }
-          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" && "$bypass_rls" == "f" && "$db_create" == "f" && "$public_schema_create" == "f" && "$public_table_write" == "f" ]] || { echo "::error::Production audit role has elevated or write privileges."; exit 1; }
+          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" && "$db_create" == "f" ]] || { echo "::error::Production role has elevated database privileges."; exit 1; }
 
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
             select jsonb_pretty(jsonb_build_object(
