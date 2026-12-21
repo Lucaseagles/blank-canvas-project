@@ -19,6 +19,22 @@ BEGIN
 END
 $$;
 
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'hidden_from_recently_viewed_exactly_one_target'
+      AND conrelid = 'public.hidden_from_recently_viewed'::regclass
+  ) THEN
+    ALTER TABLE public.hidden_from_recently_viewed
+      ADD CONSTRAINT hidden_from_recently_viewed_exactly_one_target
+      CHECK (num_nonnulls(product_id, hub_product_id, video_id) = 1) NOT VALID;
+    ALTER TABLE public.hidden_from_recently_viewed
+      VALIDATE CONSTRAINT hidden_from_recently_viewed_exactly_one_target;
+  END IF;
+END
+$;
+
 CREATE INDEX IF NOT EXISTS idx_hidden_recent_hub_product
   ON public.hidden_from_recently_viewed(user_id, hub_product_id)
   WHERE hub_product_id IS NOT NULL;
