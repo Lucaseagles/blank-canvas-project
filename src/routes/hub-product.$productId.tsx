@@ -58,7 +58,7 @@ function HubProductDetail() {
     if (!auth.user) { toast.error("Entre na sua conta para salvar esta oferta."); return; }
     setFavoriteBusy(true);
     try {
-      const result = await toggleFavorite({ data: { hubProductId: productId } });
+      const result = await toggleHubFavorite({ data: { hubProductId: productId } });
       setIsFavorited(result.favorited);
       toast.success(result.favorited ? "Oferta salva nos favoritos." : "Oferta removida dos favoritos.");
     } catch {
