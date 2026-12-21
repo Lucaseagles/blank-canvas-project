@@ -224,7 +224,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
   const consumerPage = await consumerContext.newPage();
   try {
     await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
-    await expect(consumerPage.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(consumerPage.getByLabel("Apresentação do produto").getByRole("heading", { name: title, exact: true })).toBeVisible();
 
     const addFavorite = consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true });
     await expect(addFavorite).toBeVisible();
