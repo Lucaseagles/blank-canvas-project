@@ -90,7 +90,7 @@ test("Hub favorites are authenticated, owner-scoped and isolated from legacy pro
   assert.match(engagement, /export const toggleHubFavorite[\\s\\S]*?middleware\\(\\[requireSupabaseAuth\\]\\)/);
   assert.match(engagement, /eq\\("user_id", userId\\)[\\s\\S]*?eq\\("hub_product_id", hubProductId\\)/);
   assert.match(engagement, /product_id: null, hub_product_id: hubProductId/);
-  assert.match(engagement, /select\\("product_id,hub_product_id,products/);
+  assert.match(engagement, /select\("product_id,hub_product_id,products/);
   assert.match(engagement, /hub_suppliers!inner\\(active,checkout_host\\)/);
   assert.match(engagement, /approvedRubiCheckout\\(p\\)/);
   assert.match(engagement, /row\\.hub_product_id/);
