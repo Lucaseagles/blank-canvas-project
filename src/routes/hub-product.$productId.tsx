@@ -42,7 +42,8 @@ function HubProductDetail() {
     const campaign = attribution?.campaign ?? null;
     void trackRubiEvent(RUBI_EVENT.PRODUCT_OFFER_VIEWED, {
       event_legacy_name: "RUBI_STORE_PRODUCT_VIEW",
-      product_id: product.id,
+      hub_product_id: product.id,
+      catalog_type: "hub_product",
       source,
       utm_medium: attribution ? "organic_social" : null,
       utm_campaign: campaign,
