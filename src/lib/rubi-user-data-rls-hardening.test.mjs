@@ -42,3 +42,23 @@ test("legacy public user-interest and favorites policies are removed without bre
   assert.match(catalog, /coalesce\(p\.qual, ''\)/);
   assert.match(catalog, /coalesce\(p\.with_check, ''\)/);
 });
+
+
+test("consumer interest RPC stays server-only and feed ranking remains consent-first", () => {
+  const migration = read("../../supabase/migrations/20261220130000_atomic_consumer_interest_score.sql");
+  const server = read("./personalization.server.ts");
+  const personalization = read("./personalization.functions.ts");
+
+  assert.match(migration, /security invoker/i);
+  assert.match(migration, /revoke all on function public\\.record_consumer_interest_signal[\\s\\S]*?from public/i);
+  assert.match(migration, /from anon, authenticated/i);
+  assert.match(migration, /to service_role/i);
+  assert.match(migration, /insert into public\\.analytics_events[\\s\\S]*?insert into public\\.user_interests/i);
+  assert.match(server, /authorization/);
+  assert.match(server, /client\\.auth\\.getClaims\\(token\\)/);
+  assert.match(server, /data\\?\\.claims\\?\\.sub !== userId/);
+  assert.match(personalization, /await verifyOptionalUser\\(userId\\)/);
+  assert.match(personalization, /rpc\\("record_consumer_interest_signal"/);
+  assert.match(personalization, /preferred_categories/);
+  assert.doesNotMatch(personalization, /from\\("user_interests"\\)/);
+});
