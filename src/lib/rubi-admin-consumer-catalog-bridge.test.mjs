@@ -45,7 +45,7 @@ test("consumer signup preserves the selected audience and handles email confirma
   assert.match(register, /emailRedirectTo:/);
   assert.match(auth, /signup: z\.enum\(\["1"\]\)\.optional\(\)/);
   assert.match(auth, /search\.signup === "1"/);
-  assert.match(auth, /Confirme seu e-mail/);
+  assert.match(auth, /Falta só confirmar seu e-mail/);
 });
 
 test("consumer login sends a completed consumer profile to the feed", () => {
