@@ -3,6 +3,7 @@ import { getPersonalizedFeed } from "@/lib/personalization.functions";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useServerFn } from "@tanstack/react-start";
 import { RubiConsumerExperienceHero } from "@/components/store/RubiConsumerExperienceHero";
+import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 import { RubiStorefrontEntry } from "@/components/store/RubiStorefrontEntry";
 import { RubiConversionGuide } from "@/components/growth/RubiConversionGuide";
 import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMovementShelf";
@@ -29,6 +30,7 @@ function FeedPage() {
       <Link to="/creators" className="text-muted-foreground hover:text-foreground hover:underline">Conheça o programa de criadores</Link>
     </nav>
     <RubiConversionGuide audience="consumer" />
+    <ConsumerDemoShelf area="feed" />
     <RubiApprovedMovementShelf />
     <section aria-labelledby="rubi-feed-title" className="space-y-6">
       <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-4"><h2 id="rubi-feed-title" className="text-xl font-semibold tracking-tight sm:text-2xl">Produtos para descobrir</h2><Link to="/hub-shop" className="shrink-0 text-sm font-medium text-primary hover:underline">Ver loja</Link></div>
