@@ -145,13 +145,11 @@ for (const viewport of viewports) {
 }
 
 
-// Real local email-confirmation round trip: signup -> Mailpit message -> Supabase
-// verification link -> /auth callback -> authenticated server-side first-touch binding.
 // Real admin CRUD journey against the disposable local Supabase catalog.
 test("MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", async ({ page }) => {
   const unique = Date.now();
-  const title = \`RUBI QA Catalog CRUD \${unique}\`;
-  const editedDescription = \`Descrição atualizada pelo E2E local \${unique}\`;
+  const title = `RUBI QA Catalog CRUD ${unique}`;
+  const editedDescription = `Descrição atualizada pelo E2E local ${unique}`;
   const supplierId = process.env.RUBI_QA_CATALOG_SUPPLIER_ID;
   const supplierName = process.env.RUBI_QA_CATALOG_SUPPLIER_NAME;
   if (!supplierId || !supplierName) throw new Error("Missing disposable catalog supplier fixture.");
@@ -165,7 +163,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
   await expect(supplierSelect.locator("option", { hasText: supplierName })).toHaveValue(supplierId);
   await supplierSelect.selectOption(supplierId);
   await page.getByLabel("Nome do produto", { exact: true }).fill(title);
-  await page.getByLabel("SKU", { exact: true }).fill(\`RUBI-QA-\${unique}\`);
+  await page.getByLabel("SKU", { exact: true }).fill(`RUBI-QA-${unique}`);
   await page.getByLabel("Categoria", { exact: true }).fill("QA local");
   await page.getByLabel("Preço consumidor (R$)", { exact: true }).fill("19.90");
   await page.getByLabel("Custo fornecedor (R$)", { exact: true }).fill("8.00");
@@ -199,6 +197,8 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
 });
 
+// Real local email-confirmation round trip: signup -> Mailpit message -> Supabase
+// verification link -> /auth callback -> authenticated server-side first-touch binding.
 test("email confirmation preserves partner_ref and installs first-touch acquisition", async ({ page }) => {
   const code = process.env.RUBI_QA_PARTNER_REFERRAL_CODE;
   const supabaseUrl = process.env.SUPABASE_URL;
