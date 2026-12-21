@@ -10,7 +10,7 @@ test("the admin navigation clearly separates RUBI Store catalog from affiliate c
   assert.match(sidebar, /name:"Produtos · Catálogo afiliado",path:"\/admin\/products"/);
 });
 
-test("RUBI Store admin writes and consumer catalog reads the same hub_products source", () => {
+test("legacy product admin warns and links to the canonical RUBI Store catalog", () => {\n  const legacyPage = read("../routes/admin/products.tsx");\n  assert.match(legacyPage, /Este é o catálogo afiliado/);\n  assert.match(legacyPage, /hub_products/);\n  assert.match(legacyPage, /navigate\\(\\{to:"\\/admin\\/hub-catalog"\\}\\)/);\n});\n\ntest("RUBI Store admin writes and consumer catalog reads the same hub_products source", () => {
   const admin = read("./hub-catalog.functions.ts");
   const consumer = read("./hub-catalog.functions.ts");
   assert.match(admin, /export const getHubCatalogAdmin[\s\S]*?from\("hub_products"\)/);
