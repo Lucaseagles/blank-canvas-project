@@ -7,7 +7,6 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 import { getRetailHubHistoryProducts } from "@/lib/hub-catalog.functions";
-import { getRetailHubHistoryProducts } from "@/lib/hub-catalog.functions";
 
 export const Route = createFileRoute('/history')({
   head: () => ({
