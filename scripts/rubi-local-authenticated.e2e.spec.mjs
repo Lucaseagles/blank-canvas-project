@@ -320,14 +320,23 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const nameField = page.getByPlaceholder("Como podemos chamar você?");
   await nameField.fill(displayName);
   await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
-  await page.waitForTimeout(5000);
-  if (new URL(page.url()).pathname !== "/feed") {
-    const visibleErrors = await page.locator("[data-sonner-toast], [role='status'], [role='alert']").allTextContents().catch(() => []);
+  const errorToast = page.locator('[data-sonner-toast][data-type="error"]').first();
+  const outcome = await Promise.race([
+    page.waitForURL(url => url.pathname === "/feed", { timeout: 30000 })
+      .then(() => ({ kind: "feed" as const }))
+      .catch(() => ({ kind: "timeout" as const })),
+    errorToast.waitFor({ state: "visible", timeout: 30000 })
+      .then(async () => ({ kind: "error" as const, message: await errorToast.innerText() }))
+      .catch(() => ({ kind: "timeout" as const })),
+  ]);
+  if (outcome.kind === "error") {
+    throw new Error("Consumer onboarding rejected by application: " + outcome.message);
+  }
+  if (outcome.kind === "timeout") {
     const pageText = (await page.locator("body").innerText()).slice(-2400);
     throw new Error(
       "Consumer onboarding did not navigate to Feed. Current URL: " + page.url() +
-      ". Toast/status: " + (visibleErrors.join(" | ") || "none") +
-      ". Visible page tail: " + pageText,
+      ". No visible error toast. Visible page tail: " + pageText,
     );
   }
   await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
