@@ -110,10 +110,12 @@ jobs:
       - name: Install application and browser dependencies
         run: |
           npm ci
-          # Keep Playwright isolated from the locked application dependency tree.
-          # A second project-wide npm install re-resolves dev dependencies and can
-          # select unpublished typescript-eslint versions, aborting before E2E.
-          npx --yes --package=@playwright/test@1.57.0 playwright install --with-deps chromium
+          # Install browser-test tooling outside the application dependency graph.
+          # This prevents npm from re-resolving unrelated devDependencies.
+          npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps @playwright/test@1.57.0
+          mkdir -p node_modules/@playwright
+          ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install --with-deps chromium
       - name: Defer the founding-Master gate and later migrations until the disposable owner exists
         run: |
           set -euo pipefail
@@ -520,7 +522,7 @@ jobs:
         env:
           RUBI_E2E_REPORT_PATH: ${{ runner.temp }}/rubi-local-auth-evidence.json
           RUBI_E2E_DIAGNOSTICS: "1"
-        run: npx --yes --package=@playwright/test@1.57.0 playwright test --config=rubi-local-playwright.config.mjs
+        run: "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs
       - name: Enforce complete authenticated E2E report
         if: success()
         run: |
