@@ -20,7 +20,8 @@ async function getRecent(limit = 8): Promise<RecentItem[]> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return [];
   const db = supabase as any;
-  const { data: hidden } = await db.from('hidden_from_recently_viewed').select('product_id, hub_product_id, video_id').eq('user_id', auth.user.id);
+  const { data: hidden, error: hiddenError } = await db.from('hidden_from_recently_viewed').select('product_id, hub_product_id, video_id').eq('user_id', auth.user.id);
+  if (hiddenError) throw hiddenError;
   const hiddenProducts = new Set((hidden || []).map((x: any) => x.product_id).filter(Boolean));
   const hiddenHubProducts = new Set((hidden || []).map((x: any) => x.hub_product_id).filter(Boolean));
   const hiddenVideos = new Set((hidden || []).map((x: any) => x.video_id).filter(Boolean));
