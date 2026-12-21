@@ -96,3 +96,16 @@ test("consumer discovery preferences use the unique user key for an atomic upser
   assert.match(profile, /\.from\("user_preferences"\)\.upsert\(\{ user_id: userId, preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces \}, \{ onConflict: "user_id" \}\)/);
   assert.doesNotMatch(profile, /\.from\("user_preferences"\)\.select\("id"\)/);
 });
+
+test("consumer interest score updates are atomic and service-role-only", () => {
+  const migration = read("../../supabase/migrations/20261220130000_atomic_consumer_interest_score.sql");
+  const api = read("./personalization.functions.ts");
+  const types = read("../integrations/supabase/types.ts");
+  assert.match(migration, /on conflict \(user_id, category_id\)[\s\S]*?score = coalesce\(public\.user_interests\.score, 0\) \+ excluded\.score/);
+  assert.match(migration, /revoke all on function public\.increment_user_interest_score\(uuid, uuid, numeric\) from anon, authenticated/);
+  assert.match(migration, /grant execute on function public\.increment_user_interest_score\(uuid, uuid, numeric\) to service_role/);
+  assert.match(api, /await verifyOptionalUser\(userId\)/);
+  assert.match(api, /rpc\("increment_user_interest_score"/);
+  assert.doesNotMatch(api, /from\("user_interests"\)\.select\("score"\)/);
+  assert.match(types, /increment_user_interest_score: \{[\s\S]*?p_category_id: string; p_delta: number; p_user_id: string[\s\S]*?Returns: number/);
+});
