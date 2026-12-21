@@ -19,7 +19,7 @@ BEGIN
 END
 $$;
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -33,7 +33,7 @@ BEGIN
       VALIDATE CONSTRAINT hidden_from_recently_viewed_exactly_one_target;
   END IF;
 END
-$;
+$$;
 
 CREATE INDEX IF NOT EXISTS idx_hidden_recent_hub_product
   ON public.hidden_from_recently_viewed(user_id, hub_product_id)
