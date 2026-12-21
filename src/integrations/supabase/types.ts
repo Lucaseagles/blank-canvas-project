@@ -1168,6 +1168,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "favorites_hub_product_id_fkey"
+            columns: ["hub_product_id"]
+            isOneToOne: false
+            referencedRelation: "hub_products"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "favorites_product_id_fkey"
             columns: ["product_id"]
             isOneToOne: false
@@ -1247,6 +1254,13 @@ export type Database = {
           video_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "hidden_from_recently_viewed_hub_product_id_fkey"
+            columns: ["hub_product_id"]
+            isOneToOne: false
+            referencedRelation: "hub_products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "hidden_from_recently_viewed_product_id_fkey"
             columns: ["product_id"]
