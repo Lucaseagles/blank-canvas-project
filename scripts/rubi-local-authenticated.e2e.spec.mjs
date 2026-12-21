@@ -160,8 +160,9 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
   const supplierSelect = page.getByLabel("Fornecedor", { exact: true });
   await expect(supplierSelect).toBeVisible();
-  await expect(supplierSelect.locator("option", { hasText: supplierName })).toHaveValue(supplierId);
+  await expect(supplierSelect.locator("option").filter({ hasText: supplierName })).toHaveCount(1);
   await supplierSelect.selectOption(supplierId);
+  await expect(supplierSelect).toHaveValue(supplierId);
   await page.getByLabel("Nome do produto", { exact: true }).fill(title);
   await page.getByLabel("SKU", { exact: true }).fill(`RUBI-QA-${unique}`);
   await page.getByLabel("Categoria", { exact: true }).fill("QA local");
