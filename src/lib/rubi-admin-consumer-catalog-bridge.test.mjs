@@ -19,24 +19,24 @@ test("legacy product admin warns and links to the canonical RUBI Store catalog",
 
 test("RUBI Store admin writes and consumer catalog reads the same hub_products source", () => {
   const catalog = read("./hub-catalog.functions.ts");
-  assert.match(catalog, /export const getHubCatalogAdmin[\\s\\S]*?from\\("hub_products"\\)/);
-  assert.match(catalog, /export const saveHubProductAdmin[\\s\\S]*?rubi_save_hub_product_audited/);
-  assert.match(catalog, /export const getRetailHubCatalog[\\s\\S]*?from\\("hub_products"\\)/);
-  assert.match(catalog, /\\.eq\\("active",true\\)/);
-  assert.match(catalog, /\\.eq\\("checkout_verified",true\\)/);
-  assert.match(catalog, /approvedRubiCheckout\\(p\\)/);
+  assert.match(catalog, /export const getHubCatalogAdmin[\s\S]*?from\("hub_products"\)/);
+  assert.match(catalog, /export const saveHubProductAdmin[\s\S]*?rubi_save_hub_product_audited/);
+  assert.match(catalog, /export const getRetailHubCatalog[\s\S]*?from\("hub_products"\)/);
+  assert.match(catalog, /\.eq\("active",true\)/);
+  assert.match(catalog, /\.eq\("checkout_verified",true\)/);
+  assert.match(catalog, /approvedRubiCheckout\(p\)/);
   assert.doesNotMatch(catalog, /supplier_cost/);
 });
 
 test("the consumer Store page loads the canonical RUBI Store catalog", () => {
   const shop = read("../routes/hub-shop.tsx");
   assert.match(shop, /getRetailHubCatalog/);
-  assert.match(shop, /queryKey:\\["hub-catalog","retail"\\]/);
-  assert.match(shop, /<RubiStorefrontSections\\s*\\/>/);
+  assert.match(shop, /queryKey:\["hub-catalog","retail"\]/);
+  assert.match(shop, /<RubiStorefrontSections\s*\/>/);
 });
 
 test("legacy admin product publication is not misrepresented as RUBI Store publication", () => {
   const legacyAdmin = read("./seller-center.functions.ts");
-  assert.match(legacyAdmin, /from\\("products"\\)/);
+  assert.match(legacyAdmin, /from\("products"\)/);
   assert.match(legacyAdmin, /setSellerProductStatus/);
 });
