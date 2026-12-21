@@ -33,7 +33,7 @@ test("RUBI Store admin writes and consumer catalog reads the same hub_products s
 
 test("admin product and supplier changes invalidate the consumer Store cache", () => {
   const adminCatalog = read("../routes/admin/hub-catalog.tsx");
-  const consumerCatalogKey = /invalidateQueries\\(\\{\\s*queryKey:\\s*\\["hub-catalog",\\s*"retail"\\]\\s*\\}\\)/g;
+  const consumerCatalogKey = /invalidateQueries\(\{\s*queryKey:\s*\["hub-catalog",\s*"retail"\]\s*\}\)/g;
   assert.equal([...adminCatalog.matchAll(consumerCatalogKey)].length, 2);
 });
 
