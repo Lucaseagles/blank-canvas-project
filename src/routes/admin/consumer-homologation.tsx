@@ -1,0 +1,103 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Heart, Search, ShieldCheck, Sparkles, Store, ShoppingBasket, LockKeyhole, ImageOff } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { consumerDemoCoverage, consumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
+
+export const Route = createFileRoute("/admin/consumer-homologation")({
+  ssr: false,
+  head: () => ({ meta: [{ title: "Homologação do Consumidor — RUBI Eagles" }] }),
+  component: ConsumerHomologationPage,
+});
+
+const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function ConsumerHomologationPage() {
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [authError, setAuthError] = useState(false);
+  const [area, setArea] = useState<ConsumerDemoArea>("store");
+  const [query, setQuery] = useState("");
+  const [favorites, setFavorites] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session) throw new Error("Sessão ausente.");
+        const { data: hasRole, error } = await supabase.rpc("has_role", { _user_id: session.user.id, _role: "owner" });
+        if (error || !hasRole) throw new Error("Acesso não autorizado.");
+        if (active) setAuthorized(true);
+      } catch {
+        if (active) { setAuthorized(false); setAuthError(true); }
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const products = useMemo(() => consumerDemoProducts.filter((product) =>
+    product.area === area && [product.name, product.category, product.tagline, product.description].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR").trim())
+  ), [area, query]);
+
+  if (authorized !== true) {
+    return <main className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-5"><Card className="w-full"><CardHeader className="items-center text-center"><LockKeyhole className="h-9 w-9 text-muted-foreground"/><CardTitle>Área de homologação restrita</CardTitle><CardDescription>{authError ? "Acesso permitido somente ao Owner/Shadow Master autenticado." : "Verificando autorização..."}</CardDescription></CardHeader></Card></main>;
+  }
+
+  return (
+    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+      <header className="relative overflow-hidden rounded-[2rem] border border-[#d9b2c5]/40 bg-gradient-to-br from-[#fff5f8] via-[#fffaf5] to-[#f0e5ef] p-7 text-[#51213f] shadow-[0_24px_70px_-45px_rgba(83,25,63,.4)] sm:p-10">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-64 w-64 rounded-full bg-[#dba9c2]/30 blur-3xl"/>
+        <div className="relative max-w-3xl space-y-4">
+          <Badge className="border-[#a64d78]/20 bg-white/75 text-[#7d3158]">SHADOW MASTER · AMBIENTE PRIVADO</Badge>
+          <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Experiência do consumidor</h1>
+          <p className="text-sm leading-6 text-[#765268] sm:text-base">Prévia de catálogo e cobertura editorial para validar apresentação, navegação e consistência antes de conectar fornecedores e dados comerciais reais.</p>
+          <div className="flex flex-wrap gap-2"><Badge variant="outline" className="border-[#a64d78]/30 bg-white/60 text-[#7d3158]">DEMONSTRAÇÃO</Badge><Badge variant="outline" className="border-[#a64d78]/30 bg-white/60 text-[#7d3158]">Sem checkout</Badge><Badge variant="outline" className="border-[#a64d78]/30 bg-white/60 text-[#7d3158]">Sem gravação comercial</Badge></div>
+        </div>
+      </header>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        <Card><CardContent className="flex items-center gap-3 p-5"><Store className="h-6 w-6 text-primary"/><div><p className="text-2xl font-black">3</p><p className="text-xs text-muted-foreground">Conceitos RUBI Store</p></div></CardContent></Card>
+        <Card><CardContent className="flex items-center gap-3 p-5"><ShoppingBasket className="h-6 w-6 text-primary"/><div><p className="text-2xl font-black">3</p><p className="text-xs text-muted-foreground">Conceitos Achadinhos</p></div></CardContent></Card>
+        <Card><CardContent className="flex items-center gap-3 p-5"><ShieldCheck className="h-6 w-6 text-primary"/><div><p className="text-2xl font-black">17</p><p className="text-xs text-muted-foreground">Áreas mapeadas</p></div></CardContent></Card>
+      </section>
+
+      <section className="space-y-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Catálogo de homologação</p><h2 className="mt-1 text-2xl font-black tracking-tight">Apresentação dos produtos</h2></div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant={area === "store" ? "default" : "outline"} onClick={() => setArea("store")}><Store className="mr-2 h-4 w-4"/>RUBI Store</Button>
+            <Button variant={area === "achadinhos" ? "default" : "outline"} onClick={() => setArea("achadinhos")}><ShoppingBasket className="mr-2 h-4 w-4"/>Achadinhos</Button>
+          </div>
+        </div>
+        <div className="relative max-w-xl"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar produto, categoria ou necessidade..." className="pl-10"/></div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {products.map((product) => (
+            <Card key={product.id} className="group overflow-hidden border-border/70 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+              <div className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-gradient-to-br from-[#fff2f6] via-[#f7edf3] to-[#eee5ef] text-[#8b5271]">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,.9),transparent_48%)]"/>
+                <div className="relative flex flex-col items-center gap-2"><ImageOff className="h-8 w-8 opacity-60"/><span className="text-[10px] font-bold uppercase tracking-[.18em]">Imagem aprovada pendente</span></div>
+                <Badge className="absolute left-3 top-3 bg-white/90 text-[#7d3158]">DEMONSTRAÇÃO</Badge>
+                <Button size="icon" variant="secondary" className="absolute right-3 top-3 h-9 w-9 rounded-full bg-white/90" aria-label={favorites.has(product.id) ? "Remover dos favoritos de teste" : "Salvar nos favoritos de teste"} onClick={() => setFavorites((current) => { const next = new Set(current); if (next.has(product.id)) next.delete(product.id); else next.add(product.id); return next; })}><Heart className={favorites.has(product.id) ? "h-4 w-4 fill-current text-rose-600" : "h-4 w-4"}/></Button>
+              </div>
+              <CardHeader className="space-y-2 pb-3"><div className="flex items-center justify-between gap-2"><Badge variant="outline">{product.category}</Badge><span className="text-xs font-bold text-muted-foreground">PREÇO ILUSTRATIVO</span></div><CardTitle className="text-xl">{product.name}</CardTitle><CardDescription>{product.tagline}</CardDescription></CardHeader>
+              <CardContent className="space-y-4"><p className="text-sm leading-6 text-muted-foreground">{product.description}</p><div className="rounded-xl bg-muted/50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Direção editorial</p><p className="mt-1 text-sm">{product.editorialAngle}</p></div><div className="flex items-center justify-between border-t pt-4"><span className="text-xl font-black">{money(product.priceCents)}</span><Button disabled title="Checkout indisponível no ambiente de demonstração">Ver oferta</Button></div></CardContent>
+            </Card>
+          ))}
+        </div>
+        {products.length === 0 && <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">Nenhum conceito corresponde à busca. Experimente outro termo.</CardContent></Card>}
+        <p className="text-xs text-muted-foreground">Os nomes, descrições e valores são fictícios e servem somente para avaliação visual. Imagens, especificações e condições comerciais ainda precisam de validação. Favoritos funcionam apenas durante esta sessão e não são enviados ao banco.</p>
+      </section>
+
+      <section className="space-y-4">
+        <div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Mapa de cobertura</p><h2 className="mt-1 text-2xl font-black tracking-tight">As 17 áreas da jornada</h2><p className="mt-2 text-sm text-muted-foreground">Cada linha registra três cenários de conteúdo a validar; não significa que a aba esteja implementada ou aprovada.</p></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {consumerDemoCoverage.map((item) => <Card key={item.area}><CardContent className="p-4"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary"/><h3 className="font-bold">{item.area}</h3></div><ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">{item.examples.map((example) => <li key={example}>• {example}</li>)}</ul></CardContent></Card>)}
+        </div>
+      </section>
+    </main>
+  );
+}
