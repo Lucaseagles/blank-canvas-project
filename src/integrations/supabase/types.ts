@@ -1147,18 +1147,21 @@ export type Database = {
       favorites: {
         Row: {
           created_at: string | null
+          hub_product_id: string | null
           id: string
           product_id: string | null
           user_id: string | null
         }
         Insert: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id?: string | null
         }
         Update: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id?: string | null
@@ -1221,6 +1224,7 @@ export type Database = {
       hidden_from_recently_viewed: {
         Row: {
           hidden_at: string
+          hub_product_id: string | null
           id: string
           product_id: string | null
           user_id: string
@@ -1228,6 +1232,7 @@ export type Database = {
         }
         Insert: {
           hidden_at?: string
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id: string
@@ -1235,6 +1240,7 @@ export type Database = {
         }
         Update: {
           hidden_at?: string
+          hub_product_id?: string | null
           id?: string
           product_id?: string | null
           user_id?: string
