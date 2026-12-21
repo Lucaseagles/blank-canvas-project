@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
-import { useServerFn } from "@tanstack/react-start";
+import { getRetailHubHistoryProducts } from "@/lib/hub-catalog.functions";
 import { getRetailHubHistoryProducts } from "@/lib/hub-catalog.functions";
 
 export const Route = createFileRoute('/history')({
