@@ -90,3 +90,9 @@ test("push preference updates compensate when device subscription changes fail",
   assert.match(device, /if \(active\) setIsReady\(true\)/);
   assert.match(profile, /!webPush\.isReady[\s\S]*?webPush\.isPending/);
 });
+
+test("consumer discovery preferences use the unique user key for an atomic upsert", () => {
+  const profile = read("../routes/profile.tsx");
+  assert.match(profile, /\.from\("user_preferences"\)\.upsert\(\{ user_id: userId, preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces \}, \{ onConflict: "user_id" \}\)/);
+  assert.doesNotMatch(profile, /\.from\("user_preferences"\)\.select\("id"\)/);
+});
