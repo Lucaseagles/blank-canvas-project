@@ -131,16 +131,34 @@ jobs:
           set -euo pipefail
           node --input-type=module <<'NODE'
           import { readFile, writeFile } from "node:fs/promises";
+          import net from "node:net";
+          const reserveEphemeralPort = () => new Promise((resolve, reject) => {
+            const server = net.createServer();
+            server.once("error", reject);
+            server.listen(0, "127.0.0.1", () => {
+              const address = server.address();
+              if (!address || typeof address === "string") {
+                server.close();
+                reject(new Error("Could not allocate an ephemeral local Supabase port."));
+                return;
+              }
+              const port = address.port;
+              server.close(error => error ? reject(error) : resolve(port));
+            });
+          });
+          const [dbPort, smtpPort, mailpitPort, pop3Port] = await Promise.all([
+            reserveEphemeralPort(), reserveEphemeralPort(), reserveEphemeralPort(), reserveEphemeralPort()
+          ]);
           const path = "supabase/config.toml";
           let config = await readFile(path, "utf8");
           if (/^\[db\]\s*$/m.test(config)) {
             if (/^port\s*=.*$/m.test(config)) {
-              config = config.replace(/^port\s*=.*$/m, "port = 55432");
+              config = config.replace(/^port\s*=.*$/m, "port = " + dbPort);
             } else {
-              config = config.replace(/^\[db\]\s*$/m, "[db]\nport = 55432");
+              config = config.replace(/^\[db\]\s*$/m, "[db]\nport = " + dbPort);
             }
           } else {
-            config += "\n[db]\nport = 55432\n";
+            config += "\n[db]\nport = " + dbPort + "\n";
           }
           config = config.replace(/^\[db\]\s*$/m, "[db]\nmajor_version = 17");
           await writeFile(path, config);
@@ -152,11 +170,11 @@ jobs:
             const set = (key, value, text) => new RegExp("^" + key + "\\s*=.*$", "m").test(text)
               ? text.replace(new RegExp("^" + key + "\\s*=.*$", "m"), key + " = " + value)
               : text + key + " = " + value + "\n";
-            return header + set("port", 55424, set("smtp_port", 55425, set("pop3_port", 55426, body)));
+            return header + set("port", smtpPort, set("smtp_port", mailpitPort, set("pop3_port", pop3Port, body)));
           });
           await writeFile(path, config);
           await writeFile("supabase/.temp/postgres-version", "17.6.1.175\n");
-          console.log("Configured legacy Docker-backed local Supabase with exact historical image supabase/postgres:17.6.1.175.");
+          console.log("Allocated isolated ephemeral ports for local Supabase database and SMTP services: " + [dbPort, smtpPort, mailpitPort, pop3Port].join(", ") + ".");
           NODE
       - name: Start isolated local Supabase
         run: |
