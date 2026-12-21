@@ -14,7 +14,7 @@ test("legacy product admin warns and links to the canonical RUBI Store catalog",
   const legacyPage = read("../routes/admin/products.tsx");
   assert.match(legacyPage, /Este é o catálogo afiliado/);
   assert.match(legacyPage, /hub_products/);
-  assert.match(legacyPage, /navigate\\(\\{to:"\\/admin\\/hub-catalog"\\}\\)/);
+  assert.ok(legacyPage.includes('navigate({to:"/admin/hub-catalog"})'));
 });
 
 test("RUBI Store admin writes and consumer catalog reads the same hub_products source", () => {
