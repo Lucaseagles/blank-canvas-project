@@ -71,3 +71,11 @@ test("notification preferences are retrieved and cached for the authenticated us
   assert.match(hook, /preferences: preferencesQuery\.data \?\? DEFAULT_PREFERENCES/);
   assert.match(hook, /queryClient\.invalidateQueries\(\{ queryKey: \["notification-preferences", userId\] \}\)/);
 });
+
+test("consumer notification settings use the shared persisted preferences hook without a duplicate direct query", () => {
+  const profile = read("../routes/profile.tsx");
+  assert.match(profile, /preferences: prefs, isLoading: prefsLoading, error: prefsError, webPush, updatePreferences/);
+  assert.doesNotMatch(profile, /supabase\.from\("notification_preferences"\)/);
+  assert.match(profile, /prefsLoading \|\| !!prefsError/);
+  assert.match(profile, /Não foi possível carregar suas preferências/);
+});
