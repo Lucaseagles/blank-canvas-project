@@ -146,7 +146,7 @@ for (const viewport of viewports) {
 
 
 // Real admin CRUD journey against the disposable local Supabase catalog.
-test("MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", async ({ page }) => {
+test("MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", async ({ page, browser }) => {
   const unique = Date.now();
   const title = `RUBI QA Catalog CRUD ${unique}`;
   const editedDescription = `Descrição atualizada pelo E2E local ${unique}`;
@@ -213,6 +213,49 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
   expect(offerHref?.split("/")).toHaveLength(3);
   await searchedOffer.click();
   await expect(page).toHaveURL(new RegExp("/hub-product/" + offerHref.split("/").at(-1) + "$"));
+
+  // Validate Hub favorites and browsing history with an isolated consumer session.
+  // The disposable product is still published here; the Master session remains untouched.
+  const hubProductId = offerHref.split("/").at(-1);
+  const consumerContext = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    viewport: { width: 390, height: 844 },
+  });
+  const consumerPage = await consumerContext.newPage();
+  try {
+    await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByRole("heading", { name: title, exact: true })).toBeVisible();
+
+    const addFavorite = consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true });
+    await expect(addFavorite).toBeVisible();
+    await addFavorite.click();
+    await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
+
+    await consumerPage.goto("/favorites");
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
+    await consumerPage.reload();
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
+
+    await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
+    await consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true }).click();
+    await expect(consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true })).toBeVisible();
+    await consumerPage.goto("/favorites");
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+
+    // Opening the Hub detail emits product_offer_viewed; the consumer history must persist it.
+    await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await consumerPage.waitForLoadState("networkidle");
+    await consumerPage.goto("/history");
+    const historyCard = consumerPage.locator("article, [data-slot='card']").filter({ hasText: title }).first();
+    await expect(historyCard).toBeVisible({ timeout: 20000 });
+    await historyCard.getByRole("button", { name: `Remover ${title} do histórico` }).click();
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+    await consumerPage.reload();
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+  } finally {
+    await consumerContext.close();
+  }
 
   await page.goto("/admin/hub-catalog");
   const productRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
