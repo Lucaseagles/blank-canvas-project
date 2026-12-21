@@ -78,9 +78,16 @@ function FavoritesPage() {
         </div>
       ) : favorites && favorites.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {favorites.map((product) => (
-            <ProductCard key={product.id} {...product} />
-          ))}
+          {favorites.map((product: any) => product.hubProduct ? (
+            <article key={`hub:${product.id}`} className="group overflow-hidden rounded-2xl border bg-card shadow-sm">
+              <Link to="/hub-product/$productId" params={{ productId: product.id }} className="block">
+                <div className="aspect-[4/5] overflow-hidden bg-muted">
+                  {product.image ? <img src={product.image} alt={product.title} className="h-full w-full object-cover" loading="lazy" /> : <div className="flex h-full items-center justify-center text-muted-foreground">RUBI Store</div>}
+                </div>
+                <div className="space-y-2 p-4"><p className="text-[10px] font-black uppercase text-primary">RUBI Store</p><h2 className="line-clamp-2 font-bold">{product.title}</h2><p className="text-lg font-black">R$ {Number(product.price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
+              </Link>
+            </article>
+          ) : <ProductCard key={product.id} {...product} />)}
         </div>
       ) : (
         <div className="py-24 text-center space-y-8 glass-surface rounded-[3rem] border border-glass-border p-12">
