@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { Clock3, Trash2, ArrowLeft, PlayCircle, Sparkles, Compass } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -30,9 +31,9 @@ function videoIdFromMetadata(metadata: unknown) {
   return typeof value === 'string' ? value : undefined;
 }
 
-async function getHistory(): Promise<Item[]> {
+async function getHistory(expectedUserId: string): Promise<Item[]> {
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return [];
+  if (!auth.user || auth.user.id !== expectedUserId) return [];
 
   const db = supabase as any;
   const { data: hidden } = await db
@@ -170,15 +171,42 @@ function HistoryItemCard({ item, onRemove }: { item: Item; onRemove: (item: Item
 
 function HistoryPage() {
   const queryClient = useQueryClient();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const applySession = (nextUserId: string | null) => {
+      if (!active) return;
+      void queryClient.removeQueries({ queryKey: ['analytics-history'] });
+      setUserId(nextUserId);
+      setAuthReady(true);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      applySession(session?.user?.id ?? null);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!error) applySession(data.session?.user?.id ?? null);
+      else applySession(null);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [queryClient]);
+
   const history = useQuery({
-    queryKey: ['analytics-history'],
-    queryFn: getHistory,
+    queryKey: ['analytics-history', userId],
+    queryFn: () => getHistory(userId!),
+    enabled: authReady && !!userId,
     staleTime: 30_000,
   });
 
   const remove = async (item: Item) => {
     const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return;
+    if (!auth.user || auth.user.id !== userId) return;
 
     const db = supabase as any;
     const payload = {
@@ -192,11 +220,11 @@ function HistoryPage() {
       .upsert(payload, { onConflict: conflict });
 
     if (!error) {
-      await queryClient.invalidateQueries({ queryKey: ['analytics-history'] });
+      await queryClient.invalidateQueries({ queryKey: ['analytics-history', userId] });
     }
   };
 
-  if (history.isLoading) {
+  if (!authReady || history.isLoading) {
     return (
       <div className="container mx-auto max-w-7xl px-4 py-16">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
