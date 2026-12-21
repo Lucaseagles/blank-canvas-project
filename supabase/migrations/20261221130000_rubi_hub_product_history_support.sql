@@ -23,9 +23,10 @@ CREATE INDEX IF NOT EXISTS idx_hidden_recent_hub_product
   ON public.hidden_from_recently_viewed(user_id, hub_product_id)
   WHERE hub_product_id IS NOT NULL;
 
+-- A normal UNIQUE index is required for PostgREST's onConflict inference.
+-- NULL values remain distinct, preserving legacy product/video rows.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_hidden_recent_hub_product
-  ON public.hidden_from_recently_viewed(user_id, hub_product_id)
-  WHERE hub_product_id IS NOT NULL;
+  ON public.hidden_from_recently_viewed(user_id, hub_product_id);
 
 COMMENT ON COLUMN public.hidden_from_recently_viewed.hub_product_id IS
   'RUBI Store product hidden from the current user history; distinct from products.id.';
