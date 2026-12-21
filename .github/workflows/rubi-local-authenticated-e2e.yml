@@ -523,7 +523,8 @@ jobs:
         env:
           RUBI_E2E_REPORT_PATH: ${{ runner.temp }}/rubi-local-auth-evidence.json
           RUBI_E2E_DIAGNOSTICS: "1"
-        run: "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs
+        run: |
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs
       - name: Enforce complete authenticated E2E report
         if: success()
         run: |
