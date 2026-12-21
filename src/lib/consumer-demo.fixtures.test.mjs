@@ -37,7 +37,7 @@ test("catalog search stays scoped unless cross-catalog search is explicitly enab
     "store-organiza-glass", "store-thermo-move",
   ]);
   assert.deepEqual(searchConsumerDemoProducts({ area: "store", query: "organiza", allCatalogs: true }).map((item) => item.id), [
-    "store-organiza-glass", "store-thermo-move", "find-organiza-box",
+    "store-organiza-glass", "store-thermo-move", "find-fresh-bag", "find-organiza-box",
   ]);
 });
 
