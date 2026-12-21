@@ -147,6 +147,56 @@ for (const viewport of viewports) {
 
 // Real local email-confirmation round trip: signup -> Mailpit message -> Supabase
 // verification link -> /auth callback -> authenticated server-side first-touch binding.
+// Real admin CRUD journey against the disposable local Supabase catalog.
+test("MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", async ({ page }) => {
+  const unique = Date.now();
+  const title = \`RUBI QA Catalog CRUD \${unique}\`;
+  const editedDescription = \`Descrição atualizada pelo E2E local \${unique}\`;
+  const supplierId = process.env.RUBI_QA_CATALOG_SUPPLIER_ID;
+  const supplierName = process.env.RUBI_QA_CATALOG_SUPPLIER_NAME;
+  if (!supplierId || !supplierName) throw new Error("Missing disposable catalog supplier fixture.");
+
+  await signIn(page, "MASTER", "/admin");
+  await page.goto("/admin/hub-catalog");
+  await page.waitForLoadState("networkidle");
+
+  const supplierSelect = page.getByLabel("Fornecedor", { exact: true });
+  await expect(supplierSelect).toBeVisible();
+  await supplierSelect.selectOption(supplierId);
+  await page.getByLabel("Nome do produto", { exact: true }).fill(title);
+  await page.getByLabel("SKU", { exact: true }).fill(\`RUBI-QA-\${unique}\`);
+  await page.getByLabel("Categoria", { exact: true }).fill("QA local");
+  await page.getByLabel("Preço consumidor (R$)", { exact: true }).fill("19.90");
+  await page.getByLabel("Custo fornecedor (R$)", { exact: true }).fill("8.00");
+  await page.getByLabel("URL HTTPS do checkout oficial", { exact: true }).fill("https://checkout.example.test/qa-no-payment");
+  await page.getByLabel(/Confirmei manualmente que este link pertence ao fornecedor/).check();
+  await page.getByLabel("Publicar produto (exige checkout oficial validado)").check();
+  await page.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+
+  const createdRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
+  await expect(createdRow).toContainText("Publicado", { timeout: 30000 });
+  await page.goto("/hub-shop");
+  await expect(page.getByText(title, { exact: true })).toBeVisible({ timeout: 30000 });
+
+  await page.goto("/admin/hub-catalog");
+  const productRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
+  await expect(productRow).toBeVisible();
+  await productRow.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Editar produto" })).toBeVisible();
+  await page.getByLabel("Descrição", { exact: true }).fill(editedDescription);
+  await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await expect(page.locator("div.rounded-xl.border").filter({ hasText: title }).last()).toContainText("Publicado", { timeout: 30000 });
+
+  await page.locator("div.rounded-xl.border").filter({ hasText: title }).last()
+    .getByRole("button", { name: "Editar", exact: true }).click();
+  await page.getByLabel("Publicar produto (exige checkout oficial validado)").uncheck();
+  await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await expect(page.locator("div.rounded-xl.border").filter({ hasText: title }).last()).toContainText("Rascunho", { timeout: 30000 });
+
+  await page.goto("/hub-shop");
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+});
+
 test("email confirmation preserves partner_ref and installs first-touch acquisition", async ({ page }) => {
   const code = process.env.RUBI_QA_PARTNER_REFERRAL_CODE;
   const supabaseUrl = process.env.SUPABASE_URL;
