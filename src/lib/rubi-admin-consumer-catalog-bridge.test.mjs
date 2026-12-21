@@ -25,7 +25,10 @@ test("RUBI Store admin writes and consumer catalog reads the same hub_products s
   assert.match(catalog, /\.eq\("active",true\)/);
   assert.match(catalog, /\.eq\("checkout_verified",true\)/);
   assert.match(catalog, /approvedRubiCheckout\(p\)/);
-  assert.doesNotMatch(catalog, /supplier_cost/);
+  const publicCatalog = catalog.slice(catalog.indexOf("export const getRetailHubCatalog"), catalog.indexOf("export const getMerchantHubCatalog"));
+  assert.doesNotMatch(publicCatalog, /supplier_cost|b2b_base_price|hub_b2b_tiers/);
+  const publicDetail = catalog.slice(catalog.indexOf("export const getRetailHubProduct"), catalog.indexOf("export const getMerchantHubCatalog"));
+  assert.doesNotMatch(publicDetail, /supplier_cost|b2b_base_price|hub_b2b_tiers/);
 });
 
 test("the consumer Store page loads the canonical RUBI Store catalog", () => {
