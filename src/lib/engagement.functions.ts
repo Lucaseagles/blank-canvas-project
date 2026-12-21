@@ -69,7 +69,7 @@ export const getFavorites = createServerFn({ method: "GET" })
         .map(({ hub_suppliers: _supplier, checkout_url: _url, checkout_verified: _verified, ...p }: any) => [p.id, p]));
     }
 
-    return (data || []).flatMap((row: any) => {
+    return (data || []).flatMap((row: any): any[] => {
       if (row.hub_product_id) {
         const p = hubById.get(row.hub_product_id);
         return p ? [{ id: p.id, hubProduct: true, title: p.title, description: p.description,
