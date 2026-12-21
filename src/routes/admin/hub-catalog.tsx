@@ -125,6 +125,7 @@ function HubCatalogAdmin() {
     onSuccess: () => {
       toast.success(form.id ? "Produto atualizado" : "Produto cadastrado");
       void queryClient.invalidateQueries({ queryKey: ["admin-hub-catalog"] });
+      void queryClient.invalidateQueries({ queryKey: ["hub-catalog", "retail"] });
       setForm(emptyForm());
     },
     onError: (error: Error) => toast.error(error.message),
@@ -140,6 +141,7 @@ function HubCatalogAdmin() {
       setSupplierCheckoutHost("");
       setSupplierMode("supplier");
       void queryClient.invalidateQueries({ queryKey: ["admin-hub-catalog"] });
+      void queryClient.invalidateQueries({ queryKey: ["hub-catalog", "retail"] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
