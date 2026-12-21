@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Heart, Search, ShieldCheck, Sparkles, Store, ShoppingBasket, LockKeyhole, ImageOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { consumerDemoCoverage, consumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
+import { consumerDemoCoverage, consumerDemoProducts, searchConsumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
 
 export const Route = createFileRoute("/admin/consumer-homologation")({
   ssr: false,
@@ -56,11 +56,12 @@ function ConsumerHomologationPage() {
   };
 
   const categories = useMemo(() => Array.from(new Set(consumerDemoProducts.map((product) => product.category))).sort((a, b) => a.localeCompare(b, "pt-BR")), []);
-  const products = useMemo(() => consumerDemoProducts.filter((product) =>
-    (searchAll || product.area === area) &&
-    (selectedCategories.size === 0 || selectedCategories.has(product.category)) &&
-    [product.name, product.category, product.tagline, product.description, product.editorialAngle].join(" ").toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR").trim())
-  ), [area, query, searchAll, selectedCategories]);
+  const products = useMemo(() => searchConsumerDemoProducts({
+    area,
+    query,
+    allCatalogs: searchAll,
+    categories: Array.from(selectedCategories),
+  }), [area, query, searchAll, selectedCategories]);
 
   if (authorized !== true) {
     return <main className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center px-5"><Card className="w-full"><CardHeader className="items-center text-center"><LockKeyhole className="h-9 w-9 text-muted-foreground"/><CardTitle>Área de homologação restrita</CardTitle><CardDescription>{authError ? "Acesso permitido somente ao Owner/Shadow Master autenticado." : "Verificando autorização..."}</CardDescription></CardHeader></Card></main>;
