@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ShoppingBag, ArrowRight, ExternalLink } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute("/alerts")({
   head: () => ({
@@ -278,6 +279,7 @@ function AlertsPage() {
           )}
         </TabsContent>
       </Tabs>
+      <div className="mt-10"><ConsumerDemoShelf area="notifications" /></div>
     </div>
   );
 }
