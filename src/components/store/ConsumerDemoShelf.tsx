@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, BookOpen, Package, Sparkles, Bookmark, Clock3, Megaphone, Tag, UserRound, Bell, ShieldCheck, Gift } from "lucide-react";
-import { consumerDemoFeed, consumerDemoProducts, type ConsumerDemoArea } from "@/lib/consumer-demo.fixtures";
+import { ArrowRight, BookOpen, Package, Sparkles } from "lucide-react";
+import { consumerDemoFeed, consumerDemoProducts } from "@/lib/consumer-demo.fixtures";
 
 type DemoShelfProps = { area: "feed" | "store" | "achadinhos" | "search" | "categories" | "campaigns" | "benefits" | "favorites" | "history" | "profile" | "notifications" | "preferences" | "gamification" | "referrals" | "purchases" };
 const areaCopy = {
