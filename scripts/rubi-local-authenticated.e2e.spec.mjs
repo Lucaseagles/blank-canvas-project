@@ -263,3 +263,98 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     return rows.length === 1 && rows[0].customer_user_id === customerId;
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
 });
+
+// Complete fresh-consumer journey: signup -> confirmation email -> onboarding
+// -> persisted consumer profile -> Feed -> a separate password login.
+test("new consumer confirms email, completes onboarding and returns to Feed on next login", async ({ page }) => {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) throw new Error("Missing isolated Supabase service configuration.");
+
+  const unique = Date.now();
+  const email = `rubi-consumer-${unique}@example.test`;
+  const password = `Rubi-QA-${unique}-Aa9!`;
+  const displayName = "RUBI Consumer Fresh Signup QA";
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+
+  await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
+  await page.waitForLoadState("networkidle");
+  await page.getByPlaceholder("Nome do Link Neural").fill(displayName);
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  await expect(page).toHaveURL(/\/auth\?/, { timeout: 20000 });
+  await expect(page).toHaveURL(url => url.searchParams.get("audience") === "consumer" && url.searchParams.get("returnTo") === "/feed");
+
+  const mailpit = process.env.RUBI_LOCAL_MAILPIT_URL || "http://127.0.0.1:54324/api/v1";
+  let messageId = null;
+  await expect.poll(async () => {
+    const response = await fetch(`${mailpit}/messages?limit=50`);
+    if (!response.ok) return false;
+    const payload = await response.json();
+    const message = (payload.messages || []).find(item =>
+      (item.To || []).some(recipient => String(recipient.Address || "").toLowerCase() === email.toLowerCase())
+    );
+    messageId = message?.ID || null;
+    return Boolean(messageId);
+  }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+
+  const messageResponse = await fetch(`${mailpit}/message/${encodeURIComponent(messageId)}`);
+  if (!messageResponse.ok) throw new Error("Mailpit could not return the new consumer confirmation message.");
+  const message = await messageResponse.json();
+  const body = [message.HTML || "", message.Text || ""].join("\n");
+  const confirmationUrl = [...body.matchAll(/https?:\/\/[^\s"'<>]+/g)]
+    .map(match => match[0].replace(/&amp;/g, "&"))
+    .find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
+  if (!confirmationUrl) throw new Error("New consumer signup email did not contain a Supabase confirmation link.");
+
+  await page.goto(confirmationUrl);
+  await expect(page).toHaveURL(url =>
+    url.pathname === "/auth" &&
+    url.searchParams.get("audience") === "consumer" &&
+    url.searchParams.get("returnTo") === "/feed",
+  { timeout: 30000 });
+
+  await expect(page).toHaveURL(/\/onboarding\?/, { timeout: 20000 });
+  await expect(page.getByRole("heading", { name: /Descubra mais\. Encontre melhor\./i })).toBeVisible();
+  const nameField = page.getByPlaceholder("Como podemos chamar você?");
+  await nameField.fill(displayName);
+  await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
+  await expect(page).toHaveURL(url => url.pathname === "/feed", { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
+
+  const profileResponse = await fetch(
+    `${supabaseUrl}/rest/v1/commercial_profiles?audience=eq.consumer&display_name=eq.${encodeURIComponent(displayName)}&select=id,user_id,audience&limit=5`,
+    { headers },
+  );
+  if (!profileResponse.ok) throw new Error("Could not verify the newly completed consumer profile.");
+  const profiles = await profileResponse.json();
+  if (profiles.length !== 1 || profiles[0].audience !== "consumer" || !profiles[0].user_id) {
+    throw new Error(`Expected exactly one persisted consumer profile; received ${profiles.length}.`);
+  }
+  const consumerId = profiles[0].user_id;
+
+  // Remove only the local Supabase auth token to simulate a genuine next login.
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (key.endsWith("-auth-token")) localStorage.removeItem(key);
+    }
+  });
+  await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
+  await page.waitForLoadState("networkidle");
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  await expect(page).toHaveURL(url => url.pathname === "/feed", { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
+
+  const identityResponse = await fetch(
+    `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(consumerId)}`,
+    { headers },
+  );
+  if (!identityResponse.ok) throw new Error("Could not verify the fresh consumer identity after the second login.");
+  const identity = await identityResponse.json();
+  if (String(identity.email || "").toLowerCase() !== email.toLowerCase() || !identity.email_confirmed_at) {
+    throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
+  }
+});
