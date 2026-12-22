@@ -111,7 +111,19 @@ for (const viewport of viewports) {
           const publishedClip = page.locator('[id].snap-start').first();
           // Wait for the asynchronous feed request to settle into either a
           // published clip or the editorial demo shelf before branching.
-          await expect(demoShelf.or(publishedClip)).toBeVisible();
+          try {
+            await expect(demoShelf.or(publishedClip)).toBeVisible({ timeout: 25000 });
+          } catch (error) {
+            const videoPageState = await page.evaluate(() => ({
+              pathname: window.location.pathname,
+              title: document.title,
+              bodyText: (document.body?.innerText ?? "").slice(0, 3500),
+              headings: Array.from(document.querySelectorAll("h1,h2,h3")).map(node => node.textContent?.trim()).filter(Boolean),
+              demoShelfCount: document.querySelectorAll('section[aria-label="Exemplos de vídeos demonstrativos"]').length,
+              clipCount: document.querySelectorAll("[id].snap-start").length,
+            }));
+            throw new Error("Consumer video route rendered neither published clips nor the explicit demo shelf. State: " + JSON.stringify(videoPageState) + ". Original: " + error.message);
+          }
           if (await demoShelf.isVisible()) {
             await expect(demoShelf.getByRole("heading", { name: "Conheça os formatos que farão parte do RUBI Vídeos" })).toBeVisible();
             await expect(demoShelf.locator("article")).toHaveCount(3);
