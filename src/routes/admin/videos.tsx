@@ -165,7 +165,7 @@ function AdminVideosContent() {
     const ref = product.source_kind === "hub_product"
       ? { source_kind: "hub_product" as const, hub_product_id: product.id }
       : { source_kind: "marketplace_product" as const, product_id: product.id };
-    const key = product.source_kind === "hub_product" ? product.id : product.id;
+    const key = product.id;
     setSelectedProductRefs((previous) => {
       const exists = previous.some((item) => item.source_kind === product.source_kind && (item.source_kind === "hub_product" ? item.hub_product_id : item.product_id) === key);
       return exists
