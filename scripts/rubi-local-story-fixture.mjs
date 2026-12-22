@@ -202,3 +202,21 @@ async function createPublicationGateFixture(kind,{supplierActive=true,productAct
 }
 await createPublicationGateFixture("inactive-product",{supplierActive:true,productActive:false});
 await createPublicationGateFixture("inactive-supplier",{supplierActive:false,productActive:true});
+
+
+// Dedicated eligible RUBI Store product for Video Commerce multi-catalog runtime QA.
+// It is created through the existing audited Hub RPC and remains inside disposable local Supabase.
+const videoHubProductRows=await rpc("rubi_save_hub_product_audited",{
+ p_id:null,p_expected_revision:null,p_actor:masterId,p_values:{
+  supplier_id:supplierId,
+  title:"RUBI QA Video Multi-catalog Hub Product "+run,
+  description:"Produto sintético exclusivo do teste local de associação de vídeos ao catálogo RUBI Store.",
+  image_url:null,category:"QA local",sku:"RUBI-QA-VIDEO-HUB-"+run,
+  retail_price:29.9,supplier_cost:10,b2b_base_price:null,min_b2b_quantity:1,
+  active:true,checkout_url:"https://checkout.example.test/qa-video-no-payment",checkout_verified:true
+ }
+});
+const videoHubProductId=videoHubProductRows?.[0]?.product_id;
+if(!videoHubProductId)throw new Error("Disposable eligible RUBI Store video product was not created.");
+await setEnv("RUBI_QA_VIDEO_HUB_PRODUCT_ID",videoHubProductId);
+process.stdout.write("Disposable eligible RUBI Store product created for typed Video Commerce multi-catalog runtime QA. No real checkout or payment was initiated.\\n");
