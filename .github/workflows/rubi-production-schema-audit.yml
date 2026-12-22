@@ -41,7 +41,7 @@ jobs:
           sudo apt-get install -y postgresql-client
 
       - name: Verify read-only role and capture sanitized production catalog
-        continue-on-error: true
+
         id: production_catalog
         run: |
           set -euo pipefail
@@ -55,7 +55,7 @@ jobs:
             from pg_roles r where r.rolname=current_user
           ")"
           IFS=$'\t' read -r role default_ro tx_ro ssl is_super can_createdb can_createrole can_replication db_create <<< "$role_check"
-          [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected production role."; exit 1; }
+          [[ "$role" == "rubi_production_audit" ]] || { echo "::error::Unexpected production role."; exit 1; }
           [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$ssl" == "t" ]] || { echo "::error::Production connection is not read-only over TLS."; exit 1; }
           [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" && "$db_create" == "f" ]] || { echo "::error::Production role has elevated database privileges."; exit 1; }
 
