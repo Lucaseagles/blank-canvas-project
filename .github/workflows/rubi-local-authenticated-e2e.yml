@@ -9,6 +9,7 @@ on:
       - sprint/381-integration
       - sprint/382-consumer-purchase-declaration
       - sprint/381-postgres-replay-evidence-child
+      - sprint/consumer-demo-homologation
   pull_request:
     paths:
       - "src/integrations/supabase/client.ts"
