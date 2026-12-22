@@ -6,7 +6,7 @@ import { mergeRubiVideoFeed } from "./rubi-unified-video-feed";
 const videoInput = z.object({
   id: z.string().uuid().optional(), title: z.string().trim().min(1).max(200), storage_path: z.string().trim().max(2000).optional().nullable(), external_url: z.string().url().max(2000).optional().nullable(),
   duration_seconds: z.number().int().nonnegative().max(86400).optional().nullable(), category_id: z.string().uuid().optional().nullable(), status: z.enum(["published", "draft", "archived"]),
-  scheduled_for: z.string().datetime().optional().nullable(), campaign_id: z.string().uuid().optional().nullable(), productIds: z.array(z.string().uuid()).max(100).optional(),
+  scheduled_for: z.string().datetime().optional().nullable(), campaign_id: z.string().uuid().optional().nullable(), productIds: z.array(z.string().uuid()).max(100).optional(), productRefs: z.array(z.discriminatedUnion("source_kind", [z.object({ source_kind: z.literal("marketplace_product"), product_id: z.string().uuid() }), z.object({ source_kind: z.literal("hub_product"), hub_product_id: z.string().uuid() })])).max(100).optional(),
   caption: z.string().trim().max(500).optional().nullable(), subtitle_url: z.string().url().max(2000).optional().nullable(), subtitle_text: z.string().trim().max(10000).optional().nullable()
 });
 
@@ -15,7 +15,7 @@ const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 const VIDEO_SIGNED_URL_SECONDS = 60 * 60 * 6;
 const VIDEO_MIME_TYPES = ["video/mp4", "video/webm"] as const;
 
-const videoSelect = `*, categories(name, slug), video_products(product_id, position, products(id, title, current_price, slug, images, affiliate_url, category_id, status))`;
+const videoSelect = `*, categories(name, slug), video_products(source_kind, product_id, hub_product_id, position, products(id, title, current_price, slug, images, affiliate_url, category_id, status), hub_products(id, title, retail_price, image_url, active, checkout_verified, supplier_id, hub_suppliers(active)))`;
 
 export const getVideos = createServerFn({ method: "GET" })
   .validator((data: unknown) => z.object({ status: z.enum(["published", "draft", "archived"]).optional(), categoryId: z.string().uuid().optional(), campaignId: z.string().uuid().optional(), limit: z.number().int().min(1).max(100).optional().default(20), includeScheduled: z.boolean().optional().default(false) }).parse(data))
@@ -23,7 +23,8 @@ export const getVideos = createServerFn({ method: "GET" })
     if (status && status !== "published") throw new Error("Only published videos are available publicly");
     if (includeScheduled) throw new Error("Scheduled videos are not available through the public feed");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let query = supabaseAdmin.from("videos").select(videoSelect).eq("status", "published");
+    const db = supabaseAdmin as any;
+    let query = db.from("videos").select(videoSelect).eq("status", "published");
     if (categoryId) query = query.eq("category_id", categoryId);
     if (campaignId) query = query.eq("campaign_id", campaignId);
     query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
@@ -41,7 +42,7 @@ export const getVideos = createServerFn({ method: "GET" })
         storage_path: undefined,
         playback_url: playbackUrl?.data?.signedUrl ?? video.external_url ?? video.video_url,
         content_source: "native" as const,
-        video_products: (video.video_products ?? []).filter((entry: any) => ["active", "published"].includes(entry.products?.status)),
+        video_products: (video.video_products ?? []).filter((entry: any) => entry.source_kind === "hub_product" ? entry.hub_products?.active === true && entry.hub_products?.checkout_verified === true && entry.hub_products?.hub_suppliers?.active === true : ["active", "published"].includes(entry.products?.status)),
       };
     }));
 
@@ -61,12 +62,45 @@ export const getVideos = createServerFn({ method: "GET" })
     return mergeRubiVideoFeed(nativeVideos, (bridgeRows ?? []) as any[], limit);
   });
 
+
+export const getHubProductVideos = createServerFn({ method: "GET" })
+  .validator((input: unknown) => z.object({ productId: z.string().uuid(), limit: z.number().int().min(1).max(12).optional().default(6) }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: rows, error } = await db
+      .from("video_products")
+      .select("position,hub_products!inner(active,checkout_verified,hub_suppliers!inner(active)),videos!inner(id,title,status,storage_path,external_url,video_url,thumbnail_url,created_at,scheduled_for)")
+      .eq("source_kind", "hub_product")
+      .eq("hub_product_id", data.productId)
+      .eq("hub_products.active", true)
+      .eq("hub_products.checkout_verified", true)
+      .eq("hub_products.hub_suppliers.active", true)
+      .eq("videos.status", "published")
+      .or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`, { referencedTable: "videos" })
+      .order("position", { ascending: true })
+      .limit(data.limit);
+    if (error) throw new Error(error.message);
+    return await Promise.all((rows ?? []).map(async (row: any) => {
+      const video = Array.isArray(row.videos) ? row.videos[0] : row.videos;
+      if (!video) return null;
+      const signed = video.storage_path
+        ? await supabaseAdmin.storage.from(VIDEO_BUCKET).createSignedUrl(video.storage_path, VIDEO_SIGNED_URL_SECONDS)
+        : null;
+      if (signed?.error || (video.storage_path && !signed?.data?.signedUrl)) {
+        throw new Error("Não foi possível gerar acesso temporário ao vídeo publicado.");
+      }
+      return { ...video, playback_url: signed?.data?.signedUrl ?? video.external_url ?? video.video_url };
+    })).then((items: any[]) => items.filter(Boolean));
+  });
+
 export const getAdminVideos = createServerFn({ method: "GET" })
   .middleware([requireOwnerRole])
   .validator((data: unknown) => z.object({ status: z.enum(["published", "draft", "archived"]).optional(), limit: z.number().int().min(1).max(100).optional().default(50), includeScheduled: z.boolean().optional().default(true) }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let query = supabaseAdmin.from("videos").select(videoSelect);
+    const db = supabaseAdmin as any;
+    let query = db.from("videos").select(videoSelect);
     if (data.status) query = query.eq("status", data.status);
     if (!data.includeScheduled) query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
     const { data: rows, error } = await query.order("created_at", { ascending: false }).limit(data.limit);
@@ -78,14 +112,16 @@ export const getAdminVideoFormOptions = createServerFn({ method: "GET" })
   .middleware([requireOwnerRole])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [productsResult, categoriesResult, campaignsResult] = await Promise.all([
-      supabaseAdmin.from("products").select("id,title,status").order("title"),
-      supabaseAdmin.from("categories").select("id,name,is_active").order("name"),
-      supabaseAdmin.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }),
+    const db = supabaseAdmin as any;
+    const [productsResult, hubProductsResult, categoriesResult, campaignsResult] = await Promise.all([
+      db.from("products").select("id,title,status").in("status", ["active", "published"]).order("title"),
+      db.from("hub_products").select("id,title,active,checkout_verified,hub_suppliers!inner(active)").eq("active", true).eq("checkout_verified", true).eq("hub_suppliers.active", true).order("title"),
+      db.from("categories").select("id,name,is_active").order("name"),
+      db.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }),
     ]);
-    const errors = [productsResult.error, categoriesResult.error, campaignsResult.error].filter(Boolean);
+    const errors = [productsResult.error, hubProductsResult.error, categoriesResult.error, campaignsResult.error].filter(Boolean);
     if (errors.length) throw new Error(errors.map((error: any) => error.message).join(" | "));
-    return { products: productsResult.data ?? [], categories: categoriesResult.data ?? [], campaigns: campaignsResult.data ?? [] };
+    return { products: productsResult.data ?? [], hubProducts: hubProductsResult.data ?? [], categories: categoriesResult.data ?? [], campaigns: campaignsResult.data ?? [] };
   });
 
 export const createVideoUploadUrl = createServerFn({ method: "POST" })
@@ -145,7 +181,7 @@ export const saveVideo = createServerFn({ method: "POST" })
   .validator((data: unknown) => videoInput.parse(data))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { productIds, ...videoData } = data;
+    const { productIds, productRefs, ...videoData } = data;
     if (!videoData.external_url && !videoData.storage_path) throw new Error("A video URL or storage path is required");
     if (videoData.external_url && videoData.storage_path) throw new Error("Use um vídeo enviado ou uma URL externa, não os dois.");
     if (videoData.storage_path && !videoData.storage_path.startsWith(`owner/${context.userId}/`)) {
@@ -170,11 +206,11 @@ export const saveVideo = createServerFn({ method: "POST" })
       subtitle_url: videoData.subtitle_url || null,
       subtitle_text: videoData.subtitle_text || null,
     };
-    const { data: result, error } = await supabaseAdmin.rpc("rubi_manage_video_audited", {
+    const { data: result, error } = await supabaseAdmin.rpc("rubi_manage_video_multicatalog_audited", {
       p_action: "save",
       p_id: videoData.id ?? null,
       p_payload: payload,
-      p_product_ids: productIds ?? null,
+      p_product_refs: productRefs ?? (productIds ? productIds.map((product_id) => ({ source_kind: "marketplace_product", product_id })) : null),
       p_actor: context.userId,
     });
     if (error) throw new Error(error.message);
