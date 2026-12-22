@@ -85,7 +85,7 @@ test("push preference updates compensate when device subscription changes fail",
   const device = read("../hooks/useWebPush.ts");
   const profile = read("../routes/profile.tsx");
   assert.match(hook, /await webPush\.subscribe\(\);[\s\S]*?return await updatePrefsFn\(\{ data: apiData \}\);[\s\S]*?await webPush\.unsubscribe\(\)/);
-  assert.match(hook, /const hadSubscription = webPush\\.isSubscribed;[\\s\\S]*?if \\(!hadSubscription\\)[\\s\\S]*?await webPush\\.unsubscribe\\(\\)/);
+  assert.match(hook, /const hadSubscription = webPush\.isSubscribed;[\s\S]*?if \(!hadSubscription\)[\s\S]*?await webPush\.unsubscribe\(\)/);
   assert.match(hook, /const saved = await updatePrefsFn\(\{ data: apiData \}\);[\s\S]*?await webPush\.unsubscribe\(\);[\s\S]*?await webPush\.subscribe\(\)/);
   assert.match(device, /const \[isReady, setIsReady\] = useState\(false\)/);
   assert.match(device, /if \(active\) setIsReady\(true\)/);
