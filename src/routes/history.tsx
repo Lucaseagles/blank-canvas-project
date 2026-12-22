@@ -218,6 +218,7 @@ function HistoryPage() {
 
   useEffect(() => {
     let active = true;
+    let authEventSeen = false;
     const applySession = (nextUserId: string | null) => {
       if (!active) return;
       void queryClient.removeQueries({ queryKey: ['analytics-history'] });
@@ -226,11 +227,14 @@ function HistoryPage() {
     };
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
       applySession(session?.user?.id ?? null);
     });
     void supabase.auth.getSession().then(({ data, error }) => {
-      if (!error) applySession(data.session?.user?.id ?? null);
-      else applySession(null);
+      if (active && !authEventSeen) {
+        if (!error) applySession(data.session?.user?.id ?? null);
+        else applySession(null);
+      }
     });
 
     return () => {
