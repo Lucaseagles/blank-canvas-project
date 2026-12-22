@@ -128,3 +128,35 @@ test("multi-catalog Marketplace eligibility matches the public feed", () => {
   assert.match(sql, /public\.products p where p\.id=v_product_id and p\.status in \('active','published'\)/);
   assert.match(api, /\["active", "published"\]\.includes\(entry\.products\?\.status\)/);
 });
+
+
+test("RUBI Store product detail only exposes currently eligible published videos", () => {
+  const api = read("./video.functions.ts");
+  const start = api.indexOf("export const getHubProductVideos");
+  const end = api.indexOf("export const getAdminVideos", start);
+  const section = api.slice(start, end);
+  assert.ok(start >= 0 && end > start, "getHubProductVideos must remain an isolated read-only server function");
+  assert.match(section, /\.from\("video_products"\)/);
+  assert.match(section, /\.eq\("source_kind", "hub_product"\)/);
+  assert.match(section, /\.eq\("hub_product_id", data\.productId\)/);
+  assert.match(section, /\.eq\("hub_products\.active", true\)/);
+  assert.match(section, /\.eq\("hub_products\.checkout_verified", true\)/);
+  assert.match(section, /\.eq\("hub_products\.hub_suppliers\.active", true\)/);
+  assert.match(section, /\.eq\("videos\.status", "published"\)/);
+  assert.match(section, /referencedTable: "videos"/);
+  assert.match(section, /createSignedUrl/);
+  assert.doesNotMatch(section, /\.from\("(?:products|hub_products|videos)"\)\s*\.(?:insert|upsert|update|delete)/);
+});
+
+test("consumer feed and RUBI Store detail preserve separate catalog destinations", () => {
+  const feed = read("../routes/videos.tsx");
+  const detail = read("../routes/hub-product.$productId.tsx");
+  assert.match(feed, /source_kind === "hub_product"/);
+  assert.match(feed, /to="\/hub-product\/\$productId"/);
+  assert.match(feed, /destination: "video_hub_product"/);
+  assert.match(detail, /getHubProductVideos/);
+  assert.match(detail, /rubi-store-product-videos/);
+  assert.match(detail, /<VideoPlayback/);
+  assert.match(detail, /aria-label="Vídeos deste produto"/);
+  assert.doesNotMatch(detail, /video\.video_products\?\.\[0\]\?\.products/);
+});
