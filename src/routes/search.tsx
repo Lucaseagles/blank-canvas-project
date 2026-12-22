@@ -24,12 +24,14 @@ function SearchPage() {
   const [authReady, setAuthReady] = useState(false);
   useEffect(() => {
     let active = true;
+    let authEventSeen = false;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
       setUserId(session?.user.id ?? null);
       setAuthReady(true);
     });
     void supabase.auth.getUser().then(({ data }) => {
-      if (active) { setUserId(data.user?.id ?? null); setAuthReady(true); }
+      if (active && !authEventSeen) { setUserId(data.user?.id ?? null); setAuthReady(true); }
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
