@@ -6,17 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { ShoppingBag, Store, Megaphone, ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 
-export const Route = createFileRoute("/onboarding")({ validateSearch: (search: Record<string, unknown>) => ({ audience: search['audience'] === "merchant" || search['audience'] === "partner" || search['audience'] === "consumer" ? search['audience'] : undefined, returnTo: typeof search['returnTo'] === "string" ? search['returnTo'] : undefined, ...(search["partnerType"] === "affiliate" ? { partnerType: "affiliate" as const } : {}) }), component: CommercialOnboarding });
+export const Route = createFileRoute("/onboarding")({ validateSearch: (search: Record<string, unknown>) => ({ audience: search['audience'] === "merchant" || search['audience'] === "partner" || search['audience'] === "consumer" ? search['audience'] : "consumer", returnTo: typeof search['returnTo'] === "string" ? search['returnTo'] : undefined, ...(search["partnerType"] === "affiliate" ? { partnerType: "affiliate" as const } : {}) }), component: CommercialOnboarding });
 
 type Audience = "consumer" | "merchant" | "partner";
 type PartnerType = "micro_influencer" | "influencer" | "affiliate" | "expert";
-const audiences = [
-  { id: "consumer" as const, icon: ShoppingBag, title: "Quero comprar para mim", detail: "Ofertas, cupons, vídeos e recomendações pessoais." },
-  { id: "merchant" as const, icon: Store, title: "Tenho uma loja ou comércio", detail: "Solicite acesso ao catálogo para revenda e preços de fornecedor." },
-  { id: "partner" as const, icon: Megaphone, title: "Quero divulgar e ganhar comissões", detail: "Campanhas e produtos elegíveis da Hub Eagles." },
-];
 const partnerTypes: { id: PartnerType; title: string; detail: string; promise: string; dashboard: string }[] = [
   { id: "affiliate", title: "Afiliado", detail: "Recomende produtos, compartilhe links e construa sua audiência por conteúdo, comunidades e indicações.", promise: "Você não precisa ter muitos seguidores nem comprar produtos. O foco é divulgação responsável e vendas confirmadas.", dashboard: "Links e vitrines, campanhas elegíveis, materiais de divulgação, metas e comissões conciliadas." },
   { id: "micro_influencer", title: "Nano ou microcriador", detail: "Transforme a confiança da sua comunidade e seus conteúdos em recomendações úteis.", promise: "O programa considera relevância, consistência e aderência ao nicho — não apenas o tamanho do perfil.", dashboard: "Estúdio de vídeos, vitrine própria, campanhas por nicho, calendário e resultados por conteúdo." },
@@ -86,7 +81,7 @@ function CommercialOnboarding() {
       toast.success(audience === "consumer" ? "Perfil registrado!" : "Solicitação recebida! Aguardando aprovação.");
       const safeReturn = search.returnTo && /^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(search.returnTo) && !["/auth", "/register", "/onboarding"].includes(search.returnTo) ? search.returnTo : null;
       // Commercial profiles remain pending until approved; never imply catalog access.
-      navigate({ to: audience === "consumer" ? (safeReturn ?? "/profile") : "/profile" });
+      navigate({ to: audience === "consumer" ? (safeReturn ?? "/feed") : "/profile" });
     } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível concluir o cadastro."); }
     finally { setBusy(false); }
   };
@@ -96,8 +91,7 @@ function CommercialOnboarding() {
       <h1 className="text-4xl md:text-6xl font-black tracking-tight">{audience === "consumer" ? <>Descubra mais. Encontre melhor. <span className="text-primary">Do seu jeito.</span></> : <>O seu próximo passo começa <span className="text-primary">aqui.</span></>}</h1>
       <p className="text-muted-foreground">{audience === "consumer" ? "Crie seu espaço gratuito para salvar favoritos, escolher seus interesses e organizar sua descoberta de ofertas. Você continua no controle da sua compra." : "Escolha como deseja participar do nosso ecossistema. Cada experiência é personalizada para você."}</p></header>
       <form onSubmit={submit} className="space-y-6 sm:space-y-7">
-        <div className="grid gap-4 md:grid-cols-3">{audiences.map(item => <button type="button" key={item.id} onClick={() => setAudience(item.id)} aria-pressed={audience === item.id} className={`hub-premium-surface hub-interactive min-h-[156px] rounded-3xl p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:p-6 ${audience === item.id ? "border-primary/60 bg-primary/10 shadow-lg shadow-primary/10" : "hover:border-primary/35 hover:shadow-lg"}`}><item.icon className="mb-6 h-9 w-9 text-primary"/><h2 className="text-xl font-bold">{item.title}</h2><p className="mt-3 text-sm text-muted-foreground">{item.detail}</p></button>)}</div>
-        <section className="hub-premium-surface rounded-3xl p-5 sm:p-7 md:p-8 space-y-5">
+        <section className="hub-premium-surface hub-interactive rounded-3xl p-5 sm:p-7 md:p-8 space-y-5">
           <h2 className="text-xl font-bold">Conte um pouco sobre você</h2>
           <label className="block space-y-2 text-sm font-medium">Seu nome ou nome profissional <Input required minLength={2} maxLength={120} value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="Como podemos chamar você?"/></label>
           {audience === "consumer" && <div className="space-y-3 rounded-2xl border border-primary/20 p-4">
@@ -134,7 +128,7 @@ function CommercialOnboarding() {
           {audience === "partner" && <>
             <div className="space-y-3">
               <div><p className="text-xs font-black uppercase tracking-widest text-primary">Escolha sua jornada</p><h3 className="mt-1 text-xl font-black">Qual parceria combina com você?</h3><p className="mt-1 text-sm text-muted-foreground">Cada modalidade recebe uma apresentação, critérios de análise e uma área de trabalho adequada.</p></div>
-              <div className="grid gap-3 sm:grid-cols-2">{partnerTypes.map(type => <button type="button" key={type.id} onClick={() => setPartnerType(type.id)} aria-pressed={partnerType === type.id} className={`rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 ${partnerType === type.id ? "border-primary bg-primary/10 shadow-lg shadow-primary/10" : "border-white/10 bg-background/60"}`}><span className="text-sm font-black">{type.title}</span><p className="mt-2 text-xs leading-5 text-muted-foreground">{type.detail}</p></button>)}</div>
+              <div className="grid gap-3 sm:grid-cols-2">{partnerTypes.map(type => <button type="button" key={type.id} onClick={() => setPartnerType(type.id)} aria-pressed={partnerType === type.id} className={`rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${partnerType === type.id ? "border-primary bg-primary/10 shadow-lg shadow-primary/10" : "border-white/10 bg-background/60"}`}><span className="text-sm font-black">{type.title}</span><p className="mt-2 text-xs leading-5 text-muted-foreground">{type.detail}</p></button>)}</div>
               {partnerTypes.filter(type=>type.id===partnerType).map(type=><div key={type.id} className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-5 space-y-3">
                 <p className="text-xs font-black uppercase tracking-widest text-primary">Sua experiência Hub Eagles</p><h4 className="text-lg font-black">{type.title}: uma parceria com propósito</h4><p className="text-sm leading-6">{type.promise}</p>
                 <div className="rounded-xl border bg-background/70 p-3"><p className="text-xs font-bold">O que você encontrará na sua dashboard</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{type.dashboard}</p></div>

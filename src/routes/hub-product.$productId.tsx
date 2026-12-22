@@ -1,8 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getRetailHubProduct } from "@/lib/hub-catalog.functions";
+import { toggleHubFavorite } from "@/lib/engagement.functions";
+import { supabase } from "@/integrations/supabase/client";
+import { Heart } from "lucide-react";
+import { toast } from "sonner";
 import { trackEvent } from "@/lib/analytics";
 import { RUBI_EVENT, trackRubiEvent } from "@/lib/rubi-event-taxonomy";
 import { Button } from "@/components/ui/button";
@@ -32,6 +36,37 @@ function HubProductDetail() {
     retry: false,
   });
   const product = query.data;
+  const toggleFavorite = useServerFn(toggleHubFavorite);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [favoriteBusy, setFavoriteBusy] = useState(false);
+
+  useEffect(() => {
+    if (!product?.id) return;
+    let active = true;
+    void (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) { if (active) setIsFavorited(false); return; }
+      const { data, error } = await supabase.from("favorites").select("id")
+        .eq("user_id", auth.user.id).eq("hub_product_id", product.id).maybeSingle();
+      if (active) setIsFavorited(!error && Boolean(data));
+    })();
+    return () => { active = false; };
+  }, [product?.id]);
+
+  const handleToggleHubFavorite = async () => {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { toast.error("Entre na sua conta para salvar esta oferta."); return; }
+    setFavoriteBusy(true);
+    try {
+      const result = await toggleFavorite({ data: { hubProductId: productId } });
+      setIsFavorited(result.favorited);
+      toast.success(result.favorited ? "Oferta salva nos favoritos." : "Oferta removida dos favoritos.");
+    } catch {
+      toast.error("Não foi possível atualizar seus favoritos.");
+    } finally {
+      setFavoriteBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!product?.id) return;
@@ -42,13 +77,14 @@ function HubProductDetail() {
     const campaign = attribution?.campaign ?? null;
     void trackRubiEvent(RUBI_EVENT.PRODUCT_OFFER_VIEWED, {
       event_legacy_name: "RUBI_STORE_PRODUCT_VIEW",
-      product_id: product.id,
+      hub_product_id: product.id,
+      catalog_type: "hub_product",
       source,
       utm_medium: attribution ? "organic_social" : null,
       utm_campaign: campaign,
       sales_status: "view_only",
       editorial_section_id: getRubiEditorialSection(product.id),
-    }, { productId: product.id, source });
+    }, { source });
   }, [product?.id]);
 
   return (
@@ -88,6 +124,10 @@ function HubProductDetail() {
                     <p className="mt-1 text-3xl font-black">{money(product.retail_price)}</p>
                     <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> Condições finais no checkout oficial do fornecedor.</p>
                   </div>
+                  <Button type="button" variant="outline" disabled={favoriteBusy} onClick={() => void handleToggleHubFavorite()} className="min-h-12 rounded-xl">
+                    <Heart className={`mr-2 h-4 w-4 ${isFavorited ? "fill-current text-primary" : ""}`} />
+                    {isFavorited ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+                  </Button>
                   <a href="#rubi-purchase" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground transition hover:opacity-90">Consultar compra e disponibilidade <ArrowRight className="ml-2 h-4 w-4"/></a>
                   <Link to="/videos" className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline"><PlayCircle className="h-4 w-4"/> Explorar o feed de vídeos da RUBI</Link>
                 </div>

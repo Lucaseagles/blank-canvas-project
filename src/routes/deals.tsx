@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Sparkles, Zap, ArrowRight, Tag } from 'lucide-react';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute('/deals')({
   head: () => ({
@@ -82,6 +83,7 @@ function DealsPage() {
           : data?.map((p) => <ProductCard key={p.id} {...p} />)
         }
       </div>
+      <div className="mt-12"><ConsumerDemoShelf area="achadinhos" /></div>
     </div>
   );
 }
