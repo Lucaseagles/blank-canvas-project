@@ -12,6 +12,7 @@ on:
       - fix/rubi-store-admin-consumer-catalog-bridge
       - sprint/integracao-consumidor-video-commerce
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "src/integrations/supabase/client.ts"
       - "src/routes/**"
