@@ -20,7 +20,7 @@ export async function verifyOptionalUser(userId: string | null, providedToken?: 
   if (!userId) return;
 
   const request = getRequest();
-  const token = providedToken ?? request?.headers.get("authorization")?.replace(/^Bearer\\s+/, "");
+  const token = providedToken ?? request?.headers.get("authorization")?.replace(/^Bearer\s+/, "");
   if (!token || token.split(".").length !== 3) {
     throw new Error("Unauthorized: authenticated feed requires a valid session");
   }
