@@ -31,6 +31,9 @@ test("video feed saves and unsaves explicit bookmarks separately from recommenda
 test("consumer favorites page exposes a persistent saved-video library", () => {
   assert.match(favoritesRoute, /SavedVideosSection/);
   assert.match(library, /from\("rubi_saved_videos"\)/);
+  assert.match(library, /select\("video_id, created_at, video:videos/);
+  assert.match(library, /key=\{item\.video_id\}/);
+  assert.doesNotMatch(library, /select\("id, video_id, created_at, video:videos/);
   assert.match(library, /Remover vídeo dos salvos/);
   assert.match(library, /Entrar na sua conta/);
 });
