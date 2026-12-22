@@ -41,16 +41,19 @@ export function useNotificationPreferences(userId: string | null) {
 
       if (data.push_enabled) {
         // Persist the device subscription first, then enable the account-level
-        // preference. If the preference write fails, compensate by removing
-        // the just-persisted device subscription.
+        // preference. If the preference write fails, remove only a subscription
+        // created by this attempt; preserve a device subscription that predated it.
+        const hadSubscription = webPush.isSubscribed;
         await webPush.subscribe();
         try {
           return await updatePrefsFn({ data: apiData });
         } catch (error) {
-          try {
-            await webPush.unsubscribe();
-          } catch (rollbackError) {
-            console.error("Push enable rollback failed:", rollbackError);
+          if (!hadSubscription) {
+            try {
+              await webPush.unsubscribe();
+            } catch (rollbackError) {
+              console.error("Push enable rollback failed:", rollbackError);
+            }
           }
           throw error;
         }
