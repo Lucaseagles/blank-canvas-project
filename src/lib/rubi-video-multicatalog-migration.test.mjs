@@ -16,8 +16,9 @@ test("video association migration preserves existing marketplace rows", () => {
 });
 
 test("video association migration enforces separate catalog uniqueness", () => {
-  assert.match(migration, /video_products_marketplace_identity[\s\S]*where source_kind = 'marketplace_product'/);
+  assert.match(legacy, /unique\s*\(video_id,\s*product_id\)/i);
   assert.match(migration, /video_products_hub_identity[\s\S]*where source_kind = 'hub_product'/);
+  assert.doesNotMatch(migration, /create\s+unique\s+index\s+video_products_marketplace_identity/i);
   assert.match(migration, /source_kind in \('marketplace_product', 'hub_product'\)/);
 });
 
