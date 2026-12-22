@@ -9,23 +9,36 @@ export const getWeights = createServerFn({ method: "GET" })
   .handler(async () => loadWeights());
 
 export const updateInterestScore = createServerFn({ method: "POST" })
-  .validator((data: { userId: string, categoryId: string, action: string, metadata?: any }) => z.object({
-    userId: z.string().uuid(), categoryId: z.string().min(1).max(100),
+  .validator((data: { userId: string, accessToken: string, categoryId: string, action: string, metadata?: Record<string, unknown> }) => z.object({
+    userId: z.string().uuid(),
+    accessToken: z.string().min(20).max(8192),
+    categoryId: z.string().uuid(),
     action: z.enum(['view', 'click', 'favorite', 'video_start', 'video_complete']),
-    metadata: z.record(z.any()).optional()
+    metadata: z.record(z.string(), z.unknown()).optional()
   }).parse(data))
-  .handler(async ({ data: { userId, categoryId, action, metadata } }) => {
-    await verifyOptionalUser(userId);
+  .handler(async ({ data: { userId, accessToken, categoryId, action, metadata } }) => {
+    await verifyOptionalUser(userId, accessToken);
     try {
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-      await supabaseAdmin.from("analytics_events").insert({ user_id: userId, event_type: action, metadata: { category_id: categoryId, ...metadata } });
       const weights = await loadWeights();
-      const weight = (weights as any)[action] || 0;
-      const { data: existing, error: fetchError } = await supabaseAdmin.from("user_interests").select("score").eq("user_id", userId).eq("category_id", categoryId).maybeSingle();
-      if (fetchError) throw fetchError;
-      if (existing) await supabaseAdmin.from("user_interests").update({ score: Number(existing.score) + weight, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("category_id", categoryId);
-      else await supabaseAdmin.from("user_interests").insert({ user_id: userId, category_id: categoryId, score: weight });
-      if (action === 'video_complete') await supabaseAdmin.rpc('grant_points', { _user_id: userId, _action_key: 'video_complete', _ref_id: metadata?.['video_id'] });
+      const configuredWeight = Number((weights as any)[action]);
+      const weight = Number.isFinite(configuredWeight) ? configuredWeight : 0;
+      const { error: signalError } = await supabaseAdmin.rpc("record_consumer_interest_signal", {
+        p_user_id: userId,
+        p_category_id: categoryId,
+        p_event_type: action,
+        p_delta: weight,
+        p_metadata: { ...(metadata ?? {}), category_id: categoryId },
+      });
+      if (signalError) throw signalError;
+      if (action === "video_complete") {
+        const { error: pointsError } = await supabaseAdmin.rpc("grant_points", {
+          _user_id: userId,
+          _action_key: "video_complete",
+          _ref_id: metadata?.["video_id"],
+        });
+        if (pointsError) console.error("Video completion points were not granted:", pointsError);
+      }
       return { success: true };
     } catch (error) {
       console.error("Error updating interest score:", error);
