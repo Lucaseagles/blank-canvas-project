@@ -21,7 +21,13 @@ DROP POLICY IF EXISTS "Consumers read their saved videos" ON public.rubi_saved_v
 CREATE POLICY "Consumers read their saved videos"
   ON public.rubi_saved_videos
   FOR SELECT TO authenticated
-  USING (user_id = (SELECT auth.uid()));
+  USING (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.commercial_profiles cp
+      WHERE cp.user_id = (SELECT auth.uid()) AND cp.audience = 'consumer'
+    )
+  );
 
 DROP POLICY IF EXISTS "Consumers save published videos" ON public.rubi_saved_videos;
 CREATE POLICY "Consumers save published videos"
@@ -29,6 +35,10 @@ CREATE POLICY "Consumers save published videos"
   FOR INSERT TO authenticated
   WITH CHECK (
     user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.commercial_profiles cp
+      WHERE cp.user_id = (SELECT auth.uid()) AND cp.audience = 'consumer'
+    )
     AND EXISTS (
       SELECT 1
       FROM public.videos v
