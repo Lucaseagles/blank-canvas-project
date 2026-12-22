@@ -14,7 +14,6 @@ on:
   push:
     branches:
       - sprint/consumer-demo-homologation
-    - sprint/integracao-consumidor-video-commerce
       - sprint/integracao-consumidor-video-commerce
     paths:
       - 'src/routes/admin/consumer-homologation.tsx'
