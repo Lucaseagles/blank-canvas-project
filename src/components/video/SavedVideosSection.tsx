@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Bookmark, Play, Trash2, Video } from "lucide-react";
@@ -24,8 +24,10 @@ export function SavedVideosSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const loadGeneration = useRef(0);
 
   const load = async () => {
+    const generation = ++loadGeneration.current;
     setLoading(true);
     setError(false);
     try {
@@ -45,6 +47,7 @@ export function SavedVideosSection() {
         .eq("user_id", id)
         .eq("audience", "consumer")
         .maybeSingle();
+      if (generation !== loadGeneration.current) return;
       if (profileError) throw profileError;
       if (!consumerProfile) {
         setIsConsumer(false);
@@ -57,15 +60,17 @@ export function SavedVideosSection() {
         .select("id, video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
         .eq("user_id", id)
         .order("created_at", { ascending: false });
+      if (generation !== loadGeneration.current) return;
       if (queryError) throw queryError;
       setItems((data ?? []) as SavedVideo[]);
     } catch (loadError) {
+      if (generation !== loadGeneration.current) return;
       console.error("Saved videos load error:", loadError);
       setError(true);
       setIsConsumer(false);
       setItems([]);
     } finally {
-      setLoading(false);
+      if (generation === loadGeneration.current) setLoading(false);
     }
   };
 
@@ -74,11 +79,12 @@ export function SavedVideosSection() {
     void load().then(() => {
       if (!mounted) return;
     });
-    const { data: listener } = supabase.auth.onAuthStateChange(() => {
-      if (mounted) void load();
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (mounted && (event === "SIGNED_IN" || event === "SIGNED_OUT")) void load();
     });
     return () => {
       mounted = false;
+      loadGeneration.current += 1;
       listener.subscription.unsubscribe();
     };
   }, []);
