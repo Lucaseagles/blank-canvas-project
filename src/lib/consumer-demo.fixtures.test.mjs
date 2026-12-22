@@ -58,3 +58,14 @@ test("consumer feed distinguishes editorial, discovery and sponsored demo disclo
   }
   assert.match(consumerDemoFeed[2].disclosure, /PUBLICIDADE DEMONSTRATIVA/);
 });
+
+test("private homologation route is Owner-only and cannot create commercial records", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const route = await readFile(new URL("../routes/admin/consumer-homologation.tsx", import.meta.url), "utf8");
+  assert.match(route, /supabase\.auth\.getSession\(\)/);
+  assert.match(route, /supabase\.rpc\("has_role",\s*\{\s*_user_id:\s*session\.user\.id,\s*_role:\s*"owner"/);
+  assert.match(route, /Acesso permitido somente ao Owner\/Shadow Master autenticado/);
+  assert.doesNotMatch(route, /\.from\(["'](?:products|orders|hub_products|rubi_orders)["']\)\s*\.(insert|upsert|update)/);
+  assert.match(route, /Sem checkout/);
+  assert.match(route, /Sem gravação comercial/);
+});
