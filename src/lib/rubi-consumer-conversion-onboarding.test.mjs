@@ -77,3 +77,13 @@ test("product cards show savings only when the reference price is valid and neve
  assert.doesNotMatch(card,/ou 10x de R\$/);
  assert.doesNotMatch(card,/Oferta Verificada por IA/);
 });
+
+test("search suggestions isolate private history by authenticated user and refresh on session changes", () => {
+ const search = read("../routes/search.tsx");
+ assert.match(search, /queryKey: \['search-suggestions', userId, query\]/);
+ assert.match(search, /enabled: authReady && query\.trim\(\)\.length >= 2/);
+ assert.match(search, /onAuthStateChange/);
+ assert.match(search, /setUserId\(session\?\.user\.id \?\? null\)/);
+ assert.match(search, /eq\('user_id', userId\)/);
+ assert.doesNotMatch(search, /queryKey: \['search-suggestions', query\]/);
+});
