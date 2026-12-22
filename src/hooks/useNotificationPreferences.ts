@@ -19,7 +19,7 @@ export function useNotificationPreferences(userId: string | null) {
     queryFn: async () => {
       if (!userId) throw new Error("Unauthorized");
       const { data, error: queryError } = await supabase
-        .from("user_preferences")
+        .from("notification_preferences")
         .select("push_enabled, retention_enabled")
         .eq("user_id", userId)
         .maybeSingle();
