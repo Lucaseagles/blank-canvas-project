@@ -3360,6 +3360,16 @@ export type Database = {
         }
         Returns: Json
       }
+      rubi_manage_video_multicatalog_audited: {
+        Args: {
+          p_action: string
+          p_actor: string
+          p_id: string | null
+          p_payload: Json | null
+          p_product_refs: Json | null
+        }
+        Returns: Json
+      }
       rubi_manage_video_audited: {
         Args: {
           p_action: string
