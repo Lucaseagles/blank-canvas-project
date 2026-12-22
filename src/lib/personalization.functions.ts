@@ -9,13 +9,15 @@ export const getWeights = createServerFn({ method: "GET" })
   .handler(async () => loadWeights());
 
 export const updateInterestScore = createServerFn({ method: "POST" })
-  .validator((data: { userId: string, categoryId: string, action: string, metadata?: any }) => z.object({
-    userId: z.string().uuid(), categoryId: z.string().uuid(),
+  .validator((data: { userId: string, accessToken: string, categoryId: string, action: string, metadata?: Record<string, unknown> }) => z.object({
+    userId: z.string().uuid(),
+    accessToken: z.string().min(20).max(8192),
+    categoryId: z.string().uuid(),
     action: z.enum(['view', 'click', 'favorite', 'video_start', 'video_complete']),
-    metadata: z.record(z.any()).optional()
+    metadata: z.record(z.string(), z.unknown()).optional()
   }).parse(data))
-  .handler(async ({ data: { userId, categoryId, action, metadata } }) => {
-    await verifyOptionalUser(userId);
+  .handler(async ({ data: { userId, accessToken, categoryId, action, metadata } }) => {
+    await verifyOptionalUser(userId, accessToken);
     try {
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
       const weights = await loadWeights();
