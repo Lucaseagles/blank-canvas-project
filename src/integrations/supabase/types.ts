@@ -3126,26 +3126,39 @@ export type Database = {
       video_products: {
         Row: {
           created_at: string | null
+          hub_product_id: string | null
           id: string
           position: number | null
-          product_id: string
+          product_id: string | null
+          source_kind: string
           video_id: string
         }
         Insert: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           position?: number | null
-          product_id: string
+          product_id?: string | null
+          source_kind?: string
           video_id: string
         }
         Update: {
           created_at?: string | null
+          hub_product_id?: string | null
           id?: string
           position?: number | null
-          product_id?: string
+          product_id?: string | null
+          source_kind?: string
           video_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "video_products_hub_product_id_fkey"
+            columns: ["hub_product_id"]
+            isOneToOne: false
+            referencedRelation: "hub_products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "video_products_product_id_fkey"
             columns: ["product_id"]
