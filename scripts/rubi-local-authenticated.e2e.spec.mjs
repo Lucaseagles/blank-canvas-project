@@ -314,8 +314,26 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   await expect(page).toHaveURL(/\/onboarding(?:\?|$)/, { timeout: 30000 });
 
   await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Consumer Journey QA");
+  const onboardingDiagnostics = [];
+  page.on("pageerror", error => onboardingDiagnostics.push(`pageerror: ${error.message}`));
+  page.on("console", message => {
+    if (message.type() === "error") onboardingDiagnostics.push(`console: ${message.text()}`);
+  });
+  page.on("requestfailed", request => onboardingDiagnostics.push(
+    `requestfailed: ${request.method()} ${request.url()} ${request.failure()?.errorText ?? ""}`
+  ));
   await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
-  await expect(page).toHaveURL(/\/feed(?:\?|$)/, { timeout: 30000 });
+  try {
+    await expect(page).toHaveURL(/\/feed(?:\?|$)/, { timeout: 30000 });
+  } catch (error) {
+    const toasts = await page.locator("[data-sonner-toast]").allTextContents().catch(() => []);
+    throw new Error([
+      "Consumer onboarding did not return to Feed.",
+      `Visible notifications: ${toasts.join(" | ") || "none"}`,
+      `Browser diagnostics: ${onboardingDiagnostics.join(" | ") || "none"}`,
+      error instanceof Error ? error.message : String(error),
+    ].join("\\n"));
+  }
 
   const session = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
