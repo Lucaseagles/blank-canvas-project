@@ -1,0 +1,113 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("push subscription persistence matches the live global endpoint uniqueness constraint", () => {
+  const api = read("../lib/push.functions.ts");
+  const hook = read("../hooks/useWebPush.ts");
+  assert.match(api, /\.eq\("endpoint", data\.endpoint\)/);
+  assert.match(api, /existing\.user_id !== userId/);
+  assert.match(api, /\.eq\("id", existing\.id\)\s*\.eq\("user_id", userId\)/);
+  assert.doesNotMatch(api, /onConflict:\s*["']user_id, endpoint["']/);
+  assert.doesNotMatch(api, /context as any/);
+  assert.match(hook, /subscribe: subscribeMutation\.mutateAsync/);
+  assert.match(hook, /unsubscribe: unsubscribeMutation\.mutateAsync/);
+  assert.match(hook, /existingSubscription \?\? await registration\.pushManager\.subscribe/);
+  assert.match(hook, /if \(!existingSubscription\) await sub\.unsubscribe\(\)/);
+});
+
+test("notification preferences persist through the authenticated user's existing row", () => {
+  const api = read("../lib/push.functions.ts");
+  const consumer = read("../hooks/useNotificationPreferences.ts");
+  assert.match(api, /const \{ supabase, userId \} = context/);
+  assert.match(api, /\.from\("notification_preferences"\)/);
+  assert.match(api, /onConflict: "user_id"/);
+  assert.match(api, /\.eq\("user_id", userId\)/);
+  assert.match(consumer, /await webPush\.subscribe\(\)/);
+  assert.match(consumer, /await webPush\.unsubscribe\(\)/);
+  assert.match(consumer, /return updatePrefsFn\(\{ data: apiData \}\)/);
+});
+
+test("notification reads are scoped to the authenticated owner and missing rows are not reported as success", () => {
+  const api = read("../lib/engagement.functions.ts");
+  assert.match(api, /\.eq\("user_id", userId\)\s*\.order\("created_at", \{ ascending: false \}\)\s*\.limit\(100\)/);
+  assert.match(api, /\.eq\("id", notificationId\)\s*\.eq\("user_id", userId\)\s*\.select\("id"\)\s*\.maybeSingle\(\)/);
+  assert.match(api, /if \(!data\) throw new Error\("Notification not found or access denied\."\)/);
+});
+
+
+test("mark-all-read updates only unread notifications owned by the authenticated user and is exposed in the alert center", () => {
+  const api = read("../lib/engagement.functions.ts");
+  const route = read("../routes/alerts.tsx");
+  assert.match(api, /export const markAllNotificationsRead = createServerFn/);
+  assert.match(api, /\.from\("notifications"\)[\s\S]*?\.update\(\{ read: true \}\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.eq\("read", false\)[\s\S]*?\.select\("id"\)/);
+  assert.match(route, /markAllNotificationsRead/);
+  assert.match(route, /Marcar todas como lidas/);
+  assert.match(route, /markAllReadMutation\.mutate\(\)/);
+});
+
+test("alert history filters and counters are derived from the authenticated notification result", () => {
+  const route = read("../routes/alerts.tsx");
+  assert.match(route, /useState<"all" \| "unread" \| "read">\("all"\)/);
+  assert.match(route, /const unreadCount = notifications\?\.filter/);
+  assert.match(route, /notificationFilter === "unread"/);
+  assert.match(route, /notificationFilter === "read"/);
+  assert.match(route, /filteredNotifications\.map\(/);
+  assert.match(route, /Todas \(/);
+  assert.match(route, /Não lidas \(/);
+  assert.match(route, /Lidas \(/);
+});
+
+test("notification preferences are retrieved and cached for the authenticated user", () => {
+  const api = read("../lib/push.functions.ts");
+  const hook = read("../hooks/useNotificationPreferences.ts");
+  assert.match(api, /export const getNotificationPreferences = createServerFn/);
+  assert.match(api, /\.from\("notification_preferences"\)[\s\S]*?\.eq\("user_id", userId\)/);
+  assert.match(api, /push_enabled: true,[\s\S]*?retention_enabled: true,[\s\S]*?frequency_cap_days: 1/);
+  assert.match(hook, /queryKey: \["notification-preferences", userId\]/);
+  assert.match(hook, /enabled: !!userId/);
+  assert.match(hook, /preferences: preferencesQuery\.data \?\? DEFAULT_PREFERENCES/);
+  assert.match(hook, /queryClient\.invalidateQueries\(\{ queryKey: \["notification-preferences", userId\] \}\)/);
+});
+
+test("consumer notification settings use the shared persisted preferences hook without a duplicate direct query", () => {
+  const profile = read("../routes/profile.tsx");
+  assert.match(profile, /preferences: prefs, isLoading: prefsLoading, error: prefsError, webPush, updatePreferences/);
+  assert.doesNotMatch(profile, /supabase\.from\("notification_preferences"\)/);
+  assert.match(profile, /prefsLoading \|\| !!prefsError/);
+  assert.match(profile, /Não foi possível carregar suas preferências/);
+});
+
+test("push preference updates compensate when device subscription changes fail", () => {
+  const hook = read("../hooks/useNotificationPreferences.ts");
+  const device = read("../hooks/useWebPush.ts");
+  const profile = read("../routes/profile.tsx");
+  assert.match(hook, /await webPush\.subscribe\(\);[\s\S]*?return await updatePrefsFn\(\{ data: apiData \}\);[\s\S]*?await webPush\.unsubscribe\(\)/);
+  assert.match(hook, /const saved = await updatePrefsFn\(\{ data: apiData \}\);[\s\S]*?await webPush\.unsubscribe\(\);[\s\S]*?await webPush\.subscribe\(\)/);
+  assert.match(device, /const \[isReady, setIsReady\] = useState\(false\)/);
+  assert.match(device, /if \(active\) setIsReady\(true\)/);
+  assert.match(profile, /!webPush\.isReady[\s\S]*?webPush\.isPending/);
+});
+
+test("consumer discovery preferences use the unique user key for an atomic upsert", () => {
+  const profile = read("../routes/profile.tsx");
+  assert.match(profile, /\.from\("user_preferences"\)\.upsert\(\{ user_id: userId, preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces \}, \{ onConflict: "user_id" \}\)/);
+  assert.doesNotMatch(profile, /\.from\("user_preferences"\)\.select\("id"\)/);
+});
+
+test("consumer signal analytics and interest score commit atomically", () => {
+  const migration = read("../../supabase/migrations/20261220130000_atomic_consumer_interest_score.sql");
+  const api = read("./personalization.functions.ts");
+  const types = read("../integrations/supabase/types.ts");
+  assert.match(migration, /function public\.record_consumer_interest_signal\([\s\S]*?insert into public\.analytics_events[\s\S]*?insert into public\.user_interests[\s\S]*?on conflict \(user_id, category_id\)/);
+  assert.match(migration, /revoke all on function public\.record_consumer_interest_signal\(uuid, uuid, text, numeric, jsonb\) from anon, authenticated/);
+  assert.match(migration, /grant execute on function public\.record_consumer_interest_signal\(uuid, uuid, text, numeric, jsonb\) to service_role/);
+  assert.match(api, /categoryId: z\.string\(\)\.uuid\(\)/);
+  assert.match(api, /await verifyOptionalUser\(userId\)/);
+  assert.match(api, /rpc\("record_consumer_interest_signal"/);
+  assert.doesNotMatch(api, /from\("analytics_events"\)\.insert/);
+  assert.doesNotMatch(api, /rpc\("increment_user_interest_score"/);
+  assert.match(types, /record_consumer_interest_signal: \{[\s\S]*?p_event_type: string[\s\S]*?Returns: number/);
+});
