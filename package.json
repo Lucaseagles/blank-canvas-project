@@ -86,7 +86,7 @@
     "test:rubi-partner-attribution-decision": "node --experimental-strip-types --test src/lib/rubi-partner-attribution-decision.test.mjs",
     "test:rubi-consumer-purchase-followup": "node --test src/lib/consumer-purchase-followup.test.mjs",
     "test:rubi-partner-acquisition-acl": "node --test src/lib/rubi-partner-acquisition-migration-acl.test.mjs",
-    "test:consumer-demo": "node --experimental-strip-types --test src/lib/consumer-demo.fixtures.test.mjs"
+    "test:consumer-demo": "node --experimental-strip-types --test src/lib/consumer-demo.fixtures.test.mjs src/lib/rubi-admin-consumer-catalog-bridge.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
