@@ -35,7 +35,7 @@ export const updateInterestScore = createServerFn({ method: "POST" })
         const { error: pointsError } = await supabaseAdmin.rpc("grant_points", {
           _user_id: userId,
           _action_key: "video_complete",
-          _ref_id: metadata?.["video_id"],
+          _ref_id: typeof metadata?.["video_id"] === "string" ? metadata["video_id"] : undefined,
         });
         if (pointsError) console.error("Video completion points were not granted:", pointsError);
       }
