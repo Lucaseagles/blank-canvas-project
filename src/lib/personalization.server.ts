@@ -1,22 +1,18 @@
 import { getRequest } from "@tanstack/react-start/server";
+import { DEFAULT_PERSONALIZATION_WEIGHTS, normalizePersonalizationWeights } from "./personalization-weights";
 
-const DEFAULT_WEIGHTS = { view: 1, click: 3, favorite: 5 };
+export { DEFAULT_PERSONALIZATION_WEIGHTS, normalizePersonalizationWeights };
 
-export async function loadWeights() {
+export async function loadWeights(): Promise<Record<string, number>> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
       .from("personalization_weights")
       .select("signal_key, weight");
-    if (error) return DEFAULT_WEIGHTS;
-
-    const weights: Record<string, number> = {};
-    data?.forEach((item) => {
-      weights[item.signal_key] = Number(item.weight);
-    });
-    return weights["view"] ? weights : DEFAULT_WEIGHTS;
+    if (error) return { ...DEFAULT_PERSONALIZATION_WEIGHTS };
+    return normalizePersonalizationWeights(data);
   } catch {
-    return DEFAULT_WEIGHTS;
+    return { ...DEFAULT_PERSONALIZATION_WEIGHTS };
   }
 }
 
