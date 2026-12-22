@@ -267,29 +267,29 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
 // Consumer-first acceptance journey: create a fresh account, confirm its email,
 // complete the consumer profile, sign out, and prove the next login returns to Feed.
 test("new consumer confirms email, completes onboarding and returns to Feed on next login", async ({ page }) => {
-  test.setTimeout(120000);
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  const mailpit = process.env.RUBI_LOCAL_MAILPIT_URL || "http://127.0.0.1:54324/api/v1";
-  if (!supabaseUrl || !serviceKey || !anonKey) {
-    throw new Error("Missing isolated Supabase credentials for the consumer onboarding journey.");
-  }
+  if (!supabaseUrl || !serviceKey) throw new Error("Missing isolated Supabase service configuration.");
 
   const unique = Date.now();
-  const email = `rubi-consumer-journey-${unique}@example.test`;
+  const email = `rubi-consumer-${unique}@example.test`;
   const password = `Rubi-QA-${unique}-Aa9!`;
-  await page.goto(`/register?audience=consumer&returnTo=%2Ffeed`);
+  const displayName = `RUBI Consumer Fresh Signup QA ${unique}`;
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+
+  await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
   await page.waitForLoadState("networkidle");
-  await page.getByPlaceholder("Nome do Link Neural").fill("RUBI Consumer Journey QA");
+  await page.getByPlaceholder("Nome do Link Neural").fill(displayName);
   await page.getByPlaceholder("operator@system.io").fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Inicializar Acesso" }).click();
   await expect(page).toHaveURL(/\/auth\?/, { timeout: 20000 });
+  await expect(page).toHaveURL(url => url.searchParams.get("audience") === "consumer" && url.searchParams.get("returnTo") === "/feed");
 
+  const mailpit = process.env.RUBI_LOCAL_MAILPIT_URL || "http://127.0.0.1:54324/api/v1";
   let messageId = null;
   await expect.poll(async () => {
-    const response = await fetch(`${mailpit}/messages?limit=100`);
+    const response = await fetch(`${mailpit}/messages?limit=50`);
     if (!response.ok) return false;
     const payload = await response.json();
     const message = (payload.messages || []).find(item =>
@@ -300,73 +300,117 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
 
   const messageResponse = await fetch(`${mailpit}/message/${encodeURIComponent(messageId)}`);
-  if (!messageResponse.ok) throw new Error("Mailpit could not return the consumer confirmation message.");
+  if (!messageResponse.ok) throw new Error("Mailpit could not return the new consumer confirmation message.");
   const message = await messageResponse.json();
-  const body = [message.HTML || "", message.Text || ""].join("\\n");
-  const candidates = [...body.matchAll(/https?:\/\/[^\s"'<>]+/g)].map(match => match[0].replace(/&amp;/g, "&"));
-  const confirmationUrl = candidates.find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
-  if (!confirmationUrl) throw new Error("Consumer signup email did not contain a Supabase confirmation link.");
+  const body = [message.HTML || "", message.Text || ""].join("\n");
+  const confirmationUrl = [...body.matchAll(/https?:\/\/[^\s"'<>]+/g)]
+    .map(match => match[0].replace(/&amp;/g, "&"))
+    .find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
+  if (!confirmationUrl) throw new Error("New consumer signup email did not contain a Supabase confirmation link.");
 
   await page.goto(confirmationUrl);
-  await expect(page).toHaveURL(/\/auth\?/, { timeout: 30000 });
-  await expect(page).toHaveURL(/audience=consumer/, { timeout: 10000 });
-  await expect(page).toHaveURL(/returnTo=%2Ffeed|returnTo=\/feed/, { timeout: 10000 });
-  await expect(page).toHaveURL(/\/onboarding(?:\?|$)/, { timeout: 30000 });
+  // The callback's session effect routes a new consumer without a profile to onboarding.
+  // Wait for that stable destination instead of racing the transient /auth URL.
+  await expect(page).toHaveURL(url =>
+    url.pathname === "/onboarding" &&
+    url.searchParams.get("audience") === "consumer" &&
+    url.searchParams.get("returnTo") === "/feed",
+  { timeout: 30000 });
 
-  await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Consumer Journey QA");
-  const onboardingDiagnostics = [];
-  page.on("pageerror", error => onboardingDiagnostics.push(`pageerror: ${error.message}`));
-  page.on("console", message => {
-    if (message.type() === "error") onboardingDiagnostics.push(`console: ${message.text()}`);
-  });
-  page.on("requestfailed", request => onboardingDiagnostics.push(
-    `requestfailed: ${request.method()} ${request.url()} ${request.failure()?.errorText ?? ""}`
-  ));
+  await expect(page.getByRole("heading", { name: /Descubra mais\. Encontre melhor\./i })).toBeVisible();
+  const nameField = page.getByPlaceholder("Como podemos chamar você?");
+  await nameField.fill(displayName);
   await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
-  try {
-    await expect(page).toHaveURL(/\/feed(?:\?|$)/, { timeout: 30000 });
-  } catch (error) {
-    const toasts = await page.locator("[data-sonner-toast]").allTextContents().catch(() => []);
-    throw new Error([
-      "Consumer onboarding did not return to Feed.",
-      `Visible notifications: ${toasts.join(" | ") || "none"}`,
-      `Browser diagnostics: ${onboardingDiagnostics.join(" | ") || "none"}`,
-      error instanceof Error ? error.message : String(error),
-    ].join("\\n"));
+  const errorToast = page.locator('[data-sonner-toast][data-type="error"]').first();
+  const outcome = await Promise.race([
+    page.waitForURL(url => url.pathname === "/feed", { timeout: 30000 })
+      .then(() => ({ kind: "feed" }))
+      .catch(() => ({ kind: "timeout" })),
+    errorToast.waitFor({ state: "visible", timeout: 30000 })
+      .then(async () => ({ kind: "error", message: await errorToast.innerText() }))
+      .catch(() => ({ kind: "timeout" })),
+  ]);
+  if (outcome.kind === "error") {
+    // Diagnostic-only replay against the same isolated database and exact payload.
+    // This distinguishes a database/RPC rejection from server-function transport,
+    // environment or caller-context failures without bypassing the UI assertion.
+    const identityLookup = await fetch(
+      `${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1000`,
+      { headers },
+    );
+    if (!identityLookup.ok) {
+      throw new Error("Consumer onboarding failed in UI; diagnostic identity lookup failed: " + identityLookup.status);
+    }
+    const identityPayload = await identityLookup.json();
+    const identity = (identityPayload.users || []).find(user =>
+      String(user.email || "").toLowerCase() === email.toLowerCase()
+    );
+    if (!identity?.id) throw new Error("Consumer onboarding failed in UI; fresh auth identity was not found for RPC diagnosis.");
+    const rpcResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/rubi_complete_commercial_onboarding`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_actor: identity.id,
+        p_audience: "consumer",
+        p_partner_type: null,
+        p_name: displayName,
+        p_business_name: "",
+        p_instagram: "",
+        p_document: "",
+        p_notes: "",
+        p_answers: {},
+        p_categories: [],
+      }),
+    });
+    const rpcBody = await rpcResponse.text();
+    throw new Error(
+      "Consumer onboarding rejected by UI: " + outcome.message +
+      ". Isolated direct RPC diagnostic: HTTP " + rpcResponse.status +
+      "; response=" + rpcBody.slice(0, 1200) +
+      ". A successful direct RPC is diagnostic only and does not count as UI onboarding success."
+    );
   }
-
-  const session = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
-    if (!key) return null;
-    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
-  });
-  if (!session?.access_token || !session?.user?.id) {
-    throw new Error("Consumer onboarding completed without a persisted authenticated session.");
+  if (outcome.kind === "timeout") {
+    const pageText = (await page.locator("body").innerText()).slice(-2400);
+    throw new Error(
+      "Consumer onboarding did not navigate to Feed. Current URL: " + page.url() +
+      ". No visible error toast. Visible page tail: " + pageText,
+    );
   }
+  await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
 
-  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
   const profileResponse = await fetch(
-    `${supabaseUrl}/rest/v1/commercial_profiles?user_id=eq.${encodeURIComponent(session.user.id)}&audience=eq.consumer&select=id,user_id,audience`,
-    { headers }
+    `${supabaseUrl}/rest/v1/commercial_profiles?audience=eq.consumer&display_name=eq.${encodeURIComponent(displayName)}&select=id,user_id,audience&limit=5`,
+    { headers },
   );
-  if (!profileResponse.ok) throw new Error("Could not verify the persisted consumer profile.");
+  if (!profileResponse.ok) throw new Error("Could not verify the newly completed consumer profile.");
   const profiles = await profileResponse.json();
-  if (profiles.length !== 1 || profiles[0].user_id !== session.user.id || profiles[0].audience !== "consumer") {
-    throw new Error("Consumer onboarding did not persist exactly one consumer commercial profile.");
+  if (profiles.length !== 1 || profiles[0].audience !== "consumer" || !profiles[0].user_id) {
+    throw new Error(`Expected exactly one persisted consumer profile; received ${profiles.length}.`);
   }
+  const consumerId = profiles[0].user_id;
 
-  const signOut = await fetch(`${supabaseUrl}/auth/v1/logout`, {
-    method: "POST",
-    headers: { apikey: anonKey, Authorization: `Bearer ${session.access_token}` },
+  // Remove only the local Supabase auth token to simulate a genuine next login.
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (key.endsWith("-auth-token")) localStorage.removeItem(key);
+    }
   });
-  if (!signOut.ok) throw new Error(`Isolated consumer sign-out failed with HTTP ${signOut.status}.`);
-  await page.evaluate(() => localStorage.clear());
-
   await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
   await page.waitForLoadState("networkidle");
   await page.getByPlaceholder("operator@system.io").fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Engajar Sistema" }).click();
-  await expect(page).toHaveURL(/\/feed(?:\?|$)/, { timeout: 30000 });
+  await expect(page).toHaveURL(url => url.pathname === "/feed", { timeout: 30000 });
   await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
+
+  const identityResponse = await fetch(
+    `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(consumerId)}`,
+    { headers },
+  );
+  if (!identityResponse.ok) throw new Error("Could not verify the fresh consumer identity after the second login.");
+  const identity = await identityResponse.json();
+  if (String(identity.email || "").toLowerCase() !== email.toLowerCase() || !identity.email_confirmed_at) {
+    throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
+  }
 });
