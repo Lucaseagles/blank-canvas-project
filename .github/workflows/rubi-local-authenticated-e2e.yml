@@ -10,6 +10,7 @@ on:
       - sprint/382-consumer-purchase-declaration
       - sprint/381-postgres-replay-evidence-child
       - fix/rubi-store-admin-consumer-catalog-bridge
+      - sprint/integracao-consumidor-video-commerce
   pull_request:
     paths:
       - "src/integrations/supabase/client.ts"
