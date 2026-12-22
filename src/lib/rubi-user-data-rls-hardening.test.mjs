@@ -35,7 +35,7 @@ test("legacy public user-interest and favorites policies are removed without bre
   assert.match(engagement, /user_id: userId, product_id: productId/);
   assert.match(personalization, /await verifyOptionalUser\(userId, accessToken\)/);
   assert.match(personalization, /accessToken: z\.string\(\)\.min\(20\)\.max\(8192\)/);
-  assert.match(read("./personalization.functions.ts"), /accessToken: session\.access_token/);
+  assert.match(read("../routes/index.tsx"), /accessToken: identity\?\.accessToken/);
   assert.match(read("../hooks/useEngagement.tsx"), /accessToken: session\.access_token/);
   assert.match(read("../routes/videos.tsx"), /accessToken: session\.access_token/);
   // Interest writes must use the atomic service-role RPC, never direct browser/table DML.
@@ -59,7 +59,7 @@ test("consumer interest RPC stays server-only and feed ranking remains consent-f
   assert.match(server, /authorization/);
   assert.match(server, /client\.auth\.getClaims\(token\)/);
   assert.match(server, /data\?\.claims\?\.sub !== userId/);
-  assert.match(personalization, /await verifyOptionalUser\(userId\)/);
+  assert.match(personalization, /await verifyOptionalUser\(userId, accessToken\)/);
   assert.match(personalization, /rpc\("record_consumer_interest_signal"/);
   assert.match(personalization, /preferred_categories/);
   assert.doesNotMatch(personalization, /from\("user_interests"\)/);
