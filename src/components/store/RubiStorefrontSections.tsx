@@ -10,9 +10,9 @@ export function RubiStorefrontSections(){
  const load=useServerFn(getRubiStorefrontPublishedSections);
  const query=useQuery({queryKey:["rubi-storefront-sections-public"],queryFn:()=>load(),retry:false,staleTime:60000});
  if(!query.data?.length)return null;
- return <div className="space-y-8" aria-label="Coleções editoriais da RUBI">
+ return <div className="space-y-8" aria-label="Coleções do catálogo oficial RUBI Store">
   {query.data.map(section=><section key={section.id} className="space-y-4 rounded-[2rem] border bg-card p-5 sm:p-8">
-   <header><p className="text-[10px] font-black uppercase tracking-[.18em] text-primary">{section.kind==="hero"?"Destaque da RUBI":"Coleção RUBI"}</p>
+   <header><p className="text-[10px] font-black uppercase tracking-[.18em] text-primary">{section.kind==="hero"?"Destaque do catálogo oficial":"Coleção da RUBI Store"}</p>
     <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{section.title}</h2>
     {section.subtitle&&<p className="mt-2 max-w-2xl text-sm text-muted-foreground">{section.subtitle}</p>}</header>
    <div className={section.kind==="hero"?"grid gap-4 sm:grid-cols-2 lg:grid-cols-3":"flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3"}>
