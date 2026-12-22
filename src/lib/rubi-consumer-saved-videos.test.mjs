@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-const migration = read("../../supabase/migrations/20261220183000_rubi_consumer_saved_videos.sql");
+const migration = read("../../supabase/migrations/20261221140000_rubi_consumer_saved_videos.sql");
 const videoRoute = read("../routes/videos.tsx");
 const favoritesRoute = read("../routes/favorites.tsx");
 const library = read("../components/video/SavedVideosSection.tsx");
@@ -14,7 +14,7 @@ test("saved videos are private per-user bookmarks with unique video membership",
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /auth\.uid\(\) = user_id/i);
   assert.match(migration, /for insert to authenticated/i);
-  assert.match(migration, /for delete to authenticated/i);
+  assert.match(migration, /for delete to authenticated/i);\n  assert.match(migration, /v\\.status = 'published'/i);\n  assert.match(migration, /has_table_privilege\\('authenticated'/i);
 });
 
 test("video feed saves and unsaves explicit bookmarks separately from recommendation likes", () => {
