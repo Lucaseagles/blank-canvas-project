@@ -263,3 +263,92 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     return rows.length === 1 && rows[0].customer_user_id === customerId;
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
 });
+
+// Consumer-first acceptance journey: create a fresh account, confirm its email,
+// complete the consumer profile, sign out, and prove the next login returns to Feed.
+test("new consumer confirms email, completes onboarding and returns to Feed on next login", async ({ page }) => {
+  test.setTimeout(120000);
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const mailpit = process.env.RUBI_LOCAL_MAILPIT_URL || "http://127.0.0.1:54324/api/v1";
+  if (!supabaseUrl || !serviceKey || !anonKey) {
+    throw new Error("Missing isolated Supabase credentials for the consumer onboarding journey.");
+  }
+
+  const unique = Date.now();
+  const email = `rubi-consumer-journey-${unique}@example.test`;
+  const password = `Rubi-QA-${unique}-Aa9!`;
+  await page.goto(`/register?audience=consumer&returnTo=%2Ffeed`);
+  await page.waitForLoadState("networkidle");
+  await page.getByPlaceholder("Nome do Link Neural").fill("RUBI Consumer Journey QA");
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  await expect(page).toHaveURL(/\/auth\?/, { timeout: 20000 });
+
+  let messageId = null;
+  await expect.poll(async () => {
+    const response = await fetch(`${mailpit}/messages?limit=100`);
+    if (!response.ok) return false;
+    const payload = await response.json();
+    const message = (payload.messages || []).find(item =>
+      (item.To || []).some(recipient => String(recipient.Address || "").toLowerCase() === email.toLowerCase())
+    );
+    messageId = message?.ID || null;
+    return Boolean(messageId);
+  }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+
+  const messageResponse = await fetch(`${mailpit}/message/${encodeURIComponent(messageId)}`);
+  if (!messageResponse.ok) throw new Error("Mailpit could not return the consumer confirmation message.");
+  const message = await messageResponse.json();
+  const body = [message.HTML || "", message.Text || ""].join("\\n");
+  const candidates = [...body.matchAll(/https?:\\/\\/[^\\s"'<>]+/g)].map(match => match[0].replace(/&amp;/g, "&"));
+  const confirmationUrl = candidates.find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
+  if (!confirmationUrl) throw new Error("Consumer signup email did not contain a Supabase confirmation link.");
+
+  await page.goto(confirmationUrl);
+  await expect(page).toHaveURL(/\/auth\?/, { timeout: 30000 });
+  await expect(page).toHaveURL(/audience=consumer/, { timeout: 10000 });
+  await expect(page).toHaveURL(/returnTo=%2Ffeed|returnTo=\/feed/, { timeout: 10000 });
+  await expect(page).toHaveURL(/\/onboarding(?:\?|$)/, { timeout: 30000 });
+
+  await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Consumer Journey QA");
+  await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
+  await expect(page).toHaveURL(/\/profile(?:\?|$)/, { timeout: 30000 });
+
+  const session = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
+    if (!key) return null;
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+  });
+  if (!session?.access_token || !session?.user?.id) {
+    throw new Error("Consumer onboarding completed without a persisted authenticated session.");
+  }
+
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+  const profileResponse = await fetch(
+    `${supabaseUrl}/rest/v1/commercial_profiles?user_id=eq.${encodeURIComponent(session.user.id)}&audience=eq.consumer&select=id,user_id,audience`,
+    { headers }
+  );
+  if (!profileResponse.ok) throw new Error("Could not verify the persisted consumer profile.");
+  const profiles = await profileResponse.json();
+  if (profiles.length !== 1 || profiles[0].user_id !== session.user.id || profiles[0].audience !== "consumer") {
+    throw new Error("Consumer onboarding did not persist exactly one consumer commercial profile.");
+  }
+
+  const signOut = await fetch(`${supabaseUrl}/auth/v1/logout`, {
+    method: "POST",
+    headers: { apikey: anonKey, Authorization: `Bearer ${session.access_token}` },
+  });
+  if (!signOut.ok) throw new Error(`Isolated consumer sign-out failed with HTTP ${signOut.status}.`);
+  await page.evaluate(() => localStorage.clear());
+
+  await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
+  await page.waitForLoadState("networkidle");
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  await expect(page).toHaveURL(/\/feed(?:\?|$)/, { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
+});
