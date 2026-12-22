@@ -106,7 +106,18 @@ function VideoFeedPage() {
     // Interest scoring requires a real category UUID; never invent a "general" category.
     if (!userId || !categoryId) return;
     try {
-      await trackVideoInterest({ data: { userId, categoryId, action, metadata: { video_id: videoId } } });
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session || session.user.id !== userId || !session.access_token) {
+        throw new Error("Authenticated session is unavailable for video interest tracking");
+      }
+      const tracked = await trackVideoInterest({
+        data: { userId, accessToken: session.access_token, categoryId, action, metadata: { video_id: videoId } },
+      });
+      if (!tracked.success) {
+        console.warn("Video interest signal was not recorded:", tracked.error);
+        return;
+      }
       if (action === 'favorite') {
         setVideos(prev => prev.map(v => v.id === videoId ? { ...v, is_liked: !v.is_liked } : v));
         toast.success("Preferência registrada para personalizar suas recomendações.");
