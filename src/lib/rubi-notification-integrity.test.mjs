@@ -105,7 +105,7 @@ test("consumer signal analytics and interest score commit atomically", () => {
   assert.match(migration, /revoke all on function public\.record_consumer_interest_signal\(uuid, uuid, text, numeric, jsonb\) from anon, authenticated/);
   assert.match(migration, /grant execute on function public\.record_consumer_interest_signal\(uuid, uuid, text, numeric, jsonb\) to service_role/);
   assert.match(api, /categoryId: z\.string\(\)\.uuid\(\)/);
-  assert.match(api, /await verifyOptionalUser\(userId\)/);
+  assert.match(api, /await verifyOptionalUser\(userId, accessToken\)/);
   assert.match(api, /rpc\("record_consumer_interest_signal"/);
   assert.doesNotMatch(api, /from\("analytics_events"\)\.insert/);
   assert.doesNotMatch(api, /rpc\("increment_user_interest_score"/);
