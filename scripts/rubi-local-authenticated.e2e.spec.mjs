@@ -315,7 +315,7 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
 
   await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Consumer Journey QA");
   await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
-  await expect(page).toHaveURL(/\/profile(?:\?|$)/, { timeout: 30000 });
+  await expect(page).toHaveURL(/\/feed(?:\?|$)/, { timeout: 30000 });
 
   const session = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(name => name.endsWith("-auth-token"));
