@@ -2,6 +2,7 @@ name: RUBI Production Schema Snapshot Audit
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - main
     paths:
@@ -28,6 +29,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Require dedicated read-only production connection
+        shell: bash
         run: |
           set -euo pipefail
           if [[ -z "${RUBI_PRODUCTION_READONLY_DB_URL:-}" ]]; then
@@ -41,23 +43,36 @@ jobs:
           sudo apt-get install -y postgresql-client
 
       - name: Verify read-only role and capture sanitized production catalog
-        continue-on-error: true
-        id: production_catalog
+        shell: bash
         run: |
           set -euo pipefail
+
           role_check="$(PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -F $'\t' -c "
             select current_user,
                    current_setting('default_transaction_read_only'),
                    current_setting('transaction_read_only'),
                    coalesce((select ssl from pg_stat_ssl where pid=pg_backend_pid()),false),
-                   r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication,
-                   has_database_privilege(current_user,current_database(),'CREATE')
+                   r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication, r.rolbypassrls,
+                   has_database_privilege(current_user,current_database(),'CREATE'),
+                   has_schema_privilege(current_user,'public','CREATE'),
+                   exists (
+                     select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                     where n.nspname='public' and c.relkind in ('r','p','v','m','f')
+                       and (has_table_privilege(current_user,c.oid,'INSERT')
+                         or has_table_privilege(current_user,c.oid,'UPDATE')
+                         or has_table_privilege(current_user,c.oid,'DELETE')
+                         or has_table_privilege(current_user,c.oid,'TRUNCATE')
+                         or has_table_privilege(current_user,c.oid,'REFERENCES')
+                         or has_table_privilege(current_user,c.oid,'TRIGGER'))
+                   )
             from pg_roles r where r.rolname=current_user
           ")"
-          IFS=$'\t' read -r role default_ro tx_ro ssl is_super can_createdb can_createrole can_replication db_create <<< "$role_check"
-          [[ "$role" == "supabase_read_only_user" ]] || { echo "::error::Unexpected production role."; exit 1; }
+
+          IFS=$'\t' read -r role default_ro tx_ro ssl is_super can_createdb can_createrole can_replication bypass_rls db_create public_create table_write <<< "$role_check"
+
+          [[ "$role" == "rubi_production_audit" ]] || { echo "::error::Unexpected production role; expected rubi_production_audit."; exit 1; }
           [[ "$default_ro" == "on" && "$tx_ro" == "on" && "$ssl" == "t" ]] || { echo "::error::Production connection is not read-only over TLS."; exit 1; }
-          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" && "$db_create" == "f" ]] || { echo "::error::Production role has elevated database privileges."; exit 1; }
+          [[ "$is_super" == "f" && "$can_createdb" == "f" && "$can_createrole" == "f" && "$can_replication" == "f" && "$bypass_rls" == "f" && "$db_create" == "f" && "$public_create" == "f" && "$table_write" == "f" ]] || { echo "::error::Production audit role has elevated or write privileges."; exit 1; }
 
           PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
             select jsonb_pretty(jsonb_build_object(
@@ -149,30 +164,6 @@ jobs:
           await writeFile(process.env.RUNNER_TEMP+"/rubi-production-schema-audit-result.json",JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify(report,null,2));
           if(missing.length) console.log("::warning::Production catalog is missing candidate prerequisites; keep that migration blocked until its prerequisite is deployed through an approved path.");
-          NODE
-
-      - name: Record production audit as unavailable when the read-only credential cannot authenticate
-        if: steps.production_catalog.outcome == 'failure'
-        run: |
-          set -euo pipefail
-          node --input-type=module <<'NODE'
-          import {writeFile} from "node:fs/promises";
-          const report = {
-            schema: "rubi-production-schema-audit-result/v1",
-            auditExecution: "not_verified",
-            reason: "read_only_connection_failed",
-            productionWritePerformed: false,
-            rawRowsExported: false,
-            functionBodiesExported: false,
-            candidatePrerequisites: {
-              status: "not_evaluated",
-              note: "Production catalog was not captured; no claim is made about production schema readiness."
-            },
-            nextAction: "Restore the dedicated read-only database credential and rerun this audit."
-          };
-          await writeFile(process.env.RUNNER_TEMP + "/rubi-production-schema-audit-result.json", JSON.stringify(report, null, 2) + "\\n");
-          console.log("::warning::Production schema audit was not verified because the read-only connection failed. Local CI remains independent; production readiness is NOT approved.");
-          console.log(JSON.stringify(report, null, 2));
           NODE
 
       - name: Upload sanitized production schema audit evidence
