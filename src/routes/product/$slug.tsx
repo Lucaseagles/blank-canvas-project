@@ -56,7 +56,46 @@ function ProductDetailPage() {
   const videoId = product?.video_products?.[0]?.video_id as string | undefined;
   const handleVideoEvent = async (eventName: 'VIDEO_START' | 'VIDEO_COMPLETE', metadata: Record<string, any> = {}) => { if (!product || !videoId) return; await trackEvent(eventName, { product_id: product.id, video_id: videoId, ...metadata }, { productId: product.id, categoryId: product.category_id || undefined }); };
   const handleVideoProgress = async (seconds: number, duration: number) => { if (!product || !videoId || !Number.isFinite(seconds) || !Number.isFinite(duration) || duration <= 0) return; await trackEvent('VIDEO_PROGRESS', { product_id: product.id, video_id: videoId, seconds: Math.round(seconds), duration: Math.round(duration), progress_percent: Math.round((seconds / duration) * 100) }, { productId: product.id, categoryId: product.category_id || undefined }); const { data: { user } } = await supabase.auth.getUser(); if (user) await (supabase as any).from('video_watch_progress').upsert({ user_id: user.id, video_id: videoId, last_watched_seconds: Math.round(seconds), updated_at: new Date().toISOString() }, { onConflict: 'user_id,video_id' }); };
-  const handleBuyClick = async () => { if (!product) return; trackOutboundClick(product.id, 'external', product.affiliate_url || ''); if (product.discount && product.discount < 20) { setShowDownsell(true); trackEvent('DOWNSELL_TRIGGERED', { product_id: product.id, discount: product.discount }); } const { data: { user } } = await supabase.auth.getUser(); if (user) await trackInterestFn({ data: { userId: user.id, categoryId: product.category_id || 'general', action: 'click', metadata: { product_id: product.id } } }); if (product.affiliate_url) { window.open(product.affiliate_url, '_blank', 'noopener,noreferrer'); const key = 'cross_promo_post_affiliate_v1'; if (!window.localStorage.getItem(key)) { window.localStorage.setItem(key, '1'); setPostAffiliateOpen(true); } } };
+  const handleBuyClick = async () => {
+    if (!product) return;
+    trackOutboundClick(product.id, 'external', product.affiliate_url || '');
+    if (product.discount && product.discount < 20) {
+      setShowDownsell(true);
+      trackEvent('DOWNSELL_TRIGGERED', { product_id: product.id, discount: product.discount });
+    }
+
+    // Interest telemetry is best-effort and only accepts a real category + verified session.
+    // Never invent a "general" category UUID or let tracking failure block the outbound offer.
+    if (product.category_id) {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (session?.user?.id && session.access_token) {
+          const tracked = await trackInterestFn({
+            data: {
+              userId: session.user.id,
+              accessToken: session.access_token,
+              categoryId: product.category_id,
+              action: 'click',
+              metadata: { product_id: product.id },
+            },
+          });
+          if (!tracked.success) console.warn("Product interest signal was not recorded:", tracked.error);
+        }
+      } catch (trackingError) {
+        console.error("Outbound offer continues; product interest signal could not be recorded:", trackingError);
+      }
+    }
+
+    if (product.affiliate_url) {
+      window.open(product.affiliate_url, '_blank', 'noopener,noreferrer');
+      const key = 'cross_promo_post_affiliate_v1';
+      if (!window.localStorage.getItem(key)) {
+        window.localStorage.setItem(key, '1');
+        setPostAffiliateOpen(true);
+      }
+    }
+  };
   const handleCreateAlert = async () => { if (!product) return; const { data: { user } } = await supabase.auth.getUser(); if (!user) { toast.error('Faça login para criar um alerta de preço.'); return; } const value = Number.parseFloat(targetPrice); if (!Number.isFinite(value) || value <= 0) { toast.error('Informe um preço alvo válido.'); return; } try { await createAlertFn({ data: { productId: product.id, targetPrice: value } }); setAlertOpen(false); toast.success('Alerta de preço criado.'); trackEvent('PRICE_ALERT_CREATED', { product_id: product.id, target_price: value }); } catch (error) { console.error('Price alert error:', error); toast.error('Não foi possível criar o alerta.'); } };
 
   if (isLoading) return <div className="container mx-auto max-w-7xl px-4 py-12"><div className="grid gap-12 lg:grid-cols-2"><Skeleton className="aspect-square w-full rounded-[2rem]" /><div className="space-y-6"><Skeleton className="h-12 w-3/4" /><Skeleton className="h-32 w-full" /><Skeleton className="h-16 w-full" /></div></div></div>;
