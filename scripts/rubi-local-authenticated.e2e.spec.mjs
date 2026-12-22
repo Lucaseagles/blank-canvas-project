@@ -94,6 +94,139 @@ async function signIn(page, key, path, expectedPath = path) {
   }
 }
 
+test("MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", async ({ page, browser }) => {
+  const unique = Date.now();
+  const title = `RUBI QA Catalog CRUD ${unique}`;
+  const editedDescription = `Descrição atualizada pelo E2E local ${unique}`;
+  const supplierId = process.env.RUBI_QA_CATALOG_SUPPLIER_ID;
+  const supplierName = process.env.RUBI_QA_CATALOG_SUPPLIER_NAME;
+  if (!supplierId || !supplierName) throw new Error("Missing disposable catalog supplier fixture.");
+
+  const catalogDiagnostics = { pageErrors: [], failedResponses: [] };
+  page.on("pageerror", error => catalogDiagnostics.pageErrors.push(error.message));
+  page.on("response", async response => {
+    if (response.status() < 400) return;
+    let body = "";
+    try { body = (await response.text()).slice(0, 800); } catch { body = "response body unavailable"; }
+    const url = new URL(response.url());
+    catalogDiagnostics.failedResponses.push({ status: response.status(), method: response.request().method(), path: url.pathname, body });
+  });
+
+  await signIn(page, "MASTER", "/admin");
+  await page.goto("/admin/hub-catalog");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { name: "Catálogo & fornecedores" })).toBeVisible();
+
+  const catalogLoadError = page.getByRole("alert").filter({ hasText: "Não foi possível carregar o catálogo." });
+  if (await catalogLoadError.isVisible().catch(() => false)) {
+    throw new Error("Admin catalog query failed before product form rendered. " + JSON.stringify({
+      alert: await catalogLoadError.innerText(),
+      diagnostics: catalogDiagnostics,
+      page: (await page.locator("body").innerText()).slice(0, 1800),
+    }));
+  }
+
+  const productForm = page.locator("form").filter({
+    has: page.getByRole("heading", { name: "Cadastrar produto" }),
+  });
+  await expect(productForm).toBeVisible();
+  const supplierSelect = productForm.locator("select").first();
+  await expect(supplierSelect).toBeVisible();
+  await expect(supplierSelect.locator("option").filter({ hasText: supplierName })).toHaveCount(1);
+  await supplierSelect.selectOption(supplierId);
+  await expect(supplierSelect).toHaveValue(supplierId);
+  await page.getByLabel("Nome do produto", { exact: true }).fill(title);
+  await page.getByLabel("SKU", { exact: true }).fill(`RUBI-QA-${unique}`);
+  await page.getByLabel("Categoria", { exact: true }).fill("QA local");
+  await page.getByLabel("Preço consumidor (R$)", { exact: true }).fill("19.90");
+  await page.getByLabel("Custo fornecedor (R$)", { exact: true }).fill("8.00");
+  await page.getByLabel("URL HTTPS do checkout oficial", { exact: true }).fill("https://checkout.example.test/qa-no-payment");
+  await page.getByLabel(/Confirmei manualmente que este link pertence ao fornecedor/).check();
+  await page.getByLabel("Publicar produto (exige checkout oficial validado)").check();
+  await page.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+
+  const createdRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
+  await expect(createdRow).toContainText("Publicado", { timeout: 30000 });
+  await page.goto("/hub-shop");
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 30000 });
+
+  // Prove the same admin-published Hub offer is discoverable through consumer search.
+  await page.goto(`/search?q=${encodeURIComponent(title)}`);
+  const hubSearchResults = page.getByRole("region", { name: "Resultados da RUBI Store" });
+  await expect(hubSearchResults).toBeVisible({ timeout: 30000 });
+  const searchedOffer = hubSearchResults.locator("a").filter({ hasText: title }).first();
+  await expect(searchedOffer).toBeVisible();
+  const offerHref = await searchedOffer.getAttribute("href");
+  expect(offerHref?.startsWith("/hub-product/")).toBe(true);
+  expect(offerHref?.split("/")).toHaveLength(3);
+  await searchedOffer.click();
+  await expect(page).toHaveURL(new RegExp("/hub-product/" + offerHref.split("/").at(-1) + "$"));
+
+  // Validate Hub favorites and browsing history with an isolated consumer session.
+  // The disposable product is still published here; the Master session remains untouched.
+  const hubProductId = offerHref.split("/").at(-1);
+  const consumerContext = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    viewport: { width: 390, height: 844 },
+  });
+  const consumerPage = await consumerContext.newPage();
+  try {
+    await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByLabel("Apresentação do produto").getByRole("heading", { name: title, exact: true })).toBeVisible();
+
+    const addFavorite = consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true });
+    await expect(addFavorite).toBeVisible();
+    await addFavorite.click();
+    await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
+
+    await consumerPage.goto("/favorites");
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
+    await consumerPage.reload();
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
+
+    await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
+    await consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true }).click();
+    await expect(consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true })).toBeVisible();
+    await consumerPage.goto("/favorites");
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+
+    // Opening the Hub detail emits product_offer_viewed; the consumer history must persist it.
+    await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await consumerPage.waitForLoadState("networkidle");
+    await consumerPage.goto("/history");
+    const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
+    const historyCard = historyLink.locator("xpath=..");
+    await expect(historyCard).toBeVisible({ timeout: 20000 });
+    await historyCard.getByRole("button", { name: `Remover ${title} do histórico` }).click();
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+    await consumerPage.reload();
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+  } finally {
+    await consumerContext.close();
+  }
+
+  await page.goto("/admin/hub-catalog");
+  const productRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
+  await expect(productRow).toBeVisible();
+  await productRow.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Editar produto" })).toBeVisible();
+  await page.getByLabel("Descrição", { exact: true }).fill(editedDescription);
+  await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await expect(page.locator("div.rounded-xl.border").filter({ hasText: title }).last()).toContainText("Publicado", { timeout: 30000 });
+
+  await page.locator("div.rounded-xl.border").filter({ hasText: title }).last()
+    .getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByLabel("Descrição", { exact: true })).toHaveValue(editedDescription);
+  await page.getByLabel("Publicar produto (exige checkout oficial validado)").uncheck();
+  await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await expect(page.locator("div.rounded-xl.border").filter({ hasText: title }).last()).toContainText("Rascunho", { timeout: 30000 });
+
+  await page.goto("/hub-shop");
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+});
+
+
 for (const viewport of viewports) {
   test.describe(`RUBI authenticated profiles — ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
