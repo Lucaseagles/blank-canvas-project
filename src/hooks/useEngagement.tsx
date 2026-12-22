@@ -27,7 +27,20 @@ export function useEngagement(productId: string, categoryId?: string | null) {
       void trackDiscoveryEvent("recommendation_click", { product_id: productId, action: result.favorited ? "favorite_added" : "favorite_removed", placement: window.location.pathname }, { productId, ...(categoryId ? { categoryId } : {}) });
       
       if (result.favorited && categoryId) {
-        await updateInterestFn({ data: { userId, categoryId, action: 'favorite' } });
+        // Telemetry is best-effort: a tracking failure must never undo a persisted favorite.
+        try {
+          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError) throw sessionError;
+          if (!session || session.user.id !== userId || !session.access_token) {
+            throw new Error("Authenticated session is unavailable for interest tracking");
+          }
+          const tracked = await updateInterestFn({
+            data: { userId, accessToken: session.access_token, categoryId, action: "favorite" },
+          });
+          if (!tracked.success) console.warn("Favorite interest signal was not recorded:", tracked.error);
+        } catch (trackingError) {
+          console.error("Favorite saved, but its interest signal could not be recorded:", trackingError);
+        }
       }
       
       if (result.favorited) {
