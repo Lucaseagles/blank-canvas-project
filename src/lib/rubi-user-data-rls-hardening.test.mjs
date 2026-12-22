@@ -38,6 +38,10 @@ test("legacy public user-interest and favorites policies are removed without bre
   assert.match(read("../routes/index.tsx"), /accessToken: identity\?\.accessToken/);
   assert.match(read("../hooks/useEngagement.tsx"), /accessToken: session\.access_token/);
   assert.match(read("../routes/videos.tsx"), /accessToken: session\.access_token/);
+  const productRoute = read("../routes/product/$slug.tsx");
+  assert.match(productRoute, /accessToken: session\.access_token/);
+  assert.match(productRoute, /if \(product\.category_id\)/);
+  assert.doesNotMatch(productRoute, /categoryId: product\.category_id \|\| ['"]general['"]/);
   // Interest writes must use the atomic service-role RPC, never direct browser/table DML.
   assert.match(personalization, /rpc\("record_consumer_interest_signal"/);
   assert.doesNotMatch(personalization, /\.from\("user_interests"\)\s*\.(insert|update|upsert|delete)/);
