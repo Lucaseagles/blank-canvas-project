@@ -13,7 +13,6 @@ on:
     branches:
       - sprint/consumer-journey-isolation-402
       - sprint/integracao-consumidor-video-commerce
-      - sprint/integracao-consumidor-video-commerce
     paths:
       - 'src/lib/push.functions.ts'
       - 'src/lib/engagement.functions.ts'
