@@ -7,10 +7,12 @@ on:
       - 'src/lib/rubi-notification-integrity.test.mjs'
       - 'src/hooks/useWebPush.ts'
       - 'src/hooks/useNotificationPreferences.ts'
+      - 'src/hooks/useNotificationPreferences.ts'
       - '.github/workflows/rubi-notification-integrity.yml'
   push:
     branches:
       - sprint/consumer-journey-isolation-402
+      - sprint/integracao-consumidor-video-commerce
     paths:
       - 'src/lib/push.functions.ts'
       - 'src/lib/engagement.functions.ts'
