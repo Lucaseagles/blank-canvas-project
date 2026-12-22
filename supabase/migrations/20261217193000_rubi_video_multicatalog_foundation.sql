@@ -21,12 +21,8 @@ alter table public.video_products
   add constraint video_products_source_kind_valid
   check (source_kind in ('marketplace_product', 'hub_product'));
 
--- Keep the legacy marketplace uniqueness constraint for compatibility.
--- These indexes add uniqueness for each explicitly typed catalog identity.
-create unique index video_products_marketplace_identity
-  on public.video_products(video_id, product_id)
-  where source_kind = 'marketplace_product';
-
+-- The legacy UNIQUE(video_id, product_id) constraint already protects Marketplace rows.
+-- Do not add a second equivalent unique index; nullable product_id keeps RUBI Store rows independent.
 create unique index video_products_hub_identity
   on public.video_products(video_id, hub_product_id)
   where source_kind = 'hub_product';
