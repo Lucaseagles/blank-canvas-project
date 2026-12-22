@@ -102,6 +102,36 @@ for (const viewport of viewports) {
       test(`${profile.key} authenticates and reaches its protected journey`, async ({ page }) => {
         await signIn(page, profile.key, profile.path);
         if (profile.heading) await expect(page.getByRole("heading", { name: profile.heading }).first()).toBeVisible();
+        if (profile.proof === "consumer") {
+          // The video tab must remain useful with either published clips or an
+          // explicitly labeled editorial preview; a backend error is never a valid empty state.
+          await page.goto("/videos");
+          await expect(page.getByRole("heading", { name: "Não foi possível carregar o feed" })).toHaveCount(0);
+          const demoShelf = page.locator('section[aria-label="Exemplos de vídeos demonstrativos"]');
+          const publishedClip = page.locator('[id].snap-start').first();
+          // Wait for the asynchronous feed request to settle into either a
+          // published clip or the editorial demo shelf before branching.
+          try {
+            await expect(demoShelf.or(publishedClip)).toBeVisible({ timeout: 25000 });
+          } catch (error) {
+            const videoPageState = await page.evaluate(() => ({
+              pathname: window.location.pathname,
+              title: document.title,
+              bodyText: (document.body?.innerText ?? "").slice(0, 3500),
+              headings: Array.from(document.querySelectorAll("h1,h2,h3")).map(node => node.textContent?.trim()).filter(Boolean),
+              demoShelfCount: document.querySelectorAll('section[aria-label="Exemplos de vídeos demonstrativos"]').length,
+              clipCount: document.querySelectorAll("[id].snap-start").length,
+            }));
+            throw new Error("Consumer video route rendered neither published clips nor the explicit demo shelf. State: " + JSON.stringify(videoPageState) + ". Original: " + error.message);
+          }
+          if (await demoShelf.isVisible()) {
+            await expect(demoShelf.getByRole("heading", { name: "Conheça os formatos que farão parte do RUBI Vídeos" })).toBeVisible();
+            await expect(demoShelf.locator("article")).toHaveCount(3);
+            await expect(demoShelf.getByText("DEMONSTRAÇÃO · VÍDEOS NÃO PUBLICADOS")).toBeVisible();
+          } else {
+            await expect(publishedClip).toBeVisible();
+          }
+        }
         if (profile.proof === "merchant") {
           await expect(page.getByText("Catálogo em preparação")).toBeVisible();
           await expect(page.getByText(/Entre na sua conta e solicite aprovação como lojista/i)).toHaveCount(0);
@@ -144,6 +174,139 @@ for (const viewport of viewports) {
   });
 }
 
+
+// Real admin CRUD journey against the disposable local Supabase catalog.
+test("MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", async ({ page, browser }) => {
+  const unique = Date.now();
+  const title = `RUBI QA Catalog CRUD ${unique}`;
+  const editedDescription = `Descrição atualizada pelo E2E local ${unique}`;
+  const supplierId = process.env.RUBI_QA_CATALOG_SUPPLIER_ID;
+  const supplierName = process.env.RUBI_QA_CATALOG_SUPPLIER_NAME;
+  if (!supplierId || !supplierName) throw new Error("Missing disposable catalog supplier fixture.");
+
+  const catalogDiagnostics = { pageErrors: [], failedResponses: [] };
+  page.on("pageerror", error => catalogDiagnostics.pageErrors.push(error.message));
+  page.on("response", async response => {
+    if (response.status() < 400) return;
+    let body = "";
+    try { body = (await response.text()).slice(0, 800); } catch { body = "response body unavailable"; }
+    const url = new URL(response.url());
+    catalogDiagnostics.failedResponses.push({ status: response.status(), method: response.request().method(), path: url.pathname, body });
+  });
+
+  await signIn(page, "MASTER", "/admin");
+  await page.goto("/admin/hub-catalog");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("heading", { name: "Catálogo & fornecedores" })).toBeVisible();
+
+  const catalogLoadError = page.getByRole("alert").filter({ hasText: "Não foi possível carregar o catálogo." });
+  if (await catalogLoadError.isVisible().catch(() => false)) {
+    throw new Error("Admin catalog query failed before product form rendered. " + JSON.stringify({
+      alert: await catalogLoadError.innerText(),
+      diagnostics: catalogDiagnostics,
+      page: (await page.locator("body").innerText()).slice(0, 1800),
+    }));
+  }
+
+  const productForm = page.locator("form").filter({
+    has: page.getByRole("heading", { name: "Cadastrar produto" }),
+  });
+  await expect(productForm).toBeVisible();
+  const supplierSelect = productForm.locator("select").first();
+  await expect(supplierSelect).toBeVisible();
+  await expect(supplierSelect.locator("option").filter({ hasText: supplierName })).toHaveCount(1);
+  await supplierSelect.selectOption(supplierId);
+  await expect(supplierSelect).toHaveValue(supplierId);
+  await page.getByLabel("Nome do produto", { exact: true }).fill(title);
+  await page.getByLabel("SKU", { exact: true }).fill(`RUBI-QA-${unique}`);
+  await page.getByLabel("Categoria", { exact: true }).fill("QA local");
+  await page.getByLabel("Preço consumidor (R$)", { exact: true }).fill("19.90");
+  await page.getByLabel("Custo fornecedor (R$)", { exact: true }).fill("8.00");
+  await page.getByLabel("URL HTTPS do checkout oficial", { exact: true }).fill("https://checkout.example.test/qa-no-payment");
+  await page.getByLabel(/Confirmei manualmente que este link pertence ao fornecedor/).check();
+  await page.getByLabel("Publicar produto (exige checkout oficial validado)").check();
+  await page.getByRole("button", { name: "Cadastrar produto", exact: true }).click();
+
+  const createdRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
+  await expect(createdRow).toContainText("Publicado", { timeout: 30000 });
+  await page.goto("/hub-shop");
+  await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 30000 });
+
+  // Prove the same admin-published Hub offer is discoverable through consumer search.
+  await page.goto(`/search?q=${encodeURIComponent(title)}`);
+  const hubSearchResults = page.getByRole("region", { name: "Resultados da RUBI Store" });
+  await expect(hubSearchResults).toBeVisible({ timeout: 30000 });
+  const searchedOffer = hubSearchResults.locator("a").filter({ hasText: title }).first();
+  await expect(searchedOffer).toBeVisible();
+  const offerHref = await searchedOffer.getAttribute("href");
+  expect(offerHref?.startsWith("/hub-product/")).toBe(true);
+  expect(offerHref?.split("/")).toHaveLength(3);
+  await searchedOffer.click();
+  await expect(page).toHaveURL(new RegExp("/hub-product/" + offerHref.split("/").at(-1) + "$"));
+
+  // Validate Hub favorites and browsing history with an isolated consumer session.
+  // The disposable product is still published here; the Master session remains untouched.
+  const hubProductId = offerHref.split("/").at(-1);
+  const consumerContext = await browser.newContext({
+    baseURL: "http://127.0.0.1:4173",
+    viewport: { width: 390, height: 844 },
+  });
+  const consumerPage = await consumerContext.newPage();
+  try {
+    await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByLabel("Apresentação do produto").getByRole("heading", { name: title, exact: true })).toBeVisible();
+
+    const addFavorite = consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true });
+    await expect(addFavorite).toBeVisible();
+    await addFavorite.click();
+    await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
+
+    await consumerPage.goto("/favorites");
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
+    await consumerPage.reload();
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
+
+    await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
+    await consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true }).click();
+    await expect(consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true })).toBeVisible();
+    await consumerPage.goto("/favorites");
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+
+    // Opening the Hub detail emits product_offer_viewed; the consumer history must persist it.
+    await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await consumerPage.waitForLoadState("networkidle");
+    await consumerPage.goto("/history");
+    const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
+    const historyCard = historyLink.locator("xpath=..");
+    await expect(historyCard).toBeVisible({ timeout: 20000 });
+    await historyCard.getByRole("button", { name: `Remover ${title} do histórico` }).click();
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+    await consumerPage.reload();
+    await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
+  } finally {
+    await consumerContext.close();
+  }
+
+  await page.goto("/admin/hub-catalog");
+  const productRow = page.locator("div.rounded-xl.border").filter({ hasText: title }).last();
+  await expect(productRow).toBeVisible();
+  await productRow.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Editar produto" })).toBeVisible();
+  await page.getByLabel("Descrição", { exact: true }).fill(editedDescription);
+  await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await expect(page.locator("div.rounded-xl.border").filter({ hasText: title }).last()).toContainText("Publicado", { timeout: 30000 });
+
+  await page.locator("div.rounded-xl.border").filter({ hasText: title }).last()
+    .getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByLabel("Descrição", { exact: true })).toHaveValue(editedDescription);
+  await page.getByLabel("Publicar produto (exige checkout oficial validado)").uncheck();
+  await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await expect(page.locator("div.rounded-xl.border").filter({ hasText: title }).last()).toContainText("Rascunho", { timeout: 30000 });
+
+  await page.goto("/hub-shop");
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
+});
 
 // Real local email-confirmation round trip: signup -> Mailpit message -> Supabase
 // verification link -> /auth callback -> authenticated server-side first-touch binding.
@@ -262,4 +425,155 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     const rows = await response.json();
     return rows.length === 1 && rows[0].customer_user_id === customerId;
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+});
+
+// Complete fresh-consumer journey: signup -> confirmation email -> onboarding
+// -> persisted consumer profile -> Feed -> a separate password login.
+test("new consumer confirms email, completes onboarding and returns to Feed on next login", async ({ page }) => {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) throw new Error("Missing isolated Supabase service configuration.");
+
+  const unique = Date.now();
+  const email = `rubi-consumer-${unique}@example.test`;
+  const password = `Rubi-QA-${unique}-Aa9!`;
+  const displayName = `RUBI Consumer Fresh Signup QA ${unique}`;
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
+
+  await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
+  await page.waitForLoadState("networkidle");
+  await page.getByPlaceholder("Nome do Link Neural").fill(displayName);
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  await expect(page).toHaveURL(/\/auth\?/, { timeout: 20000 });
+  await expect(page).toHaveURL(url => url.searchParams.get("audience") === "consumer" && url.searchParams.get("returnTo") === "/feed");
+
+  const mailpit = process.env.RUBI_LOCAL_MAILPIT_URL || "http://127.0.0.1:54324/api/v1";
+  let messageId = null;
+  await expect.poll(async () => {
+    const response = await fetch(`${mailpit}/messages?limit=50`);
+    if (!response.ok) return false;
+    const payload = await response.json();
+    const message = (payload.messages || []).find(item =>
+      (item.To || []).some(recipient => String(recipient.Address || "").toLowerCase() === email.toLowerCase())
+    );
+    messageId = message?.ID || null;
+    return Boolean(messageId);
+  }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+
+  const messageResponse = await fetch(`${mailpit}/message/${encodeURIComponent(messageId)}`);
+  if (!messageResponse.ok) throw new Error("Mailpit could not return the new consumer confirmation message.");
+  const message = await messageResponse.json();
+  const body = [message.HTML || "", message.Text || ""].join("\n");
+  const confirmationUrl = [...body.matchAll(/https?:\/\/[^\s"'<>]+/g)]
+    .map(match => match[0].replace(/&amp;/g, "&"))
+    .find(value => value.includes("/auth/v1/verify") && value.includes("type=signup"));
+  if (!confirmationUrl) throw new Error("New consumer signup email did not contain a Supabase confirmation link.");
+
+  await page.goto(confirmationUrl);
+  // The callback's session effect routes a new consumer without a profile to onboarding.
+  // Wait for that stable destination instead of racing the transient /auth URL.
+  await expect(page).toHaveURL(url =>
+    url.pathname === "/onboarding" &&
+    url.searchParams.get("audience") === "consumer" &&
+    url.searchParams.get("returnTo") === "/feed",
+  { timeout: 30000 });
+
+  await expect(page.getByRole("heading", { name: /Descubra mais\. Encontre melhor\./i })).toBeVisible();
+  const nameField = page.getByPlaceholder("Como podemos chamar você?");
+  await nameField.fill(displayName);
+  await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
+  const errorToast = page.locator('[data-sonner-toast][data-type="error"]').first();
+  const outcome = await Promise.race([
+    page.waitForURL(url => url.pathname === "/feed", { timeout: 30000 })
+      .then(() => ({ kind: "feed" }))
+      .catch(() => ({ kind: "timeout" })),
+    errorToast.waitFor({ state: "visible", timeout: 30000 })
+      .then(async () => ({ kind: "error", message: await errorToast.innerText() }))
+      .catch(() => ({ kind: "timeout" })),
+  ]);
+  if (outcome.kind === "error") {
+    // Diagnostic-only replay against the same isolated database and exact payload.
+    // This distinguishes a database/RPC rejection from server-function transport,
+    // environment or caller-context failures without bypassing the UI assertion.
+    const identityLookup = await fetch(
+      `${supabaseUrl}/auth/v1/admin/users?page=1&per_page=1000`,
+      { headers },
+    );
+    if (!identityLookup.ok) {
+      throw new Error("Consumer onboarding failed in UI; diagnostic identity lookup failed: " + identityLookup.status);
+    }
+    const identityPayload = await identityLookup.json();
+    const identity = (identityPayload.users || []).find(user =>
+      String(user.email || "").toLowerCase() === email.toLowerCase()
+    );
+    if (!identity?.id) throw new Error("Consumer onboarding failed in UI; fresh auth identity was not found for RPC diagnosis.");
+    const rpcResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/rubi_complete_commercial_onboarding`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_actor: identity.id,
+        p_audience: "consumer",
+        p_partner_type: null,
+        p_name: displayName,
+        p_business_name: "",
+        p_instagram: "",
+        p_document: "",
+        p_notes: "",
+        p_answers: {},
+        p_categories: [],
+      }),
+    });
+    const rpcBody = await rpcResponse.text();
+    throw new Error(
+      "Consumer onboarding rejected by UI: " + outcome.message +
+      ". Isolated direct RPC diagnostic: HTTP " + rpcResponse.status +
+      "; response=" + rpcBody.slice(0, 1200) +
+      ". A successful direct RPC is diagnostic only and does not count as UI onboarding success."
+    );
+  }
+  if (outcome.kind === "timeout") {
+    const pageText = (await page.locator("body").innerText()).slice(-2400);
+    throw new Error(
+      "Consumer onboarding did not navigate to Feed. Current URL: " + page.url() +
+      ". No visible error toast. Visible page tail: " + pageText,
+    );
+  }
+  await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
+
+  const profileResponse = await fetch(
+    `${supabaseUrl}/rest/v1/commercial_profiles?audience=eq.consumer&display_name=eq.${encodeURIComponent(displayName)}&select=id,user_id,audience&limit=5`,
+    { headers },
+  );
+  if (!profileResponse.ok) throw new Error("Could not verify the newly completed consumer profile.");
+  const profiles = await profileResponse.json();
+  if (profiles.length !== 1 || profiles[0].audience !== "consumer" || !profiles[0].user_id) {
+    throw new Error(`Expected exactly one persisted consumer profile; received ${profiles.length}.`);
+  }
+  const consumerId = profiles[0].user_id;
+
+  // Remove only the local Supabase auth token to simulate a genuine next login.
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (key.endsWith("-auth-token")) localStorage.removeItem(key);
+    }
+  });
+  await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
+  await page.waitForLoadState("networkidle");
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  await expect(page).toHaveURL(url => url.pathname === "/feed", { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
+
+  const identityResponse = await fetch(
+    `${supabaseUrl}/auth/v1/admin/users/${encodeURIComponent(consumerId)}`,
+    { headers },
+  );
+  if (!identityResponse.ok) throw new Error("Could not verify the fresh consumer identity after the second login.");
+  const identity = await identityResponse.json();
+  if (String(identity.email || "").toLowerCase() !== email.toLowerCase() || !identity.email_confirmed_at) {
+    throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
+  }
 });

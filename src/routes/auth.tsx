@@ -18,6 +18,7 @@ const authSearchSchema = z.object({
   partner_ref: z.string().uuid().optional(),
   returnTo: z.string().optional(),
   audience: z.enum(["consumer", "merchant", "partner"]).optional(),
+  signup: z.enum(["1"]).optional(),
 });
 
 const safeInternalReturn = (value?: string) => {
@@ -195,7 +196,7 @@ function LoginPage() {
       } else if (safeReturn) {
         await navigate({ to: safeReturn, replace: true });
       } else {
-        await navigate({ to: "/onboarding", search: { audience: undefined, returnTo: undefined }, replace: true });
+        await navigate({ to: "/onboarding", search: { audience: "consumer", returnTo: undefined }, replace: true });
       }
     } catch (error: any) {
       toast.error(error.message || "Falha na autenticação. Verifique suas credenciais.");
@@ -226,6 +227,7 @@ function LoginPage() {
         </CardHeader>
         <CardContent className="px-10 pb-12">
           {search.partner_ref && <div className="mb-5 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6">Você acessou por um convite de parceiro da Hub Eagles. Se esta conta ainda não tiver uma origem de aquisição, o convite poderá ficar vinculado por até 90 dias para compras elegíveis. Isso não altera preços nem garante comissão ou desconto.</div>}
+          {search.signup === "1" && <div role="status" className="mb-5 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6"><strong>Falta só confirmar seu e-mail.</strong><p className="mt-1">Abra a mensagem enviada pela RUBI Eagles. Depois, volte aqui e entre com o mesmo e-mail e senha para concluir seu perfil de consumidor final.</p></div>}
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Protocolo: E-mail</Label>

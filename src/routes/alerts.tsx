@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { getPriceAlerts, getNotifications, deletePriceAlert, markNotificationRead } from "@/lib/engagement.functions";
+import { getPriceAlerts, getNotifications, deletePriceAlert, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ShoppingBag, ArrowRight, ExternalLink } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute("/alerts")({
   head: () => ({
@@ -29,11 +30,13 @@ export const Route = createFileRoute("/alerts")({
 function AlertsPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
+  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "read">("all");
   
   const getAlertsFn = useServerFn(getPriceAlerts);
   const getNotifsFn = useServerFn(getNotifications);
   const deleteAlertFn = useServerFn(deletePriceAlert);
   const markReadFn = useServerFn(markNotificationRead);
+  const markAllReadFn = useServerFn(markAllNotificationsRead);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -69,8 +72,21 @@ function AlertsPage() {
     mutationFn: (notificationId: string) => markReadFn({ data: { notificationId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
-    }
+    },
+    onError: () => toast.error("Não foi possível atualizar esta notificação.")
   });
+
+  const markAllReadMutation = useMutation({
+    mutationFn: () => markAllReadFn(),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
+      toast.success(result.updated > 0 ? "Histórico atualizado." : "Não há notificações pendentes.");
+    },
+    onError: () => toast.error("Não foi possível atualizar o histórico.")
+  });
+
+  const unreadCount = notifications?.filter((notification) => !notification.read).length ?? 0;
+  const filteredNotifications = (notifications ?? []).filter((notification) => notificationFilter === "all" || (notificationFilter === "unread" ? !notification.read : notification.read));
 
   if (!userId) {
     return (
@@ -108,7 +124,7 @@ function AlertsPage() {
             Monitores Ativos ({alerts?.length || 0})
           </TabsTrigger>
           <TabsTrigger value="history" className="h-full rounded-xl px-8 font-black uppercase tracking-tighter italic data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">
-            Histórico de Sinais ({notifications?.filter(n => !n.read).length || 0} Novos)
+            Histórico de Sinais ({unreadCount} Novos)
           </TabsTrigger>
         </TabsList>
 
@@ -190,15 +206,28 @@ function AlertsPage() {
         </TabsContent>
 
         <TabsContent value="history" className="space-y-4">
+          <div className="flex flex-wrap gap-2" aria-label="Filtrar notificações">
+            <Button type="button" size="sm" variant={notificationFilter === "all" ? "default" : "outline"} className="rounded-xl" onClick={() => setNotificationFilter("all")}>Todas ({notifications?.length ?? 0})</Button>
+            <Button type="button" size="sm" variant={notificationFilter === "unread" ? "default" : "outline"} className="rounded-xl" onClick={() => setNotificationFilter("unread")}>Não lidas ({unreadCount})</Button>
+            <Button type="button" size="sm" variant={notificationFilter === "read" ? "default" : "outline"} className="rounded-xl" onClick={() => setNotificationFilter("read")}>Lidas ({(notifications?.length ?? 0) - unreadCount})</Button>
+          </div>
+          {!!notifications?.some(n => !n.read) && (
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" className="rounded-xl" onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending || markReadMutation.isPending}>
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                {markAllReadMutation.isPending ? "Atualizando..." : "Marcar todas como lidas"}
+              </Button>
+            </div>
+          )}
           {loadingNotifs ? (
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
                 <div key={i} className="h-20 rounded-2xl bg-muted/20 animate-pulse border border-glass-border" />
               ))}
             </div>
-          ) : notifications && notifications.length > 0 ? (
+          ) : filteredNotifications.length > 0 ? (
             <div className="grid gap-3">
-              {notifications.map((notif: any) => (
+              {filteredNotifications.map((notif: any) => (
                 <div 
                   key={notif.id}
                   className={`p-5 rounded-2xl border transition-all flex items-start gap-4 ${
@@ -245,11 +274,12 @@ function AlertsPage() {
           ) : (
             <div className="py-24 text-center space-y-6 opacity-30">
               <Bell className="w-12 h-12 mx-auto" />
-              <p className="text-[10px] font-black uppercase tracking-widest">Histórico de Sinais Vazio</p>
+              <p className="text-[10px] font-black uppercase tracking-widest">{notificationFilter === "unread" ? "Nenhuma notificação não lida" : notificationFilter === "read" ? "Nenhuma notificação lida" : "Histórico de Sinais Vazio"}</p>
             </div>
           )}
         </TabsContent>
       </Tabs>
+      <div className="mt-10"><ConsumerDemoShelf area="notifications" /></div>
     </div>
   );
 }
