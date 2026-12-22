@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 type SavedVideo = {
-  id: string;
   video_id: string;
   created_at: string;
   video: {
@@ -54,7 +53,7 @@ export function SavedVideosSection() {
       setIsConsumer(true);
       const { data, error: queryError } = await db
         .from("rubi_saved_videos")
-        .select("id, video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
+        .select("video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
         .eq("user_id", id)
         .order("created_at", { ascending: false });
       if (queryError) throw queryError;
@@ -131,7 +130,7 @@ export function SavedVideosSection() {
       ) : items.length ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {items.filter((item) => item.video).map((item) => (
-            <article key={item.id} className="group overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <article key={item.video_id} className="group overflow-hidden rounded-2xl border bg-card shadow-sm">
               <Link to="/videos" hash={item.video_id} className="relative block aspect-[4/5] overflow-hidden bg-muted">
                 {item.video?.thumbnail_url ? <img src={item.video.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center text-muted-foreground"><Video className="h-10 w-10" /></div>}
                 <span className="absolute inset-0 grid place-items-center bg-black/15 text-white"><span className="grid h-11 w-11 place-items-center rounded-full bg-black/45 backdrop-blur"><Play className="h-5 w-5 fill-current" /></span></span>
