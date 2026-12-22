@@ -1,0 +1,38 @@
+name: RUBI notification integrity
+on:
+  pull_request:
+    paths:
+      - 'src/lib/push.functions.ts'
+      - 'src/lib/engagement.functions.ts'
+      - 'src/lib/rubi-notification-integrity.test.mjs'
+      - 'src/hooks/useWebPush.ts'
+      - 'src/hooks/useNotificationPreferences.ts'
+      - '.github/workflows/rubi-notification-integrity.yml'
+  push:
+    branches:
+      - sprint/consumer-journey-isolation-402
+    paths:
+      - 'src/lib/push.functions.ts'
+      - 'src/lib/engagement.functions.ts'
+      - 'src/lib/rubi-notification-integrity.test.mjs'
+      - 'src/hooks/useWebPush.ts'
+      - 'src/hooks/useNotificationPreferences.ts'
+      - '.github/workflows/rubi-notification-integrity.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notification-integrity:
+    name: Push ownership and notification persistence contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run notification integrity contracts
+        run: node --test src/lib/rubi-notification-integrity.test.mjs
