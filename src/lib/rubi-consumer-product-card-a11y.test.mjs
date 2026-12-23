@@ -10,12 +10,12 @@ test("favorite icon button exposes an accessible name and pressed state", () => 
 });
 
 test("missing product imagery uses a localized, understandable fallback", () => {
-  assert.match(card, /Imagem não disponível/);
+  assert.match(card, /Imagem indisponível/);
   assert.doesNotMatch(card, />No image</);
 });
 
 test("internal offer ranking score is not exposed as an unexplained consumer-facing number", () => {
-  assert.match(card, /offerScore\?: number/);
+  assert.doesNotMatch(card, /offerScore/);
   assert.doesNotMatch(card, /offerScore\.toFixed/);
   assert.doesNotMatch(card, /<Layers/);
 });
