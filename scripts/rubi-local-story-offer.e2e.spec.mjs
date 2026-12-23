@@ -109,6 +109,13 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    await expect(checkoutButton).toBeEnabled({timeout:20000});
    await expect(consumerPage.getByText(/A RUBI não coleta dados do cartão nesta página/i)).toBeVisible();
 
+   // Simulate a server intent write failure while keeping the supplier checkout
+   // readiness valid. The consumer must see that RUBI cannot track this attempt,
+   // while the approved external checkout remains available.
+   await consumerPage.route("**/rest/v1/rpc/rubi_record_checkout_intent", async route => {
+    await route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"simulated local intent persistence failure"})});
+   });
+
    // Capture and abort the outbound request: prove the browser attempts the approved
    // provider redirect without sending a request to a real payment page or creating a session.
    // This spec runs only against the disposable local Supabase/Vite fixture.
@@ -132,6 +139,7 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
     await route.abort();
    });
    await checkoutButton.click();
+   await expect(consumerPage.getByRole("status").filter({hasText:/não conseguimos registrar esta tentativa para acompanhamento no RUBI/i})).toBeVisible({timeout:10000});
    await expect.poll(()=>outboundCheckout?.hostname??null,{timeout:10000}).not.toBeNull();
    expect(outboundCheckout.protocol).toBe("https:");
    expect(allowedCheckoutHosts).toContain(outboundCheckout.hostname.toLowerCase());
