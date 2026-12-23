@@ -32,3 +32,12 @@ test("consumer feed distinguishes empty results from load failure and offers ret
   assert.match(feed, /setRetryCount\(\(count\) => count \+ 1\)/);
   assert.match(feed, /feedError \? "Não foi possível mostrar os produtos\."/);
 });
+
+test("category detail distinguishes query failure from a missing category", () => {
+  const category = read("../routes/category/$slug.tsx");
+  assert.match(category, /isError:categoryError,refetch:retryCategory/);
+  assert.match(category, /if\(categoryError\)return/);
+  assert.match(category, /Não foi possível carregar esta categoria/);
+  assert.match(category, /retryCategory\(\)/);
+  assert.match(category, /Categoria não encontrada/);
+});
