@@ -61,8 +61,8 @@ Esses domínios continuam preservados e não devem ser removidos ou misturados a
 | Catálogo Marketplace | Busca, filtros, paginação, origem e estados de `products` | Conteúdo de apoio e configuração permitida, sem misturar a RUBI Store | Detectar lacunas de dados e filtros sem resultado | E2E do catálogo Marketplace e isolamento de `products` |
 | Detalhe de produto Marketplace | Slug, preço, disponibilidade, mídia, avaliações e CTA de `products` | Conteúdo editorial e apresentação dentro da fonte canônica Marketplace | Detectar dados ausentes/antigos e explicar recomendação | E2E de `/product/$slug`, origem e contrato de preço |
 | Detalhe de produto RUBI Store | ID, conteúdo, preço cadastrado, mídia e CTA de `hub_products` | Conteúdo editorial e apresentação dentro da fonte canônica RUBI Store | Detectar dados ausentes/antigos sem consultar Marketplace como fonte | E2E de `/hub-product/$productId` e isolamento de `hub_products` |
-| Pré-checkout / retorno | Revalidação, destino, estados, login, retorno e declaração | Textos, banners de contexto e conteúdo permitido | Diagnosticar abandono observável sem declarar compra | E2E de URL segura, tentativa, retorno e status desconhecido |
-| Suporte / FAQ | Abertura, conversa, handoff, persistência e erro | Base de conhecimento e comunicação via RPC auditada | Ajudar a identificar perguntas sem resposta e lacunas de conteúdo | Testes de persistência, handoff, acesso e estados de erro |
+| Pré-checkout / retorno | `RubiPreCheckout` em `/r/$code` (indicação) e `/hub-product/$productId` (Store); revalidação, destino, estados, login e marcador de retorno na mesma página | Textos e conteúdo permitido, sem controlar checkout externo | Diagnosticar saída/retorno observados sem declarar compra | E2E de URL segura, intenção, retorno same-browser, tentativas ambíguas e status desconhecido; sem presumir rota `/checkout/return` |
+| Suporte / FAQ | `SupportFloatingBubble` global montada em `src/routes/__root.tsx`; conversa, FAQ, handoff e estados de erro (sem rota pública `/support` comprovada) | Base de conhecimento e comunicação dentro dos contratos existentes | Ajudar a identificar perguntas sem resposta e lacunas de conteúdo | E2E da bolha global, persistência, handoff, acesso e estados de erro |
 
 ## 4. Matriz de administração do Shadow Master
 
@@ -183,3 +183,7 @@ Este documento é uma matriz de aceite, não um relatório de conclusão.
 ## 11. Declaração de encerramento
 
 A área do consumidor final estará concluída quando o Owner puder administrar, auditar e melhorar de forma segura toda a experiência que o consumidor vê, com ajuda explicável do algoritmo, sem criar fontes paralelas nem interferir nas jornadas comerciais de lojistas e parceiros. Até que todos os gates acima tenham evidência, o status permanece **em evolução**, não 100%.
+
+
+### Precisão do inventário de rotas — 23/12/2026
+A auditoria do código confirmou que alertas usam `/alerts` (não `/notifications`); pré-checkout de indicação usa `/r/$code` e renderiza `RubiPreCheckout`; o fluxo Store usa o mesmo componente em `/hub-product/$productId`; o retorno é observado na página do produto, sem rota independente `/checkout/return` comprovada; e o suporte é a `SupportFloatingBubble` global montada em `src/routes/__root.tsx`, sem rota `/support`. A matriz foi atualizada para descrever rotas e componentes reais, sem inventar endpoints. Esta atualização documental ainda requer validação integrada.
