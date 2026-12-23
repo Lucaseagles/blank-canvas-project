@@ -245,3 +245,28 @@ A auditoria das jornadas do consumidor encontrou superfícies ainda com a paleta
 - Criado `src/lib/rubi-consumer-blue-theme-contract.test.mjs` para detectar regressão dessas paletas nas duas superfícies.
 
 O teste foi adicionado, ainda não executado. Isso não comprova renderização visual, contraste real em todos os estados nem homologação responsiva. Funcionalidades de favoritos e histórico foram preservadas; não houve alteração em dados, permissões ou regras.
+
+
+## Continuação da auditoria — 23/12/2026, consumidor final
+
+### Alertas, suporte e perfil
+
+| Superfície | Achado | Ação na branch central | Evidência/limite |
+|---|---|---|---|
+| Centro de Alertas | A rota não diferenciava sessão ainda não verificada de usuário anônimo; falhas de leitura de monitores/notificações caíam no mesmo caminho visual de lista vazia. Exclusão de monitor não tinha feedback explícito de falha. | Adicionado estado de verificação da sessão, estados de erro com retry separados para monitores e notificações e feedback de erro na exclusão. | Código atualizado em `src/routes/alerts.tsx`; execução de testes e E2E ainda pendente. |
+| Suporte global | O Sprint 33 QA falhou em um teste de contrato que exigia o padrão antigo de escrita. A implementação já usa fila serial e referências síncronas para o ID. | Atualizadas as asserções para reconhecer o fluxo atual de update/insert e propagação de erro, sem enfraquecer a verificação de persistência. | `src/lib/support-whatsapp-handoff.test.mjs`; correspondência estática das expressões confirmada, execução após a correção ainda pendente. |
+| Perfil | O cabeçalho ainda usava gradiente rosa/ameixa, destoando da identidade aprovada. | Substituída a paleta do hero no tema claro e escuro por azul-gelo/azul-marinho. | `src/routes/profile.tsx`; homologação visual em mobile/tablet/desktop pendente. |
+
+### Busca — pendências identificadas para a próxima rodada
+
+A inspeção de `src/routes/search.tsx` encontrou consultas de categorias, sugestões, Marketplace e RUBI Store sem estados de erro/retry apresentados ao consumidor. A busca ainda pode renderizar “nenhum resultado” quando a consulta principal falha, e a consulta do catálogo RUBI Store não tem apresentação específica de erro. Isso não deve ser confundido com catálogo realmente vazio. Próxima correção: estados separados por fonte, retry independente e preservação de resultados anteriores quando uma atualização falhar. Preservar `products` e `hub_products` como catálogos separados.
+
+### Snapshot CI e integração
+
+- HEAD da PR #488 após esta rodada: `0c2a06f2414ab22c2feec37ac426b5b8866fc67d`.
+- PR #488 permanece Draft, aberta, não mesclada; 94 commits à frente e 0 atrás de `main`; `mergeable=true` no refresh.
+- No HEAD anterior `93f512f...`, Sprint 33 QA falhou no teste de contrato de persistência do suporte; a falha foi localizada e o contrato corrigido.
+- Para o HEAD atual, quatro workflows foram iniciados/enfileirados: Consumer Demo Homologation em execução; Sprint 33 QA e Hub V1 integration QA enfileirados; E2E Four Profiles pendente. Nenhum resultado final ainda.
+- Não há review independente registrada (0 reviews e 0 threads no snapshot consultado).
+- Não houve merge, alteração de `main`, migration remota ou escrita em Supabase produção.
+- A maturidade percentual não aumenta nesta rodada: correções estão na branch e aguardam CI, E2E e homologação manual no mesmo SHA.
