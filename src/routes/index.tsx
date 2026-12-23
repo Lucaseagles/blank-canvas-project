@@ -147,7 +147,7 @@ function ConsumerHome() {
             <Video className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Comércio em vídeo</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Descubra produtos por demonstrações e conteúdos relacionados.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Assistir vídeos <ArrowRight className="h-3 w-3" /></span>
           </Link>
-          <Link to="/alerts" className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+          <Link to="/alerts" className="rubi-discovery-tile group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
             <Sparkles className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Alertas de preço</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Acompanhe seus produtos e os sinais de preço registrados pela RUBI.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Ver alertas <ArrowRight className="h-3 w-3" /></span>
           </Link>
