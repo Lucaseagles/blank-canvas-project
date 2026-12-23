@@ -83,28 +83,28 @@ function ConsumerHome() {
   return (
     <main className="min-h-screen overflow-hidden bg-background pb-24">
       <section aria-labelledby="rubi-home-title" className="relative isolate mx-auto mt-16 w-full max-w-[1440px] px-3 pt-3 sm:mt-20 sm:px-6 lg:px-8">
-        <div className="rubi-consumer-hero relative min-h-[520px] overflow-hidden rounded-[2rem] border border-[#d9b2c5]/30 bg-[#fff5ef] shadow-[0_28px_90px_-45px_rgba(83,25,63,.45)] sm:min-h-[560px] lg:min-h-[600px]">
+        <div className="rubi-consumer-hero relative min-h-[520px] overflow-hidden rounded-[2rem] border border-[#315b8d]/50 bg-[#071426] shadow-[0_28px_90px_-45px_rgba(0,12,30,.85)] sm:min-h-[560px] lg:min-h-[600px]">
           <img src="/rubi-consumer-hero.svg" alt="Composição editorial de produtos e presentes em tons de ameixa, rosa e dourado" fetchPriority="high" className="rubi-consumer-hero__image absolute inset-0 h-full w-full object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#fff8f2]/95 via-[#fff8f2]/82 to-[#fff8f2]/5 sm:via-[#fff8f2]/72" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#061326]/95 via-[#071a33]/88 to-[#071a33]/28 sm:via-[#071a33]/78" />
           <div className="relative z-10 flex min-h-[520px] max-w-2xl flex-col justify-center px-6 py-12 sm:min-h-[560px] sm:px-10 lg:min-h-[600px] lg:px-16">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#a64d78]/20 bg-white/75 px-4 py-2 text-[10px] font-black uppercase tracking-[.2em] text-[#7d3158] shadow-sm backdrop-blur">
               <Sparkles className="h-4 w-4" /> {brand?.displayName ?? "RUBI Eagles"} · Descobertas inteligentes
             </span>
-            <h1 id="rubi-home-title" className="mt-7 max-w-xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-[#401a35] sm:text-5xl lg:text-7xl">
+            <h1 id="rubi-home-title" className="mt-7 max-w-xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-white sm:text-5xl lg:text-7xl">
               O futuro das ofertas começa com uma descoberta melhor.
             </h1>
-            <p className="mt-5 max-w-lg text-sm leading-7 text-[#69465b] sm:text-base sm:leading-8">
+            <p className="mt-5 max-w-lg text-sm leading-7 text-[#d3e1f2] sm:text-base sm:leading-8">
               Achadinhos, ofertas, vídeos e produtos reunidos em uma experiência de descoberta inteligente. Encontre oportunidades, compare informações disponíveis e decida com mais confiança.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="rubi-premium-button h-12 rounded-xl bg-[#7e2859] px-6 font-bold text-white shadow-lg shadow-[#7e2859]/20 hover:bg-[#632047]">
+              <Button asChild size="lg" className="rubi-premium-button h-12 rounded-xl bg-[#1769c2] px-6 font-bold text-white shadow-lg shadow-[#1769c2]/30 hover:bg-[#0f55a4]">
                 <Link to="/feed">Explorar descobertas <ArrowRight className="ml-2 h-4 w-4" /></Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-12 rounded-xl border-[#a64d78]/30 bg-white/80 px-5 font-bold text-[#632047] hover:bg-white">
+              <Button asChild size="lg" variant="outline" className="h-12 rounded-xl border-[#8db9ed]/35 bg-[#102947]/85 px-5 font-bold text-white hover:bg-[#17395f]">
                 <Link to="/hub-shop">Conhecer a RUBI Store</Link>
               </Button>
             </div>
-            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-[#75465f]">
+            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-[#d5e4f7]">
               <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4" /> Compare antes de comprar</span>
               <span className="inline-flex items-center gap-1.5"><Heart className="h-4 w-4" /> Salve seus favoritos</span>
               <span className="inline-flex items-center gap-1.5"><Video className="h-4 w-4" /> Descubra por vídeos</span>
@@ -114,20 +114,20 @@ function ConsumerHome() {
       </section>
 
       <div className="mx-auto mt-5 max-w-[1400px] px-3 sm:px-6 lg:px-8">
-        <section aria-label="Sincronização do perfil do consumidor" className="relative overflow-hidden rounded-2xl border border-[#a64d78]/20 bg-gradient-to-r from-[#fff8fb] via-[#fff3f7] to-[#f3eaf3] p-4 text-[#51213f] shadow-[0_18px_55px_-42px_rgba(83,25,63,.45)] dark:from-[#301c2b] dark:via-[#2b1e2b] dark:to-[#241b29] dark:text-[#fff1f7] sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-5">
+        <section aria-label="Sincronização do perfil do consumidor" className="relative overflow-hidden rounded-2xl border border-[#315b8d]/35 bg-gradient-to-r from-[#eaf3ff] via-[#f2f7ff] to-[#e3edfb] p-4 text-[#102844] shadow-[0_18px_55px_-42px_rgba(0,24,58,.35)] dark:from-[#10243d] dark:via-[#0d1d32] dark:to-[#101a2b] dark:text-[#eaf3ff] sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-5">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/75 text-[#87345f] shadow-sm dark:bg-white/10 dark:text-[#f5b7d0]"><Sparkles className="h-5 w-5" /></span>
+            <span className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#dcecff] text-[#15549a] shadow-sm dark:bg-white/10 dark:text-[#b9d9ff]"><Sparkles className="h-5 w-5" /></span>
             <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#87345f] dark:text-[#f2a9c8]">{identity?.userId ? "Perfil conectado" : "Sua RUBI começa com você"}</p>
+              <p className="text-[10px] font-black uppercase tracking-[.18em] text-[#15549a] dark:text-[#9ecbff]">{identity?.userId ? "Perfil conectado" : "Sua RUBI começa com você"}</p>
               <h2 className="mt-1 text-base font-black sm:text-lg">{identity?.userId ? "Suas descobertas podem acompanhar suas preferências." : "Sincronize seu perfil e leve suas descobertas com você."}</h2>
-              <p className="mt-1 max-w-2xl text-xs leading-5 text-[#765268] dark:text-[#e5cbd9]">{identity?.userId ? "Sua sessão está ativa. Acesse seu espaço para ajustar interesses, acompanhar favoritos e organizar sua experiência." : "Entre ou crie uma conta gratuita para salvar favoritos, escolher categorias e continuar de onde parou. Explorar continua livre, mesmo sem cadastro."}</p>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-[#49617c] dark:text-[#c5d8ef]">{identity?.userId ? "Sua sessão está ativa. Acesse seu espaço para ajustar interesses, acompanhar favoritos e organizar sua experiência." : "Entre ou crie uma conta gratuita para salvar favoritos, escolher categorias e continuar de onde parou. Explorar continua livre, mesmo sem cadastro."}</p>
             </div>
           </div>
           <div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0 sm:justify-end">
             {identity?.userId ? (
-              <Button asChild className="rubi-premium-button rounded-xl bg-[#7e2859] font-bold text-white hover:bg-[#632047]"><Link to="/profile">Abrir meu perfil <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              <Button asChild className="rubi-premium-button rounded-xl bg-[#1769c2] font-bold text-white hover:bg-[#0f55a4]"><Link to="/profile">Abrir meu perfil <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
             ) : (
-              <><Button asChild className="rounded-xl bg-[#7e2859] font-bold text-white hover:bg-[#632047]"><Link to="/auth">Entrar no sistema</Link></Button><Button asChild variant="outline" className="rounded-xl border-[#a64d78]/30 bg-white/70 font-bold text-[#632047] dark:bg-white/5 dark:text-[#ffe7f0]"><Link to="/register" search={{ audience: "consumer" }}>Criar conta gratuita</Link></Button></>
+              <><Button asChild className="rounded-xl bg-[#1769c2] font-bold text-white hover:bg-[#0f55a4]"><Link to="/auth">Entrar no sistema</Link></Button><Button asChild variant="outline" className="rounded-xl border-[#8db9ed]/35 bg-white/75 font-bold text-[#12345a] dark:bg-white/5 dark:text-[#dcecff]"><Link to="/register" search={{ audience: "consumer" }}>Criar conta gratuita</Link></Button></>
             )}
           </div>
         </section>
@@ -175,8 +175,8 @@ function ConsumerHome() {
           </section>
         </div>
         <div className="space-y-6" aria-label="Catálogo oficial RUBI Store">
-          <header className="space-y-2 rounded-2xl border border-[#a64d78]/20 bg-gradient-to-r from-[#fff8fb] to-[#f5edf4] p-5 text-[#51213f] dark:from-[#301c2b] dark:to-[#241b29] dark:text-[#fff1f7] sm:p-6">
-            <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#87345f] dark:text-[#f2a9c8]">RUBI Store · catálogo oficial</p>
+          <header className="space-y-2 rounded-2xl border border-[#315b8d]/30 bg-gradient-to-r from-[#edf4ff] to-[#e1edfc] p-5 text-[#102844] dark:from-[#10243d] dark:to-[#101a2b] dark:text-[#eaf3ff] sm:p-6">
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#15549a] dark:text-[#9ecbff]">RUBI Store · catálogo oficial</p>
             <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Uma vitrine própria, separada dos achadinhos externos.</h2>
             <p className="max-w-3xl text-sm leading-6 opacity-80">Aqui ficam os produtos e movimentos oficiais publicados na RUBI Store. Este catálogo tem origem e condições próprias; não é misturado com os produtos de marketplaces externos.</p>
           </header>
@@ -184,7 +184,7 @@ function ConsumerHome() {
           <RubiStorefrontSections />
           <div className="flex justify-end"><Link to="/hub-shop" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Explorar a RUBI Store <ArrowRight className="h-4 w-4" /></Link></div>
         </div>
-        <section id="rubi-trust-center" aria-labelledby="rubi-trust-title" className="rounded-3xl border border-primary/15 bg-gradient-to-br from-[#fff8fb] to-[#f5edf4] p-6 text-[#51213f] dark:from-[#301c2b] dark:to-[#241b29] dark:text-[#fff1f7] sm:p-8">
+        <section id="rubi-trust-center" aria-labelledby="rubi-trust-title" className="rounded-3xl border border border-[#315b8d]/30 bg-gradient-to-br from-[#edf4ff] to-[#e1edfc] p-6 text-[#102844] dark:from-[#10243d] dark:to-[#101a2b] dark:text-[#eaf3ff] sm:p-8">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="max-w-2xl">
               <p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Confiança faz parte da descoberta</p>
@@ -198,11 +198,11 @@ function ConsumerHome() {
             </div>
           </div>
         </section>
-        <section className="rounded-3xl border border-[#a64d78]/20 bg-gradient-to-br from-[#fff4f7] to-[#f5eaf2] p-6 text-[#51213f] sm:p-8">
-          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#87345f]">Sua experiência RUBI</p>
+        <section className="rounded-3xl border border-[#315b8d]/35 bg-gradient-to-br from-[#edf4ff] to-[#dceaff] p-6 text-[#102844] dark:from-[#10243d] dark:to-[#101a2b] dark:text-[#eaf3ff] sm:p-8">
+          <p className="text-[10px] font-black uppercase tracking-[.2em] text-[#15549a]">Sua experiência RUBI</p>
           <h2 className="mt-2 text-2xl font-black">Organize suas descobertas do seu jeito.</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#765268]">Crie sua conta gratuita quando quiser salvar favoritos, acompanhar seu histórico e ajustar suas categorias de interesse. Você pode continuar explorando sem cadastro.</p>
-          <div className="mt-5 flex flex-wrap gap-3"><Button asChild className="rounded-xl bg-[#7e2859] text-white hover:bg-[#632047]"><Link to="/register" search={{ audience: "consumer" }}>Criar conta gratuita <ArrowRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild variant="outline" className="rounded-xl border-[#a64d78]/30 bg-white/70 text-[#632047]"><Link to="/videos">Ver vídeos <Video className="ml-2 h-4 w-4" /></Link></Button></div>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#49617c]">Crie sua conta gratuita quando quiser salvar favoritos, acompanhar seu histórico e ajustar suas categorias de interesse. Você pode continuar explorando sem cadastro.</p>
+          <div className="mt-5 flex flex-wrap gap-3"><Button asChild className="rounded-xl bg-[#1769c2] text-white hover:bg-[#0f55a4]"><Link to="/register" search={{ audience: "consumer" }}>Criar conta gratuita <ArrowRight className="ml-2 h-4 w-4" /></Link></Button><Button asChild variant="outline" className="rounded-xl border-[#8db9ed]/40 bg-white/75 text-[#12345a] dark:bg-white/5 dark:text-[#dcecff]"><Link to="/videos">Ver vídeos <Video className="ml-2 h-4 w-4" /></Link></Button></div>
         </section>
         <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t pt-6 text-xs text-muted-foreground">
           <span>RUBI Eagles · Experiência do consumidor</span>
