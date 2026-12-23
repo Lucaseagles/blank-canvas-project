@@ -21,9 +21,9 @@ test("WhatsApp handoff prevents duplicate attempts and exposes pending/error fee
 });
 
 test("support conversation writes surface Supabase errors instead of silently losing the handoff", () => {
-  assert.match(component, /const \{ error \} = await \(supabase as any\)\.from\("support_conversations"\)\.update/);
+  assert.match(component, /const \{ error \} = await \(supabase as any\)[\s\S]*?\.from\("support_conversations"\)[\s\S]*?\.update/);
   assert.match(component, /if \(error\) throw error/);
-  assert.match(component, /const \{ data, error \} = await \(supabase as any\)\.from\("support_conversations"\)\.insert/);
+  assert.match(component, /const \{ data, error \} = await \(supabase as any\)[\s\S]*?\.from\("support_conversations"\)[\s\S]*?\.insert/);
 });
 
 test("anonymous users can still reach human support without implying that the chat history was saved", () => {
