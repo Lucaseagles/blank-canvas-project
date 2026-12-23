@@ -130,6 +130,30 @@ test("multi-catalog Marketplace eligibility matches the public feed", () => {
 });
 
 
+test("public video surfaces expose only currently eligible RUBI Store associations", () => {
+  const api = read("./video.functions.ts");
+  const feed = api.slice(api.indexOf("export const getVideos"), api.indexOf("export const getHubProductVideos"));
+  const detail = api.slice(api.indexOf("export const getHubProductVideos"), api.indexOf("export const getAdminVideos"));
+  const options = api.slice(api.indexOf("export const getAdminVideoFormOptions"), api.indexOf("export const createVideoUploadUrl"));
+  for (const section of [feed, detail, options]) {
+    assert.match(section, /checkout_url/);
+    assert.match(section, /retail_price/);
+  }
+  assert.match(feed, /Boolean\(entry\.hub_products\?\.checkout_url\)/);
+  assert.match(feed, /Number\(entry\.hub_products\?\.retail_price\) > 0/);
+  assert.match(detail, /\.not\("hub_products\.checkout_url", "is", null\)/);
+  assert.match(detail, /\.gt\("hub_products\.retail_price", 0\)/);
+});
+
+test("mixed-catalog video feed resolves one destination from each typed catalog", () => {
+  const feed = read("../routes/videos.tsx");
+  assert.match(feed, /marketplaceProductForVideo = \(video: any\) =>[\s\S]*source_kind === "marketplace_product"/);
+  assert.match(feed, /hubProductForVideo = \(video: any\) =>[\s\S]*source_kind === "hub_product"/);
+  assert.match(feed, /marketplaceProductForVideo\(video\)\?\.slug/);
+  assert.match(feed, /hubProductForVideo\(video\)\?\.id/);
+  assert.doesNotMatch(feed, /video\.video_products\?\.\[0\]/);
+});
+
 test("RUBI Store product detail only exposes currently eligible published videos", () => {
   const api = read("./video.functions.ts");
   const start = api.indexOf("export const getHubProductVideos");
