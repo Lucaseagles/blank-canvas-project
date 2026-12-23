@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 
 const ADMIN_ROUTES=[
  {name:"Parceiros · Central",path:"/admin/partner-management",icon:Wallet},
- {name:"Dashboard",path:"/admin/dashboard",icon:LayoutDashboard},\n {name:"Central do Consumidor",path:"/admin/consumer-control-center",icon:BrainCircuit},
+ {name:"Dashboard",path:"/admin/dashboard",icon:LayoutDashboard},
+ {name:"Central do Consumidor",path:"/admin/consumer-control-center",icon:BrainCircuit},
  {name:"Homologação do Consumidor",path:"/admin/consumer-homologation",icon:Sparkles},
  {name:"RUBI Store · Produtos",path:"/admin/hub-catalog",icon:Store},
  {name:"Produtos · Catálogo afiliado",path:"/admin/products",icon:ShoppingBag},
