@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, ShoppingBag, Play, Store, Folders, Settings, Users, Target, BarChart3, Megaphone, Send, Bell, Gift, GitBranch, ShieldCheck, Mail, MessageSquare, LogOut, Video, Package, ClipboardCheck, Headphones, LineChart, Sparkles, Network, Workflow, Lightbulb, Brain, Activity, CalendarClock, SlidersHorizontal, ImageIcon, BadgeCheck, Share2, WandSparkles, Wallet, Palette } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Play, Store, Folders, Settings, Users, Target, BarChart3, Megaphone, Send, Bell, Gift, GitBranch, ShieldCheck, Mail, MessageSquare, LogOut, Video, Package, ClipboardCheck, Headphones, LineChart, Sparkles, Network, Workflow, Lightbulb, Brain, Activity, CalendarClock, SlidersHorizontal, ImageIcon, BadgeCheck, Share2, WandSparkles, Wallet, Palette, ClipboardList, BrainCircuit } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,8 @@ const ADMIN_ROUTES=[
  {name:"Parceiros · Central",path:"/admin/partner-management",icon:Wallet},
  {name:"Dashboard",path:"/admin/dashboard",icon:LayoutDashboard},
  {name:"Homologação do Consumidor",path:"/admin/consumer-homologation",icon:Sparkles},
+ {name:"Auditoria da Experiência",path:"/admin/consumer-experience-audit",icon:ClipboardList},
+ {name:"Central do Consumidor",path:"/admin/consumer-control-center",icon:BrainCircuit},
  {name:"RUBI Store · Produtos",path:"/admin/hub-catalog",icon:Store},
  {name:"Produtos · Catálogo afiliado",path:"/admin/products",icon:ShoppingBag},
  {name:"Videos",path:"/admin/videos",icon:Play},{name:"Video Bridge",path:"/admin/bridge-videos",icon:Video},{name:"Marketplaces",path:"/admin/marketplaces",icon:Store},{name:"Categories",path:"/admin/categories",icon:Folders},{name:"Seller / Creator Center",path:"/admin/seller-center",icon:LineChart},{name:"Smart Collections",path:"/admin/collections",icon:Sparkles},{name:"Social Channels",path:"/admin/social-channels",icon:Network},{name:"Social Strategy",path:"/admin/social-strategy",icon:Network},{name:"Strategy Orchestrator",path:"/admin/strategy-orchestrator",icon:Workflow},{name:"Channel Strategy Matrix",path:"/admin/channel-strategy-matrix",icon:Network},{name:"Opportunities",path:"/admin/opportunities",icon:Lightbulb},{name:"Engagement Intelligence",path:"/admin/engagement-intelligence",icon:Brain},{name:"Algorithm Control",path:"/admin/algorithm-control",icon:SlidersHorizontal},{name:"Banner Studio",path:"/admin/banner-preview",icon:ImageIcon},
