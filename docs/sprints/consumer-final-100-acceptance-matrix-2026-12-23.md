@@ -392,3 +392,5 @@ A correção estática de texto e exposição de exceção não substitui a vali
 - Quando o preço cai e alcança o alvo, a função cria a notificação in-app e marca o alerta como disparado/inativo na mesma transação do update. Se não atingir o alvo, mantém o alerta ativo.
 - Teste de contrato adicionado para impedir regressão do contexto OLD/NEW e confirmar a nova origem do trigger.
 - **Gate ainda necessário:** aplicar a migration apenas em ambiente descartável/local, executar teste de integração real com queda acima/abaixo do alvo, confirmar isolamento por usuário e validar atomicidade. Esta migration está somente na branch da PR; não foi aplicada ao Supabase de produção.
+
+- **Consistência de tipo da notificação:** a migration grava o tipo `price_alert`, enquanto a interface reconhecia apenas `price_drop` para o ícone de queda. A UI agora trata ambos como notificação de preço; teste de contrato incluído.
