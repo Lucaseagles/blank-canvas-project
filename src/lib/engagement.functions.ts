@@ -142,8 +142,15 @@ export const deletePriceAlert = createServerFn({ method: "POST" })
   .validator((data: { alertId: string }) => z.object({ alertId: z.string().uuid() }).parse(data))
   .handler(async ({ data: { alertId }, context }) => {
     const { supabase, userId } = context;
-    const { error } = await supabase.from("price_alerts").delete().eq("id", alertId).eq("user_id", userId);
+    const { data, error } = await supabase
+      .from("price_alerts")
+      .delete()
+      .eq("id", alertId)
+      .eq("user_id", userId)
+      .select("id")
+      .maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error("Price alert not found or access denied.");
     return { success: true };
   });
 
