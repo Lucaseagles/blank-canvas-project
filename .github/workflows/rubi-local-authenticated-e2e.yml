@@ -20,6 +20,7 @@ on:
       - "src/lib/**"
       - "scripts/rubi-local-auth-fixtures.mjs"
       - "scripts/rubi-local-video-retention-order-smoke.sql"
+      - "scripts/rubi-local-price-alert-trigger-smoke.sql"
       - "scripts/rubi-local-authenticated.e2e.spec.mjs"
       - "scripts/rubi-migration-release-inventory.mjs"
       - "scripts/rubi-local-distribution-campaign-concurrency.mjs"
@@ -237,6 +238,17 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y postgresql-client
           fi
+
+      - name: Prove consumer price alert trigger thresholds, ownership and rollback on disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_DB_URL:-}"
+          test -n "${RUBI_QA_CONSUMER_USER_ID:-}"
+          test -n "${RUBI_QA_MERCHANT_USER_ID:-}"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
+            -v consumer_id="$RUBI_QA_CONSUMER_USER_ID" \\
+            -v merchant_id="$RUBI_QA_MERCHANT_USER_ID" \\
+            -f scripts/rubi-local-price-alert-trigger-smoke.sql
 
 
       - name: Prove Sprint 379 video retention event ordering and user isolation on disposable PostgreSQL
