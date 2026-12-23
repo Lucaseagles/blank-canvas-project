@@ -206,3 +206,26 @@ Este snapshot substitui os estados históricos anteriores desta matriz quando ho
 - O catálogo local registrou 144 tabelas, nenhuma com RLS desabilitada e nenhuma política de escrita irrestrita para PUBLIC. A ausência de política RLS em tabelas específicas é fail-closed para acesso por linha; não deve ser descrita isoladamente como exposição. O snapshot não é produção.
 - Permanecem pendentes os gates G3 (inspeção visual real em três breakpoints), G4 (revisão manual de acessibilidade), G7 (E2E abrangente das jornadas públicas e estados), complementação dos testes RPC sob roles anon/authenticated e revisão independente. G9 está parcialmente demonstrado para o conjunto de testes executado neste SHA, mas não para a matriz completa. G10 não autorizado nem executado.
 - Não declarar o consumidor 100% concluído nem elevar a nota de maturidade com base apenas nesses gates automatizados.
+
+
+## Atualização de implementação — suporte do consumidor final, 23/12/2026
+
+### Achado corrigido
+A auditoria de `SupportFloatingBubble` encontrou uma condição de corrida na persistência do histórico autenticado: a mensagem do consumidor era persistida sem aguardar a primeira gravação, enquanto a resposta da IA e o handoff podiam tentar persistir a mesma conversa em paralelo. Como o identificador da conversa só era mantido em estado React após o insert, chamadas concorrentes podiam observar `conversationId=null` e tentar criar conversas separadas.
+
+### Correção aplicada na branch da Sprint
+- Substituído o estado tardio do identificador por uma referência síncrona da conversa criada.
+- Introduzida uma fila serial de persistência por instância do chat.
+- A primeira gravação cria a conversa; as gravações seguintes aguardam a fila e atualizam o mesmo ID.
+- Falhas continuam propagadas ao chamador; a fila recupera a capacidade de processar a próxima gravação sem transformar falha em sucesso.
+- O handoff para WhatsApp continua aguardando a persistência antes de navegar; usuários anônimos continuam recebendo a mensagem explícita de que o histórico não foi salvo.
+
+### Teste de contrato acrescentado
+`src/lib/support-whatsapp-handoff.test.mjs` agora verifica a fila serial, o uso do ID síncrono, a atualização da conversa existente e a ausência do estado antigo. O teste foi escrito, mas ainda não foi executado no HEAD atual; não conta como gate aprovado.
+
+### Estado dos gates
+- G1 funcional: melhoria implementada e contrato adicionado; execução pendente.
+- G2 segurança: sem mudança de política, grants, RLS ou RPC; ainda requer os testes negativos sob roles reais já previstos.
+- G3/G4: visual e acessibilidade manual continuam pendentes.
+- G7: jornada completa de suporte, incluindo persistência concorrente, handoff e retomada, ainda precisa de E2E.
+- Nenhuma mudança em comerciantes, lojistas, parceiros ou Shadow Master; nenhuma alteração em produção.
