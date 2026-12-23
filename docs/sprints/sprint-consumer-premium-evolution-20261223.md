@@ -104,7 +104,7 @@ PR filha integrada à branch da Sprint não é integração à `main`. A Sprint 
 ## Auditoria de maturidade do Consumidor Final — baseline da main (2026-12-23)
 
 **Referência auditada:** branch `main`, comparada com a branch da Sprint no mesmo momento.  
-**Resultado preliminar:** **61/100 — 61% de maturidade funcional estimada; 39% de evolução ainda necessária.**  
+**Resultado preliminar:** **62,5/100 — aproximadamente 63% de maturidade funcional estimada; 37,5% (aproximadamente 37%) de evolução ainda necessária.**  
 **Natureza da nota:** avaliação de maturidade por domínio, não percentual de linhas cobertas por testes, nem certificação de produção. A nota considera presença funcional no código, coerência da jornada, validação/testes observáveis e dependências. Cada domínio tem peso igual; notas parciais refletem implementação presente, mas com validação ou capacidades ainda incompletas.
 
 ### Entregas integradas à main identificadas
@@ -135,7 +135,7 @@ PRs antigas #475/#479/#480 não devem ser contadas como entregas separadas adici
 | Suporte e comunicação | 4/10 | Bubble, FAQ/IA, conversas e WhatsApp existem. Na versão lida na main, o redirecionamento para WhatsApp ocorre antes da persistência; correção candidata está na #489, ainda não integrada. |
 | Privacidade, consentimento e transparência | 4/10 | Há controles específicos de prova social/notificações e preferências explícitas; auditoria anterior identificou ausência de um gate geral consistente de consentimento para telemetria/personalização. |
 | Qualidade, acessibilidade e validação real | 6/10 | Existem testes de contrato, build e E2E local em mobile/desktop; cobertura visual/funcional de ponta a ponta e homologação comercial real ainda não estão demonstradas de forma integral. |
-| **Total** | **73/120 = 61%** | **39% de maturidade estimada ainda por fechar.** |
+| **Total** | **75/120 = 62,5%** | **37,5% de maturidade estimada ainda por fechar.** |
 
 ### Pendências prioritárias para transformar em Sprints
 
@@ -149,7 +149,7 @@ PRs antigas #475/#479/#480 não devem ser contadas como entregas separadas adici
 
 ### Como interpretar o 61%
 
-- **61%** é a estimativa atual de maturidade do conjunto de domínios auditados na main, com base na leitura de código e nos registros de integração disponíveis.
-- **39%** é a parcela estimada de evolução que falta para uma experiência consumer-first mais completa, não uma contagem literal de tarefas nem promessa de que 39% de código falta.
+- **62,5% (aproximadamente 63%)** é a estimativa atual de maturidade do conjunto de domínios auditados na main, com base na leitura de código e nos registros de integração disponíveis.
+- **37,5% (aproximadamente 37%)** é a parcela estimada de evolução que falta para uma experiência consumer-first mais completa, não uma contagem literal de tarefas nem promessa de que 39% de código falta.
 - Uma área só sobe de nota quando a implementação e os testes correspondentes forem verificados no mesmo HEAD. PR Draft, código em branch filha, documentação ou check isolado não contam como entrega integrada.
 - A nota deve ser recalculada após cada PR filha incorporada à Sprint e novamente após o merge final da Sprint à main.
