@@ -75,7 +75,13 @@ test("consumer alerts use customer-facing language and avoid unsupported real-ti
   assert.match(alerts, /Entrar ou criar conta/);
   assert.doesNotMatch(alerts, /perfil de operador|Sinal Negado|Iniciar Sincronização/);
   assert.match(alerts, /Acompanhe os alertas de preço que você configurou e as notificações da sua conta/);
-  assert.doesNotMatch(alerts, /Rastreamento em tempo real|MONITOR DE PREÇO ATIVO/);
+  assert.doesNotMatch(alerts, /Rastreamento em tempo real|MONITOR DE PREÇO ATIVO|vigilância em tempo real|Vigilância Automática/);
+  assert.match(alerts, /Alerta de preço excluído/);
+  assert.doesNotMatch(alerts, /Monitor de preço desativado/);
+  assert.match(alerts, /Alertas cadastrados/);
+  assert.match(alerts, /Você pode cadastrar um alerta de preço na página de um produto Marketplace/);
+  assert.match(alerts, /aria-label="Excluir alerta de preço"/);
+  assert.match(alerts, /Marcar como lida/);
 });
 
 
