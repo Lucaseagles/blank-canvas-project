@@ -1,6 +1,6 @@
 # Sprint — Evolução Premium do Consumidor Final (2026-12-23)
 
-**Status:** planejamento criado; auditoria inicial da `main` em andamento; implementação funcional ainda não iniciada.  
+**Status:** auditoria de maturidade registrada; PR filha #489 em execução; backlog expandido para cobrir os critérios de evolução identificados.  
 **Branch de integração:** `sprint/consumer-premium-evolution-20261223`  
 **PR final/container:** #488 (Draft)  
 **Base:** `main` no momento da criação da branch.  
@@ -147,9 +147,134 @@ PRs antigas #475/#479/#480 não devem ser contadas como entregas separadas adici
 6. **E2E consumidor final:** criar/expandir cenários dedicados do consumidor com fixtures descartáveis, evidência de persistência e regressões negativas. Separar claramente o que foi validado localmente do que depende de homologação externa.
 7. **Dependências de produção:** manter o Share Studio bloqueado até reconciliação própria das tabelas ausentes `share_templates`, `share_card_config` e `share_history`; não usar essa pendência como justificativa para alterações improvisadas nesta Sprint.
 
-### Como interpretar o 61%
+### Como interpretar os 62,5%
 
 - **62,5% (aproximadamente 63%)** é a estimativa atual de maturidade do conjunto de domínios auditados na main, com base na leitura de código e nos registros de integração disponíveis.
-- **37,5% (aproximadamente 37%)** é a parcela estimada de evolução que falta para uma experiência consumer-first mais completa, não uma contagem literal de tarefas nem promessa de que 39% de código falta.
+- **37,5% (aproximadamente 37%)** é a parcela estimada de evolução que falta para uma experiência consumer-first mais completa, não uma contagem literal de tarefas nem promessa de que 37,5% de código falta.
 - Uma área só sobe de nota quando a implementação e os testes correspondentes forem verificados no mesmo HEAD. PR Draft, código em branch filha, documentação ou check isolado não contam como entrega integrada.
 - A nota deve ser recalculada após cada PR filha incorporada à Sprint e novamente após o merge final da Sprint à main.
+
+
+## Backlog ampliado — caminho dos 62,5% aos 100%
+
+Este backlog transforma os domínios abaixo da nota máxima em critérios verificáveis de aceite. É um mapa de evolução: itens serão confirmados por auditoria de código antes de implementação, e não autorizam criar funcionalidades duplicadas ou prometer capacidades de terceiros.
+
+### Pacote A — Compra, pré-checkout e continuidade (meta do domínio: 10/10)
+
+- Apresentar resumo consistente do produto/oferta, fornecedor, preço cadastrado, variações/condições disponíveis e destino externo antes do CTA; ocultar campos não fornecidos em vez de inventar informação.
+- Padronizar estados de CTA: pronto, validando, redirecionando, indisponível, erro recuperável e tentativa já em andamento.
+- Garantir proteção contra clique duplo, retorno repetido, URL alterada e tentativa expirada; revalidar no servidor no momento adequado.
+- Preservar contexto e destino depois de login/cadastro, incluindo retorno seguro e tratamento de sessão expirada, sem aceitar URLs arbitrárias.
+- Cobrir matriz de cenários: convidado/autenticado; e-mail/Google; produto direto/parceiro elegível; parceiro sem atribuição; checkout inválido/indisponível; rede lenta; falha de persistência/telemetria; retorno sem tentativa, com uma tentativa e com múltiplas tentativas.
+- Tornar sugestões complementares úteis e transparentes, respeitando catálogo de origem, elegibilidade e disponibilidade real.
+- Melhorar acessibilidade, teclado, leitores de tela, foco, feedback e layout em telas pequenas.
+- Critério 10/10: fluxo E2E completo em desktop e mobile, testes negativos, nenhuma perda de atribuição e nenhuma conversão de evento de navegador em prova de pedido/pagamento.
+
+### Pacote B — Pós-compra e acompanhamento (meta do domínio: 10/10, condicionado a evidência externa)
+
+- Descrever estados com linguagem inequívoca: declaração enviada, aguardando verificação, evidência recebida, confirmada por fonte autorizada, cancelada/contestada quando houver fonte para isso.
+- Separar visualmente declaração do consumidor, visita/retorno, pedido comercial, evidência de pagamento e liquidação.
+- Definir procedimento auditável de conciliação com evidência externa importada por pessoa autorizada, com origem, data, identificador de referência permitido e trilha de auditoria; evitar duplicação e permitir correção/reconciliação.
+- Exibir ao consumidor somente estados autorizados e explicação do próximo passo; não mostrar comissão, dados de outros clientes ou informação financeira interna.
+- Se o Kairos não fornecer API/webhook verificável, manter a dependência explicitamente manual; não fabricar confirmação automática.
+- Critério 10/10: estados coerentes e testados ponta a ponta, trilha de auditoria e fonte de verdade identificada. A nota de automação fica limitada pelo que o fornecedor realmente oferece.
+
+### Pacote C — Privacidade, consentimento e transparência (meta do domínio: 10/10)
+
+- Inventariar todos os usos de dados no consumidor: conta, preferências, personalização, telemetria, notificações, prova social, histórico, indicação e suporte.
+- Mapear finalidade, base/justificativa aplicável, dados coletados, retenção, compartilhamentos, opt-in/opt-out e impacto de recusa.
+- Reutilizar preferências e controles existentes; criar um gate único e coerente apenas se a auditoria confirmar que não existe solução equivalente.
+- Permitir revisar e alterar escolhas, respeitar revogação nas rotinas futuras e não bloquear funções essenciais sem necessidade.
+- Minimizar dados em URL, analytics, logs, WhatsApp e handoff de suporte; nunca transportar dados sensíveis ou tokens em contexto compartilhado.
+- Garantir que personalização e prova social não exponham inferências sensíveis ou dados de outros consumidores.
+- Critério 10/10: inventário completo, testes de consentimento/revogação, minimização, retenção e controles documentados.
+
+### Pacote D — Suporte e comunicação (meta do domínio: 10/10)
+
+- Concluir #489: persistência do handoff antes de abrir WhatsApp, erro visível e retry seguro; só considerar entregue depois de review e integração na branch da Sprint.
+- Adicionar contexto mínimo e sanitizado de página/produto, sem PII, sessão, token, endereço ou dados de pagamento.
+- Melhorar estados de envio, persistência, erro, retomada e confirmação; não perder conversa em mudança de rota ou retorno do app quando tecnicamente possível.
+- Melhorar teclado, foco, leitor de tela, tamanho de toque, posicionamento em mobile e comportamento de abertura/fechamento.
+- Tornar FAQ/IA transparente sobre limites; oferecer encaminhamento humano/canal externo sem prometer SLA inexistente.
+- Auditar segurança da base de conhecimento, permissões administrativas e separação entre conteúdo público e interno.
+- Critério 10/10: testes de falha/retry, acessibilidade e fluxo mobile/desktop sem canal duplicado.
+
+### Pacote E — Visual premium e experiência consistente (meta dos domínios visuais: 10/10)
+
+- Fazer auditoria visual comparativa da home, feed, busca, categorias, card, ficha, Stories/Video Commerce, favoritos, histórico, perfil, pré-checkout e suporte.
+- Definir uma matriz de componentes/tokens existentes: cores, tipografia, raios, sombras, espaçamento, ícones, botões, badges e estados. Corrigir divergências usando a base atual.
+- Melhorar hierarquia editorial: primeiro o que ajuda decidir; reduzir ruído, excesso de caixas, informação repetida e CTAs concorrentes.
+- Aprimorar cards com imagem responsiva, proporção consistente, fallback, carregamento progressivo, nome/preço legíveis e informação de disponibilidade somente quando real.
+- Aprimorar ficha: galeria, conteúdo, especificações disponíveis, fornecedor, perguntas frequentes pertinentes, recomendações e CTA persistente sem encobrir conteúdo.
+- Melhorar busca: filtros ativos compreensíveis, limpar filtros, estados sem resultado, sugestões de consulta e preservação da pesquisa ao voltar da ficha.
+- Melhorar feed/vídeos: controles acessíveis, pausa, som, carregamento eficiente, associação inequívoca com produto e fallback sem vídeo.
+- Projetar estados vazios, skeletons, erro, offline/rede lenta e conteúdo indisponível como parte da experiência, não como telas improvisadas.
+- Revisar breakpoints reais, orientação, safe areas, teclado virtual e alvos de toque; garantir desktop sem esticar conteúdo.
+- Respeitar reduced motion, contraste, zoom, foco visível e navegação por teclado; animações sutis e acionadas por interação, sem movimento decorativo contínuo.
+- Critério 10/10: revisão visual em viewports definidos, testes de acessibilidade automatizados e manuais, performance sem regressões e consistência entre jornadas.
+
+### Pacote F — Descoberta, catálogo e decisão (meta dos domínios: 10/10)
+
+- Verificar relevância, ordenação, paginação, filtros, pesquisa vazia e tolerância a erros de digitação sem inventar ranking ou dados.
+- Deixar explícita a origem do item (Marketplace ou RUBI Store) e preservar as regras e identificadores de cada catálogo.
+- Cobrir produto removido, inativo, sem imagem, sem preço disponível, fornecedor indisponível e link de checkout inválido.
+- Garantir que favoritos e histórico sobrevivam a refresh/login/logout conforme as regras atuais, sem duplicar itens e sem ressuscitar produtos indisponíveis.
+- Melhorar transição feed → produto → pré-checkout → retorno, mantendo contexto e evitando navegação quebrada.
+- Critério 10/10: jornadas de descoberta verificadas com dados representativos e testes de persistência, catálogo misto e estados extremos.
+
+### Pacote G — Perfil, preferências e personalização (meta do domínio: 10/10)
+
+- Unificar a apresentação de preferências, notificações, favoritos, histórico e indicações sem duplicar fonte de verdade.
+- Explicar por que uma recomendação aparece quando houver sinal disponível e permitido; oferecer controle para reduzir/desativar personalização.
+- Garantir que gamificação não interfira em preço, ordem comercial, elegibilidade ou decisão de compra.
+- Melhorar edição de perfil, estados de sessão, recuperação de conta e feedback de salvamento, conforme os fluxos já suportados.
+- Auditar notificações: preferências, frequência, deduplicação, deep links seguros, estado lido/não lido e opt-out.
+- Critério 10/10: preferências persistentes, reversíveis e respeitadas em todas as superfícies, com testes de sessão e consentimento.
+
+### Pacote H — Cadastro, autenticação e onboarding (meta do domínio: 10/10)
+
+- Testar criação de conta, login, logout, confirmação de e-mail, OAuth Google, retorno ao destino, sessão expirada e tentativas interrompidas.
+- Eliminar telas mortas, loops de redirecionamento, perda de contexto e duplicação de cadastro.
+- Melhorar mensagens de erro e recuperação sem revelar se um e-mail existe quando isso criar risco de enumeração.
+- Garantir que o perfil consumidor final seja atribuído corretamente e não conceda privilégios de lojista, parceiro ou Owner.
+- Critério 10/10: matriz E2E do consumidor concluída em mobile/desktop, controles de autorização e retorno seguro.
+
+### Pacote I — Qualidade, acessibilidade, performance e observabilidade (meta do domínio: 10/10)
+
+- Criar uma matriz E2E dedicada ao consumidor final, separada dos critérios de lojista, parceiro e Shadow Master.
+- Cobrir caminhos felizes e negativos, persistência após reload, concorrência, rede lenta, erros de backend e recuperação.
+- Medir Core Web Vitals/performance nas rotas mais usadas; otimizar imagens, divisão de código, carregamento de vídeo e consultas somente com evidência de gargalo.
+- Auditar acessibilidade com teclado, leitor de tela, contraste, foco, zoom e reduced motion.
+- Padronizar logs e eventos com nomes existentes, sem duplicar eventos ou registrar PII; separar eventos de UX de eventos comerciais.
+- Produzir evidência por SHA: testes, screenshots de viewport quando disponíveis, logs, riscos e pendências.
+- Critério 10/10: gates verdes no mesmo SHA, cobertura E2E de jornadas críticas e nenhuma regressão de segurança, acessibilidade ou performance.
+
+### Pacote J — Dependências e limites de terceiros (critério transversal)
+
+- Manter checkout Kairos como externo enquanto não houver documentação/API/webhook formal e testável.
+- Não marcar venda como confirmada por retorno, UTM, clique, declaração ou visita.
+- Manter Share Studio e qualquer integração dependente de schema/serviço ausente bloqueados até auditoria própria.
+- Documentar claramente o que o RUBI controla, o que é evidência do consumidor e o que depende de fornecedor/Owner.
+- Critério 10/10: nenhuma tela promete uma capacidade que a integração atual não entrega; cada dependência tem responsável, evidência e fallback seguro.
+
+## Organização ampliada das PRs filhas da Sprint
+
+A Sprint pode crescer em mais PRs filhas, mantendo cada uma pequena, auditável e sem sobreposição:
+
+- **PR-A1 — Suporte handoff confiável:** já existe como #489; concluir gates/review antes de integrar à branch da Sprint.
+- **PR-A2 — Pré-checkout e estados de jornada:** auditoria profunda e melhorias de CTA, estados, contexto, retorno e acessibilidade.
+- **PR-A3 — Matriz E2E da compra do consumidor:** cenários diretos/parceiro, convidado/autenticado, erros e retorno ambíguo.
+- **PR-B1 — Auditoria visual e consistência de design:** inventário de superfícies/tokens e correções demonstradas.
+- **PR-B2 — Descoberta, busca e ficha premium:** melhorias de UX e estados de conteúdo.
+- **PR-B3 — Feed e Video Commerce:** continuidade, acessibilidade, performance e fallback.
+- **PR-C1 — Suporte contextual e acessível:** evolução do bubble existente depois da #489.
+- **PR-D1 — Privacidade e preferências:** inventário e controles por finalidade, condicionado à auditoria dos mecanismos atuais.
+- **PR-D2 — Pós-compra e conciliação:** clareza de estados e trilha auditável, sem simular confirmação automática.
+- **PR-E1 — Perfil, favoritos, histórico e notificações:** consistência, persistência e preferências.
+- **PR-Q1 — Qualidade transversal:** acessibilidade, performance, regressões e evidências por SHA.
+
+As PRs acima são pacotes de trabalho propostos, não PRs já criadas nem funcionalidades implementadas. Antes de abrir cada uma, conferir sobreposição e dependências com as demais. Cada PR filha deve apontar para a branch de integração desta Sprint; somente a PR final #488 aponta para `main`.
+
+## Critérios para declarar 100%
+
+A nota de 100% só será concedida quando todos os domínios alcançarem o critério de aceite documentado, os cenários críticos forem validados em mobile e desktop, os gates passarem no mesmo SHA, e as dependências externas estiverem resolvidas ou explicitamente classificadas como fora do controle do RUBI sem promessas falsas. Uma capacidade bloqueada por terceiro não será mascarada como concluída: será registrada como dependência externa com evidência e limite de responsabilidade.
