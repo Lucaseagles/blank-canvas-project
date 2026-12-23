@@ -57,15 +57,17 @@ export function SupportFloatingBubble() {
 
   const persistConversation = React.useCallback(async (nextMessages: SupportMessage[], handoff = false) => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) return false;
     if (conversationId) {
       const { error } = await (supabase as any).from("support_conversations").update({ messages: nextMessages, whatsapp_handoff: handoff }).eq("id", conversationId).eq("user_id", user.id);
       if (error) throw error;
-      return;
+      return true;
     }
     const { data, error } = await (supabase as any).from("support_conversations").insert({ user_id: user.id, messages: nextMessages, whatsapp_handoff: handoff }).select("id").single();
     if (error) throw error;
-    if (data?.id) setConversationId(data.id);
+    if (!data?.id) throw new Error("Support conversation was not created");
+    setConversationId(data.id);
+    return true;
   }, [conversationId]);
 
   const callSupportAI = React.useCallback(async (question: string) => {
@@ -109,8 +111,10 @@ export function SupportFloatingBubble() {
     setHandoffError(null);
     try {
       // Persist the handoff before leaving the app so the browser cannot interrupt the write.
-      await persistConversation(messages, true);
-      const message = "Olá! Preciso de ajuda com o Hub Eagles.";
+      const persisted = await persistConversation(messages, true);
+      const message = persisted
+        ? "Olá! Preciso de ajuda com o Hub Eagles."
+        : "Olá! Preciso de ajuda com o Hub Eagles. Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI.";
       const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
       window.location.assign(whatsappUrl);
     } catch (error) {
