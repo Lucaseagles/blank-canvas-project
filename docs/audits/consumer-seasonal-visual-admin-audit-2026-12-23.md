@@ -154,7 +154,8 @@ Esta ampliação percorre a estrutura global e as rotas centrais do consumidor. 
 | Feed `/feed` | Hero de experiência, entrada da Store, navegação para vídeos, guia de conversão, prateleira demo, movimentos e cards de produto | Preset de feed, cabeçalho, módulos editoriais e cards; preservar personalização, origem e dados de cada produto. |
 | Vídeos `/videos` | Feed vertical, player, marcos sociais, produtos vinculados, salvar/compartilhar e prateleira de demonstração | Skin de player, fundo, controles, overlays, etiquetas e cartões relacionados; nunca alterar vídeo, vínculo, métricas ou direitos por efeito visual. |
 | Categorias `/categories` | Busca, filtros, categorias e cartões | Variação visual de tiles, ícones/imagens, estados de filtro e cabeçalho; taxonomia, IDs, contagens e filtros permanecem intactos. |
-| Ofertas `/deals` | Cabeçalho, filtros visuais e grade de produtos | Tema de campanha e destaques editoriais sem mudar preço, desconto, disponibilidade ou ordenação comercial. |
+| Ofertas do dia `/deals` | Cabeçalho, filtros visuais e grade de produtos | Tema de campanha e destaques editoriais sem mudar preço, desconto, disponibilidade ou ordenação comercial. |
+| Ofertas `/offers` | Vitrine de ofertas e produtos em destaque | Identidade visual e estados responsivos sem alterar regras comerciais. |
 | Em alta `/trending` | Métricas de interesse e ProductCard | Estilo do cabeçalho, badges e cards sem manipular ranking ou sinais de engajamento. |
 | Busca `/search` | Busca, sugestões e resultados | Estados vazio/carregando/erro, filtros, chips e resultados responsivos. |
 | Favoritos `/favorites` | Cabeçalho próprio, vídeos salvos e produtos favoritos | Aplicar tema sem quebrar estado autenticado, listas, ações ou mensagens vazias. |
@@ -279,3 +280,7 @@ A campanha de Natal não pode criar ou alterar produtos, preço, desconto, dispo
 - `src/components/store/RubiStorefrontSections.tsx`
 
 **Conclusão ampliada:** o escopo sazonal correto é a experiência inteira do consumidor final, incluindo a casca de navegação e todas as rotas listadas, e não apenas a home ou a RUBI Store. A primeira campanha deve ser Natal RUBI 2026, preparada como rascunho editável e isolado. A ativação pública depende da implementação da camada persistente autorizada, preview seguro, publicação auditada e validação integrada; nenhum desses estados deve ser presumido.
+
+
+## 11. Conferência de rotas para a central sazonal — 23/12/2026
+A verificação adicional do roteamento TanStack confirmou que `/deals` existe como Ofertas do Dia e `/offers` é uma segunda superfície distinta de ofertas; ambas devem ser inventariadas separadamente. `/trending` também é uma rota própria. O histórico possui rota própria `/history`. Alertas (`/alerts`) e Perfil (`/profile`) são superfícies separadas. O suporte é montado por `SupportFloatingBubble` em `src/routes/__root.tsx`, sem rota independente. A central administrativa da PR #497 foi ampliada para mapear 18 superfícies, incluindo esse componente global; rotas com parâmetros são exibidas como padrões e não como links quebrados. A conferência é estática e ainda requer E2E visual/responsivo.
