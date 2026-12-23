@@ -32,15 +32,15 @@ export const Route = createRootRoute({
   component: RootComponent,
   errorComponent: ({ error, reset }) => (
     <PremiumError
-      title="Runtime Anomaly"
-      message={error instanceof Error ? error.message : "A catastrophic engine failure was detected."}
+      title="Algo deu errado"
+      message="Ocorreu um problema inesperado ao abrir esta página. Tente novamente ou volte ao início."
       reset={reset}
     />
   ),
   notFoundComponent: () => (
     <PremiumError
-      title="Coordinate Mismatch"
-      message="The requested sector does not exist in our discovery database."
+      title="Página não encontrada"
+      message="Não encontramos esta página. Confira o endereço ou volte para a página inicial."
       isNotFound
     />
   ),
