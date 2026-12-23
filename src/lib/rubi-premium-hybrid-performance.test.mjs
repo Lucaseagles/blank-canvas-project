@@ -18,7 +18,7 @@ test("product cards avoid continuous scan and pulse effects and use restrained t
   assert.ok(!card.includes("animate-scan"));
   assert.ok(!card.includes("animate-pulse"));
   assert.ok(card.includes("duration-200 ease-out"));
-  assert.ok(card.includes("group-hover:scale-[1.04]"));
+  assert.ok(card.includes("group-hover:scale-[1.035]"));
 });
 
 
