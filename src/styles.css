@@ -314,3 +314,48 @@
 @media (max-width: 640px) {
   .hub-premium-surface { box-shadow: 0 8px 24px -22px oklch(0 0 0 / 0.45); }
 }
+
+
+/* Consumer premium polish: decorative depth is interaction-led, never continuously animated. */
+.rubi-consumer-hero { isolation: isolate; box-shadow: 0 30px 90px -52px oklch(0.34 0.13 350 / 0.55); }
+.rubi-consumer-hero::after {
+  content: ""; position: absolute; inset: 1px; z-index: 1; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(ellipse at 82% 18%, oklch(1 0 0 / 0.34), transparent 34%), linear-gradient(135deg, oklch(1 0 0 / 0.16), transparent 42%);
+}
+.rubi-consumer-hero__image { transform: scale(1.015); transform-origin: center; transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rubi-consumer-hero:hover .rubi-consumer-hero__image { transform: scale(1.045); }
+.rubi-premium-button {
+  position: relative; isolation: isolate; overflow: hidden;
+  box-shadow: 0 10px 26px -13px oklch(0.34 0.13 350 / 0.72);
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.rubi-premium-button::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(112deg, transparent 22%, oklch(1 0 0 / 0.2) 48%, transparent 72%);
+  opacity: 0; transform: translateX(-35%); transition: opacity 180ms ease, transform 320ms ease;
+}
+.rubi-premium-button:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -14px oklch(0.34 0.13 350 / 0.78); }
+.rubi-premium-button:hover::after { opacity: 1; transform: translateX(0); }
+.rubi-premium-button:active { transform: translateY(0) scale(0.985); }
+.rubi-premium-button:focus-visible, .rubi-discovery-tile:focus-visible { outline: 3px solid oklch(0.62 0.16 350 / 0.8); outline-offset: 4px; }
+.rubi-discovery-tile {
+  position: relative; isolation: isolate; overflow: hidden;
+  box-shadow: 0 8px 24px -22px oklch(0.34 0.13 350 / 0.5);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.rubi-discovery-tile::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at 12% 0%, oklch(0.82 0.08 350 / 0.18), transparent 68%);
+  transition: opacity 180ms ease;
+}
+.rubi-discovery-tile:hover { transform: translateY(-3px); box-shadow: 0 18px 34px -24px oklch(0.34 0.13 350 / 0.52); }
+.rubi-discovery-tile:hover::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rubi-consumer-hero__image, .rubi-premium-button, .rubi-premium-button::after, .rubi-discovery-tile, .rubi-discovery-tile::before {
+    transition: none !important; transform: none !important;
+  }
+}
+@media (max-width: 640px) {
+  .rubi-consumer-hero { box-shadow: 0 18px 50px -34px oklch(0.34 0.13 350 / 0.5); }
+  .rubi-premium-button:hover, .rubi-discovery-tile:hover { transform: none; }
+}
