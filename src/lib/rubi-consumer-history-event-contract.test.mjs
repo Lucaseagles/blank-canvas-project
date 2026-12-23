@@ -114,3 +114,9 @@ test("price alert trigger compares OLD and NEW product prices instead of OLD on 
   assert.match(migration, /SET triggered_at = now\(\),\s*is_active = false/);
   assert.doesNotMatch(migration, /NEW\.price < OLD\.price/);
 });
+
+ 
+test("consumer price alert notification type uses the price-drop visual treatment", () => {
+  const alerts = readFileSync(new URL("../routes/alerts.tsx", import.meta.url), "utf8");
+  assert.match(alerts, /notif\.type === 'price_drop' \|\| notif\.type === 'price_alert'/);
+});
