@@ -4,22 +4,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPriceAlerts, getNotifications, deletePriceAlert, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ShoppingBag, ArrowRight, ExternalLink } from "lucide-react";
+import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute("/alerts")({
   head: () => ({
     meta: [
-      { title: "Alertas de Preço — Vigilância Automática" },
-      { name: "description", content: "Monitore preços dos seus produtos favoritos e receba avisos assim que o valor cair." },
-      { property: "og:title", content: "Alertas de Preço — Vigilância Automática" },
-      { property: "og:description", content: "Monitore preços dos seus produtos favoritos e receba avisos assim que o valor cair." },
+      { title: "Alertas de preço" },
+      { name: "description", content: "Consulte os alertas de preço cadastrados e as notificações disponíveis na sua conta." },
+      { property: "og:title", content: "Alertas de preço" },
+      { property: "og:description", content: "Consulte os alertas de preço cadastrados e as notificações disponíveis na sua conta." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -76,9 +76,9 @@ function AlertsPage() {
     mutationFn: (alertId: string) => deleteAlertFn({ data: { alertId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
-      toast.success("Monitor de preço desativado.");
+      toast.success("Alerta de preço excluído.");
     },
-    onError: () => toast.error("Não foi possível desativar este monitor. Tente novamente.")
+    onError: () => toast.error("Não foi possível excluir este alerta. Tente novamente.")
   });
 
   const markReadMutation = useMutation({
@@ -138,7 +138,7 @@ function AlertsPage() {
       <Tabs defaultValue="monitors" className="w-full space-y-8">
         <TabsList className="bg-glass border border-glass-border h-14 rounded-2xl p-1 w-full sm:w-auto">
           <TabsTrigger value="monitors" className="h-full rounded-xl px-8 font-black uppercase tracking-tighter italic data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">
-            Monitores Ativos ({alerts?.length || 0})
+            Alertas cadastrados ({alerts?.length || 0})
           </TabsTrigger>
           <TabsTrigger value="history" className="h-full rounded-xl px-8 font-black uppercase tracking-tighter italic data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">
             Histórico de Sinais ({unreadCount} Novos)
@@ -202,6 +202,8 @@ function AlertsPage() {
                         variant="ghost" 
                         size="icon" 
                         className="w-12 h-12 rounded-xl text-destructive hover:bg-destructive/10 border border-glass-border"
+                        aria-label="Excluir alerta de preço"
+                        disabled={deleteAlertMutation.isPending}
                         onClick={() => deleteAlertMutation.mutate(alert.id)}
                       >
                         <Trash2 className="w-5 h-5" />
@@ -217,8 +219,8 @@ function AlertsPage() {
                 <TrendingDown className="w-10 h-10" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-2xl font-black italic uppercase">Nenhum Monitor Ativo</h3>
-                <p className="text-muted-foreground max-w-sm mx-auto">Defina preços alvo nas páginas de produtos para iniciar a vigilância em tempo real.</p>
+                <h3 className="text-2xl font-black italic uppercase">Nenhum alerta cadastrado</h3>
+                <p className="text-muted-foreground max-w-sm mx-auto">Você pode cadastrar um alerta de preço na página de um produto Marketplace. O acompanhamento e a emissão de notificações dependem dos recursos e dados disponíveis na plataforma.</p>
               </div>
               <Button asChild variant="outline" className="rounded-xl font-black uppercase tracking-tighter border-primary/20 text-primary">
                 <Link to="/feed">Iniciar Descoberta</Link>
@@ -262,7 +264,6 @@ function AlertsPage() {
                       ? 'bg-white/2 border-glass-border/50 opacity-60' 
                       : 'bg-primary/5 border-primary/20 shadow-lg shadow-primary/5'
                   }`}
-                  onClick={() => !notif.read && markReadMutation.mutate(notif.id)}
                 >
                   <div className={`mt-1 w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                     notif.type === 'price_drop' ? 'bg-green-500/20 text-green-500' : 'bg-primary/20 text-primary'
@@ -283,8 +284,11 @@ function AlertsPage() {
                     </p>
                     {!notif.read && (
                       <div className="pt-2 flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Sinal Não Lido</span>
+                        <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Não lida</span>
+                        <Button type="button" variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs" onClick={() => markReadMutation.mutate(notif.id)} disabled={markReadMutation.isPending}>
+                          Marcar como lida
+                        </Button>
                       </div>
                     )}
                   </div>
