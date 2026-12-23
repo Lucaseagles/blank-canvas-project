@@ -32,3 +32,13 @@ test("anonymous users can still reach human support without implying that the ch
   assert.match(component, /Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI/);
   assert.match(component, /const message = persisted/);
 });
+
+test("support conversation persistence serializes the first insert and subsequent updates", () => {
+  assert.match(component, /const conversationIdRef = React\.useRef<string \| null>\(null\)/);
+  assert.match(component, /const persistenceQueueRef = React\.useRef<Promise<boolean>>\(Promise\.resolve\(true\)\)/);
+  assert.match(component, /const task = persistenceQueueRef\.current\.then\(async \(\) =>/);
+  assert.match(component, /const currentConversationId = conversationIdRef\.current/);
+  assert.match(component, /conversationIdRef\.current = data\.id/);
+  assert.match(component, /persistenceQueueRef\.current = task\.catch\(\(\) => false\)/);
+  assert.doesNotMatch(component, /const \[conversationId, setConversationId\]/);
+});
