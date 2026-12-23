@@ -333,3 +333,26 @@ A nota global permanece **62,5% estimados** até que existam correções impleme
 - Não altera migrations, RLS, grants, tabelas, pagamentos ou integrações externas.
 
 A PR #490 é uma entrega funcional pequena e delimitada, não fecha o pacote inteiro de pré-checkout. A matriz E2E ampla, a apresentação do fornecedor e a revisão visual/acessível permanecem pendentes.
+
+
+## Atualização de execução — reforço E2E e handoff anônimo (23/12/2026)
+
+### PR-A1 / #489 — complemento funcional
+- Head atual: `b1d2fba72252929637eabe28bb1a2e3b749f7fa8`.
+- A auditoria encontrou que a persistência retorna sem erro quando não há usuário autenticado. O handoff agora recebe um resultado explícito: para visitante anônimo, o WhatsApp ainda pode ser aberto, mas a mensagem informa que o histórico não foi salvo no RUBI; para conta autenticada, o encaminhamento só sai depois da gravação confirmada.
+- O insert sem ID retornado agora é tratado como falha, em vez de parecer persistência bem-sucedida.
+- Teste de contrato adicional cobre o caso anônimo.
+- Os três workflows foram iniciados novamente para o HEAD atualizado; ainda não há conclusão registrada nesta consulta.
+- Reviews formais/threads continuam ausentes. Manter Draft até CI e revisão independente.
+
+### PR-A2 / #490 — complemento E2E
+- Head atual: `06b32b300d051151dc02a9b7db0479940b88e96d`.
+- Além do feedback acessível quando a RPC de intenção falha, o E2E Playwright do consumidor agora simula a falha apenas no endpoint local `rubi_record_checkout_intent`, preserva a prontidão do fornecedor, exige a mensagem de transparência e verifica que o navegador ainda solicita o redirecionamento HTTPS aprovado.
+- O teste intercepta e satisfaz localmente a navegação externa; não contata checkout real nem cria pedido/pagamento.
+- Três workflows foram enfileirados/iniciados para este HEAD; aguardar conclusão antes de considerar a PR validada.
+- PR segue Draft e sem review formal independente.
+
+### Evidência e limites
+- As duas PRs continuam filhas da Sprint #488; a divergência de histórico em relação à branch-base é documentada, mas o GitHub retornou mergeability positiva nas consultas mais recentes. Revalidar imediatamente antes de qualquer merge.
+- Nenhuma das duas PRs está integrada à branch da Sprint ou à `main`.
+- A nota de maturidade permanece **62,5% estimados** até a implementação ser revisada, aprovada e incorporada à branch da Sprint. Nenhum aumento de nota por documentação ou por CI isolado.
