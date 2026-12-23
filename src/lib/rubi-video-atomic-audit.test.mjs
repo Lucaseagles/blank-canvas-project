@@ -141,6 +141,10 @@ test("public video surfaces expose only currently eligible RUBI Store associatio
   }
   assert.match(feed, /Boolean\(entry\.hub_products\?\.checkout_url\)/);
   assert.match(feed, /Number\(entry\.hub_products\?\.retail_price\) > 0/);
+  assert.match(feed, /hub_products: product \? \{/);
+  assert.match(feed, /image_url: product\.image_url/);
+  const publicProjection = feed.slice(feed.indexOf(".map((entry: any) => {"), feed.indexOf("}),", feed.indexOf(".map((entry: any) => {")));
+  assert.doesNotMatch(publicProjection, /checkout_url|supplier_id|hub_suppliers/);
   assert.match(detail, /\.not\("hub_products\.checkout_url", "is", null\)/);
   assert.match(detail, /\.gt\("hub_products\.retail_price", 0\)/);
 });
