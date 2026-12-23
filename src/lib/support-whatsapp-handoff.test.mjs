@@ -42,3 +42,12 @@ test("support conversation persistence serializes the first insert and subsequen
   assert.match(component, /persistenceQueueRef\.current = task\.catch\(\(\) => false\)/);
   assert.doesNotMatch(component, /const \[conversationId, setConversationId\]/);
 });
+
+test("consumer support exposes configured FAQ shortcuts and routes them through the same safe send flow", () => {
+  assert.match(component, /const handleSendMessage = async \(suggestedQuestion\?: string\)/);
+  assert.match(component, /suggestedQuestion \?\? input/);
+  assert.match(component, /aria-label="Perguntas frequentes"/);
+  assert.match(component, /faqs\.slice\(0, 4\)\.map/);
+  assert.match(component, /onClick=\{\(\) => void handleSendMessage\(faq\.question\)\}/);
+  assert.match(component, /disabled=\{!input\.trim\(\) \|\| isTyping\}/);
+});
