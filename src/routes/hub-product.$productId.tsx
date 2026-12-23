@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { getRetailHubProduct } from "@/lib/hub-catalog.functions";
+import { getHubProductVideos } from "@/lib/video.functions";
+import { VideoPlayback } from "@/components/video/VideoPlayback";
 import { toggleHubFavorite } from "@/lib/engagement.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { Heart } from "lucide-react";
@@ -30,6 +32,12 @@ const money = (price: number): string =>
 function HubProductDetail() {
   const { productId } = Route.useParams();
   const getProduct = useServerFn(getRetailHubProduct);
+  const fetchProductVideos = useServerFn(getHubProductVideos);
+  const videosQuery = useQuery({
+    queryKey: ["rubi-store-product-videos", productId],
+    queryFn: () => fetchProductVideos({ data: { productId, limit: 6 } }),
+    enabled: !!productId,
+  });
   const query = useQuery({
     queryKey: ["rubi-store-product", productId],
     queryFn: () => getProduct({ data: { productId } }),
@@ -133,6 +141,19 @@ function HubProductDetail() {
                 </div>
               </div>
             </section>
+            {videosQuery.data && videosQuery.data.length > 0 && (
+              <section aria-label="Vídeos deste produto" className="space-y-4">
+                <div><p className="text-xs font-black uppercase tracking-[.2em] text-primary">Video Commerce</p><h2 className="text-2xl font-black">Veja este produto em vídeo</h2></div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {videosQuery.data.map((video: any) => (
+                    <article key={video.id} className="overflow-hidden rounded-2xl border bg-card">
+                      <VideoPlayback src={video.playback_url || video.external_url || video.video_url || ""} poster={video.thumbnail_url} title={video.title} className="aspect-[9/16] w-full object-cover" />
+                      <div className="p-3"><p className="font-semibold">{video.title}</p></div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
             <RubiStoreActivityProof productId={product.id} />
             <RubiEditorialDeadline productId={product.id} />
             <RubiProductStories productId={product.id} />

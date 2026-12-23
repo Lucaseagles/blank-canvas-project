@@ -60,3 +60,30 @@ test("precheckout authentication callback preserves consumer intent for email an
  assert.match(onboarding,/metadata\[['"]full_name['"]\]/);
  assert.match(onboarding,/audience === "consumer"/);
 });
+
+test("consumer onboarding is the default and audience switching is not exposed in the consumer journey",()=>{
+ const onboarding=read("../routes/onboarding.tsx");
+ assert.match(onboarding, /: "consumer"/);
+ assert.doesNotMatch(onboarding, /const audiences = \[/);
+ assert.doesNotMatch(onboarding, /audiences\.map/);
+ assert.match(onboarding, /audience === "consumer"/);
+});
+
+test("product cards show savings only when the reference price is valid and never invent installment terms",()=>{
+ const card=read("../components/product/ProductCard.tsx");
+ assert.match(card,/previousPrice > price && price > 0/);
+ assert.match(card,/Você economiza/);
+ assert.match(card,/verifiedDiscount/);
+ assert.doesNotMatch(card,/ou 10x de R\$/);
+ assert.doesNotMatch(card,/Oferta Verificada por IA/);
+});
+
+test("search suggestions isolate private history by authenticated user and refresh on session changes", () => {
+ const search = read("../routes/search.tsx");
+ assert.match(search, /queryKey: \['search-suggestions', userId, query\]/);
+ assert.match(search, /enabled: authReady && query\.trim\(\)\.length >= 2/);
+ assert.match(search, /onAuthStateChange/);
+ assert.match(search, /setUserId\(session\?\.user\.id \?\? null\)/);
+ assert.match(search, /eq\('user_id', userId\)/);
+ assert.doesNotMatch(search, /queryKey: \['search-suggestions', query\]/);
+});
