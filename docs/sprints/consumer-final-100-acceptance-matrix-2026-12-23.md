@@ -1,0 +1,197 @@
+# RUBI Eagles — Critérios de conclusão 100% do Consumidor Final
+
+Data: 2026-12-23  
+Branch de integração: `sprint/consumer-premium-evolution-20261223`  
+Escopo exclusivo: experiência pública do consumidor final e controles administrativos que governam essa experiência.
+
+## 1. Definição de 100%
+
+A área do consumidor final só poderá ser declarada 100% concluída quando **todas as superfícies públicas incluídas no escopo** estiverem:
+
+1. funcionalmente completas nos fluxos principais e nos estados de carregamento, vazio, erro, indisponibilidade e retorno;
+2. consistentes visualmente em mobile, tablet e desktop;
+3. acessíveis por teclado e leitor de tela, com contraste e redução de movimento;
+4. alimentadas por fontes canônicas, sem duplicar catálogos, componentes, eventos, regras ou motores;
+5. administráveis pelo Owner dentro dos limites de conteúdo e apresentação seguros;
+6. observáveis por métricas com origem e significado explícitos;
+7. cobertas por testes específicos e E2E integrados no mesmo SHA;
+8. protegidas por autorização server-side, RLS/grants e auditoria nas operações administrativas;
+9. sem afirmações comerciais ou financeiras que não tenham evidência;
+10. integradas à branch central da Sprint e, depois, à main somente mediante autorização explícita.
+
+**Não é 100%**: ter uma rota, um card, um editor parcial, um workflow verde isolado, uma PR aberta, um documento ou uma prévia estática. A pontuação de maturidade não sobe por documentação, branch ou PR ainda não integrada.
+
+## 2. Fronteira do escopo
+
+### Incluído agora
+- Consumidor anônimo e autenticado.
+- Descoberta, navegação, busca, conteúdo, favoritos, histórico, alertas e perfil.
+- Marketplace e RUBI Store como catálogos distintos, com jornadas explicitamente tipadas.
+- Vídeos e Stories nos contratos realmente suportados.
+- Pré-checkout e retorno do consumidor, mantendo o checkout externo identificado como externo.
+- Painel Owner/Shadow Master que administra apenas os elementos públicos do consumidor e as configurações que governam esses elementos.
+- Inteligência de apoio à decisão administrativa, baseada em fontes existentes e evidências.
+
+### Fora desta Sprint
+- Portal e operações de comerciantes/lojistas.
+- Logística e suprimentos B2B.
+- Portal, aquisição, árvore, grants e finanças de parceiros.
+- Administração de permissões comerciais desses perfis, salvo preservar os guards existentes.
+- Integrações externas ou APIs que não estejam documentadas e comprovadas.
+
+Esses domínios continuam preservados e não devem ser removidos ou misturados ao painel do consumidor.
+
+## 3. Matriz de cobertura por superfície pública
+
+| Superfície | Contrato funcional a provar | Controle administrativo esperado | Assistência algorítmica | Evidência para 100% |
+|---|---|---|---|---|
+| Casca global / Navbar / Footer / BottomNav | Navegação, sessão, menus, safe areas, links e suporte | Identidade, itens visíveis permitidos, tema e conteúdo institucional | Detectar links quebrados e inconsistência visual | E2E de navegação em todos os breakpoints e sessão anônima/autenticada |
+| Home | Hero, banners, categorias, ofertas, módulos, estados e links | Composição, ordem, visibilidade, conteúdo, mídia e janela de publicação | Sugerir ordem/conteúdo com base em sinais observados, nunca publicar | Preview de página inteira, testes de composição e links |
+| Feed | Relevância, interesses, mix, anti-repetição, paginação e estados | Conteúdo editorial e parâmetros do algoritmo já permitidos | Explicar sinais, mix, cobertura e repetição; apontar dados insuficientes | Testes de ranking, consentimento, anti-repetição e feed real |
+| Vídeos | Player, reprodução, controles, associação tipada e CTA | Conteúdo, capa, aprovação/direitos e associação permitida | Identificar conteúdo sem associação, baixa qualidade técnica ou falta de dados | E2E de reprodução, origem e destino correto do produto |
+| Categorias | Taxonomia, filtros, contagens, busca e fallback | Nome, imagem, ícone, cor, ordem e publicação | Sugerir categoria/ordem com evidência; aprovação Owner | Testes de filtro, ordenação, acessibilidade e RPC auditada |
+| Ofertas / Em alta | Preço, elegibilidade, ordenação, disponibilidade e origem | Destaques e apresentação, sem editar fatos comerciais sem fonte | Detectar preço ausente/desatualizado e sinais inconsistentes | Contratos de preço, elegibilidade e fonte |
+| Busca | Consulta, filtros, resultados, paginação e vazio | Textos auxiliares, conteúdo editorial e configuração permitida | Sugerir sinônimos/termos a partir de consultas agregadas e permitidas | Testes de relevância, filtros, estados e privacidade |
+| Favoritos | Adicionar/remover, sincronização, sessão e vazio | Textos e apresentação, não dados privados individuais | Sinais agregados, sem expor lista pessoal ao Owner | E2E anônimo/autenticado e isolamento por usuário |
+| Histórico | Registro, consulta, limite, limpeza e privacidade | Apenas textos e estados informativos | Diagnóstico agregado permitido, sem revelar histórico individual | Testes de isolamento, consentimento e exclusão |
+| Alertas | Criar, editar, pausar, excluir e notificar | Conteúdo visual e parâmetros de apresentação permitidos | Detectar falha de entrega ou alertas sem condição válida | E2E de ciclo de vida, notificações e preferências |
+| Perfil | Dados, preferências, segurança e configurações | Conteúdo institucional e apresentação, nunca dados pessoais do consumidor | Insights agregados e consentidos | E2E de autorização, edição própria e privacidade |
+| RUBI Store | Catálogo HUB, coleções, filtros, busca e seções | Seções, ordem, mídia, conteúdo e agenda; reaproveitar editor existente | Candidatos de coleção e sinais de qualidade com origem explícita | E2E de catálogo HUB e ausência de mistura com Marketplace |
+| RUBI Stories | Conteúdo, reprodução, aprovação, direitos, produto e preço | Capa, título, publicação e vínculos já autorizados | Sugerir destaque; não aprovar direitos ou conteúdo automaticamente | Testes de aprovação, direitos, CTA e vínculo canônico |
+| Catálogo Marketplace | Busca, filtros, paginação, origem e estados de `products` | Conteúdo de apoio e configuração permitida, sem misturar a RUBI Store | Detectar lacunas de dados e filtros sem resultado | E2E do catálogo Marketplace e isolamento de `products` |
+| Detalhe de produto Marketplace | Slug, preço, disponibilidade, mídia, avaliações e CTA de `products` | Conteúdo editorial e apresentação dentro da fonte canônica Marketplace | Detectar dados ausentes/antigos e explicar recomendação | E2E de `/product/$slug`, origem e contrato de preço |
+| Detalhe de produto RUBI Store | ID, conteúdo, preço cadastrado, mídia e CTA de `hub_products` | Conteúdo editorial e apresentação dentro da fonte canônica RUBI Store | Detectar dados ausentes/antigos sem consultar Marketplace como fonte | E2E de `/hub-product/$productId` e isolamento de `hub_products` |
+| Pré-checkout / retorno | `RubiPreCheckout` em `/r/$code` (indicação) e `/hub-product/$productId` (Store); revalidação, destino, estados, login e marcador de retorno na mesma página | Textos e conteúdo permitido, sem controlar checkout externo | Diagnosticar saída/retorno observados sem declarar compra | E2E de URL segura, intenção, retorno same-browser, tentativas ambíguas e status desconhecido; sem presumir rota `/checkout/return` |
+| Suporte / FAQ | `SupportFloatingBubble` global montada em `src/routes/__root.tsx`; conversa, FAQ, handoff e estados de erro (sem rota pública `/support` comprovada) | Base de conhecimento e comunicação dentro dos contratos existentes | Ajudar a identificar perguntas sem resposta e lacunas de conteúdo | E2E da bolha global, persistência, handoff, acesso e estados de erro |
+
+## 4. Matriz de administração do Shadow Master
+
+O Owner deve ter um painel unificado para descobrir e abrir o editor oficial de cada superfície. Não é necessário concentrar todos os formulários em uma tela; é obrigatório haver navegação clara, cobertura rastreável e ausência de controles órfãos.
+
+| Capacidade administrativa | Requisito de conclusão |
+|---|---|
+| Inventário de superfícies | Mapa de todas as rotas, módulos, estados e responsáveis técnicos |
+| Editor de conteúdo | Títulos, descrições, imagens, vídeos, links, textos alternativos e conteúdo editorial, conforme contrato existente |
+| Composição/layout | Ordem, visibilidade, variantes e limites de módulos sem HTML/JS/CSS arbitrário |
+| Identidade visual | Tokens permitidos para paleta, tipografia, superfícies, bordas, raio, elevação e foco |
+| Mídia | Upload/seleção, direitos, formato, tamanho, foco/crop, alt text e fallback |
+| Segmentação | Público e dispositivo apenas quando a regra e o consentimento permitem |
+| Agenda | Início/fim, timezone, prioridade e conflito determinístico |
+| Preview | Página e jornada completas em mobile/tablet/desktop, isoladas do público |
+| Publicação | Revisão, confirmação explícita, validação e escrita server-side auditada |
+| Histórico | Autor, data, motivo, antes/depois, versão e origem da alteração |
+| Rollback | Restauração como nova operação auditada, sem apagar histórico |
+| Acessibilidade | Contraste, foco, teclado, leitor de tela, movimento reduzido e texto alternativo |
+| Qualidade | Links, mídia, estado de publicação, dependências e fallback antes de publicar |
+| Segurança | Owner-only no servidor, RLS/grants preservados e fail-closed |
+| Relatórios | Métricas reais, definição, período, origem, cobertura e limitações explícitas |
+
+## 5. Assistente inteligente do administrador
+
+A inteligência administrativa deve evoluir em camadas verificáveis:
+
+### Camada 1 — Observabilidade existente
+- Reutilizar `getAdminIntelligenceData`, `getCommandCenterPulse`, `getEngagementIntelligence`, `getPersonalizedFeed`, `planRubiFeedMix`, coleções inteligentes e pesos configurados.
+- Mostrar origem, janela, denominador, atualização e estado de erro.
+- Distinguir zero real, ausência de dado, fonte indisponível e métrica não suportada.
+
+### Camada 2 — Diagnóstico explicável
+- Apontar queda/subida de eventos, lacunas de conteúdo, produto não publicado, campanha sem dados, feed desequilibrado e mídia/links inválidos apenas quando a fonte comprovar.
+- Cada recomendação deve incluir evidência, regra aplicada, confiança/limitação e ação administrativa sugerida.
+- Nunca apresentar correlação como causalidade.
+
+### Camada 3 — Copiloto de planejamento
+- Permitir ao Owner pedir análise de uma superfície/campanha.
+- Gerar rascunhos de textos, composição, calendário, variantes e hipóteses de teste.
+- Comparar proposta com tokens, acessibilidade, políticas, catálogo e conteúdo aprovado.
+- Exigir preview e aprovação humana antes de salvar/publicar.
+
+### Camada 4 — Experimentos controlados
+- Usar A/B testing já existente quando houver atribuição persistente e métricas adequadas.
+- Definir hipótese, variante, segmento elegível, janela, métrica primária, guardrails e regra de parada.
+- Não otimizar somente CTR quando isso puder degradar qualidade, disponibilidade, confiança ou experiência.
+
+### Proibições da inteligência
+- Não criar vendas, receita, comissão, estoque, avaliações, urgência, prova social ou conversão fictícias.
+- Não inferir pagamento de clique, visualização, redirect, retorno, tempo de tela ou declaração do consumidor.
+- Não usar dados pessoais sensíveis nem expor comportamento individual ao Owner sem finalidade, autorização e base adequadas.
+- Não alterar parâmetros de ranking, feature flags, conteúdo ou campanha sem aprovação explícita.
+- Não misturar Marketplace `products` com RUBI Store `hub_products` sem contrato tipado e revisão.
+- Não chamar heurística determinística de IA generativa.
+
+## 6. Regras de edição — o que pode e o que não pode
+
+**Pode ser editável, quando houver contrato seguro:** identidade visual, conteúdo editorial, ordem/visibilidade de módulos, banners, capas, imagens, títulos, descrições, categorias, vitrines, Stories, textos de apoio, agendamento e parâmetros algorítmicos já autorizados.
+
+**Não pode ser alterado por um editor visual:** preço factual sem fonte comercial, estoque, disponibilidade, direitos de mídia, avaliação/verificação, status de vendedor, autorização de usuário, dados pessoais, consentimentos, atribuição, status de pagamento, pedidos, comissões ou ledger.
+
+Toda edição deve ser limitada por schema tipado, autorização Owner no servidor, validação de conteúdo e RPC/auditoria existente. Se o contrato não existir, o painel deve mostrar "não disponível — requer implementação e aprovação", em vez de simular um controle.
+
+## 7. Critérios transversais obrigatórios
+
+- Mobile-first, com layout validado em larguras pequenas, médias e grandes.
+- Acessibilidade WCAG aplicável: foco visível, teclado, labels, contraste e reduced motion.
+- Desempenho: imagens responsivas, lazy loading quando apropriado, sem animação contínua desnecessária.
+- Resiliência: skeleton, vazio, erro, retry e fallback seguro.
+- Internacionalização e formatação pt-BR onde a interface do consumidor exigir.
+- Telemetria minimizada e governada por finalidade/consentimento.
+- Catálogo tipado em cada referência de produto.
+- Nenhuma alteração de produção ou migration nesta Sprint sem decisão e gate separados.
+
+## 8. Gates de conclusão e evidências
+
+| Gate | Evidência mínima |
+|---|---|
+| G0 — Inventário | Rotas e componentes confirmados no código da branch candidata |
+| G1 — Funcional | Testes unitários/contrato para fluxos e estados |
+| G2 — Segurança | Owner/server guards, RLS/grants e testes negativos |
+| G3 — Visual | Preview real e inspeção em três breakpoints |
+| G4 — Acessibilidade | Testes automatizados + revisão manual de teclado/leitor de tela |
+| G5 — Algoritmo | Fontes, pesos, mix, sinais, consentimento e explicabilidade comprovados |
+| G6 — Administração | Edição, validação, preview, publicação, histórico e rollback comprovados onde aplicáveis |
+| G7 — Jornada | E2E anônimo/autenticado para descoberta, vídeo, produto, favoritos, alertas, suporte e pré-checkout |
+| G8 — Integridade comercial | Provas de que preço, catálogo, origem, checkout e estados financeiros não são falsificados |
+| G9 — Integração | Todas as PRs necessárias integradas à branch da Sprint; build, TS, lint, testes e E2E verdes no mesmo SHA |
+| G10 — Main | PR final revisada e merge explícito autorizado; sem confundir merge na Sprint com main |
+
+## 9. Estado de execução conhecido nesta revisão
+
+Esta matriz define critérios de aceite; não é relatório de homologação nem declaração de conclusão.
+
+### Estrutura da Sprint
+- #488 é a PR central, base `main`, e permanece Draft.
+- #489–#500 são as 12 PRs filhas e têm como base a branch central da Sprint.
+- As PRs filhas permanecem abertas e Ready for Review; Ready for Review não equivale a aprovação humana.
+- Nenhuma PR filha foi integrada à branch central nesta revisão; a `main` não foi alterada.
+- Nenhuma aprovação humana foi registrada nas consultas de reviews realizadas para as PRs filhas.
+- Os HEADs e os workflows devem ser revalidados por commit antes de qualquer consolidação; resultados de SHA anterior não são transferidos automaticamente para SHA posterior.
+
+### Evidência e limites
+- #495: no HEAD `d7b35ac74e970512107b19df076197a3a625a0ce`, Hub V1 Integration QA e Four Profiles E2E passaram; Consumer Demo Homologation não é acionado pelos caminhos alterados, conforme filtros do workflow.
+- #497: o hub sazonal é uma central de navegação e referência; não implementa preview global, tema persistido, publicação coordenada ou rollback.
+- #498: oferece diagnósticos determinísticos iniciais, não copiloto generativo completo nem publicação automática.
+- #499: esta matriz cobre 18 superfícies e define os gates, mas documentação não comprova implementação.
+- #500: inventário estático de 18 superfícies; rotas de alertas, pré-checkout, retorno e suporte foram conferidas e descritas conforme os componentes reais. Não é auditoria automática.
+- Os três catálogos/jornadas de produto permanecem separados: catálogo Marketplace, detalhe Marketplace e detalhe RUBI Store.
+- Preview global, tema versionado, publicação multissuperfície, histórico e rollback ainda não estão comprovados como prontos.
+- O assistente administrativo em camadas 2–4 permanece objetivo futuro; heurísticas determinísticas não devem ser chamadas de IA generativa.
+- Nenhuma pontuação de maturidade deve aumentar até os critérios serem implementados, testados e integrados no mesmo SHA da branch central.
+
+## 10. Sequência de conclusão
+
+1. Fechar os gates e dependências das PRs #489–#498; corrigir qualquer falha no mesmo SHA antes de integrar.
+2. Integrar as entregas aprovadas à branch central em ordem de dependência e reexecutar os gates integrados.
+3. Completar central visual: preview, tokens, campanha Natal privada, agendamento, histórico e rollback.
+4. Expandir a auditoria funcional de todas as superfícies públicas, incluindo os estados não cobertos por testes atuais.
+5. Conectar o copiloto administrativo às fontes de inteligência reais com saídas explicáveis e rascunhos aprováveis.
+6. Completar E2E e inspeção visual de jornada completa em mobile/tablet/desktop.
+7. Atualizar a nota de maturidade somente com critérios comprovados e integrados.
+8. Preparar a PR final da Sprint e aguardar autorização explícita para main.
+
+## 11. Declaração de encerramento
+
+A área do consumidor final estará concluída quando o Owner puder administrar, auditar e melhorar de forma segura toda a experiência que o consumidor vê, com ajuda explicável do algoritmo, sem criar fontes paralelas nem interferir nas jornadas comerciais de lojistas e parceiros. Até que todos os gates acima tenham evidência, o status permanece **em evolução**, não 100%.
+
+
+### Precisão do inventário de rotas — 23/12/2026
+A auditoria do código confirmou que alertas usam `/alerts` (não `/notifications`); pré-checkout de indicação usa `/r/$code` e renderiza `RubiPreCheckout`; o fluxo Store usa o mesmo componente em `/hub-product/$productId`; o retorno é observado na página do produto, sem rota independente `/checkout/return` comprovada; e o suporte é a `SupportFloatingBubble` global montada em `src/routes/__root.tsx`, sem rota `/support`. A matriz foi atualizada para descrever rotas e componentes reais, sem inventar endpoints. Esta atualização documental ainda requer validação integrada.
