@@ -87,7 +87,7 @@ function ConsumerHome() {
           <img src="/rubi-consumer-hero.svg" alt="Composição editorial de produtos e presentes em tons de ameixa, rosa e dourado" fetchPriority="high" className="rubi-consumer-hero__image absolute inset-0 h-full w-full object-cover object-center" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#061326]/95 via-[#071a33]/88 to-[#071a33]/28 sm:via-[#071a33]/78" />
           <div className="relative z-10 flex min-h-[520px] max-w-2xl flex-col justify-center px-6 py-12 sm:min-h-[560px] sm:px-10 lg:min-h-[600px] lg:px-16">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#a64d78]/20 bg-white/75 px-4 py-2 text-[10px] font-black uppercase tracking-[.2em] text-[#7d3158] shadow-sm backdrop-blur">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#8db9ed]/35 bg-[#0c2340]/80 px-4 py-2 text-[10px] font-black uppercase tracking-[.2em] text-[#dcecff] shadow-sm backdrop-blur">
               <Sparkles className="h-4 w-4" /> {brand?.displayName ?? "RUBI Eagles"} · Descobertas inteligentes
             </span>
             <h1 id="rubi-home-title" className="mt-7 max-w-xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-white sm:text-5xl lg:text-7xl">
