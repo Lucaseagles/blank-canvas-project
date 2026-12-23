@@ -1,6 +1,6 @@
 # Sprint — Evolução Premium do Consumidor Final (2026-12-23)
 
-**Status:** auditoria de maturidade registrada; PR filha #489 em execução; backlog expandido para cobrir os critérios de evolução identificados.  
+**Status atualizado em 23/12/2026:** consolidação central validada por CI no HEAD `cbb95c1c030d758153673958f15a5d0b500ab3d8`; 9/12 PRs filhas mescladas na branch da Sprint, 3 abertas com conteúdo reconciliado seletivamente; #488 permanece Draft enquanto faltam homologação visual/funcional manual, testes complementares de RPC sob roles reais e revisão independente.  
 **Branch de integração:** `sprint/consumer-premium-evolution-20261223`  
 **PR final/container:** #488 (Draft)  
 **Base:** `main` no momento da criação da branch.  
@@ -398,3 +398,14 @@ Esta retificação prevalece sobre snapshots históricos de CI/status acima, que
 As PRs #489–#500 permanecem filhas da branch de integração e nenhuma está incorporada nela. A #488 continua Draft para `main`. Nenhum review independente foi encontrado nas 12 PRs filhas. `mergeable: true` não equivale a aprovação nem a integração.
 
 **Escopo e limite:** os workflows foram consultados por SHA exato. Checks verdes isolados não substituem revisão humana, validação integrada do conjunto nem aceite funcional. A maturidade permanece em **62,5% estimados**; sem migrations, DDL ou alterações de dados em produção nesta Sprint.
+
+
+## Atualização operacional — 23/12/2026, HEAD validado
+
+- PR central #488: aberta, Draft, base `main`, branch `sprint/consumer-premium-evolution-20261223`, HEAD `cbb95c1c030d758153673958f15a5d0b500ab3d8`; não mesclada.
+- PRs filhas: #489, #490, #491, #492, #493, #494, #496, #497 e #499 fechadas/mescladas na branch central. #495, #498 e #500 permanecem abertas e não mergeable; conteúdos úteis foram reconciliados seletivamente na central, sem alterar o estado das originais.
+- Quatro workflows no mesmo HEAD concluíram com sucesso: Consumer Demo Homologation, Hub V1 integration QA, Sprint 33 QA e RUBI Local Authenticated E2E.
+- Evidência E2E sanitizada: 8 esperados, 8 passados, 0 inesperados, 0 ignorados, 0 flaky. O gate dedicado priorizou o consumidor final em mobile/desktop e adiou os demais perfis.
+- Catálogo local: 144 tabelas, 0 RLS desabilitada, 0 políticas de escrita irrestrita para PUBLIC; 56 tabelas com RLS ativa sem políticas (fail-closed por linha); 62 funções SECURITY DEFINER, apenas duas com EXECUTE concedido a roles browser, ambas autenticadas e com guardas/grants documentados.
+- Limites ainda abertos: homologação visual manual em breakpoints, E2E abrangente de superfícies/estados, testes reais de RPC anon/authenticated permitidas/negadas e revisão independente. O catálogo é de Supabase local descartável, não de produção.
+- Nenhuma migration remota, alteração de dados de produção ou merge para `main` foi executado nesta etapa.
