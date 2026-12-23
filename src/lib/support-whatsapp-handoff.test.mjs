@@ -25,3 +25,10 @@ test("support conversation writes surface Supabase errors instead of silently lo
   assert.match(component, /if \(error\) throw error/);
   assert.match(component, /const \{ data, error \} = await \(supabase as any\)\.from\("support_conversations"\)\.insert/);
 });
+
+test("anonymous users can still reach human support without implying that the chat history was saved", () => {
+  assert.match(component, /if \(!user\) return false/);
+  assert.match(component, /const persisted = await persistConversation\(messages, true\)/);
+  assert.match(component, /Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI/);
+  assert.match(component, /const message = persisted/);
+});
