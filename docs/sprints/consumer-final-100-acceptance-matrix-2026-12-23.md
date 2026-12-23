@@ -161,10 +161,10 @@ Esta matriz define critérios de aceite; não é relatório de homologação nem
 ### Estrutura da Sprint
 - #488 é a PR central, base `main`, e permanece Draft.
 - #489–#500 são as 12 PRs filhas e têm como base a branch central da Sprint.
-- As PRs filhas permanecem abertas e Ready for Review; Ready for Review não equivale a aprovação humana.
-- Nenhuma PR filha foi integrada à branch central nesta revisão; a `main` não foi alterada.
-- Nenhuma aprovação humana foi registrada nas consultas de reviews realizadas para as PRs filhas.
-- Os HEADs e os workflows devem ser revalidados por commit antes de qualquer consolidação; resultados de SHA anterior não são transferidos automaticamente para SHA posterior.
+- As PRs #492, #493, #496 e #499 foram integradas à branch central por squash merge; as PRs #489–#491, #494–#495, #497–#498 e #500 permanecem abertas e Ready for Review.
+- A `main` não foi alterada; #488 continua Draft.
+- Não foram encontradas reviews humanas submetidas nas consultas de #489–#500; Ready for Review não equivale a aprovação humana.
+- HEAD central após a integração parcial: `72ed78b01d9c14638e7639bf3237eb6094c31e63`. Nenhum workflow foi retornado para esse SHA na consulta pós-integração; os gates integrados ainda precisam ser executados no mesmo SHA.
 
 ### Evidência e limites
 - #495: no HEAD `d7b35ac74e970512107b19df076197a3a625a0ce`, Hub V1 Integration QA e Four Profiles E2E passaram; Consumer Demo Homologation não é acionado pelos caminhos alterados, conforme filtros do workflow.
