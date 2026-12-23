@@ -1,12 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, ShoppingBag, Play, Store, Folders, Settings, Users, Target, BarChart3, Megaphone, Send, Bell, Gift, GitBranch, ShieldCheck, Mail, MessageSquare, LogOut, Video, Package, ClipboardCheck, Headphones, LineChart, Sparkles, Network, Workflow, Lightbulb, Brain, Activity, CalendarClock, SlidersHorizontal, ImageIcon, BadgeCheck, Share2, WandSparkles, Wallet } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Play, Store, Folders, Settings, Users, Target, BarChart3, Megaphone, Send, Bell, Gift, GitBranch, ShieldCheck, Mail, MessageSquare, LogOut, Video, Package, ClipboardCheck, Headphones, LineChart, Sparkles, Network, Workflow, Lightbulb, Brain, Activity, CalendarClock, SlidersHorizontal, ImageIcon, BadgeCheck, Share2, WandSparkles, Wallet, BrainCircuit } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 const ADMIN_ROUTES=[
  {name:"Parceiros · Central",path:"/admin/partner-management",icon:Wallet},
- {name:"Dashboard",path:"/admin/dashboard",icon:LayoutDashboard},
+ {name:"Dashboard",path:"/admin/dashboard",icon:LayoutDashboard},\n {name:"Central do Consumidor",path:"/admin/consumer-control-center",icon:BrainCircuit},
  {name:"Homologação do Consumidor",path:"/admin/consumer-homologation",icon:Sparkles},
  {name:"RUBI Store · Produtos",path:"/admin/hub-catalog",icon:Store},
  {name:"Produtos · Catálogo afiliado",path:"/admin/products",icon:ShoppingBag},
