@@ -66,3 +66,14 @@ test("Marketplace favorite toggle fails closed on lookup error and verifies remo
   assert.match(toggle, /\.delete\(\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
   assert.match(toggle, /if \(!deleted\) throw new Error/);
 });
+
+
+test("consumer alerts use customer-facing language and avoid unsupported real-time claims", () => {
+  const alerts = readFileSync(new URL("../routes/alerts.tsx", import.meta.url), "utf8");
+  assert.match(alerts, /Entre na sua conta para acompanhar seus alertas de preço e notificações/);
+  assert.match(alerts, /Acompanhe seus alertas/);
+  assert.match(alerts, /Entrar ou criar conta/);
+  assert.doesNotMatch(alerts, /perfil de operador|Sinal Negado|Iniciar Sincronização/);
+  assert.match(alerts, /Acompanhe os alertas de preço que você configurou e as notificações da sua conta/);
+  assert.doesNotMatch(alerts, /Rastreamento em tempo real|MONITOR DE PREÇO ATIVO/);
+});
