@@ -1,9 +1,9 @@
 # Sprint — Evolução Premium do Consumidor Final (2026-12-23)
 
-**Status:** planejamento e auditoria inicial; implementação funcional ainda não iniciada.  
+**Status:** planejamento criado; auditoria inicial da `main` em andamento; implementação funcional ainda não iniciada.  
 **Branch de integração:** `sprint/consumer-premium-evolution-20261223`  
+**PR final/container:** #488 (Draft)  
 **Base:** `main` no momento da criação da branch.  
-**Release:** uma PR final desta branch de integração para `main`.  
 **Prioridade:** consumidor final; preservar jornadas de lojista, parceiro e Shadow Master.
 
 ## Objetivo
@@ -52,7 +52,7 @@ Auditar e, quando necessário, melhorar:
 
 **Foco:** melhorar o pop-up/bubble de suporte existente, sem criar um segundo canal concorrente.
 
-Primeiro localizar o ponto de entrada real do suporte no app shell e mapear seu fluxo. Depois auditar e, quando necessário, melhorar:
+Auditar e, quando necessário, melhorar:
 - abertura/fechamento, acessibilidade por teclado e leitor de tela;
 - estados de envio, erro, confirmação e retomada;
 - contexto da página/produto para reduzir repetição pelo consumidor;
@@ -61,22 +61,26 @@ Primeiro localizar o ponto de entrada real do suporte no app shell e mapear seu 
 
 **Limites obrigatórios:** preservar a base de conhecimento e as RPCs administrativas auditadas; não expor conteúdo interno nem permissões Owner ao consumidor; não duplicar FAQ, tickets ou canais de suporte.
 
-## Evidências já verificadas na main
+## Evidências verificadas na main
 
-- `src/components/store/RubiPreCheckout.tsx` existe e já implementa a jornada de pré-checkout, retorno, declaração de compra e eventos de observabilidade.
+- `src/components/store/RubiPreCheckout.tsx` existe e já implementa a jornada de pré-checkout, convite opcional, retorno correlacionado quando há exatamente uma tentativa, declaração autenticada de compra e eventos de observabilidade.
 - `src/lib/rubi-precheckout.functions.ts` revalida produto/fornecedor/checkout; o checkout de parceiro permanece fechado até existir atribuição oficial confirmada.
 - `src/lib/rubi-checkout-validation.test.mjs` cobre allowlist exata de host, HTTPS e casos de URL malformada.
 - `src/lib/rubi-consumer-conversion-onboarding.test.mjs` cobre convite opcional, continuidade de retorno e jornada consumer-first.
-- `docs/commerce/rubi-commerce-journey-observability.md` separa evento comportamental, pedido comercial, evidência de pagamento e liquidação financeira. O contrato documenta que evento/retorno não prova pedido ou pagamento.
-- `src/support/SupportKnowledgeBase.tsx` e `src/lib/support-faq-admin.functions.ts` existem; a administração é Owner-gated e usa RPC auditada. O teste `src/lib/support-faq-atomic-audit.test.mjs` cobre esses contratos.
+- `docs/commerce/rubi-commerce-journey-observability.md` separa evento comportamental, pedido comercial, evidência de pagamento e liquidação financeira. Evento/retorno não prova pedido ou pagamento.
+- O bubble global é `src/components/support/SupportFloatingBubble.tsx`, montado uma única vez em `src/routes/__root.tsx`; seu CSS está em `src/components/support/SupportFloatingBubble.css`.
+- O bubble já oferece FAQ/IA, persistência de conversas autenticadas e encaminhamento para WhatsApp. Não criar outro widget.
+- A base de conhecimento é `src/support/SupportKnowledgeBase.tsx` e `src/lib/support-faq-admin.functions.ts`; administração Owner-gated e RPC auditada. O teste `src/lib/support-faq-atomic-audit.test.mjs` cobre esses contratos.
 - `src/lib/rubi-premium-hybrid-performance.test.mjs` já cobre a camada premium compartilhada, foco acessível e redução de movimento.
+- Home, feed, busca, card e ficha já possuem superfícies consumer-first em `src/routes/index.tsx`, `src/routes/feed.tsx`, `src/routes/search.tsx`, `src/components/product/ProductCard.tsx` e `src/routes/hub-product.$productId.tsx`.
 
-## Pendências da auditoria inicial
+## Achados concretos para investigar antes de implementar
 
-- Mapear o componente exato do pop-up/bubble de suporte e sua ligação ao app shell; os dois caminhos inicialmente tentados não existem e não serão presumidos.
-- Ler integralmente o fluxo de pré-checkout, identificar lacunas funcionais/UX e validar a cobertura E2E atual.
-- Mapear as rotas e componentes reais da home/feed, busca e ficha para escolher mudanças visuais com impacto e sem duplicação.
-- Confrontar os achados com a cobertura dos testes existentes e com a integração #487 na main.
+1. **Suporte — handoff WhatsApp:** em `SupportFloatingBubble.tsx`, a navegação para WhatsApp ocorre antes de aguardar `persistConversation`; o navegador pode interromper a gravação do handoff. Candidato a correção pequena, com teste de regressão.
+2. **Suporte — contexto:** o texto de handoff é genérico e não carrega contexto seguro da página/produto. Avaliar um contexto mínimo e sanitizado, sem expor dados privados.
+3. **Pré-checkout:** o fluxo revalida prontidão antes do redirecionamento e evita duplo clique por estado local. Completar auditoria dos estados visuais, do CTA e do bloco de declaração de compra antes de propor alterações.
+4. **Visual premium:** as superfícies têm estilos editoriais e componentes existentes; a auditoria deve procurar inconsistências e problemas concretos, não substituir a identidade já presente.
+5. **Cobertura:** os testes existentes são majoritariamente de contrato/estrutura; identificar quais cenários reais mobile/desktop e E2E faltam.
 
 ## RUBI Fast Lane 2.0 v1.2 (estudo Claude)
 
