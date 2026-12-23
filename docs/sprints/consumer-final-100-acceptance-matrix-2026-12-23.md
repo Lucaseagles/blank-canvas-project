@@ -234,3 +234,14 @@ A auditoria de `SupportFloatingBubble` encontrou uma condição de corrida na pe
 ### Complemento do suporte — atalhos de FAQ para o consumidor
 
 A bolha global agora apresenta até quatro perguntas frequentes configuradas/ativas como atalhos na primeira tela da conversa. Os atalhos usam a mesma rotina de envio e a mesma camada de resposta já existente; não criam um segundo FAQ, não expõem dados internos e não alteram a fonte administrativa. Botões têm nome visível, área mínima de toque e foco visível. Teste de contrato adicionado ao arquivo `support-whatsapp-handoff.test.mjs`; execução ainda pendente no HEAD atual.
+
+
+## Incremento visual e evidência de regressão — Favoritos e Histórico (23/12/2026)
+
+A auditoria das jornadas do consumidor encontrou superfícies ainda com a paleta rosada anterior, apesar da direção azul já aprovada:
+
+- `/favorites`: hero, brilho decorativo, selo, texto de apoio e CTA utilizavam rosa/vinho. Foram substituídos por azul-gelo, azul-claro, azul-marinho e CTA azul.
+- `/history`: hero mantinha gradiente rosado no tema claro e ameixa no escuro. Ambos foram substituídos por azul-gelo/azul-marinho, preservando a estrutura e os recursos da página.
+- Criado `src/lib/rubi-consumer-blue-theme-contract.test.mjs` para detectar regressão dessas paletas nas duas superfícies.
+
+O teste foi adicionado, ainda não executado. Isso não comprova renderização visual, contraste real em todos os estados nem homologação responsiva. Funcionalidades de favoritos e histórico foram preservadas; não houve alteração em dados, permissões ou regras.
