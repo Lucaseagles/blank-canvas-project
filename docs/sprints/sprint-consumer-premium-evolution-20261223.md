@@ -318,3 +318,18 @@ Arquivos lidos: `RubiPreCheckout.tsx`, `rubi-precheckout.functions.ts`, `rubi-ch
 ### Efeito sobre a nota de maturidade
 
 A nota global permanece **62,5% estimados** até que existam correções implementadas e validadas. Esta auditoria torna mais precisos os critérios dos pacotes A e D, mas não aumenta a nota: análise e documentação não contam como entrega funcional integrada.
+
+
+## Execução após auditoria — PR-A2 aberta
+
+- **PR #490 — Sprint PR-A2 — Transparência no acompanhamento do pré-checkout**
+- URL: https://github.com/Lucaseagles/blank-canvas-project/pull/490
+- Branch filha: `sprint/consumer-precheckout-observability`
+- Base: `sprint/consumer-premium-evolution-20261223` (PR final #488)
+- Head consultado: `a1c036bfb7c552ee227e3f40798065f18508ffc2`
+- Estado: aberta, Draft; GitHub retornou `mergeable: true` na consulta mais recente.
+- Escopo: feedback explícito quando a tentativa não é persistida no servidor, mantendo o checkout externo válido; teste de contrato incluído no comando existente de observabilidade.
+- CI: ainda sem workflow associado ao HEAD nas consultas `pull_request` e `push`; portanto, **não validada por CI** e não elegível para integração neste momento.
+- Não altera migrations, RLS, grants, tabelas, pagamentos ou integrações externas.
+
+A PR #490 é uma entrega funcional pequena e delimitada, não fecha o pacote inteiro de pré-checkout. A matriz E2E ampla, a apresentação do fornecedor e a revisão visual/acessível permanecem pendentes.
