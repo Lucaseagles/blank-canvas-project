@@ -7,7 +7,7 @@ import { trackDiscoveryEvent } from "@/lib/analytics";
 import type { Category } from "@/lib/supabase/categories";
 
 export function CategoryStrip() {
-  const { data: categories } = useQuery({
+  const { data: categories, isLoading, isError, refetch } = useQuery({
     queryKey: ["categories", "root", "active"],
     queryFn: async (): Promise<Category[]> => {
       const { data, error } = await supabase
@@ -21,6 +21,28 @@ export function CategoryStrip() {
       return (data ?? []) as unknown as Category[];
     },
   });
+
+  if (isLoading) return (
+    <div role="status" aria-label="Carregando categorias" className="w-full border-b border-glass-border bg-background/50 py-6">
+      <div className="mx-auto flex max-w-7xl gap-5 overflow-hidden px-4">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <div key={index} className="flex shrink-0 flex-col items-center gap-3">
+            <div className="h-16 w-16 animate-pulse rounded-2xl bg-muted" />
+            <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (isError) return (
+    <div className="flex items-center justify-center gap-3 border-b border-glass-border bg-background/50 px-4 py-5">
+      <p role="alert" className="text-sm text-destructive">Não foi possível carregar as categorias.</p>
+      <button type="button" onClick={() => void refetch()} className="text-sm font-semibold text-primary underline underline-offset-4">
+        Tentar novamente
+      </button>
+    </div>
+  );
 
   if (!categories?.length) return null;
 
