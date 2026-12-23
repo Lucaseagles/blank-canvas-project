@@ -278,3 +278,43 @@ As PRs acima são pacotes de trabalho propostos, não PRs já criadas nem funcio
 ## Critérios para declarar 100%
 
 A nota de 100% só será concedida quando todos os domínios alcançarem o critério de aceite documentado, os cenários críticos forem validados em mobile e desktop, os gates passarem no mesmo SHA, e as dependências externas estiverem resolvidas ou explicitamente classificadas como fora do controle do RUBI sem promessas falsas. Uma capacidade bloqueada por terceiro não será mascarada como concluída: será registrada como dependência externa com evidência e limite de responsabilidade.
+
+
+## Auditoria técnica inicial — suporte e pré-checkout (23/12/2026)
+
+Esta seção registra leitura direta dos arquivos da `main` e do estado atual da PR #489. Não representa homologação de produção.
+
+### PR-A1 — #489: handoff de suporte
+
+- Estado atual consultado: aberta, Draft; head `b617f7de1d7af0aa653c2f24231e0d2dd1242a0b`; três workflows consultados concluídos com sucesso: E2E autenticado de quatro perfis, Hub V1 integration QA e Consumer Demo Homologation.
+- Reviews formais e threads inline: nenhuma encontrada na consulta.
+- O GitHub retornou `mergeable: true` na consulta mais recente. A comparação entre branches mostrou divergência de histórico (3 commits à frente e 3 atrás); isso não é, por si só, prova de conflito, mas requer rechecagem do estado antes de integrar.
+- A alteração espera a persistência antes do redirecionamento, propaga erros de gravação, bloqueia clique repetido e mostra feedback.
+- **Lacuna encontrada antes de aprovar:** `persistConversation` retorna silenciosamente quando não existe usuário autenticado. Nesse caso, `handleWhatsApp` continua para o WhatsApp sem persistir a conversa. O teste novo cobre ordem de gravação, erro e repetição, mas não cobre o cenário anônimo. O texto/escopo da PR precisa distinguir persistência autenticada de handoff anônimo, ou a implementação precisa tratar explicitamente esse caso sem bloquear indevidamente o atendimento humano.
+- Decisão: manter Draft; adicionar teste e comportamento explícito para sessão anônima; solicitar revisão independente; só então integrar à branch da Sprint.
+
+### PR-A2 — pré-checkout: achados verificados na main
+
+Arquivos lidos: `RubiPreCheckout.tsx`, `rubi-precheckout.functions.ts`, `rubi-checkout-validation.ts`, testes de validação e contrato de observabilidade.
+
+**Já existe e deve ser reutilizado:**
+- validação server-side de produto ativo, fornecedor ativo, checkout verificado, preço positivo e URL HTTPS no host aprovado;
+- revalidação imediatamente antes do redirecionamento;
+- estado de carregamento, indisponibilidade, erro e tentativa de nova verificação;
+- prevenção de clique repetido durante o redirecionamento;
+- registro de intenção e telemetria com falhas não bloqueantes;
+- histórico local limitado de tentativas, observação de retorno apenas quando a correlação é inequívoca e declaração autenticada separada de pagamento;
+- catálogo relacionado restrito a produtos HUB publicados e elegíveis.
+
+**Lacunas/decisões para implementação:**
+1. A falha de `rubi_record_checkout_intent` é absorvida para preservar a navegação. Nessa condição, o RUBI cria um ID local, marca `serverIntentRecorded: false` e não oferece declaração vinculada ao retorno. Falta feedback/estado claro para o consumidor de que o checkout abriu, mas o acompanhamento dessa tentativa não pôde ser registrado.
+2. O resumo mostra nome, descrição e preço do produto, mas o tipo público e a consulta atual não apresentam um nome legível do fornecedor. Avaliar exposição segura do nome comercial do fornecedor, sem revelar custo ou campos internos.
+3. A prontidão do checkout de parceiro permanece deliberadamente fechada até existir link oficial e atribuição verificável. Não substituir pelo link direto nem anunciar compra de parceiro como disponível.
+4. Os testes atuais cobrem contratos de validação e observabilidade, mas não demonstram por si só a matriz E2E completa de convidado/autenticado, falhas de rede/persistência, retorno com múltiplas tentativas e viewports reais.
+5. A UI diferencia indisponibilidade e erro de consulta, mas ainda precisa revisão visual/acessível dos estados em mobile/desktop e da continuidade após sessão expirada.
+
+**Limites preservados:** retorno do navegador, UTM, clique, declaração e evento de analytics não são prova de pedido, pagamento ou liquidação. Nenhuma migration, alteração de RLS/grants, criação de tabela de pedido/carrinho ou integração presumida com Kairos está autorizada nesta etapa.
+
+### Efeito sobre a nota de maturidade
+
+A nota global permanece **62,5% estimados** até que existam correções implementadas e validadas. Esta auditoria torna mais precisos os critérios dos pacotes A e D, mas não aumenta a nota: análise e documentação não contam como entrega funcional integrada.
