@@ -381,3 +381,20 @@ A PR #490 é uma entrega funcional pequena e delimitada, não fecha o pacote int
 - **Decisão:** não introduzir um booleano geral nem migration antes de classificar eventos operacionais vs. opcionais e definir default/consentimento com Owner. Próxima tarefa D1 é consolidar inventário por finalidade e fluxo de revogação; nenhuma nova tabela ou alteração remota nesta fase.
 
 A maturidade estimada segue em **62,5%**. PR em Ready for review, workflow verde isolado ou auditoria documental não aumenta a nota até revisão/integração e aceite do domínio.
+
+
+## Retificação de estado — conferência em 23/12/2026
+
+Esta retificação prevalece sobre snapshots históricos de CI/status acima, que foram registrados durante a execução e ficaram desatualizados. O histórico foi preservado para rastreabilidade.
+
+| PR | HEAD conferido | Workflows no HEAD | Estado da PR |
+|---|---|---|---|
+| #489 | `3f2c4736f1b3abb97fa20739a9c4d4a300840428` | Consumer Demo Homologation, Hub V1 Integration QA e E2E Four Profiles: sucesso | Ready for Review; sem review humano |
+| #490 | `f7536254351b8a66cf8509c6915c598a33ea332e` | Os três workflows: sucesso | Ready for Review; sem review humano |
+| #491 | `78d982d9ed51a7fdce095706e1c9418544689a0f` | Os três workflows: sucesso | Ready for Review; sem review humano |
+| #495 | `977dd1640eaaa7c8f5120c9ea858091f63f7d823` | Hub V1 Integration QA e E2E Four Profiles: sucesso; Consumer Demo Homologation não consta na execução consultada | Draft; investigar cobertura antes de promover |
+| #500 | `a5551b9adb8caada89a0291e31f3603a6f93531e` | Os três workflows: sucesso | Ready for Review; sem review humano |
+
+As PRs #489–#500 permanecem filhas da branch de integração e nenhuma está incorporada nela. A #488 continua Draft para `main`. Nenhum review independente foi encontrado nas 12 PRs filhas. `mergeable: true` não equivale a aprovação nem a integração.
+
+**Escopo e limite:** os workflows foram consultados por SHA exato. Checks verdes isolados não substituem revisão humana, validação integrada do conjunto nem aceite funcional. A maturidade permanece em **62,5% estimados**; sem migrations, DDL ou alterações de dados em produção nesta Sprint.
