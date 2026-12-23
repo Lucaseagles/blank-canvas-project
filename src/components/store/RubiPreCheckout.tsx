@@ -62,6 +62,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
   const [returnAttempt, setReturnAttempt] = useState<{ id: string; origin: "store" | "partner" } | null>(null);
   const [declarationSubmitting, setDeclarationSubmitting] = useState(false);
   const [declarationSubmitted, setDeclarationSubmitted] = useState(false);
+  const [declarationError, setDeclarationError] = useState<string | null>(null);
   const exitRecorded = useRef(false);
 
   // Observe one pre-checkout exposure and a best-effort page exit. An exit
@@ -222,6 +223,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
   const submitPurchaseDeclaration = async () => {
     if (!returnAttempt || !authenticatedUserId || declarationSubmitting || declarationSubmitted) return;
     setDeclarationSubmitting(true);
+    setDeclarationError(null);
     try {
       const { data, error } = await supabase.rpc("rubi_submit_consumer_purchase_declaration", {
         p_product_id: product.id,
@@ -235,6 +237,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       }
     } catch (error) {
       console.error("Unable to submit RUBI purchase declaration:", error);
+      setDeclarationError("Não foi possível registrar sua declaração agora. Tente novamente em instantes; isso não altera nem confirma o pagamento no fornecedor.");
     } finally {
       setDeclarationSubmitting(false);
     }
@@ -399,9 +402,12 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
         {declarationSubmitted ? (
           <p role="status" className="text-sm font-semibold">Declaração registrada — aguardando conciliação externa.</p>
         ) : authenticatedUserId ? (
+          <>
+          {declarationError && <p role="alert" className="text-sm text-destructive">{declarationError}</p>}
           <Button type="button" variant="outline" disabled={declarationSubmitting} onClick={() => void submitPurchaseDeclaration()}>
             {declarationSubmitting ? "Registrando declaração..." : "Sim, quero informar minha compra"}
           </Button>
+          </>
         ) : (
           <p className="text-sm text-muted-foreground">Entre na sua conta para registrar uma declaração vinculada ao seu histórico. Você também pode continuar navegando sem declarar.</p>
         )}
