@@ -14,16 +14,16 @@ const surfaces = [
   { name: "Busca", scope: "Descoberta", route: "/search", owner: "Busca e filtros", evidence: "Superfície mapeada; estados vazios, erro e filtros precisam de E2E dedicado." },
   { name: "Favoritos", scope: "Relacionamento", route: "/favorites", owner: "Lista pessoal", evidence: "Superfície mapeada; sincronização e estados sem itens precisam de E2E." },
   { name: "Histórico", scope: "Relacionamento", route: "/history", owner: "Histórico de navegação", evidence: "Superfície mapeada; privacidade, retenção e estados precisam de validação." },
-  { name: "Alertas", scope: "Relacionamento", route: "/notifications", owner: "Central de notificações", evidence: "Superfície mapeada; preferências e leitura precisam de E2E." },
+  { name: "Alertas", scope: "Relacionamento", route: "/alerts", owner: "Alertas de preço e acompanhamento", evidence: "Rota pública confirmada em /alerts; ciclo de vida, preferências e entrega precisam de E2E." },
   { name: "Perfil", scope: "Conta", route: "/profile", owner: "Perfil e preferências", evidence: "Superfície mapeada; controles de privacidade e acessibilidade pendentes." },
   { name: "RUBI Store", scope: "Loja própria", route: "/hub-shop", owner: "Catálogo hub_products", evidence: "Editor de seções existente; não confundir com products do Marketplace." },
   { name: "Stories", scope: "Editorial", route: "/hub-shop", owner: "Stories e direitos editoriais", evidence: "Gestão existente; cobertura pública e expiração por campanha pendentes." },
   { name: "Catálogo Marketplace", scope: "Marketplace", route: "/products", owner: "Busca e listagem de products", evidence: "Catálogo Marketplace; não representa detalhe de produto nem RUBI Store." },
   { name: "Detalhe de produto Marketplace", scope: "Marketplace", route: "/product/$slug", owner: "Ficha de products por slug", evidence: "Validar preço, origem, mídia, avaliações e CTA na fonte Marketplace." },
   { name: "Detalhe de produto RUBI Store", scope: "Loja própria", route: "/hub-product/$productId", owner: "Ficha de hub_products por ID", evidence: "Validar conteúdo, preço cadastrado, mídia e pré-checkout na fonte RUBI Store." },
-  { name: "Pré-checkout", scope: "Comercial", route: "/precheckout", owner: "Preparação antes do Kairos", evidence: "RUBI observa antes/depois do redirecionamento; retorno não comprova pagamento." },
-  { name: "Retorno do checkout", scope: "Comercial", route: "/checkout/return", owner: "Evidência de retorno", evidence: "Declaração/retorno não equivale a pedido pago ou receita confirmada." },
-  { name: "Suporte", scope: "Confiança", route: "/support", owner: "Atendimento do consumidor", evidence: "Handoff existente; tempos, resolução e acessibilidade precisam de E2E." },
+  { name: "Pré-checkout", scope: "Comercial", route: "/r/$code", owner: "RubiPreCheckout em link de indicação; fluxo Store em /hub-product/$productId", evidence: "Rota /r/$code resolve a indicação e renderiza RubiPreCheckout; no Store o mesmo componente é usado na ficha. Checkout externo continua externo." },
+  { name: "Retorno do checkout", scope: "Comercial", route: "/hub-product/$productId", owner: "Estado de retorno dentro de RubiPreCheckout", evidence: "O retorno é observado na mesma página do produto via marcador local; não há rota pública /checkout/return comprovada. Retorno e declaração não comprovam pagamento." },
+  { name: "Suporte", scope: "Confiança", route: null, owner: "SupportFloatingBubble montada no layout raiz", evidence: "Entrada global flutuante em __root; não é uma rota /support. Persistência, handoff humano e acessibilidade precisam de E2E." },
 ] as const;
 
 const gaps = [
@@ -59,7 +59,7 @@ function ConsumerExperienceAudit() {
               <div className="flex items-start justify-between gap-2"><h3 className="font-bold">{surface.name}</h3><Badge variant="outline">{surface.scope}</Badge></div>
               <p className="mt-2 text-xs font-semibold text-muted-foreground">{surface.owner}</p>
               <p className="mt-2 text-sm leading-5 text-muted-foreground">{surface.evidence}</p>
-              <a href={surface.route} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Abrir superfície <ArrowUpRight className="h-3 w-3" /></a>
+              {surface.route ? <a href={surface.route} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Abrir superfície <ArrowUpRight className="h-3 w-3" /></a> : <p className="mt-3 text-xs font-semibold text-muted-foreground">Componente global · sem rota independente</p>}
             </CardContent>
           </Card>)}
         </div>
