@@ -84,7 +84,7 @@ function ConsumerHome() {
     <main className="min-h-screen overflow-hidden bg-background pb-24">
       <section aria-labelledby="rubi-home-title" className="relative isolate mx-auto mt-16 w-full max-w-[1440px] px-3 pt-3 sm:mt-20 sm:px-6 lg:px-8">
         <div className="rubi-consumer-hero relative min-h-[520px] overflow-hidden rounded-[2rem] border border-[#315b8d]/50 bg-[#071426] shadow-[0_28px_90px_-45px_rgba(0,12,30,.85)] sm:min-h-[560px] lg:min-h-[600px]">
-          <img src="/rubi-consumer-hero.svg" alt="Composição editorial de produtos e presentes em tons de ameixa, rosa e dourado" fetchPriority="high" className="rubi-consumer-hero__image absolute inset-0 h-full w-full object-cover object-center" />
+          <img src="/rubi-consumer-hero.svg" alt="Ilustração natalina neutra com presentes em azul-marinho, azul, prata e detalhes dourados" fetchPriority="high" className="rubi-consumer-hero__image absolute inset-0 h-full w-full object-cover object-center" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#061326]/95 via-[#071a33]/88 to-[#071a33]/28 sm:via-[#071a33]/78" />
           <div className="relative z-10 flex min-h-[520px] max-w-2xl flex-col justify-center px-6 py-12 sm:min-h-[560px] sm:px-10 lg:min-h-[600px] lg:px-16">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#8db9ed]/35 bg-[#0c2340]/80 px-4 py-2 text-[10px] font-black uppercase tracking-[.2em] text-[#dcecff] shadow-sm backdrop-blur">
