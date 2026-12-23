@@ -409,3 +409,10 @@ As PRs #489–#500 permanecem filhas da branch de integração e nenhuma está i
 - Catálogo local: 144 tabelas, 0 RLS desabilitada, 0 políticas de escrita irrestrita para PUBLIC; 56 tabelas com RLS ativa sem políticas (fail-closed por linha); 62 funções SECURITY DEFINER, apenas duas com EXECUTE concedido a roles browser, ambas autenticadas e com guardas/grants documentados.
 - Limites ainda abertos: homologação visual manual em breakpoints, E2E abrangente de superfícies/estados, testes reais de RPC anon/authenticated permitidas/negadas e revisão independente. O catálogo é de Supabase local descartável, não de produção.
 - Nenhuma migration remota, alteração de dados de produção ou merge para `main` foi executado nesta etapa.
+
+
+## Continuação da auditoria consumer-first — suporte e integridade de conversa
+
+Em revisão adicional de superfícies públicas, foi encontrada uma corrida na gravação do histórico de suporte autenticado: mensagens e handoff podiam disparar persistências concorrentes antes de o estado React receber o ID da conversa. A branch agora serializa as gravações e mantém o ID criado em referência síncrona, para que o primeiro insert seja seguido de updates na mesma conversa. Foi acrescentado teste de contrato em `src/lib/support-whatsapp-handoff.test.mjs`. O teste ainda não foi executado no HEAD atual.
+
+Escopo preservado: nenhuma alteração de regra de negócio, canal externo, autenticação, RLS, grants ou produção. O handoff para WhatsApp continua condicionado à persistência quando há usuário autenticado; o caso anônimo continua explicitando que o histórico não foi salvo. A experiência de lojistas, comerciantes e parceiros permanece fora desta etapa.
