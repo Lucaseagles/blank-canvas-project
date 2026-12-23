@@ -361,3 +361,11 @@ A implementação atualmente exposta em `/alerts` permite consultar alertas e ex
 
 ### Limite
 A correção estática de texto e exposição de exceção não substitui a validação visual do Error Boundary em mobile/tablet/desktop, nem a execução real de uma rota com erro e de uma rota 404. Esses cenários continuam pendentes para homologação E2E/manual.
+
+
+## Busca — integridade das sugestões e recuperação (23/12/2026)
+
+- A consulta de sugestões anteriormente ignorava os campos `error` das consultas de histórico e catálogo. Uma falha de fonte podia ser interpretada como lista vazia, sem feedback.
+- A rota agora propaga falhas de histórico/catálogo, diferencia erro de ausência de sugestões e oferece retry explícito.
+- Teste de contrato adicionado a `rubi-consumer-filter-states.test.mjs`, arquivo já coberto pelo conjunto de regressões de consumidor.
+- Limite: preservação de resultados anteriores ao trocar termo e falha da consulta principal ainda requerem E2E; o teste estático não comprova o comportamento visual nem persistência da busca.
