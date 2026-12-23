@@ -229,3 +229,8 @@ A auditoria de `SupportFloatingBubble` encontrou uma condição de corrida na pe
 - G3/G4: visual e acessibilidade manual continuam pendentes.
 - G7: jornada completa de suporte, incluindo persistência concorrente, handoff e retomada, ainda precisa de E2E.
 - Nenhuma mudança em comerciantes, lojistas, parceiros ou Shadow Master; nenhuma alteração em produção.
+
+
+### Complemento do suporte — atalhos de FAQ para o consumidor
+
+A bolha global agora apresenta até quatro perguntas frequentes configuradas/ativas como atalhos na primeira tela da conversa. Os atalhos usam a mesma rotina de envio e a mesma camada de resposta já existente; não criam um segundo FAQ, não expõem dados internos e não alteram a fonte administrativa. Botões têm nome visível, área mínima de toque e foco visível. Teste de contrato adicionado ao arquivo `support-whatsapp-handoff.test.mjs`; execução ainda pendente no HEAD atual.
