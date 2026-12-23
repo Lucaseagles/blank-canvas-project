@@ -359,12 +359,12 @@
 
 /* Consumer product discovery: richer media framing and restrained, accessible feedback. */
 .rubi-product-card {
-  border-color: color-mix(in oklab, var(--color-border) 78%, oklch(0.72 0.11 350 / 0.22));
+  border-color: color-mix(in oklab, var(--color-border) 78%, oklch(0.72 0.11 250 / 0.22));
 }
 .rubi-product-card__media {
   background:
-    radial-gradient(ellipse at 50% 22%, oklch(0.94 0.08 350 / 0.5), transparent 58%),
-    linear-gradient(145deg, oklch(0.97 0.025 350), oklch(0.92 0.035 25));
+    radial-gradient(ellipse at 50% 22%, oklch(0.94 0.08 245 / 0.5), transparent 58%),
+    linear-gradient(145deg, oklch(0.97 0.025 245), oklch(0.92 0.035 235));
 }
 .rubi-product-card__image {
   transition: transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -373,7 +373,7 @@
 .rubi-product-card__placeholder {
   background:
     radial-gradient(circle at 50% 35%, oklch(1 0 0 / 0.72), transparent 46%),
-    linear-gradient(145deg, oklch(0.97 0.025 350), oklch(0.91 0.045 20));
+    linear-gradient(145deg, oklch(0.97 0.025 245), oklch(0.91 0.045 235));
 }
 .rubi-product-card__placeholder-icon {
   box-shadow: 0 12px 32px -20px oklch(0.28 0.12 255 / 0.5);
