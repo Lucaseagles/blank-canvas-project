@@ -19,3 +19,13 @@ test("internal offer ranking score is not exposed as an unexplained consumer-fac
   assert.doesNotMatch(card, /offerScore\.toFixed/);
   assert.doesNotMatch(card, /<Layers/);
 });
+
+
+test("affiliate CTA opens synchronously, fails closed and recovers when popups are blocked", () => {
+  assert.match(card, /window\\.open\\("about:blank", "_blank"\\)/);
+  assert.match(card, /validation\\?\\.valid !== true/);
+  assert.match(card, /popup\\?\\.close\\(\\)/);
+  assert.match(card, /popup\\.location\\.replace\\(affiliateUrl\\)/);
+  assert.match(card, /window\\.location\\.assign\\(affiliateUrl\\)/);
+  assert.match(card, /Falha ao verificar o link/);
+});
