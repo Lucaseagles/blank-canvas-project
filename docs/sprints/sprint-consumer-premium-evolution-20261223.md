@@ -356,3 +356,16 @@ A PR #490 é uma entrega funcional pequena e delimitada, não fecha o pacote int
 - As duas PRs continuam filhas da Sprint #488; a divergência de histórico em relação à branch-base é documentada, mas o GitHub retornou mergeability positiva nas consultas mais recentes. Revalidar imediatamente antes de qualquer merge.
 - Nenhuma das duas PRs está integrada à branch da Sprint ou à `main`.
 - A nota de maturidade permanece **62,5% estimados** até a implementação ser revisada, aprovada e incorporada à branch da Sprint. Nenhum aumento de nota por documentação ou por CI isolado.
+
+
+### PR-B2 — clareza e acessibilidade dos cards
+
+- **PR #491:** https://github.com/Lucaseagles/blank-canvas-project/pull/491
+- Branch filha `sprint/consumer-product-card-a11y`, baseada na branch de integração da Sprint; compare: 3 commits à frente, 0 atrás no momento da criação.
+- Head registrado: `d237ad7916d13474499581b862a6a45081688a1a`.
+- Alterações: nome acessível/estado pressionado no botão de favoritos; fallback de imagem em português; remoção da pontuação técnica interna da interface pública sem remover a prop nem alterar o ranking.
+- Teste incluído no comando existente `test:rubi-flagship`, para que o gate Hub V1 execute o novo contrato junto aos testes da vitrine.
+- CI observado: Hub V1 QA enfileirado; Consumer Demo Homologation em execução; E2E autenticado pendente. Nenhum resultado final nesta atualização.
+- PR Draft, sem revisão formal independente; não integrada.
+
+**Status consolidado das PRs filhas:** #489, #490 e #491 estão abertas e Draft. O GitHub retornou `mergeable: true` na última consulta de cada uma, mas as branches continuam divergentes por commits de documentação da Sprint em alguns casos. Nenhuma será incorporada até concluir CI no HEAD exato e revisão independente. A nota de maturidade permanece 62,5%.
