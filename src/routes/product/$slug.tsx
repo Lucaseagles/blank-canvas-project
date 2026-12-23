@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { useEngagement } from '@/hooks/useEngagement';
 import { useServerFn } from '@tanstack/react-start';
 import { createPriceAlert } from '@/lib/engagement.functions';
+import { validateAffiliateLink } from '@/lib/compliance.functions';
 import { updateInterestScore } from '@/lib/personalization.functions';
 import { trackEvent, trackOutboundClick } from '@/lib/analytics';
 import { getRelatedProducts } from '@/lib/relationships.functions';
@@ -33,7 +34,7 @@ export const Route = createFileRoute('/product/$slug')({
 function ProductDetailPage() {
   const { slug } = Route.useParams();
   const [targetPrice, setTargetPrice] = useState(''); const [alertOpen, setAlertOpen] = useState(false); const [showDownsell, setShowDownsell] = useState(false); const [postAffiliateOpen, setPostAffiliateOpen] = useState(false); const [videoResumeAt, setVideoResumeAt] = useState(0);
-  const createAlertFn = useServerFn(createPriceAlert); const trackInterestFn = useServerFn(updateInterestScore); const fetchRelatedFn = useServerFn(getRelatedProducts);
+  const createAlertFn = useServerFn(createPriceAlert); const validateLink = useServerFn(validateAffiliateLink); const trackInterestFn = useServerFn(updateInterestScore); const fetchRelatedFn = useServerFn(getRelatedProducts);
   const { data: product, isLoading } = useQuery({ queryKey: ['product', slug], queryFn: async () => { const { data, error } = await supabase.from('products').select(`*, marketplaces(name, slug), offer_groups(id, canonical_title, products(id, slug, current_price, discount, rating, is_best_offer, images, marketplaces(name, slug), affiliate_url)), video_products(video_id, videos(id, title, video_url, storage_path, external_url, thumbnail_url, duration, duration_seconds, caption, subtitle, subtitle_url, subtitle_text))`).eq('slug', slug).single(); if (error) throw error; return data as any; } });
   const { data: relatedProducts } = useQuery({ queryKey: ['related-products', product?.id], queryFn: () => fetchRelatedFn({ data: { productId: product!.id, limit: 4 } }), enabled: Boolean(product?.id) });
   const { data: bridgeVideos = [] } = useQuery({
@@ -59,37 +60,77 @@ function ProductDetailPage() {
   const handleVideoProgress = async (seconds: number, duration: number) => { if (!product || !videoId || !Number.isFinite(seconds) || !Number.isFinite(duration) || duration <= 0) return; await trackEvent('VIDEO_PROGRESS', { product_id: product.id, video_id: videoId, seconds: Math.round(seconds), duration: Math.round(duration), progress_percent: Math.round((seconds / duration) * 100) }, { productId: product.id, categoryId: product.category_id || undefined }); const { data: { user } } = await supabase.auth.getUser(); if (user) await (supabase as any).from('video_watch_progress').upsert({ user_id: user.id, video_id: videoId, last_watched_seconds: Math.round(seconds), updated_at: new Date().toISOString() }, { onConflict: 'user_id,video_id' }); };
   const handleBuyClick = async () => {
     if (!product) return;
-    trackOutboundClick(product.id, 'external', product.affiliate_url || '');
+    const destination = product.affiliate_url;
+    if (!destination) {
+      toast.error("Este produto não possui um link de aquisição disponível.");
+      return;
+    }
+
+    // Reserve the browsing context during the original click so mobile browsers
+    // do not block it after the server-side compliance check resolves.
+    const popup = window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
+
+    try {
+      const validation = await validateLink({
+        data: {
+          url: destination,
+          marketplaceId: product.marketplace_id || "00000000-0000-0000-0000-000000000000",
+        },
+      });
+      if (validation?.valid !== true) {
+        popup?.close();
+        toast.error("Não foi possível validar este link com segurança. A navegação foi bloqueada.");
+        return;
+      }
+
+      if (popup) {
+        popup.location.replace(destination);
+      } else {
+        toast.info("Seu navegador bloqueou uma nova aba; continuaremos nesta página.");
+        window.location.assign(destination);
+      }
+    } catch (error) {
+      popup?.close();
+      console.error("Product destination validation failed:", error);
+      toast.error("Falha ao verificar o link. A navegação foi bloqueada por segurança.");
+      return;
+    }
+
+    // Tracking is best-effort and must never delay or block the validated offer.
+    void trackOutboundClick(product.id, 'external', destination).catch((error) => {
+      console.error("Outbound click tracking failed:", error);
+    });
+
     if (product.discount && product.discount < 20) {
       setShowDownsell(true);
-      trackEvent('DOWNSELL_TRIGGERED', { product_id: product.id, discount: product.discount });
+      void trackEvent('DOWNSELL_TRIGGERED', { product_id: product.id, discount: product.discount });
     }
 
-    // Interest telemetry is best-effort and only accepts a real category + verified session.
-    // Never invent a "general" category UUID or let tracking failure block the outbound offer.
     if (product.category_id) {
-      try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (session?.user?.id && session.access_token) {
-          const tracked = await trackInterestFn({
-            data: {
-              userId: session.user.id,
-              accessToken: session.access_token,
-              categoryId: product.category_id,
-              action: 'click',
-              metadata: { product_id: product.id },
-            },
-          });
-          if (!tracked.success) console.warn("Product interest signal was not recorded:", tracked.error);
+      void (async () => {
+        try {
+          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          if (sessionError) throw sessionError;
+          if (session?.user?.id && session.access_token) {
+            const tracked = await trackInterestFn({
+              data: {
+                userId: session.user.id,
+                accessToken: session.access_token,
+                categoryId: product.category_id,
+                action: 'click',
+                metadata: { product_id: product.id },
+              },
+            });
+            if (!tracked.success) console.warn("Product interest signal was not recorded:", tracked.error);
+          }
+        } catch (trackingError) {
+          console.error("Outbound offer continues; product interest signal could not be recorded:", trackingError);
         }
-      } catch (trackingError) {
-        console.error("Outbound offer continues; product interest signal could not be recorded:", trackingError);
-      }
+      })();
     }
 
-    if (product.affiliate_url) {
-      window.open(product.affiliate_url, '_blank', 'noopener,noreferrer');
+    if (popup) {
       const key = 'cross_promo_post_affiliate_v1';
       if (!window.localStorage.getItem(key)) {
         window.localStorage.setItem(key, '1');
