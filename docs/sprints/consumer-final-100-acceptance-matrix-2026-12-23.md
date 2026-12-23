@@ -382,7 +382,7 @@ A correção estática de texto e exposição de exceção não substitui a vali
 - Testes de contrato foram ampliados para proteger a nomenclatura, a semântica de exclusão e a ausência de promessas de tempo real.
 - **Ainda não comprovado:** editar alerta, pausar/reativar, política de disparo, frequência de verificação, entrega efetiva de notificação, preferências de canal e E2E completo do ciclo. Esses pontos permanecem pendentes; não representam falha corrigida por esta alteração.
 
-- **Confirmação adicional da origem de notificações:** a migration `20260821021122_b5ad9610-92da-4cb1-bb6d-29b8f83fe4d5.sql` define a função/trigger `handle_price_drop_notification` em `price_history`, que cria linhas em `notifications` e marca os alertas correspondentes como inativos quando a condição de preço é satisfeita. Isso comprova um mecanismo de notificação in-app definido no código de migration; não comprova que essa migration esteja aplicada no ambiente de produção, nem entrega push/e-mail/SMS ou SLA de monitoramento.
+- **Confirmação e correção da origem de notificações:** a migration histórica define uma função de notificação ligada a `price_history`, mas a comparação de `OLD.price` em um trigger `INSERT` não fornece a linha anterior e, portanto, não comprova disparo efetivo. A migration nova move a avaliação para a atualização de `products.current_price`, mantendo a função existente `record_price_history()` e seu trigger de histórico. O mecanismo in-app passa a ser coerente com a fonte real de atualização de preço no schema; a eficácia ainda depende de execução em banco descartável e de integração, não foi comprovada em produção.
 
  
 ### Correção de defeito no disparo de alertas — 23/12/2026
@@ -394,3 +394,5 @@ A correção estática de texto e exposição de exceção não substitui a vali
 - **Gate ainda necessário:** aplicar a migration apenas em ambiente descartável/local, executar teste de integração real com queda acima/abaixo do alvo, confirmar isolamento por usuário e validar atomicidade. Esta migration está somente na branch da PR; não foi aplicada ao Supabase de produção.
 
 - **Consistência de tipo da notificação:** a migration grava o tipo `price_alert`, enquanto a interface reconhecia apenas `price_drop` para o ícone de queda. A UI agora trata ambos como notificação de preço; teste de contrato incluído.
+
+- **Verificação de encadeamento:** a migration base confirma que `record_price_history()` já insere histórico em resposta a INSERT/UPDATE de `products`. A migration corretiva mantém esse writer, remove somente o trigger defeituoso de alertas em `price_history` e cria um trigger independente em `products.current_price`. Teste de contrato protege essa relação e impede criação de tabela paralela.
