@@ -263,7 +263,7 @@ A inspeção de `src/routes/search.tsx` encontrou consultas de categorias, suges
 
 ### Snapshot CI e integração
 
-- HEAD da PR #488 após a correção adicional de busca: `64c66b6eeb88a8caa874622c6c54ef3ccc0a0225`.
+- HEAD da PR #488 após correção de busca e exclusão segura de alertas: `20db254678bf72a1987a847d54f3e23138f856d0`.
 - PR #488 permanece Draft, aberta, não mesclada; 94 commits à frente e 0 atrás de `main`; `mergeable=true` no refresh.
 - No HEAD anterior `93f512f...`, Sprint 33 QA falhou no teste de contrato de persistência do suporte; a falha foi localizada e o contrato corrigido.
 - Para o HEAD atual, quatro workflows foram iniciados/enfileirados: Consumer Demo Homologation em execução; Sprint 33 QA e Hub V1 integration QA enfileirados; E2E Four Profiles pendente. Nenhum resultado final ainda.
@@ -279,3 +279,8 @@ A inspeção de `src/routes/search.tsx` encontrou consultas de categorias, suges
 - Falhas no catálogo RUBI Store têm mensagem e retry independentes, sem misturar seu resultado com o Marketplace.
 - Testes, build e validação de tipos após esta alteração ainda pendentes.
 - HEAD atualizado para `64c66b6eeb88a8caa874622c6c54ef3ccc0a0225`; PR #488 continua Draft e não mesclada. A consulta de Actions imediatamente após o push ainda não retornou execuções associadas a este SHA.
+
+
+### Integridade do ciclo de vida de alertas
+
+A auditoria da função server-side confirmou middleware de autenticação e filtro por `user_id` nas leituras e mutações de alertas/notificações; a criação valida UUID do produto e preço finito/positivo. Foi corrigido um caso adicional na exclusão: antes, uma operação sem erro de banco podia retornar sucesso mesmo quando nenhum alerta do usuário era encontrado. Agora a função seleciona a linha removida e falha explicitamente quando não há correspondência autorizada. A execução do gate correspondente e testes de integração continuam pendentes.
