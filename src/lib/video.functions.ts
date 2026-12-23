@@ -15,7 +15,7 @@ const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 const VIDEO_SIGNED_URL_SECONDS = 60 * 60 * 6;
 const VIDEO_MIME_TYPES = ["video/mp4", "video/webm"] as const;
 
-const videoSelect = `*, categories(name, slug), video_products(source_kind, product_id, hub_product_id, position, products(id, title, current_price, slug, images, affiliate_url, category_id, status), hub_products(id, title, retail_price, image_url, active, checkout_verified, supplier_id, hub_suppliers(active)))`;
+const videoSelect = `*, categories(name, slug), video_products(source_kind, product_id, hub_product_id, position, products(id, title, current_price, slug, images, affiliate_url, category_id, status), hub_products(id, title, retail_price, checkout_url, image_url, active, checkout_verified, supplier_id, hub_suppliers(active)))`;
 
 export const getVideos = createServerFn({ method: "GET" })
   .validator((data: unknown) => z.object({ status: z.enum(["published", "draft", "archived"]).optional(), categoryId: z.string().uuid().optional(), campaignId: z.string().uuid().optional(), limit: z.number().int().min(1).max(100).optional().default(20), includeScheduled: z.boolean().optional().default(false) }).parse(data))
@@ -42,7 +42,7 @@ export const getVideos = createServerFn({ method: "GET" })
         storage_path: undefined,
         playback_url: playbackUrl?.data?.signedUrl ?? video.external_url ?? video.video_url,
         content_source: "native" as const,
-        video_products: (video.video_products ?? []).filter((entry: any) => entry.source_kind === "hub_product" ? entry.hub_products?.active === true && entry.hub_products?.checkout_verified === true && entry.hub_products?.hub_suppliers?.active === true : ["active", "published"].includes(entry.products?.status)),
+        video_products: (video.video_products ?? []).filter((entry: any) => entry.source_kind === "hub_product" ? entry.hub_products?.active === true && entry.hub_products?.checkout_verified === true && Boolean(entry.hub_products?.checkout_url) && Number(entry.hub_products?.retail_price) > 0 && entry.hub_products?.hub_suppliers?.active === true : ["active", "published"].includes(entry.products?.status)),
       };
     }));
 
@@ -70,11 +70,13 @@ export const getHubProductVideos = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const { data: rows, error } = await db
       .from("video_products")
-      .select("position,hub_products!inner(active,checkout_verified,hub_suppliers!inner(active)),videos!inner(id,title,status,storage_path,external_url,video_url,thumbnail_url,created_at,scheduled_for)")
+      .select("position,hub_products!inner(active,checkout_verified,checkout_url,retail_price,hub_suppliers!inner(active)),videos!inner(id,title,status,storage_path,external_url,video_url,thumbnail_url,created_at,scheduled_for)")
       .eq("source_kind", "hub_product")
       .eq("hub_product_id", data.productId)
       .eq("hub_products.active", true)
       .eq("hub_products.checkout_verified", true)
+      .not("hub_products.checkout_url", "is", null)
+      .gt("hub_products.retail_price", 0)
       .eq("hub_products.hub_suppliers.active", true)
       .eq("videos.status", "published")
       .or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`, { referencedTable: "videos" })
@@ -115,7 +117,7 @@ export const getAdminVideoFormOptions = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const [productsResult, hubProductsResult, categoriesResult, campaignsResult] = await Promise.all([
       db.from("products").select("id,title,status").in("status", ["active", "published"]).order("title"),
-      db.from("hub_products").select("id,title,active,checkout_verified,hub_suppliers!inner(active)").eq("active", true).eq("checkout_verified", true).eq("hub_suppliers.active", true).order("title"),
+      db.from("hub_products").select("id,title,active,checkout_verified,checkout_url,retail_price,hub_suppliers!inner(active)").eq("active", true).eq("checkout_verified", true).not("checkout_url", "is", null).gt("retail_price", 0).eq("hub_suppliers.active", true).order("title"),
       db.from("categories").select("id,name,is_active").order("name"),
       db.from("campaigns").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }),
     ]);
