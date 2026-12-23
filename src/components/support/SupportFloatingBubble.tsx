@@ -32,6 +32,8 @@ export function SupportFloatingBubble() {
   const [faqs, setFaqs] = React.useState<FAQ[]>(FALLBACK_FAQS);
   const [whatsappNumber, setWhatsappNumber] = React.useState("5581995734813");
   const [conversationId, setConversationId] = React.useState<string | null>(null);
+  const [isHandoffPending, setIsHandoffPending] = React.useState(false);
+  const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
@@ -55,13 +57,17 @@ export function SupportFloatingBubble() {
 
   const persistConversation = React.useCallback(async (nextMessages: SupportMessage[], handoff = false) => {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) return false;
     if (conversationId) {
-      await (supabase as any).from("support_conversations").update({ messages: nextMessages, whatsapp_handoff: handoff }).eq("id", conversationId).eq("user_id", user.id);
-      return;
+      const { error } = await (supabase as any).from("support_conversations").update({ messages: nextMessages, whatsapp_handoff: handoff }).eq("id", conversationId).eq("user_id", user.id);
+      if (error) throw error;
+      return true;
     }
-    const { data } = await (supabase as any).from("support_conversations").insert({ user_id: user.id, messages: nextMessages, whatsapp_handoff: handoff }).select("id").single();
-    if (data?.id) setConversationId(data.id);
+    const { data, error } = await (supabase as any).from("support_conversations").insert({ user_id: user.id, messages: nextMessages, whatsapp_handoff: handoff }).select("id").single();
+    if (error) throw error;
+    if (!data?.id) throw new Error("Support conversation was not created");
+    setConversationId(data.id);
+    return true;
   }, [conversationId]);
 
   const callSupportAI = React.useCallback(async (question: string) => {
@@ -80,31 +86,42 @@ export function SupportFloatingBubble() {
     setMessages(withUser);
     setInput("");
     setIsTyping(true);
-    void persistConversation(withUser);
+    void persistConversation(withUser).catch((error) => console.error("Support conversation persistence failed", error));
 
     try {
       const result = await callSupportAI(question);
       const botMessage: SupportMessage = { id: crypto.randomUUID(), type: "bot", text: result.answer, source: result.source };
       const nextMessages = [...withUser, botMessage];
       setMessages(nextMessages);
-      void persistConversation(nextMessages);
+      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
     } catch (error) {
       console.error("Support AI request failed", error);
       const fallback = "Ainda não consegui responder com segurança. Posso encaminhar você para um humano pelo WhatsApp para receber atendimento. 👇";
       const nextMessages = [...withUser, { id: crypto.randomUUID(), type: "bot" as const, text: fallback, source: "error" as const }];
       setMessages(nextMessages);
-      void persistConversation(nextMessages);
+      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
     } finally {
       setIsTyping(false);
     }
   };
 
   const handleWhatsApp = async () => {
-    if (!whatsappNumber) return;
-    const message = "Olá! Preciso de ajuda com o Hub Eagles.";
-    const whatsappUrl = `https://wa.me/${whatsappNumber || "5581995734813"}?text=${encodeURIComponent(message)}`;
-    window.location.href = whatsappUrl;
-    await persistConversation(messages, true);
+    if (!whatsappNumber || isHandoffPending) return;
+    setIsHandoffPending(true);
+    setHandoffError(null);
+    try {
+      // Persist the handoff before leaving the app so the browser cannot interrupt the write.
+      const persisted = await persistConversation(messages, true);
+      const message = persisted
+        ? "Olá! Preciso de ajuda com o Hub Eagles."
+        : "Olá! Preciso de ajuda com o Hub Eagles. Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI.";
+      const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      window.location.assign(whatsappUrl);
+    } catch (error) {
+      console.error("Support WhatsApp handoff could not be persisted", error);
+      setHandoffError("Não foi possível registrar seu encaminhamento agora. Tente novamente ou continue pelo atendimento aqui.");
+      setIsHandoffPending(false);
+    }
   };
 
   return (
@@ -126,8 +143,10 @@ export function SupportFloatingBubble() {
           <div className="shrink-0 space-y-2 border-t border-white/10 bg-background/90 p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[10px] font-semibold text-muted-foreground">Precisa de atendimento humano?</p>
-              <button type="button" onClick={() => void handleWhatsApp()} disabled={!whatsappNumber} aria-label={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} title={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition-all hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"><Phone className="h-4 w-4" /></button>
+              <button type="button" onClick={() => void handleWhatsApp()} disabled={!whatsappNumber || isHandoffPending} aria-label={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} title={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition-all hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40">{isHandoffPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}</button>
             </div>
+            {handoffError && <p role="alert" className="px-1 text-xs font-medium text-destructive">{handoffError}</p>}
+            {isHandoffPending && <p role="status" className="px-1 text-xs text-muted-foreground">Registrando seu encaminhamento…</p>}
             <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-muted/40 p-1.5 focus-within:border-primary/40"><input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void handleSendMessage(); } }} placeholder="Digite sua pergunta…" aria-label="Digite sua pergunta" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground" maxLength={500} /><button type="button" onClick={() => void handleSendMessage()} disabled={!input.trim() || isTyping} aria-label="Enviar pergunta" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40"><Send className="h-4 w-4" /></button></div>
             <p className="flex items-center justify-center gap-1 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground"><Sparkles className="h-3 w-3" /> Respostas baseadas na base cadastrada + IA controlada</p>
           </div>
