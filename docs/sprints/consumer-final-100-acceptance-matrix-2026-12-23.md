@@ -331,3 +331,19 @@ Este gate comprova os oito cenários acima, no banco local descartável e no SHA
 - Revisão independente registrada: **pendente**.
 
 **Conclusão:** milestone automatizada E2E consumer-first aprovada; matriz de aceitação permanece em evolução e não deve receber 100% nem aumento de pontuação com base apenas neste gate. PR #488 permanece Draft e não mesclada; nenhuma alteração em `main` ou Supabase de produção.
+
+
+## Auditoria adicional — linguagem e ciclo de vida dos alertas (23/12/2026)
+
+### Correção aplicada
+- A tela anônima de `/alerts` apresentava linguagem interna ("perfil de operador", "Sinal Negado", "sincronização"), inadequada ao consumidor final. O texto foi substituído por orientação direta para entrar/criar conta e acompanhar alertas.
+- O cabeçalho anunciava "MONITOR DE PREÇO ATIVO" e "rastreamento em tempo real", embora a tela não prove que exista monitor ativo nem entrega em tempo real. Os textos agora descrevem apenas o acompanhamento dos alertas configurados e notificações da conta.
+- Foi acrescentado contrato automatizado ao teste `rubi-consumer-history-event-contract.test.mjs` e registrado no script `test:rubi-consumer-journey-contract`.
+
+### Lacuna funcional identificada — não marcar como concluída
+A implementação atualmente exposta em `/alerts` permite consultar alertas e excluir/desativar um alerta; não há fluxo visível comprovado nesta rota para criar, editar ou pausar/reativar alertas individualmente. O backend possui `createPriceAlert`, mas a tela auditada não o utiliza. A matriz exige o ciclo de vida completo (criar, editar, pausar, excluir e notificar), portanto o critério permanece **parcial/pendente**. Antes de implementar, deve-se confirmar e reutilizar a UI/fluxo de criação existente em outras superfícies, sem duplicar formulário ou contrato.
+
+### Validação
+- Correção de copy e teste estão na branch; o teste foi incluído no comando de contrato de jornada do consumidor.
+- A execução do novo teste, build, TypeScript, lint e workflows no HEAD resultante ainda precisa concluir.
+- A E2E de oito cenários anterior não cobre o ciclo de vida integral dos alertas e não pode ser usada para marcar esse critério como aprovado.
