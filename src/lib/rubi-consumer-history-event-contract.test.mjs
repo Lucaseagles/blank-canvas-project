@@ -82,8 +82,8 @@ test("consumer alerts use customer-facing language and avoid unsupported real-ti
   assert.match(alerts, /alert\.triggered_at \? \(/);
   assert.match(alerts, /alert\.is_active \? \(/);
   assert.match(alerts, /Alerta disparado/);
-  assert.match(alerts, />\\s*Ativo\\s*</);
-  assert.match(alerts, />\\s*Inativo\\s*</);
+  assert.match(alerts, />\s*Ativo\s*</);
+  assert.match(alerts, />\s*Inativo\s*</);
   assert.match(alerts, /Você pode cadastrar um alerta de preço na página de um produto Marketplace/);
   assert.match(alerts, /aria-label="Excluir alerta de preço"/);
   assert.match(alerts, /Marcar como lida/);
