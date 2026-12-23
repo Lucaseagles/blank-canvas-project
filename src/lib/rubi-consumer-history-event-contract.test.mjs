@@ -48,3 +48,11 @@ test("consumer history cache is scoped to the authenticated user and clears on s
   assert.match(source, /auth\.user\.id !== expectedUserId/);
   assert.match(source, /auth\.user\.id !== userId/);
 });
+
+ 
+test("product reviews do not claim verification without a verifiable source contract", () => {
+  const source = read("../components/product/ProductReviews.tsx");
+  assert.match(source, /Nota e quantidade de avaliações informadas pelo marketplace/);
+  assert.doesNotMatch(source, />Verificado</);
+  assert.doesNotMatch(source, /Média baseada em dados reais do marketplace/);
+});
