@@ -259,14 +259,23 @@ O teste foi adicionado, ainda não executado. Isso não comprova renderização 
 
 ### Busca — pendências identificadas para a próxima rodada
 
-A inspeção de `src/routes/search.tsx` encontrou consultas de categorias, sugestões, Marketplace e RUBI Store sem estados de erro/retry apresentados ao consumidor. A busca ainda pode renderizar “nenhum resultado” quando a consulta principal falha, e a consulta do catálogo RUBI Store não tem apresentação específica de erro. Isso não deve ser confundido com catálogo realmente vazio. Próxima correção: estados separados por fonte, retry independente e preservação de resultados anteriores quando uma atualização falhar. Preservar `products` e `hub_products` como catálogos separados.
+A inspeção de `src/routes/search.tsx` encontrou consultas de categorias, sugestões, Marketplace e RUBI Store sem estados de erro/retry apresentados ao consumidor. Nesta rodada foram adicionados estados de erro e retry para a consulta principal de Marketplace, para categorias e para RUBI Store. As fontes continuam independentes e `products` e `hub_products` permanecem catálogos distintos. A consulta de sugestões ainda merece uma etapa própria de diagnóstico/feedback; a preservação de resultados anteriores durante falha de atualização também deve ser validada.
 
 ### Snapshot CI e integração
 
-- HEAD da PR #488 após esta rodada: `0c2a06f2414ab22c2feec37ac426b5b8866fc67d`.
+- HEAD da PR #488 após a correção adicional de busca: `64c66b6eeb88a8caa874622c6c54ef3ccc0a0225`.
 - PR #488 permanece Draft, aberta, não mesclada; 94 commits à frente e 0 atrás de `main`; `mergeable=true` no refresh.
 - No HEAD anterior `93f512f...`, Sprint 33 QA falhou no teste de contrato de persistência do suporte; a falha foi localizada e o contrato corrigido.
 - Para o HEAD atual, quatro workflows foram iniciados/enfileirados: Consumer Demo Homologation em execução; Sprint 33 QA e Hub V1 integration QA enfileirados; E2E Four Profiles pendente. Nenhum resultado final ainda.
 - Não há review independente registrada (0 reviews e 0 threads no snapshot consultado).
 - Não houve merge, alteração de `main`, migration remota ou escrita em Supabase produção.
 - A maturidade percentual não aumenta nesta rodada: correções estão na branch e aguardam CI, E2E e homologação manual no mesmo SHA.
+
+
+### Complemento de busca — correção aplicada na branch
+
+- `src/routes/search.tsx`: erros de consulta do Marketplace agora são diferenciados de busca sem resultados e oferecem retry.
+- Erros ao carregar categorias recebem aviso próprio e nova tentativa.
+- Falhas no catálogo RUBI Store têm mensagem e retry independentes, sem misturar seu resultado com o Marketplace.
+- Testes, build e validação de tipos após esta alteração ainda pendentes.
+- HEAD atualizado para `64c66b6eeb88a8caa874622c6c54ef3ccc0a0225`; PR #488 continua Draft e não mesclada. A consulta de Actions imediatamente após o push ainda não retornou execuções associadas a este SHA.
