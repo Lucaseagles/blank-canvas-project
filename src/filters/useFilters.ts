@@ -20,6 +20,8 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
   const [totalResults, setTotalResults] = useState(0);
   const [loading, setLoading] = useState(false);
   const [optionsLoading, setOptionsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
 
   const updateURL = useCallback((next: FilterState) => {
     if (typeof window === "undefined") return;
@@ -51,12 +53,16 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (maxPriceQuery.error) throw maxPriceQuery.error;
       const min = Number(minPriceQuery.data?.[0]?.current_price ?? 0);
       const max = Number(maxPriceQuery.data?.[0]?.current_price ?? DEFAULT_MAX_PRICE);
+      setOptionsError(null);
       setAvailableFilters({
         categories: (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, count: 0, checked: filters.categories.includes(c.id) })),
         marketplaces: (mps.data ?? []).map((m) => ({ id: m.id, name: m.name, count: 0, checked: filters.marketplaces.includes(m.id) })),
         minPrice: Number.isFinite(min) ? Math.floor(min) : 0,
         maxPrice: Number.isFinite(max) && max >= min ? Math.ceil(max) : DEFAULT_MAX_PRICE,
       });
+    } catch (error) {
+      console.error("Filter options load failed:", error);
+      setOptionsError("Não foi possível carregar as opções dos filtros.");
     } finally {
       setOptionsLoading(false);
     }
@@ -79,6 +85,10 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (error) throw error;
       setResults((data ?? []) as any[]);
       setTotalResults(count ?? 0);
+      setError(null);
+    } catch (error) {
+      console.error("Filtered products load failed:", error);
+      setError("Não foi possível carregar os produtos. Verifique sua conexão e tente novamente.");
     } finally {
       setLoading(false);
     }
@@ -97,5 +107,5 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
   }, [updateURL]);
   const activeFilterCount = useMemo(() => filters.categories.length + filters.marketplaces.length + (filters.minPrice > availableFilters.minPrice ? 1 : 0) + (filters.maxPrice < availableFilters.maxPrice ? 1 : 0) + (filters.minDiscount > 0 ? 1 : 0) + (filters.minRating > 0 ? 1 : 0) + (filters.freeShipping ? 1 : 0) + (filters.bestOffer ? 1 : 0), [availableFilters, filters]);
   const clearFilters = useCallback(() => { const next = { ...defaults, minPrice: availableFilters.minPrice, maxPrice: availableFilters.maxPrice }; setFiltersState(next); updateURL(next); }, [availableFilters.maxPrice, availableFilters.minPrice, updateURL]);
-  return { filters, setFilters, availableFilters, results, totalResults, loading, optionsLoading, activeFilterCount, clearFilters };
+  return { filters, setFilters, availableFilters, results, totalResults, loading, optionsLoading, error, optionsError, retry: applyFilters, retryOptions: loadOptions, activeFilterCount, clearFilters };
 }
