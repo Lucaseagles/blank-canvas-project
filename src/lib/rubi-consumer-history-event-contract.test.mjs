@@ -77,3 +77,17 @@ test("consumer alerts use customer-facing language and avoid unsupported real-ti
   assert.match(alerts, /Acompanhe os alertas de preço que você configurou e as notificações da sua conta/);
   assert.doesNotMatch(alerts, /Rastreamento em tempo real|MONITOR DE PREÇO ATIVO/);
 });
+
+
+test("global route errors are localized and do not expose raw internal exception messages", () => {
+  const root = readFileSync(new URL("../routes/__root.tsx", import.meta.url), "utf8");
+  const error = readFileSync(new URL("../components/ui/PremiumError.tsx", import.meta.url), "utf8");
+  assert.match(root, /title="Algo deu errado"/);
+  assert.match(root, /Ocorreu um problema inesperado ao abrir esta página/);
+  assert.doesNotMatch(root, /message=\{error instanceof Error \? error\.message/);
+  assert.match(root, /title="Página não encontrada"/);
+  assert.match(root, /Não encontramos esta página/);
+  assert.match(error, /Tentar novamente/);
+  assert.match(error, /Voltar ao início/);
+  assert.doesNotMatch(error, /System Anomaly|Recalibrate|Return to Base|Sentinel Active/);
+});
