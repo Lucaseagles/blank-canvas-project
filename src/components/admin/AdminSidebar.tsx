@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, ShoppingBag, Play, Store, Folders, Settings, Users, Target, BarChart3, Megaphone, Send, Bell, Gift, GitBranch, ShieldCheck, Mail, MessageSquare, LogOut, Video, Package, ClipboardCheck, Headphones, LineChart, Sparkles, Network, Workflow, Lightbulb, Brain, Activity, CalendarClock, SlidersHorizontal, ImageIcon, BadgeCheck, Share2, WandSparkles, Wallet } from "lucide-react";
+import { LayoutDashboard, ShoppingBag, Play, Store, Folders, Settings, Users, Target, BarChart3, Megaphone, Send, Bell, Gift, GitBranch, ShieldCheck, Mail, MessageSquare, LogOut, Video, Package, ClipboardCheck, Headphones, LineChart, Sparkles, Network, Workflow, Lightbulb, Brain, Activity, CalendarClock, SlidersHorizontal, ImageIcon, BadgeCheck, Share2, WandSparkles, Wallet, Palette } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
