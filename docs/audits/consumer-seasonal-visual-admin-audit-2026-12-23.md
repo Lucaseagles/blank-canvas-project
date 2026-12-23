@@ -130,3 +130,152 @@ Cada fatia precisa de PR, testes e revisão próprios. Não declarar a central s
 - `supabase/migrations/20261114020000_rubi_story_storefront_writes_atomic_audit.sql`
 
 **Conclusão de auditoria:** a base de banners, conteúdo editorial e Stories tem controles auditados importantes; a lacuna principal é a orquestração visual sazonal transversal, incluindo tema/presets, preview completo, publicação coordenada e rollback. Esta documentação não afirma que essas capacidades já estejam implementadas.
+
+
+## 8. Auditoria ampliada — experiência completa do consumidor final
+
+Esta ampliação percorre a estrutura global e as rotas centrais do consumidor. O objetivo é que o futuro pacote visual tenha alcance transversal, sem confundir mudança de aparência com mudança de lógica, catálogo ou permissão.
+
+### 8.1 Casca global e navegação
+
+| Elemento | Evidência no código | Lacuna visual sazonal |
+|---|---|---|
+| Casca global | `src/routes/__root.tsx` monta Navbar, Footer, BottomNav, popups e suporte flutuante; o documento raiz define `html.dark` e `theme-color` | Não há evidência de um único contrato de campanha aplicado à casca inteira; a classe global e o meta theme-color precisam ser tratados com fallback e preview. |
+| Navbar | `src/components/layout/Navbar.tsx` consome identidade pública e reúne busca, loja, favoritos, notificações e menu | Não há prova de tokens sazonais centralizados para logo/nome, fundo, bordas, estados ativos e menu mobile. |
+| Bottom navigation | `src/components/layout/BottomNav.tsx` define cinco destinos fixos: Início, Feed, Vídeos, Favoritos e Perfil | Ícones, rótulos, superfícies, destaque e safe-area precisam permanecer legíveis e consistentes em cada preset. |
+| Footer | Montado na casca global | Deve entrar na prévia de página longa; não foi comprovado editor sazonal próprio. |
+| Suporte e popups | Montados na casca global | Campanha não pode encobrir o suporte, consentimentos, avisos, controles de fechar ou ações críticas. |
+
+### 8.2 Rotas e superfícies públicas
+
+| Área / rota | Composição identificada | O que a central visual deve permitir |
+|---|---|---|
+| Home `/` | Hero, identidade da marca, feed personalizado, categorias, banners, ofertas, seções Store, movimentos aprovados e merchandising sazonal | Preview completo e edição coordenada do hero, ordem/visibilidade de módulos permitidos, fundos, tipografia, banners e destaques. |
+| Feed `/feed` | Hero de experiência, entrada da Store, navegação para vídeos, guia de conversão, prateleira demo, movimentos e cards de produto | Preset de feed, cabeçalho, módulos editoriais e cards; preservar personalização, origem e dados de cada produto. |
+| Vídeos `/videos` | Feed vertical, player, marcos sociais, produtos vinculados, salvar/compartilhar e prateleira de demonstração | Skin de player, fundo, controles, overlays, etiquetas e cartões relacionados; nunca alterar vídeo, vínculo, métricas ou direitos por efeito visual. |
+| Categorias `/categories` | Busca, filtros, categorias e cartões | Variação visual de tiles, ícones/imagens, estados de filtro e cabeçalho; taxonomia, IDs, contagens e filtros permanecem intactos. |
+| Ofertas `/deals` | Cabeçalho, filtros visuais e grade de produtos | Tema de campanha e destaques editoriais sem mudar preço, desconto, disponibilidade ou ordenação comercial. |
+| Em alta `/trending` | Métricas de interesse e ProductCard | Estilo do cabeçalho, badges e cards sem manipular ranking ou sinais de engajamento. |
+| Busca `/search` | Busca, sugestões e resultados | Estados vazio/carregando/erro, filtros, chips e resultados responsivos. |
+| Favoritos `/favorites` | Cabeçalho próprio, vídeos salvos e produtos favoritos | Aplicar tema sem quebrar estado autenticado, listas, ações ou mensagens vazias. |
+| Histórico `/history` | Produtos e vídeos vistos, estados e ações de histórico | Tema de lista, linha temporal, estados vazios e controles; não alterar privacidade nem apagar registros. |
+| Alertas `/alerts` | Alertas de preço, notificações e abas | Estilizar abas, estados lido/não lido, cartões e avisos sem modificar alertas ou preferências. |
+| Perfil `/profile` | Dados, preferências, gamificação, atividade, loja/perfil e configurações | Identidade sazonal sem alterar preferências pessoais, autenticação, dados ou consentimentos. |
+| RUBI Store `/hub-shop` | Catálogo próprio, categorias de interesse, busca/ordenação, Stories, prateleiras e seções | Tema da loja, hero, navegação interna, filtros, cartões e módulos editoriais. Preservar a separação entre `hub_products` e `products`. |
+| Produto RUBI Store `/hub-product/$productId` | Detalhe, vídeos, favoritos, pré-checkout, movimentos, sugestões, Stories e prova de atividade | Preview do detalhe e seus estados; identidade visual não pode alterar checkout externo, preço, estoque, atribuição ou prova de compra. |
+| RUBI Stories | `RubiStorefrontStories` exibe vídeos aprovados, capa, título, produto e preço | Tema do trilho e dos cards, moldura e elementos editoriais; status de aprovação, direitos e vídeo permanecem canônicos. |
+
+**Nota de cobertura:** os arquivos acima foram localizados na branch da Sprint. Esta auditoria é uma revisão estática de composição e contratos visíveis; não substitui E2E de cada rota, validação visual executada em navegador nem inspeção de todos os estados de cada componente.
+
+### 8.3 Inconsistências visuais concretas que justificam a central
+
+- A home contém um hero com cores e gradientes definidos diretamente no componente.
+- Favoritos possui um cabeçalho com outra paleta fixa.
+- O merchandising sazonal resolve paleta pelo texto do slug da coleção.
+- A casca global declara tema escuro e uma cor de barra do navegador fixa.
+- Categorias já têm campos de imagem/cor/ícone e editor administrativo próprio, mas isso não prova ligação com uma campanha transversal.
+- Navbar e BottomNav possuem estruturas e estados próprios; não são controlados pelos editores de banner ou coleção.
+- A RUBI Store possui Stories e seções próprias, com aparência distinta da área de descoberta geral.
+
+Essas evidências indicam fragmentação visual. A central deve compor tokens e variantes compartilhados, não reescrever cada rota nem impor um tema que prejudique a leitura.
+
+## 9. Especificação da primeira campanha: Natal RUBI 2026 — rascunho editável
+
+**Estado correto nesta PR: especificação de campanha, não ativada e não publicada.** O objetivo é preparar um primeiro pacote que sirva de teste real para a futura central, sem afirmar que a vitrine pública já mudou.
+
+### 9.1 Direção criativa sugerida
+
+- Nome: **Natal RUBI — Presentes que aproximam**.
+- Personalidade: acolhedora, premium, festiva e contemporânea; evitar excesso de elementos infantis ou poluição visual.
+- Paleta inicial sugerida: verde pinho profundo, ameixa RUBI, dourado quente, marfim e um vermelho vinho usado apenas como acento.
+- Tipografia: manter famílias já aprovadas no produto; usar hierarquia editorial, sem introduzir fontes remotas arbitrárias.
+- Elementos: brilho discreto, estrelas/ornamentos geométricos, fitas e molduras leves; movimento apenas sutil e sempre respeitando `prefers-reduced-motion`.
+- Fotografia: presentes e produtos reais com direitos confirmados; não inventar disponibilidade, desconto ou selo de oferta.
+
+### 9.2 Superfícies a incluir no pacote de Natal
+
+1. Casca global: Navbar, Footer, BottomNav, fundo, superfícies e cor de navegador.
+2. Home: hero natalino, banners e ordem dos módulos permitidos.
+3. Feed: cabeçalho, trilhos editoriais e cards.
+4. Vídeos: cabeçalho, molduras, controles e cartões de produto associado.
+5. Categorias: tiles, ícones/imagens e filtros.
+6. Ofertas e Em alta: cabeçalhos e destaques editoriais sem alterar sinais comerciais.
+7. Busca, Favoritos, Histórico e Alertas: campos, abas, estados vazios e listas.
+8. Perfil: cabeçalho, módulos visuais e gamificação, sem alterar dados pessoais.
+9. RUBI Store: hero, coleções existentes, Stories aprovados, categorias e cards.
+10. Produto RUBI Store: identidade do detalhe e pré-checkout, preservando integralmente o fluxo externo e seus avisos.
+
+### 9.3 Campos editáveis que o Owner deverá receber na central futura
+
+- Nome interno e título público da campanha.
+- Rascunho / em revisão / agendada / ativa / encerrada / arquivada.
+- Data/hora de início e fim, fuso explicitamente exibido.
+- Prioridade e regra de conflito com outras campanhas.
+- Superfícies incluídas/excluídas.
+- Preset visual base e tokens permitidos por superfície.
+- Referências aos banners, coleções, categorias e Stories já existentes.
+- Ativos desktop/mobile, texto alternativo, foco/crop e links.
+- Prévia desktop/tablet/mobile por rota e visão de jornada.
+- Checklist de contraste, acessibilidade, mídia, links, conteúdo e fallback.
+- Motivo da publicação, autor, revisão, histórico antes/depois e ação de rollback.
+
+### 9.4 Limites obrigatórios da campanha
+
+A campanha de Natal não pode criar ou alterar produtos, preço, desconto, disponibilidade, catálogo, status editorial, direitos de vídeo, identidade do usuário, consentimentos, regras de recomendação, ranking, atribuição, pré-checkout, checkout ou confirmação de pagamento. Ela controla apresentação e referências a conteúdo já existente.
+
+### 9.5 Critérios de aceite específicos do Natal
+
+- A campanha nasce como rascunho privado e não muda a experiência pública.
+- Cada superfície incluída tem preview real em três larguras e estados de carregamento/erro/vazio.
+- Ativos ausentes ou configuração inválida fazem fallback para o tema base.
+- O calendário e a prioridade são determinísticos, inclusive em sobreposição.
+- Publicação e rollback são operações auditadas e versionadas.
+- O tema pode ser editado sem duplicar banners, coleções, categorias, Stories ou produtos.
+- Testes provam que os dados e ações comerciais permanecem idênticos antes/depois da troca de skin.
+- A campanha só é considerada aplicada quando houver prova de ativação no ambiente alvo e inspeção visual; esta PR não fornece essa prova.
+
+## 10. Matriz ampliada de implementação e evidência
+
+| Fatia | Entrega | Evidência exigida antes de aprovar |
+|---|---|---|
+| A — Inventário e navegação | Central única com links para editores existentes e mapa de superfícies | Revisão Owner, rotas sem duplicação, autorização server-side. |
+| B — Preview | Preview real e isolado por rota/dispositivo | Testes de dados de rascunho, viewport, navegação e estados; sem publicar rascunho. |
+| C — Tokens/presets | Contrato visual tipado, presets versionados e fallback | Testes de schema, contraste, escopo por superfície e ausência de CSS arbitrário. |
+| D — Natal rascunho | Pacote Natal 2026 editável, privado e completo | Snapshot/preview de todas as rotas incluídas; prova de não exposição pública. |
+| E — Agendamento | Ativação/expiração, prioridade e conflitos | Testes de UTC, limites de data, concorrência e sobreposição. |
+| F — Auditoria/rollback | Histórico imutável e restauração como nova versão | Testes de autorização, before/after, conflito de revisão e rollback repetido. |
+| G — Qualidade integrada | E2E consumer desktop/mobile/tablet, acessibilidade e regressão | Todos os gates no mesmo SHA integrado da Sprint; revisão funcional e visual. |
+
+## 11. Pontos ainda não autorizados ou não comprovados
+
+- Não foi demonstrado no código atual um armazenamento versionado de campanha global com presets, agenda e rollback; a implementação completa pode exigir novo contrato persistente e avaliação de migração.
+- A Sprint atual proíbe migração/DDL e alterações de produção. Portanto, não se deve improvisar persistência em tabelas de configuração sem contrato aprovado nem usar localStorage como fonte de verdade de campanha pública.
+- Não foi comprovado um modo de preview que substitua a campanha pública apenas na sessão administrativa. Isso precisa ser implementado e testado antes de qualquer publicação.
+- Não foi realizada inspeção E2E em navegador nem verificação visual real de todos os dispositivos.
+- Nenhuma campanha de Natal foi ativada nesta auditoria.
+
+## 12. Arquivos adicionais revisados
+
+- `src/routes/__root.tsx`
+- `src/routes/index.tsx`
+- `src/routes/feed.tsx`
+- `src/routes/videos.tsx`
+- `src/routes/categories.tsx`
+- `src/routes/deals.tsx`
+- `src/routes/trending.tsx`
+- `src/routes/favorites.tsx`
+- `src/routes/history.tsx`
+- `src/routes/alerts.tsx`
+- `src/routes/profile.tsx`
+- `src/routes/hub-shop.tsx`
+- `src/routes/hub-product.$productId.tsx`
+- `src/components/layout/Navbar.tsx`
+- `src/components/layout/BottomNav.tsx`
+- `src/components/product/CategoryStrip.tsx`
+- `src/categories/CategoriesPage.tsx`
+- `src/routes/admin/categories.tsx`
+- `src/components/admin/AdminSidebar.tsx`
+- `src/components/store/RubiStorefrontStories.tsx`
+- `src/components/store/RubiStorefrontSections.tsx`
+
+**Conclusão ampliada:** o escopo sazonal correto é a experiência inteira do consumidor final, incluindo a casca de navegação e todas as rotas listadas, e não apenas a home ou a RUBI Store. A primeira campanha deve ser Natal RUBI 2026, preparada como rascunho editável e isolado. A ativação pública depende da implementação da camada persistente autorizada, preview seguro, publicação auditada e validação integrada; nenhum desses estados deve ser presumido.
