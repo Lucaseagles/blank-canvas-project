@@ -195,3 +195,14 @@ A área do consumidor final estará concluída quando o Owner puder administrar,
 
 ### Precisão do inventário de rotas — 23/12/2026
 A auditoria do código confirmou que alertas usam `/alerts` (não `/notifications`); pré-checkout de indicação usa `/r/$code` e renderiza `RubiPreCheckout`; o fluxo Store usa o mesmo componente em `/hub-product/$productId`; o retorno é observado na página do produto, sem rota independente `/checkout/return` comprovada; e o suporte é a `SupportFloatingBubble` global montada em `src/routes/__root.tsx`, sem rota `/support`. A matriz foi atualizada para descrever rotas e componentes reais, sem inventar endpoints. Esta atualização documental ainda requer validação integrada.
+
+## Snapshot operacional que prevalece — 23/12/2026
+
+Este snapshot substitui os estados históricos anteriores desta matriz quando houver divergência:
+
+- #488 está aberta, Draft, base `main`, HEAD validado `cbb95c1c030d758153673958f15a5d0b500ab3d8`; não mesclada.
+- Das 12 PRs filhas, 9 (#489–#494, #496, #497 e #499) estão fechadas e mescladas na branch central. #495, #498 e #500 seguem abertas e não mergeable; o conteúdo útil foi reconciliado seletivamente na central, mas as PRs originais não contam como mescladas.
+- Os quatro workflows integrados no HEAD acima passaram. O relatório E2E delimitado registra 8/8 testes aprovados, incluindo jornada autenticada do consumidor em mobile/desktop. Isso não cobre todas as 18 superfícies, todos os estados ou todos os breakpoints.
+- O catálogo local registrou 144 tabelas, nenhuma com RLS desabilitada e nenhuma política de escrita irrestrita para PUBLIC. A ausência de política RLS em tabelas específicas é fail-closed para acesso por linha; não deve ser descrita isoladamente como exposição. O snapshot não é produção.
+- Permanecem pendentes os gates G3 (inspeção visual real em três breakpoints), G4 (revisão manual de acessibilidade), G7 (E2E abrangente das jornadas públicas e estados), complementação dos testes RPC sob roles anon/authenticated e revisão independente. G9 está parcialmente demonstrado para o conjunto de testes executado neste SHA, mas não para a matriz completa. G10 não autorizado nem executado.
+- Não declarar o consumidor 100% concluído nem elevar a nota de maturidade com base apenas nesses gates automatizados.
