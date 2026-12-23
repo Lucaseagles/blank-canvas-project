@@ -56,6 +56,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
   const [inviteOpen, setInviteOpen] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [checkoutTrackingWarning, setCheckoutTrackingWarning] = useState(false);
   const [inviteEligible, setInviteEligible] = useState(false);
   const [authenticatedUserId, setAuthenticatedUserId] = useState<string | null>(null);
   const [returnAttempt, setReturnAttempt] = useState<{ id: string; origin: "store" | "partner" } | null>(null);
@@ -245,6 +246,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
     if (!checkout?.ready || redirecting) return;
     setRedirecting(true);
     setCheckoutError(null);
+    setCheckoutTrackingWarning(false);
     try {
       // Never trust the cached availability: an owner can disable a product,
       // revoke a supplier or replace an approved URL while this page is open.
@@ -268,7 +270,9 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           p_origin: origin,
         });
         if (!error && typeof data === "string") serverAttemptId = data;
+        else setCheckoutTrackingWarning(true);
       } catch {
+        setCheckoutTrackingWarning(true);
         // Checkout remains available; without a server intent, no declaration
         // can be offered or accepted after the browser returns.
       }
@@ -369,6 +373,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
               Frete, entrega e pagamento são informados no checkout principal do fornecedor.
             </p>
             {checkoutError && <p role="alert" className="text-xs text-destructive">{checkoutError}</p>}
+            {checkoutTrackingWarning && <p role="status" className="text-xs text-muted-foreground">O checkout pode continuar, mas não conseguimos registrar esta tentativa para acompanhamento no RUBI. A compra e o pagamento continuam sendo tratados pelo fornecedor.</p>}
             {readiness.isLoading && <p role="status" className="text-xs text-muted-foreground">Verificando disponibilidade do checkout...</p>}
             {readiness.isError && <p role="alert" className="text-xs text-destructive">Não foi possível verificar o checkout. Tente novamente.</p>}
             <Button className="h-12 w-full" disabled={!ready || redirecting} onClick={() => void continueToSupplier()}>
