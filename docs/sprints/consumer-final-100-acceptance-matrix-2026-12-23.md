@@ -296,3 +296,38 @@ A auditoria da função server-side confirmou middleware de autenticação e fil
 - Próxima validação: testar favorito adicionar/remover/duplicidade, conta A versus conta B, produto Marketplace versus hub_product, remoção de produto desativado e consistência após refresh. Avaliações: validar origem, datas, conteúdo vazio e comportamento com nota sem quantidade.
 
 **Snapshot da rodada:** alteração de favoritos e teste na branch central; sem execução de teste/build/CI confirmada neste SHA. Não há evidência para aumentar a pontuação de aceite ainda.
+
+## Registro de evidência E2E consumer-first — 23/12/2026
+
+### Execução confirmada no HEAD `2dfc759a9c251bf0ad017b7b07459c8be95dccb1`
+
+- Workflow: `RUBI Local Authenticated E2E — Four Profiles`, run [51457466486](https://github.com/Lucaseagles/blank-canvas-project/actions/runs/51457466486).
+- Job `authenticated-local` (ID `159015324693`): `completed / success`.
+- Relatório Playwright autenticado: **8 esperados, 8 aprovados, 0 inesperados, 0 ignorados e 0 flaky**.
+- Cobertura efetivamente registrada:
+  1. Master cria, publica, edita e retira produto visível na loja do consumidor.
+  2. Novo consumidor confirma e-mail, conclui onboarding e retorna ao Feed no login seguinte.
+  3. Consumidor autentica e alcança jornada protegida em mobile.
+  4. Mesmo fluxo autenticado em desktop.
+  5. Story aprovada → produto correspondente → limite HTTPS do checkout oficial permitido em mobile.
+  6. Mesmo limite de navegação em desktop.
+  7. Story com revisão obsoleta é ocultada no mobile.
+  8. Mesmo bloqueio de revisão obsoleta no desktop.
+- O gate rejeita relatórios incompletos e exige pelo menos seis verificações da jornada, sem falhas, skips ou flakiness.
+- Evidência sanitizada publicada: artefato `rubi-local-e2e-sanitized-evidence` (ID `17716320430`); catálogo administrativo read-only local: `rubi-local-admin-audit-catalog` (ID `17715862298`).
+- O Supabase local descartável foi encerrado e descartado com sucesso.
+
+### Limite da aprovação
+
+Este gate comprova os oito cenários acima, no banco local descartável e no SHA indicado. **Não** cobre sozinho as 18 superfícies listadas nesta matriz, todos os estados de erro/vazio, a jornada anônima completa, tablet, inspeção visual manual, teclado/leitor de tela, execução em dispositivos físicos ou compra/pagamento real no Kairos. Os perfis merchant, partner e Master não tiveram suas jornadas autenticadas completas como parte desta milestone; foram adiados e não bloqueiam a etapa consumer-first.
+
+### Estado dos gates de 100%
+
+- E2E automatizada delimitada mobile/desktop: **aprovada**.
+- Build/TypeScript/ESLint e workflows integrados no mesmo HEAD: **aprovados pelos quatro workflows complementares**, além do workflow E2E, no SHA acima.
+- Homologação visual/funcional manual das superfícies e estados críticos: **pendente**.
+- Testes complementares de execução anon/authenticated para RPCs permitidas e negadas: **pendentes**.
+- Cobertura E2E ampliada por superfície (incluindo busca, favoritos, histórico, alertas, suporte, detalhes Marketplace e RUBI Store, vídeo e estados de recuperação): **pendente**.
+- Revisão independente registrada: **pendente**.
+
+**Conclusão:** milestone automatizada E2E consumer-first aprovada; matriz de aceitação permanece em evolução e não deve receber 100% nem aumento de pontuação com base apenas neste gate. PR #488 permanece Draft e não mesclada; nenhuma alteração em `main` ou Supabase de produção.
