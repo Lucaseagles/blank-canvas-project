@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, ArrowUpRight, CheckCircle2, ClipboardCheck, Eye, LockKeyhole, Palette, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, CheckCircle2, ClipboardCheck, Eye, LockKeyhole, Palette } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
