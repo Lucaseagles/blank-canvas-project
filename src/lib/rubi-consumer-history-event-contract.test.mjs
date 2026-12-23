@@ -102,3 +102,15 @@ test("global route errors are localized and do not expose raw internal exception
   assert.match(error, /Voltar ao início/);
   assert.doesNotMatch(error, /System Anomaly|Recalibrate|Return to Base|Sentinel Active/);
 });
+
+ 
+test("price alert trigger compares OLD and NEW product prices instead of OLD on a history INSERT", () => {
+  const migration = readFileSync(new URL("../../supabase/migrations/20261223194500_rubi_price_alert_product_update_trigger.sql", import.meta.url), "utf8");
+  assert.match(migration, /DROP TRIGGER IF EXISTS on_price_drop ON public\.price_history/);
+  assert.match(migration, /NEW\.current_price < OLD\.current_price/);
+  assert.match(migration, /AFTER UPDATE OF current_price ON public\.products/);
+  assert.match(migration, /NEW\.current_price <= pa\.target_price/);
+  assert.match(migration, /INSERT INTO public\.notifications/);
+  assert.match(migration, /SET triggered_at = now\(\),\s*is_active = false/);
+  assert.doesNotMatch(migration, /NEW\.price < OLD\.price/);
+});
