@@ -120,3 +120,16 @@ test("consumer price alert notification type uses the price-drop visual treatmen
   const alerts = readFileSync(new URL("../routes/alerts.tsx", import.meta.url), "utf8");
   assert.match(alerts, /notif\.type === 'price_drop' \|\| notif\.type === 'price_alert'/);
 });
+
+ 
+test("price alert repair preserves the existing price history writer and uses product price updates", () => {
+  const historyMigration = readFileSync(new URL("../../supabase/migrations/20260820232333_6baef9b7-155b-4b1f-91d8-69c50597c369.sql", import.meta.url), "utf8");
+  const alertMigration = readFileSync(new URL("../../supabase/migrations/20261223194500_rubi_price_alert_product_update_trigger.sql", import.meta.url), "utf8");
+  assert.match(historyMigration, /CREATE OR REPLACE FUNCTION record_price_history\(\)/);
+  assert.match(historyMigration, /AFTER INSERT OR UPDATE ON public\.products/);
+  assert.match(historyMigration, /INSERT INTO public\.price_history \(product_id, price\)/);
+  assert.match(alertMigration, /DROP TRIGGER IF EXISTS on_price_drop ON public\.price_history/);
+  assert.match(alertMigration, /CREATE TRIGGER on_product_price_drop/);
+  assert.match(alertMigration, /AFTER UPDATE OF current_price ON public\.products/);
+  assert.doesNotMatch(alertMigration, /CREATE TABLE/i);
+});
