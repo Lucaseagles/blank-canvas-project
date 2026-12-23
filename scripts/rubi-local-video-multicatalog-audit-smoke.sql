@@ -115,6 +115,37 @@ begin
   end;
   if not v_failed then raise exception 'QA failure: cross-catalog-shaped reference was accepted'; end if;
 
+  -- Duplicate RUBI Store refs must fail closed independently of Marketplace uniqueness.
+  v_failed := false;
+  begin
+    perform public.rubi_manage_video_multicatalog_audited(
+      'save',null,
+      jsonb_build_object('title','Duplicate Hub refs QA','status','draft','external_url','https://cdn.example.test/duplicate-hub.mp4'),
+      jsonb_build_array(
+        jsonb_build_object('source_kind','hub_product','hub_product_id',v_hub::text),
+        jsonb_build_object('source_kind','hub_product','hub_product_id',v_hub::text)
+      ),v_master
+    );
+  exception when others then
+    if sqlerrm <> 'Duplicate RUBI Store product association' then raise; end if;
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'QA failure: duplicate RUBI Store reference was accepted'; end if;
+
+  -- A nonexistent RUBI Store UUID must not be accepted as a valid product.
+  v_failed := false;
+  begin
+    perform public.rubi_manage_video_multicatalog_audited(
+      'save',null,
+      jsonb_build_object('title','Unknown Hub product QA','status','draft','external_url','https://cdn.example.test/unknown-hub.mp4'),
+      jsonb_build_array(jsonb_build_object('source_kind','hub_product','hub_product_id',gen_random_uuid()::text)),v_master
+    );
+  exception when others then
+    if sqlerrm <> 'RUBI Store product does not exist or is inactive' then raise; end if;
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'QA failure: nonexistent RUBI Store product was accepted'; end if;
+
   -- Inactive Marketplace products must not be newly associated.
   insert into public.products(id,title,current_price,status,slug)
   values(gen_random_uuid(),'RUBI QA inactive video Marketplace product',29.90,'inactive',
