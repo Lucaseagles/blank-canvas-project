@@ -187,8 +187,8 @@ Essas evidências indicam fragmentação visual. A central deve compor tokens e 
 ### 9.1 Direção criativa sugerida
 
 - Nome: **Natal RUBI — Presentes que aproximam**.
-- Personalidade: acolhedora, premium, festiva e contemporânea; evitar excesso de elementos infantis ou poluição visual.
-- Paleta inicial sugerida: verde pinho profundo, ameixa RUBI, dourado quente, marfim e um vermelho vinho usado apenas como acento.
+- Personalidade: neutra para todos os públicos, premium, festiva e contemporânea; preservar a identidade azul e preta do Hub Eagles e evitar excesso de elementos infantis ou poluição visual.
+- Paleta aprovada como direção visual do consumidor: azul-marinho e preto como base do Hub Eagles, azul luminoso/azul-claro para destaque e interação, prata/azul-gelo para superfícies e textos, com pequenos detalhes dourados natalinos. Não usar rosa, ameixa, vinho ou verde como cores dominantes.
 - Tipografia: manter famílias já aprovadas no produto; usar hierarquia editorial, sem introduzir fontes remotas arbitrárias.
 - Elementos: brilho discreto, estrelas/ornamentos geométricos, fitas e molduras leves; movimento apenas sutil e sempre respeitando `prefers-reduced-motion`.
 - Fotografia: presentes e produtos reais com direitos confirmados; não inventar disponibilidade, desconto ou selo de oferta.
