@@ -56,3 +56,13 @@ test("product reviews do not claim verification without a verifiable source cont
   assert.doesNotMatch(source, />Verificado</);
   assert.doesNotMatch(source, /Média baseada em dados reais do marketplace/);
 });
+
+
+test("Marketplace favorite toggle fails closed on lookup error and verifies removal", () => {
+  const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
+  const toggle = engagement.slice(engagement.indexOf("export const toggleFavorite"), engagement.indexOf("export const toggleHubFavorite"));
+  assert.match(toggle, /data: existing, error: lookupError/);
+  assert.match(toggle, /if \(lookupError\) throw lookupError/);
+  assert.match(toggle, /\.delete\(\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(toggle, /if \(!deleted\) throw new Error/);
+});
