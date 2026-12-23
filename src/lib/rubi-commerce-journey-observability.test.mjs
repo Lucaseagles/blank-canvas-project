@@ -102,5 +102,8 @@ test("consumer purchase declaration is authenticated, correlated and never payme
   assert.match(declarationMigration, /ae\.metadata->>'journey_attempt_id' = p_journey_attempt_id::text/);
   assert.match(declarationMigration, /unknown_hub_product/);
   assert.match(declarationMigration, /from public\.hub_products hp where hp\.id = p_product_id/);
+  assert.match(precheckout, /declarationError, setDeclarationError/);
+  assert.match(precheckout, /setDeclarationError\(null\)/);
+  assert.match(precheckout, /declarationError && <p role="alert"/);
 
 });
