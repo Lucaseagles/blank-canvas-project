@@ -33,4 +33,5 @@ test("consumer home premium polish is subtle, interaction-led, and accessible", 
   assert.ok(home.includes("rubi-consumer-hero"));
   assert.ok(home.includes("rubi-premium-button"));
   assert.ok(home.includes("rubi-discovery-tile"));
+  assert.equal((home.match(/rubi-discovery-tile/g) ?? []).length, 4);
 });
