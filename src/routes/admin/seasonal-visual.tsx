@@ -16,7 +16,7 @@ const surfaces = [
   { name: "Favoritos e Histórico", detail: "Listas, vídeos salvos, linha temporal e estados.", route: "/favorites", scope: "Relacionamento" },
   { name: "Alertas e Perfil", detail: "Abas, notificações, preferências e módulos pessoais.", route: "/profile", scope: "Relacionamento" },
   { name: "RUBI Store", detail: "Catálogo oficial, coleções, Stories e prateleiras.", route: "/hub-shop", scope: "Loja própria" },
-  { name: "Produto RUBI Store", detail: "Detalhe, vídeos, sugestões e pré-checkout.", route: "/hub-shop", scope: "Loja própria" },
+  { name: "Ficha de produto RUBI Store", detail: "Detalhe, vídeos, sugestões e pré-checkout em /hub-product/$productId; a entrada pública para escolher um produto é a RUBI Store.", route: "/hub-shop", scope: "Loja própria" },
 ] as const;
 
 const controls = [
