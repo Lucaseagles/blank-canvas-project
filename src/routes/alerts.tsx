@@ -30,6 +30,7 @@ export const Route = createFileRoute("/alerts")({
 function AlertsPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "read">("all");
   
   const getAlertsFn = useServerFn(getPriceAlerts);
@@ -39,25 +40,36 @@ function AlertsPage() {
   const markAllReadFn = useServerFn(markAllNotificationsRead);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUserId(data.session?.user?.id ?? null);
+    let active = true;
+    let authEventSeen = false;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active || authEventSeen) return;
+      setUserId(error ? null : data.session?.user?.id ?? null);
+      setAuthReady(true);
+    }).catch(() => {
+      if (active && !authEventSeen) {
+        setUserId(null);
+        setAuthReady(true);
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
       setUserId(session?.user?.id ?? null);
+      setAuthReady(true);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => { active = false; sub.subscription.unsubscribe(); };
   }, []);
 
-  const { data: alerts, isLoading: loadingAlerts } = useQuery({
+  const { data: alerts, isLoading: loadingAlerts, isError: alertsError, refetch: refetchAlerts } = useQuery({
     queryKey: ["price-alerts", userId],
     queryFn: () => getAlertsFn(),
-    enabled: !!userId,
+    enabled: authReady && !!userId,
   });
 
-  const { data: notifications, isLoading: loadingNotifs } = useQuery({
+  const { data: notifications, isLoading: loadingNotifs, isError: notificationsError, refetch: refetchNotifications } = useQuery({
     queryKey: ["notifications", userId],
     queryFn: () => getNotifsFn(),
-    enabled: !!userId,
+    enabled: authReady && !!userId,
   });
 
   const deleteAlertMutation = useMutation({
@@ -65,7 +77,8 @@ function AlertsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
       toast.success("Monitor de preço desativado.");
-    }
+    },
+    onError: () => toast.error("Não foi possível desativar este monitor. Tente novamente.")
   });
 
   const markReadMutation = useMutation({
@@ -87,6 +100,10 @@ function AlertsPage() {
 
   const unreadCount = notifications?.filter((notification) => !notification.read).length ?? 0;
   const filteredNotifications = (notifications ?? []).filter((notification) => notificationFilter === "all" || (notificationFilter === "unread" ? !notification.read : notification.read));
+
+  if (!authReady) {
+    return <div role="status" aria-label="Verificando sua conta" className="container mx-auto px-4 py-32 text-center text-muted-foreground">Verificando sua sessão…</div>;
+  }
 
   if (!userId) {
     return (
@@ -135,6 +152,11 @@ function AlertsPage() {
                 <div key={i} className="h-32 rounded-3xl bg-muted/20 animate-pulse border border-glass-border" />
               ))}
             </div>
+          ) : alertsError ? (
+            <section role="alert" className="rounded-3xl border border-dashed p-8 text-center">
+              <p className="font-semibold">Não foi possível carregar seus monitores de preço.</p>
+              <Button type="button" className="mt-4 rounded-xl" onClick={() => void refetchAlerts()}>Tentar novamente</Button>
+            </section>
           ) : alerts && alerts.length > 0 ? (
             <div className="grid gap-4">
               {alerts.map((alert: any) => (
@@ -225,6 +247,11 @@ function AlertsPage() {
                 <div key={i} className="h-20 rounded-2xl bg-muted/20 animate-pulse border border-glass-border" />
               ))}
             </div>
+          ) : notificationsError ? (
+            <section role="alert" className="rounded-3xl border border-dashed p-8 text-center">
+              <p className="font-semibold">Não foi possível carregar suas notificações.</p>
+              <Button type="button" className="mt-4 rounded-xl" onClick={() => void refetchNotifications()}>Tentar novamente</Button>
+            </section>
           ) : filteredNotifications.length > 0 ? (
             <div className="grid gap-3">
               {filteredNotifications.map((notif: any) => (
