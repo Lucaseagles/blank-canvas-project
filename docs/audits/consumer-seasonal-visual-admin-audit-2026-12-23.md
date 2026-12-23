@@ -208,6 +208,10 @@ Essas evidências indicam fragmentação visual. A central deve compor tokens e 
 
 ### 9.3 Campos editáveis que o Owner deverá receber na central futura
 
+- Editor de identidade do consumidor: cor principal (azul de interação), azul secundário, fundo/base, superfície de painéis, texto, borda e acento sazonal; permitir escolher por seletor e/ou código HEX validado, com nomes amigáveis e amostras visuais.
+- Prévia imediata da paleta em banner, apresentação do perfil, RUBI Store, painel de confiança, cards, botões, pop-ups e rodapé; mostrar contraste e alertar combinações ilegíveis.
+- Escopo explícito `consumer` para que alterações não atinjam comerciantes, lojistas, parceiros ou Shadow Master.
+- Salvar como rascunho, comparar com identidade padrão, publicar somente após confirmação Owner e registrar auditoria/rollback; sem CSS arbitrário nem gravação direta pelo navegador.
 - Nome interno e título público da campanha.
 - Rascunho / em revisão / agendada / ativa / encerrada / arquivada.
 - Data/hora de início e fim, fuso explicitamente exibido.
