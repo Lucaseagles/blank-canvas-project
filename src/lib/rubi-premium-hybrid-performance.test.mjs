@@ -44,6 +44,9 @@ test("consumer product cards and category tiles use polished, accessible visual 
   assert.ok(card.includes("rubi-product-card__placeholder"));
   assert.ok(card.includes("Imagem indisponível"));
   assert.ok(card.includes("rubi-product-card__cta"));
+  assert.match(card, /aria-label=\{isFavorited \? "Remover dos favoritos" : "Adicionar aos favoritos"\}/);
+  assert.match(card, /aria-pressed=\{isFavorited\}/);
+  assert.ok(!card.includes("offerScore.toFixed"));
   assert.ok(card.includes("aria-label=\"Imagem do produto indisponível\""));
   assert.ok(categories.includes("rubi-category-tile"));
   assert.ok(css.includes(".rubi-product-card__media"));
