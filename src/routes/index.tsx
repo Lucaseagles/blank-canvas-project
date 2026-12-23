@@ -83,8 +83,8 @@ function ConsumerHome() {
   return (
     <main className="min-h-screen overflow-hidden bg-background pb-24">
       <section aria-labelledby="rubi-home-title" className="relative isolate mx-auto mt-16 w-full max-w-[1440px] px-3 pt-3 sm:mt-20 sm:px-6 lg:px-8">
-        <div className="relative min-h-[520px] overflow-hidden rounded-[2rem] border border-[#d9b2c5]/30 bg-[#fff5ef] shadow-[0_28px_90px_-45px_rgba(83,25,63,.45)] sm:min-h-[560px] lg:min-h-[600px]">
-          <img src="/rubi-consumer-hero.svg" alt="Composição editorial de produtos e presentes em tons de ameixa, rosa e dourado" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <div className="rubi-consumer-hero relative min-h-[520px] overflow-hidden rounded-[2rem] border border-[#d9b2c5]/30 bg-[#fff5ef] shadow-[0_28px_90px_-45px_rgba(83,25,63,.45)] sm:min-h-[560px] lg:min-h-[600px]">
+          <img src="/rubi-consumer-hero.svg" alt="Composição editorial de produtos e presentes em tons de ameixa, rosa e dourado" fetchPriority="high" className="rubi-consumer-hero__image absolute inset-0 h-full w-full object-cover object-center" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#fff8f2]/95 via-[#fff8f2]/82 to-[#fff8f2]/5 sm:via-[#fff8f2]/72" />
           <div className="relative z-10 flex min-h-[520px] max-w-2xl flex-col justify-center px-6 py-12 sm:min-h-[560px] sm:px-10 lg:min-h-[600px] lg:px-16">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#a64d78]/20 bg-white/75 px-4 py-2 text-[10px] font-black uppercase tracking-[.2em] text-[#7d3158] shadow-sm backdrop-blur">
@@ -97,7 +97,7 @@ function ConsumerHome() {
               Achadinhos, ofertas, vídeos e produtos reunidos em uma experiência de descoberta inteligente. Encontre oportunidades, compare informações disponíveis e decida com mais confiança.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-12 rounded-xl bg-[#7e2859] px-6 font-bold text-white shadow-lg shadow-[#7e2859]/20 hover:bg-[#632047]">
+              <Button asChild size="lg" className="rubi-premium-button h-12 rounded-xl bg-[#7e2859] px-6 font-bold text-white shadow-lg shadow-[#7e2859]/20 hover:bg-[#632047]">
                 <Link to="/feed">Explorar descobertas <ArrowRight className="ml-2 h-4 w-4" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="h-12 rounded-xl border-[#a64d78]/30 bg-white/80 px-5 font-bold text-[#632047] hover:bg-white">
@@ -139,7 +139,7 @@ function ConsumerHome() {
           <Button asChild variant="outline" className="rounded-xl"><Link to="/search" search={{ q: "" }}><Search className="mr-2 h-4 w-4" /> Buscar produtos</Link></Button>
         </section>
         <section aria-label="Explore a RUBI" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Link to="/search" search={{ q: "" }} className="group rounded-2xl border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
+          <Link to="/search" search={{ q: "" }} className="rubi-discovery-tile group rounded-2xl border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <Search className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Busca global</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Encontre produtos e compare oportunidades no catálogo disponível.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Buscar agora <ArrowRight className="h-3 w-3" /></span>
           </Link>
@@ -147,7 +147,7 @@ function ConsumerHome() {
             <Video className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Comércio em vídeo</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Descubra produtos por demonstrações e conteúdos relacionados.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Assistir vídeos <ArrowRight className="h-3 w-3" /></span>
           </Link>
-          <Link to="/alerts" className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+          <Link to="/alerts" className="rubi-discovery-tile group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
             <Sparkles className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Alertas de preço</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Acompanhe seus produtos e os sinais de preço registrados pela RUBI.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Ver alertas <ArrowRight className="h-3 w-3" /></span>
           </Link>
