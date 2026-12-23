@@ -347,3 +347,17 @@ A implementação atualmente exposta em `/alerts` permite consultar alertas e ex
 - Correção de copy e teste estão na branch; o teste foi incluído no comando de contrato de jornada do consumidor.
 - A execução do novo teste, build, TypeScript, lint e workflows no HEAD resultante ainda precisa concluir.
 - A E2E de oito cenários anterior não cobre o ciclo de vida integral dos alertas e não pode ser usada para marcar esse critério como aprovado.
+
+
+## Recuperação global de erros e páginas inexistentes — 23/12/2026
+
+### Achados e correções
+- A tela global de erro usava títulos e botões em inglês ("Runtime Anomaly", "Recalibrate", "Return to Base", "Sentinel Active"), incompatíveis com a experiência pt-BR.
+- O Error Boundary global repassava `error.message` diretamente à interface, podendo expor detalhes internos de exceções.
+- A tela de página inexistente também usava texto técnico em inglês.
+- `PremiumError.tsx` agora usa mensagens e ações em português: "Tentar novamente" e "Voltar ao início".
+- `__root.tsx` agora apresenta mensagens genéricas e úteis, sem exibir a mensagem bruta da exceção; a página inexistente também foi localizada.
+- Adicionado teste de contrato ao `rubi-consumer-history-event-contract.test.mjs`, que já integra o comando `test:rubi-consumer-journey-contract`.
+
+### Limite
+A correção estática de texto e exposição de exceção não substitui a validação visual do Error Boundary em mobile/tablet/desktop, nem a execução real de uma rota com erro e de uma rota 404. Esses cenários continuam pendentes para homologação E2E/manual.
