@@ -383,3 +383,12 @@ A correção estática de texto e exposição de exceção não substitui a vali
 - **Ainda não comprovado:** editar alerta, pausar/reativar, política de disparo, frequência de verificação, entrega efetiva de notificação, preferências de canal e E2E completo do ciclo. Esses pontos permanecem pendentes; não representam falha corrigida por esta alteração.
 
 - **Confirmação adicional da origem de notificações:** a migration `20260821021122_b5ad9610-92da-4cb1-bb6d-29b8f83fe4d5.sql` define a função/trigger `handle_price_drop_notification` em `price_history`, que cria linhas em `notifications` e marca os alertas correspondentes como inativos quando a condição de preço é satisfeita. Isso comprova um mecanismo de notificação in-app definido no código de migration; não comprova que essa migration esteja aplicada no ambiente de produção, nem entrega push/e-mail/SMS ou SLA de monitoramento.
+
+ 
+### Correção de defeito no disparo de alertas — 23/12/2026
+
+- **Defeito identificado na migration histórica:** `on_price_drop` era executado `AFTER INSERT ON price_history`, mas a função comparava `NEW.price < OLD.price`. Em um trigger INSERT, `OLD` não representa a linha anterior; portanto, a condição de queda não podia ser avaliada corretamente e o disparo não era confiável.
+- **Correção aditiva preparada nesta branch:** a nova migration `20261223194500_rubi_price_alert_product_update_trigger.sql` remove o trigger antigo de `price_history` e move a avaliação para `AFTER UPDATE OF current_price ON products`, onde compara `OLD.current_price` e `NEW.current_price` diretamente.
+- Quando o preço cai e alcança o alvo, a função cria a notificação in-app e marca o alerta como disparado/inativo na mesma transação do update. Se não atingir o alvo, mantém o alerta ativo.
+- Teste de contrato adicionado para impedir regressão do contexto OLD/NEW e confirmar a nova origem do trigger.
+- **Gate ainda necessário:** aplicar a migration apenas em ambiente descartável/local, executar teste de integração real com queda acima/abaixo do alvo, confirmar isolamento por usuário e validar atomicidade. Esta migration está somente na branch da PR; não foi aplicada ao Supabase de produção.
