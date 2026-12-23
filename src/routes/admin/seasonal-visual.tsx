@@ -66,16 +66,16 @@ function SeasonalVisualAdminPage() {
           <div><p className="text-xs font-black uppercase tracking-[.18em] text-primary">Campanha piloto</p><h2 className="mt-1 text-2xl font-black">Natal RUBI 2026</h2><p className="mt-2 text-sm text-muted-foreground">Direção criativa preparada como referência privada. Ainda não é um tema salvo no banco nem está aplicado ao público.</p></div>
           <Card className="overflow-hidden rounded-[2rem] border-primary/20">
             <div className="grid lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)]">
-              <div className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden bg-gradient-to-br from-[#123d35] via-[#43243f] to-[#7d3448] p-6 text-white sm:p-9">
+              <div className="relative isolate flex min-h-64 flex-col justify-end overflow-hidden bg-gradient-to-br from-[#102b50] via-[#081a32] to-[#030a15] p-6 text-white sm:p-9">
                 <div className="pointer-events-none absolute -right-12 -top-16 -z-10 h-64 w-64 rounded-full border border-[#f4d99b]/30" />
                 <div className="pointer-events-none absolute right-12 top-8 -z-10 h-36 w-36 rounded-full bg-[#e4c17d]/15 blur-2xl" />
-                <Badge className="w-fit border border-[#f3d99b]/40 bg-[#f3d99b]/15 text-[#fff0c8]">Rascunho conceitual · não publicado</Badge>
-                <p className="mt-5 text-xs font-black uppercase tracking-[.2em] text-[#f3d99b]">Natal RUBI · 2026</p>
+                <Badge className="w-fit border border-[#d7b66e]/40 bg-[#d7b66e]/15 text-[#fff0c8]">Rascunho conceitual · não publicado</Badge>
+                <p className="mt-5 text-xs font-black uppercase tracking-[.2em] text-[#b9d9ff]">Natal RUBI · 2026</p>
                 <h3 className="mt-2 max-w-xl text-3xl font-black tracking-tight sm:text-4xl">Presentes que aproximam</h3>
-                <p className="mt-3 max-w-lg text-sm leading-6 text-white/80">Uma atmosfera acolhedora e premium, com verde pinho, ameixa, dourado quente e marfim.</p>
+                <p className="mt-3 max-w-lg text-sm leading-6 text-white/80">Uma atmosfera natalina neutra e premium, mantendo o azul-marinho e preto do Hub Eagles, com azul luminoso, prata e pequenos detalhes dourados.</p>
               </div>
               <div className="space-y-5 p-6 sm:p-8">
-                <div><h3 className="font-bold">Paleta de referência</h3><div className="mt-3 flex gap-2" aria-label="Paleta de cores conceitual do Natal"><span title="Verde pinho" className="h-10 flex-1 rounded-xl bg-[#123d35]" /><span title="Ameixa" className="h-10 flex-1 rounded-xl bg-[#43243f]" /><span title="Dourado" className="h-10 flex-1 rounded-xl bg-[#d7b66e]" /><span title="Marfim" className="h-10 flex-1 rounded-xl border bg-[#fff4df]" /><span title="Vinho" className="h-10 flex-1 rounded-xl bg-[#7d3448]" /></div></div>
+                <div><h3 className="font-bold">Paleta de referência</h3><div className="mt-3 flex gap-2" aria-label="Paleta de cores conceitual do Natal"><span title="Azul-marinho" className="h-10 flex-1 rounded-xl bg-[#102b50]" /><span title="Azul profundo" className="h-10 flex-1 rounded-xl bg-[#081a32]" /><span title="Azul luminoso" className="h-10 flex-1 rounded-xl bg-[#3d8fe8]" /><span title="Prata" className="h-10 flex-1 rounded-xl border bg-[#cbd8e8]" /><span title="Dourado" className="h-10 flex-1 rounded-xl bg-[#d7b66e]" /></div></div>
                 <div className="space-y-2 text-sm"><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Direção visual documentada</p><p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Superfícies do consumidor mapeadas</p><p className="flex items-center gap-2 text-muted-foreground"><Smartphone className="h-4 w-4" /> Preview responsivo global ainda pendente</p><p className="flex items-center gap-2 text-muted-foreground"><CalendarDays className="h-4 w-4" /> Agendamento e publicação ainda pendentes</p></div>
                 <p className="text-xs leading-5 text-muted-foreground">Esta amostra é apenas uma referência visual estática. Não grava campanha, não altera a vitrine e não publica banners ou Stories.</p>
               </div>
