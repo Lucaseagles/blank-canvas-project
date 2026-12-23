@@ -11,12 +11,16 @@ const surfaces = [
   { name: "Feed", detail: "Descoberta personalizada, prateleiras, cards e conteúdo.", route: "/feed", scope: "Descoberta" },
   { name: "Vídeos", detail: "Player, controles, produtos vinculados e trilhos.", route: "/videos", scope: "Video Commerce" },
   { name: "Categorias", detail: "Tiles, imagens, ícones, filtros e estados.", route: "/categories", scope: "Navegação" },
-  { name: "Ofertas e Em alta", detail: "Cabeçalhos, etiquetas e apresentação dos produtos.", route: "/deals", scope: "Descoberta" },
+  { name: "Ofertas", detail: "Ofertas e produtos em destaque do Marketplace.", route: "/offers", scope: "Descoberta" },
   { name: "Busca", detail: "Campo, sugestões, filtros, resultados e estados vazios.", route: "/search", scope: "Descoberta" },
-  { name: "Favoritos e Histórico", detail: "Listas, vídeos salvos, linha temporal e estados.", route: "/favorites", scope: "Relacionamento" },
-  { name: "Alertas e Perfil", detail: "Abas, notificações, preferências e módulos pessoais.", route: "/profile", scope: "Relacionamento" },
+  { name: "Favoritos", detail: "Produtos e conteúdos salvos pelo consumidor.", route: "/favorites", scope: "Relacionamento" },
+  { name: "Alertas", detail: "Acompanhamento de preço, avisos e estados de notificação.", route: "/alerts", scope: "Relacionamento" },
+  { name: "Perfil", detail: "Dados, preferências, atividade e módulos pessoais.", route: "/profile", scope: "Relacionamento" },
+  { name: "Catálogo Marketplace", detail: "Listagem e filtros do catálogo Marketplace; fonte products.", route: "/products", scope: "Marketplace" },
+  { name: "Detalhe Marketplace", detail: "Ficha dinâmica do produto Marketplace; fonte products.", route: "/product/$slug", scope: "Marketplace" },
   { name: "RUBI Store", detail: "Catálogo oficial, coleções, Stories e prateleiras.", route: "/hub-shop", scope: "Loja própria" },
-  { name: "Ficha de produto RUBI Store", detail: "Detalhe, vídeos, sugestões e pré-checkout em /hub-product/$productId; a entrada pública para escolher um produto é a RUBI Store.", route: "/hub-shop", scope: "Loja própria" },
+  { name: "Ficha RUBI Store", detail: "Detalhe dinâmico, vídeos, sugestões e pré-checkout; fonte hub_products.", route: "/hub-product/$productId", scope: "Loja própria" },
+  { name: "Pré-checkout de indicação", detail: "Jornada de indicação antes do redirecionamento ao checkout externo.", route: "/r/$code", scope: "Comercial" },
 ] as const;
 
 const controls = [
@@ -48,7 +52,7 @@ function SeasonalVisualAdminPage() {
         </header>
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Estado da central visual">
-          <Card className="rounded-2xl"><CardContent className="flex items-center gap-3 p-5"><PanelsTopLeft className="h-6 w-6 text-primary" /><div><p className="text-2xl font-black">10</p><p className="text-xs text-muted-foreground">Grupos de superfícies mapeados</p></div></CardContent></Card>
+          <Card className="rounded-2xl"><CardContent className="flex items-center gap-3 p-5"><PanelsTopLeft className="h-6 w-6 text-primary" /><div><p className="text-2xl font-black">{surfaces.length}</p><p className="text-xs text-muted-foreground">Superfícies públicas mapeadas</p></div></CardContent></Card>
           <Card className="rounded-2xl"><CardContent className="flex items-center gap-3 p-5"><CheckCircle2 className="h-6 w-6 text-primary" /><div><p className="text-2xl font-black">4</p><p className="text-xs text-muted-foreground">Editores existentes conectados por atalho</p></div></CardContent></Card>
           <Card className="rounded-2xl"><CardContent className="flex items-center gap-3 p-5"><Eye className="h-6 w-6 text-primary" /><div><p className="text-2xl font-black">0</p><p className="text-xs text-muted-foreground">Previews globais comprovados</p></div></CardContent></Card>
           <Card className="rounded-2xl"><CardContent className="flex items-center gap-3 p-5"><CalendarDays className="h-6 w-6 text-primary" /><div><p className="text-2xl font-black">1</p><p className="text-xs text-muted-foreground">Campanha especificada, não publicada</p></div></CardContent></Card>
@@ -85,7 +89,7 @@ function SeasonalVisualAdminPage() {
         <section className="space-y-4">
           <div><p className="text-xs font-black uppercase tracking-[.18em] text-primary">Mapa da experiência</p><h2 className="mt-1 text-2xl font-black">Onde a campanha deverá chegar</h2></div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {surfaces.map((surface) => <Card key={surface.name} className="rounded-2xl"><CardContent className="p-4"><div className="flex items-center justify-between gap-2"><h3 className="font-bold">{surface.name}</h3><Badge variant="outline">{surface.scope}</Badge></div><p className="mt-2 text-sm leading-5 text-muted-foreground">{surface.detail}</p><a className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline" href={surface.route} target="_blank" rel="noreferrer">Abrir experiência pública <ArrowUpRight className="h-3 w-3" /></a></CardContent></Card>)}
+            {surfaces.map((surface) => <Card key={surface.name} className="rounded-2xl"><CardContent className="p-4"><div className="flex items-center justify-between gap-2"><h3 className="font-bold">{surface.name}</h3><Badge variant="outline">{surface.scope}</Badge></div><p className="mt-2 text-sm leading-5 text-muted-foreground">{surface.detail}</p>{surface.route.includes("$") ? <p className="mt-3 text-xs font-semibold text-muted-foreground">Rota dinâmica: <code>{surface.route}</code></p> : <a className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline" href={surface.route} target="_blank" rel="noreferrer">Abrir experiência pública <ArrowUpRight className="h-3 w-3" /></a>}</CardContent></Card>)}
           </div>
         </section>
 
