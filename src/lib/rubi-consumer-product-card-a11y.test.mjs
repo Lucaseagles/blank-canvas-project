@@ -29,3 +29,14 @@ test("affiliate CTA opens synchronously, fails closed and recovers when popups a
   assert.ok(card.includes("window.location.assign(affiliateUrl)"));
   assert.ok(card.includes("Falha ao verificar o link"));
 });
+
+test("product detail CTA validates destination before navigation without waiting on analytics", () => {
+  const detail = readFileSync(new URL("../routes/product/$slug.tsx", import.meta.url), "utf8");
+  assert.ok(detail.includes("validateLink = useServerFn(validateAffiliateLink)"));
+  assert.ok(detail.includes('window.open("about:blank", "_blank")'));
+  assert.ok(detail.includes("validation?.valid !== true"));
+  assert.ok(detail.includes("popup?.close()"));
+  assert.ok(detail.includes("popup.location.replace(destination)"));
+  assert.ok(detail.includes("window.location.assign(destination)"));
+  assert.ok(detail.includes("void trackOutboundClick(product.id, 'external', destination)"));
+});
