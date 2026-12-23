@@ -100,3 +100,56 @@ Usar como referência metodológica para acelerar auditoria, classificação, ex
 ## Regra de encerramento
 
 PR filha integrada à branch da Sprint não é integração à `main`. A Sprint só é considerada integrada depois do merge confirmado da PR final para `main`.
+
+## Auditoria de maturidade do Consumidor Final — baseline da main (2026-12-23)
+
+**Referência auditada:** branch `main`, comparada com a branch da Sprint no mesmo momento.  
+**Resultado preliminar:** **61/100 — 61% de maturidade funcional estimada; 39% de evolução ainda necessária.**  
+**Natureza da nota:** avaliação de maturidade por domínio, não percentual de linhas cobertas por testes, nem certificação de produção. A nota considera presença funcional no código, coerência da jornada, validação/testes observáveis e dependências. Cada domínio tem peso igual; notas parciais refletem implementação presente, mas com validação ou capacidades ainda incompletas.
+
+### Entregas integradas à main identificadas
+
+- **#486 — vitrine, busca, favoritos e histórico:** integração de storefront de demonstração, busca específica de ofertas RUBI Store e favoritos/histórico para produtos HUB. A PR registra separação entre `hub_products` e `products`; migrations foram incluídas no código, sem aplicação em produção.
+- **#487 — jornada do consumidor + Video Commerce multicatálogo:** integrou os escopos funcionais das #479, #480 e #475 em uma única entrega. A PR registra 15/15 checks verdes no HEAD `5a57e7a80fb697d88d3e8f2f31b95389a2bcd931`, incluindo build/TypeScript/lint, QA Hub V1, E2E autenticado, homologação privada e smoke multicatálogo. Isso valida aquele HEAD, não automaticamente toda a main atual nem produção.
+- **#469 — callback de indicação do consumidor:** preserva `ref`/`campaign_id` em OAuth/confirmação de e-mail e mantém separado `partner_ref`.
+- **#467 — feed unificado de vídeos:** integra vídeos nativos e vídeos-ponte, mantendo origem e catálogo.
+- **#466 — contexto HUB no acompanhamento:** apresenta produto HUB relacionado à declaração do consumidor, mantendo o estado aguardando conciliação externa.
+- **#327 — onboarding consumer-first no pré-checkout:** convite de cadastro opcional e retorno à oferta, sem bloquear checkout externo.
+- **#329/#305 e entregas E2E relacionadas:** estabelecem evidência de jornadas autenticadas em mobile/desktop para os quatro perfis em ambiente local descartável; não equivalem a homologação de compra real em fornecedor.
+
+PRs antigas #475/#479/#480 não devem ser contadas como entregas separadas adicionais: seus escopos foram consolidados pela #487. PRs abertas ou branches não integradas também não pontuam como concluídas.
+
+### Nota por domínio
+
+| Domínio | Nota | Leitura da auditoria |
+|---|---:|---|
+| Entrada, home e descoberta | 8/10 | Vitrine consumer-first, coleções e caminhos de descoberta já existem; falta validar consistência de conteúdo real e jornadas completas. |
+| Busca, categorias e catálogo | 7/10 | Busca e filtros existem, incluindo busca HUB separada; faltam validações mais amplas de relevância, paginação/escala e estados reais. |
+| Ficha e decisão de produto | 7/10 | Ficha HUB, preço cadastrado, vídeos, Stories, sugestões e pré-checkout conectados; ainda precisa auditoria de consistência entre superfícies e dados comerciais. |
+| Feed, vídeos e continuidade | 7/10 | Feed e Video Commerce multicatálogo integrados; dependências de conteúdo publicado, direitos, elegibilidade e associação real limitam a completude. |
+| Favoritos e histórico | 7/10 | Persistência e contexto HUB existem; falta comprovar todos os cenários de sincronização, remoção/inativação e recuperação em E2E abrangente. |
+| Perfil e personalização | 7/10 | Preferências explícitas, gamificação, notificações, histórico e indicação estão presentes; experiência e governança de sinais ainda precisam ser fechadas. |
+| Cadastro, login e onboarding | 8/10 | Jornada consumer-first, convite opcional e retorno após login/callback estão implementados; ainda requer matriz E2E completa de provedores e estados de sessão. |
+| Pré-checkout e redirecionamento | 6/10 | Revalidação de fornecedor/host, HTTPS, estados de prontidão, tentativa/retorno e sugestões existem. A experiência ainda depende do checkout externo e precisa revisão E2E de falhas e continuidade. |
+| Pós-compra e acompanhamento | 4/10 | Declaração do próprio consumidor e histórico de declarações existem; não há confirmação automática de pedido/pagamento comprovada pelo checkout externo. Conciliação é dependência operacional externa. |
+| Suporte e comunicação | 4/10 | Bubble, FAQ/IA, conversas e WhatsApp existem. Na versão lida na main, o redirecionamento para WhatsApp ocorre antes da persistência; correção candidata está na #489, ainda não integrada. |
+| Privacidade, consentimento e transparência | 4/10 | Há controles específicos de prova social/notificações e preferências explícitas; auditoria anterior identificou ausência de um gate geral consistente de consentimento para telemetria/personalização. |
+| Qualidade, acessibilidade e validação real | 6/10 | Existem testes de contrato, build e E2E local em mobile/desktop; cobertura visual/funcional de ponta a ponta e homologação comercial real ainda não estão demonstradas de forma integral. |
+| **Total** | **73/120 = 61%** | **39% de maturidade estimada ainda por fechar.** |
+
+### Pendências prioritárias para transformar em Sprints
+
+1. **Compra e pré-checkout (prioridade máxima):** auditar e2e os caminhos direto/parceiro, convidado/autenticado, Google/e-mail, retorno ambíguo/múltiplas tentativas, checkout indisponível, URL rejeitada, falha de telemetria e repetição de clique. Melhorar a clareza de fornecedor, preço, condições e próximos passos. Não criar pedido/pagamento fictício nem presumir API/webhook do Kairos.
+2. **Pós-compra e conciliação:** definir fluxo operacional verificável para evidência externa e conciliação autorizada; deixar estados e limites claros ao consumidor. Não transformar declaração ou retorno em venda confirmada.
+3. **Privacidade e personalização:** fechar a auditoria de consentimento por finalidade, telemetria, perfil de interesse, notificações e prova social; implementar gates coerentes somente após validar os contratos e a base existente.
+4. **Suporte:** concluir #489 com CI e revisão, integrar à branch da Sprint após aprovação e depois melhorar contexto seguro, recuperação de falha, histórico e acessibilidade no mesmo bubble.
+5. **Visual premium e UX:** auditar home/feed/busca/cards/ficha em viewport mobile e desktop, corrigindo inconsistências reais, acessibilidade, estados vazios/loading/erro e desempenho sem criar outro design system.
+6. **E2E consumidor final:** criar/expandir cenários dedicados do consumidor com fixtures descartáveis, evidência de persistência e regressões negativas. Separar claramente o que foi validado localmente do que depende de homologação externa.
+7. **Dependências de produção:** manter o Share Studio bloqueado até reconciliação própria das tabelas ausentes `share_templates`, `share_card_config` e `share_history`; não usar essa pendência como justificativa para alterações improvisadas nesta Sprint.
+
+### Como interpretar o 61%
+
+- **61%** é a estimativa atual de maturidade do conjunto de domínios auditados na main, com base na leitura de código e nos registros de integração disponíveis.
+- **39%** é a parcela estimada de evolução que falta para uma experiência consumer-first mais completa, não uma contagem literal de tarefas nem promessa de que 39% de código falta.
+- Uma área só sobe de nota quando a implementação e os testes correspondentes forem verificados no mesmo HEAD. PR Draft, código em branch filha, documentação ou check isolado não contam como entrega integrada.
+- A nota deve ser recalculada após cada PR filha incorporada à Sprint e novamente após o merge final da Sprint à main.
