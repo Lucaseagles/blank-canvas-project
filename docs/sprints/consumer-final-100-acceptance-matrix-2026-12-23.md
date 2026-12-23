@@ -156,18 +156,26 @@ Toda edição deve ser limitada por schema tipado, autorização Owner no servid
 
 ## 9. Estado de execução conhecido nesta revisão
 
-Este documento é uma matriz de aceite, não um relatório de conclusão.
+Esta matriz define critérios de aceite; não é relatório de homologação nem declaração de conclusão.
 
-- PR #488 é o container da Sprint e permanece a branch de integração.
-- PRs #489–#498 são entregas filhas abertas ou em validação, todas apontadas à branch central.
-- #489, #490, #491, #493 e #494 têm execuções dos workflows de homologação/QA/E2E concluídas com sucesso nos respectivos HEADs consultados nesta revisão.
-- #492 e #496 são predominantemente documentais; não retornaram workflow de PR no momento da consulta.
-- #495 tem QA Hub V1 e E2E Four Profiles concluídos com sucesso no HEAD consultado; a homologação dedicada não apareceu nessa consulta.
-- #497 tem Hub V1 e Consumer Demo Homologation concluídos; Four Profiles ainda estava em execução.
-- #498 tem Consumer Demo Homologation em execução, Four Profiles pendente e Hub V1 enfileirado no HEAD consultado.
-- Nenhuma dessas informações significa que as PRs filhas estejam integradas à branch central ou à main.
-- A central visual global, preview integral, campanha persistida, agendamento e rollback ainda não estão comprovados como prontos.
-- O assistente administrativo inteligente em camadas 2–4 é objetivo futuro; a central #498 apresenta apenas diagnósticos determinísticos iniciais.
+### Estrutura da Sprint
+- #488 é a PR central, base `main`, e permanece Draft.
+- #489–#500 são as 12 PRs filhas e têm como base a branch central da Sprint.
+- As PRs filhas permanecem abertas e Ready for Review; Ready for Review não equivale a aprovação humana.
+- Nenhuma PR filha foi integrada à branch central nesta revisão; a `main` não foi alterada.
+- Nenhuma aprovação humana foi registrada nas consultas de reviews realizadas para as PRs filhas.
+- Os HEADs e os workflows devem ser revalidados por commit antes de qualquer consolidação; resultados de SHA anterior não são transferidos automaticamente para SHA posterior.
+
+### Evidência e limites
+- #495: no HEAD `d7b35ac74e970512107b19df076197a3a625a0ce`, Hub V1 Integration QA e Four Profiles E2E passaram; Consumer Demo Homologation não é acionado pelos caminhos alterados, conforme filtros do workflow.
+- #497: o hub sazonal é uma central de navegação e referência; não implementa preview global, tema persistido, publicação coordenada ou rollback.
+- #498: oferece diagnósticos determinísticos iniciais, não copiloto generativo completo nem publicação automática.
+- #499: esta matriz cobre 18 superfícies e define os gates, mas documentação não comprova implementação.
+- #500: inventário estático de 18 superfícies; rotas de alertas, pré-checkout, retorno e suporte foram conferidas e descritas conforme os componentes reais. Não é auditoria automática.
+- Os três catálogos/jornadas de produto permanecem separados: catálogo Marketplace, detalhe Marketplace e detalhe RUBI Store.
+- Preview global, tema versionado, publicação multissuperfície, histórico e rollback ainda não estão comprovados como prontos.
+- O assistente administrativo em camadas 2–4 permanece objetivo futuro; heurísticas determinísticas não devem ser chamadas de IA generativa.
+- Nenhuma pontuação de maturidade deve aumentar até os critérios serem implementados, testados e integrados no mesmo SHA da branch central.
 
 ## 10. Sequência de conclusão
 
