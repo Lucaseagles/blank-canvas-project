@@ -24,3 +24,11 @@ test("consumer catalog surfaces query errors without hiding retry", () => {
   assert.match(drawer, /api\.optionsError &&/);
   assert.match(drawer, /api\.retryOptions\(\)/);
 });
+
+test("consumer feed distinguishes empty results from load failure and offers retry", () => {
+  const feed = read("../routes/feed.tsx");
+  assert.match(feed, /feedError, setFeedError/);
+  assert.match(feed, /setFeedError\("Não foi possível carregar suas descobertas/);
+  assert.match(feed, /setRetryCount\(\(count\) => count \+ 1\)/);
+  assert.match(feed, /feedError \? "Não foi possível mostrar os produtos\."/);
+});
