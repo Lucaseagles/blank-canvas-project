@@ -369,3 +369,15 @@ A PR #490 é uma entrega funcional pequena e delimitada, não fecha o pacote int
 - PR Draft, sem revisão formal independente; não integrada.
 
 **Status consolidado das PRs filhas:** #489, #490 e #491 estão abertas e Draft. O GitHub retornou `mergeable: true` na última consulta de cada uma, mas as branches continuam divergentes por commits de documentação da Sprint em alguns casos. Nenhuma será incorporada até concluir CI no HEAD exato e revisão independente. A nota de maturidade permanece 62,5%.
+
+
+## Revisão de gates — estado ao final desta execução
+
+- **#489:** os três workflows passaram no HEAD `b1d2fba72252929637eabe28bb1a2e3b749f7fa8`; PR foi convertida de Draft para Ready for review. Ainda sem review independente/APPROVED e sem merge na branch Sprint.
+- **#490:** Hub V1 e Consumer Demo Homologation passaram no HEAD `06b32b300d051151dc02a9b7db0479940b88e96d`; Local Authenticated E2E continua pendente. Mantida Draft.
+- **#491:** Hub V1 e Consumer Demo Homologation em execução/enfileirados na última consulta; Local Authenticated E2E pendente. Mantida Draft.
+- **#488:** segue Draft, branch Sprint 8 commits à frente e 0 atrás da `main` na comparação consultada; contém apenas o documento de planejamento. Nenhuma feature filha foi integrada ainda.
+- **Privacidade D1 — auditoria inicial:** os mecanismos existentes são específicos e não equivalentes: opt-out de prova social (#420), avisos locais, opt-in WhatsApp, categorias explicitamente escolhidas, preferências de push/reengajamento e RLS de analytics. O writer canônico `trackEvent` ainda cria IDs anônimos/de sessão e tenta inserir eventos sem consultar uma preferência geral; `updateInterestScore` registra sinais e pode conceder pontos de vídeo sem gate geral de finalidade. A documentação de inventário já classifica consentimento geral, retenção, exportação e exclusão seletiva como pendências/decisões separadas.
+- **Decisão:** não introduzir um booleano geral nem migration antes de classificar eventos operacionais vs. opcionais e definir default/consentimento com Owner. Próxima tarefa D1 é consolidar inventário por finalidade e fluxo de revogação; nenhuma nova tabela ou alteração remota nesta fase.
+
+A maturidade estimada segue em **62,5%**. PR em Ready for review, workflow verde isolado ou auditoria documental não aumenta a nota até revisão/integração e aceite do domínio.
