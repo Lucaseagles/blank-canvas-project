@@ -41,3 +41,13 @@ test("category detail distinguishes query failure from a missing category", () =
   assert.match(category, /retryCategory\(\)/);
   assert.match(category, /Categoria não encontrada/);
 });
+
+
+test("search suggestion failures are not silently rendered as an empty suggestion list", () => {
+  const search = read("../routes/search.tsx");
+  assert.match(search, /isError: suggestionsError, refetch: refetchSuggestions/);
+  assert.match(search, /if \(historyError\) throw historyError/);
+  assert.match(search, /if \(catalogError\) throw catalogError/);
+  assert.match(search, /Não foi possível carregar as sugestões de busca/);
+  assert.match(search, /refetchSuggestions\(\)/);
+});
