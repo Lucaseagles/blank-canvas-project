@@ -416,3 +416,8 @@ As PRs #489–#500 permanecem filhas da branch de integração e nenhuma está i
 Em revisão adicional de superfícies públicas, foi encontrada uma corrida na gravação do histórico de suporte autenticado: mensagens e handoff podiam disparar persistências concorrentes antes de o estado React receber o ID da conversa. A branch agora serializa as gravações e mantém o ID criado em referência síncrona, para que o primeiro insert seja seguido de updates na mesma conversa. Foi acrescentado teste de contrato em `src/lib/support-whatsapp-handoff.test.mjs`. O teste ainda não foi executado no HEAD atual.
 
 Escopo preservado: nenhuma alteração de regra de negócio, canal externo, autenticação, RLS, grants ou produção. O handoff para WhatsApp continua condicionado à persistência quando há usuário autenticado; o caso anônimo continua explicitando que o histórico não foi salvo. A experiência de lojistas, comerciantes e parceiros permanece fora desta etapa.
+
+
+### Complemento do suporte — atalhos de FAQ para o consumidor
+
+A bolha global agora apresenta até quatro perguntas frequentes configuradas/ativas como atalhos na primeira tela da conversa. Os atalhos usam a mesma rotina de envio e a mesma camada de resposta já existente; não criam um segundo FAQ, não expõem dados internos e não alteram a fonte administrativa. Botões têm nome visível, área mínima de toque e foco visível. Teste de contrato adicionado ao arquivo `support-whatsapp-handoff.test.mjs`; execução ainda pendente no HEAD atual.
