@@ -7,7 +7,7 @@ import { getAdminIntelligenceData } from "@/lib/admin_intel.functions";
 import { CommandCenterPulse } from "@/components/admin/CommandCenterPulse";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/admin/consumer-control-center")({ component: ConsumerControlCenter });
