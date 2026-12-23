@@ -369,3 +369,15 @@ A correção estática de texto e exposição de exceção não substitui a vali
 - A rota agora propaga falhas de histórico/catálogo, diferencia erro de ausência de sugestões e oferece retry explícito.
 - Teste de contrato adicionado a `rubi-consumer-filter-states.test.mjs`, arquivo já coberto pelo conjunto de regressões de consumidor.
 - Limite: preservação de resultados anteriores ao trocar termo e falha da consulta principal ainda requerem E2E; o teste estático não comprova o comportamento visual nem persistência da busca.
+
+ 
+### Auditoria de precisão funcional e acessibilidade da Central de Alertas — 23/12/2026
+
+- Corrigida a nomenclatura da aba: a consulta retorna alertas cadastrados; o código não comprova que exista um estado operacional separado de pausa/reativação. A interface não deve rotular todos como “ativos” sem campo de status que sustente essa afirmação.
+- A ação disponível na Central chama `deletePriceAlert` e exclui o registro. O feedback agora diz “Alerta de preço excluído”, não “desativado”; excluir não é pausar.
+- Removidas as promessas “Vigilância Automática”, “avisos assim que o valor cair” e “vigilância em tempo real” dos metadados/estado vazio. O código examinado não comprova monitoramento contínuo nem entrega garantida de notificações.
+- O cadastro de alerta continua disponível no detalhe de produto Marketplace. Esta alteração não cria um segundo formulário nem duplica o fluxo canônico.
+- O ato de marcar uma notificação como lida passou a ter botão explícito e acionável por teclado, em vez de depender de clique em um contêiner não interativo.
+- O botão de exclusão recebeu nome acessível e fica desabilitado durante a mutação.
+- Testes de contrato foram ampliados para proteger a nomenclatura, a semântica de exclusão e a ausência de promessas de tempo real.
+- **Ainda não comprovado:** editar alerta, pausar/reativar, política de disparo, frequência de verificação, entrega efetiva de notificação, preferências de canal e E2E completo do ciclo. Esses pontos permanecem pendentes; não representam falha corrigida por esta alteração.
