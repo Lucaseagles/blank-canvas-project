@@ -42,7 +42,27 @@ export const getVideos = createServerFn({ method: "GET" })
         storage_path: undefined,
         playback_url: playbackUrl?.data?.signedUrl ?? video.external_url ?? video.video_url,
         content_source: "native" as const,
-        video_products: (video.video_products ?? []).filter((entry: any) => entry.source_kind === "hub_product" ? entry.hub_products?.active === true && entry.hub_products?.checkout_verified === true && Boolean(entry.hub_products?.checkout_url) && Number(entry.hub_products?.retail_price) > 0 && entry.hub_products?.hub_suppliers?.active === true : ["active", "published"].includes(entry.products?.status)),
+        video_products: (video.video_products ?? [])
+          .filter((entry: any) => entry.source_kind === "hub_product"
+            ? entry.hub_products?.active === true
+              && entry.hub_products?.checkout_verified === true
+              && Boolean(entry.hub_products?.checkout_url)
+              && Number(entry.hub_products?.retail_price) > 0
+              && entry.hub_products?.hub_suppliers?.active === true
+            : ["active", "published"].includes(entry.products?.status))
+          .map((entry: any) => {
+            if (entry.source_kind !== "hub_product") return entry;
+            const product = entry.hub_products;
+            return {
+              ...entry,
+              hub_products: product ? {
+                id: product.id,
+                title: product.title,
+                retail_price: product.retail_price,
+                image_url: product.image_url,
+              } : null,
+            };
+          }),
       };
     }));
 
