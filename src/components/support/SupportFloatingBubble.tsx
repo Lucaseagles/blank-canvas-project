@@ -31,7 +31,8 @@ export function SupportFloatingBubble() {
   const [isTyping, setIsTyping] = React.useState(false);
   const [faqs, setFaqs] = React.useState<FAQ[]>(FALLBACK_FAQS);
   const [whatsappNumber, setWhatsappNumber] = React.useState("5581995734813");
-  const [conversationId, setConversationId] = React.useState<string | null>(null);
+  const conversationIdRef = React.useRef<string | null>(null);
+  const persistenceQueueRef = React.useRef<Promise<boolean>>(Promise.resolve(true));
   const [isHandoffPending, setIsHandoffPending] = React.useState(false);
   const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
@@ -55,20 +56,35 @@ export function SupportFloatingBubble() {
 
   React.useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, isTyping]);
 
-  const persistConversation = React.useCallback(async (nextMessages: SupportMessage[], handoff = false) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return false;
-    if (conversationId) {
-      const { error } = await (supabase as any).from("support_conversations").update({ messages: nextMessages, whatsapp_handoff: handoff }).eq("id", conversationId).eq("user_id", user.id);
+  const persistConversation = React.useCallback((nextMessages: SupportMessage[], handoff = false) => {
+    // Serialize writes so the first message cannot race the conversation insert
+    // and create multiple support_conversations for one chat session.
+    const task = persistenceQueueRef.current.then(async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return false;
+      const currentConversationId = conversationIdRef.current;
+      if (currentConversationId) {
+        const { error } = await (supabase as any)
+          .from("support_conversations")
+          .update({ messages: nextMessages, whatsapp_handoff: handoff })
+          .eq("id", currentConversationId)
+          .eq("user_id", user.id);
+        if (error) throw error;
+        return true;
+      }
+      const { data, error } = await (supabase as any)
+        .from("support_conversations")
+        .insert({ user_id: user.id, messages: nextMessages, whatsapp_handoff: handoff })
+        .select("id")
+        .single();
       if (error) throw error;
+      if (!data?.id) throw new Error("Support conversation was not created");
+      conversationIdRef.current = data.id;
       return true;
-    }
-    const { data, error } = await (supabase as any).from("support_conversations").insert({ user_id: user.id, messages: nextMessages, whatsapp_handoff: handoff }).select("id").single();
-    if (error) throw error;
-    if (!data?.id) throw new Error("Support conversation was not created");
-    setConversationId(data.id);
-    return true;
-  }, [conversationId]);
+    });
+    persistenceQueueRef.current = task.catch(() => false);
+    return task;
+  }, []);
 
   const callSupportAI = React.useCallback(async (question: string) => {
     const sessionId = getSessionId();
