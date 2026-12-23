@@ -175,9 +175,17 @@ function AlertsPage() {
                           <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest px-2 py-0 border-primary/20 text-primary">
                             {alert.products?.marketplaces?.name}
                           </Badge>
-                          {alert.products?.current_price <= alert.target_price && (
+                          {alert.triggered_at ? (
                             <Badge className="bg-green-500/10 text-green-500 border-green-500/20 text-[8px] font-black uppercase tracking-widest">
-                              Alvo Atingido
+                              Alerta disparado
+                            </Badge>
+                          ) : alert.is_active ? (
+                            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">
+                              Ativo
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                              Inativo
                             </Badge>
                           )}
                         </div>
