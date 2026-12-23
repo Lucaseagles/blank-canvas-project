@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, CalendarDays, CheckCircle2, Clapperboard, Eye, ImageIcon, LayoutGrid, Palette, PanelsTopLeft, ShieldCheck, Smartphone, Sparkles, Store } from "lucide-react";
+import { ArrowUpRight, CalendarDays, CheckCircle2, Eye, ImageIcon, LayoutGrid, Palette, PanelsTopLeft, ShieldCheck, Smartphone, Sparkles, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
