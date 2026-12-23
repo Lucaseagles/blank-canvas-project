@@ -274,7 +274,7 @@ function AlertsPage() {
                   }`}
                 >
                   <div className={`mt-1 w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                    notif.type === 'price_drop' ? 'bg-green-500/20 text-green-500' : 'bg-primary/20 text-primary'
+                    (notif.type === 'price_drop' || notif.type === 'price_alert') ? 'bg-green-500/20 text-green-500' : 'bg-primary/20 text-primary'
                   }`}>
                     {notif.type === 'price_drop' ? <TrendingDown size={20} /> : <AlertCircle size={20} />}
                   </div>
