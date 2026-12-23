@@ -35,3 +35,18 @@ test("consumer home premium polish is subtle, interaction-led, and accessible", 
   assert.ok(home.includes("rubi-discovery-tile"));
   assert.equal((home.match(/rubi-discovery-tile/g) ?? []).length, 4);
 });
+
+
+test("consumer product cards and category tiles use polished, accessible visual fallbacks", () => {
+  const css = read("../styles.css");
+  const card = read("../components/product/ProductCard.tsx");
+  const categories = read("../components/product/CategoryStrip.tsx");
+  assert.ok(card.includes("rubi-product-card__placeholder"));
+  assert.ok(card.includes("Imagem indisponível"));
+  assert.ok(card.includes("rubi-product-card__cta"));
+  assert.ok(card.includes("aria-label=\"Imagem do produto indisponível\""));
+  assert.ok(categories.includes("rubi-category-tile"));
+  assert.ok(css.includes(".rubi-product-card__media"));
+  assert.ok(css.includes(".rubi-category-tile:hover"));
+  assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
+});
