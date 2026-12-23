@@ -35,7 +35,7 @@ export function CategoryStrip() {
     </div>
   );
 
-  if (isError) return (
+  if (isError && !categories?.length) return (
     <div className="flex items-center justify-center gap-3 border-b border-glass-border bg-background/50 px-4 py-5">
       <p role="alert" className="text-sm text-destructive">Não foi possível carregar as categorias.</p>
       <button type="button" onClick={() => void refetch()} className="text-sm font-semibold text-primary underline underline-offset-4">
