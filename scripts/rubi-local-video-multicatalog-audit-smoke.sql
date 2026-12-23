@@ -8,7 +8,7 @@ select set_config('rubi.qa.hub_product_id', :'hub_product_id', true);
 with fixture as (
   insert into public.products(id,title,current_price,status,slug)
   values(
-    gen_random_uuid(),
+    current_setting('rubi.qa.hub_product_id')::uuid,
     'RUBI QA video multicatalog Marketplace fixture',
     29.90,
     'active',
@@ -145,6 +145,68 @@ begin
     v_failed := true;
   end;
   if not v_failed then raise exception 'QA failure: nonexistent RUBI Store product was accepted'; end if;
+
+  -- Equal UUID values in separate catalogs remain valid because catalog identity is typed.
+  if not exists (
+    select 1 from public.video_products
+    where video_id=v_video_id and source_kind='marketplace_product'
+      and product_id=v_hub and hub_product_id is null
+  ) or not exists (
+    select 1 from public.video_products
+    where video_id=v_video_id and source_kind='hub_product'
+      and hub_product_id=v_hub and product_id is null
+  ) then
+    raise exception 'QA failure: equal UUIDs across catalogs were conflated';
+  end if;
+
+  -- Inactive RUBI Store products must not be newly associated.
+  update public.hub_products set active=false where id=v_hub;
+  v_failed := false;
+  begin
+    perform public.rubi_manage_video_multicatalog_audited(
+      'save',null,
+      jsonb_build_object('title','Inactive Hub product QA','status','draft','external_url','https://cdn.example.test/inactive-hub.mp4'),
+      jsonb_build_array(jsonb_build_object('source_kind','hub_product','hub_product_id',v_hub::text)),v_master
+    );
+  exception when others then
+    if sqlerrm <> 'RUBI Store product does not exist or is inactive' then raise; end if;
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'QA failure: inactive RUBI Store product was accepted'; end if;
+  update public.hub_products set active=true where id=v_hub;
+
+  -- Checkout must be verified and the supplier must remain active.
+  update public.hub_products set checkout_verified=false where id=v_hub;
+  v_failed := false;
+  begin
+    perform public.rubi_manage_video_multicatalog_audited(
+      'save',null,
+      jsonb_build_object('title','Unverified Hub checkout QA','status','draft','external_url','https://cdn.example.test/unverified-hub.mp4'),
+      jsonb_build_array(jsonb_build_object('source_kind','hub_product','hub_product_id',v_hub::text)),v_master
+    );
+  exception when others then
+    if sqlerrm <> 'RUBI Store product does not exist or is inactive' then raise; end if;
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'QA failure: unverified RUBI Store checkout was accepted'; end if;
+  update public.hub_products set checkout_verified=true where id=v_hub;
+
+  update public.hub_suppliers set active=false
+    where id=(select supplier_id from public.hub_products where id=v_hub);
+  v_failed := false;
+  begin
+    perform public.rubi_manage_video_multicatalog_audited(
+      'save',null,
+      jsonb_build_object('title','Inactive Hub supplier QA','status','draft','external_url','https://cdn.example.test/inactive-supplier.mp4'),
+      jsonb_build_array(jsonb_build_object('source_kind','hub_product','hub_product_id',v_hub::text)),v_master
+    );
+  exception when others then
+    if sqlerrm <> 'RUBI Store product does not exist or is inactive' then raise; end if;
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'QA failure: inactive RUBI Store supplier was accepted'; end if;
+  update public.hub_suppliers set active=true
+    where id=(select supplier_id from public.hub_products where id=v_hub);
 
   -- Inactive Marketplace products must not be newly associated.
   insert into public.products(id,title,current_price,status,slug)
