@@ -44,7 +44,7 @@ test("product detail CTA validates destination before navigation without waiting
 test("product detail distinguishes request failure from a missing product", () => {
   const detail = readFileSync(new URL("../routes/product/$slug.tsx", import.meta.url), "utf8");
   assert.match(detail, /isLoading, isError, refetch/);
-  assert.match(detail, /if \(isError\) return/);
+  assert.match(detail, /if \(isError && !product\) return/);
   assert.match(detail, /Não foi possível carregar este produto/);
   assert.match(detail, /onClick=\{\(\) => void refetch\(\)\}/);
   assert.match(detail, /Produto não encontrado/);
