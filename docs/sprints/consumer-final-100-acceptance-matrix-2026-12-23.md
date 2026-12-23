@@ -284,3 +284,15 @@ A inspeção de `src/routes/search.tsx` encontrou consultas de categorias, suges
 ### Integridade do ciclo de vida de alertas
 
 A auditoria da função server-side confirmou middleware de autenticação e filtro por `user_id` nas leituras e mutações de alertas/notificações; a criação valida UUID do produto e preço finito/positivo. Foi corrigido um caso adicional na exclusão: antes, uma operação sem erro de banco podia retornar sucesso mesmo quando nenhum alerta do usuário era encontrado. Agora a função seleciona a linha removida e falha explicitamente quando não há correspondência autorizada. A execução do gate correspondente e testes de integração continuam pendentes.
+
+
+### Favoritos e avaliações — integridade e transparência
+
+- A leitura de favoritos Marketplace já filtrava por `user_id`, mas a alternância de favorito ignorava o erro retornado pela consulta inicial. Isso podia interpretar uma falha de leitura como “não favoritado” e tentar inserir duplicado ou retornar erro de conflito pouco claro.
+- Corrigido `toggleFavorite`: agora propaga falha da consulta inicial, confirma a linha removida e falha explicitamente quando nenhuma linha autorizada foi removida. A função já exige autenticação e valida UUID.
+- Adicionado teste de contrato para falha fechada na leitura e confirmação da exclusão. Teste escrito; ainda não executado.
+- `toggleHubFavorite` já verificava o erro da consulta inicial, e `getFavorites` separa Marketplace de RUBI Store, filtrando produtos da RUBI Store por status ativo, checkout verificado e validação do destino aprovado.
+- `ProductReviews` informa que nota/quantidade vêm do marketplace e não apresenta selo de verificação. Ainda não existe contrato suficiente para afirmar que cada comentário individual foi verificado; a UI não deve sugerir isso. A origem por marketplace e a ausência de selo indevido têm teste de contrato existente.
+- Próxima validação: testar favorito adicionar/remover/duplicidade, conta A versus conta B, produto Marketplace versus hub_product, remoção de produto desativado e consistência após refresh. Avaliações: validar origem, datas, conteúdo vazio e comportamento com nota sem quantidade.
+
+**Snapshot da rodada:** alteração de favoritos e teste na branch central; sem execução de teste/build/CI confirmada neste SHA. Não há evidência para aumentar a pontuação de aceite ainda.
