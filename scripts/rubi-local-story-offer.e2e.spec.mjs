@@ -118,7 +118,15 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    let outboundCheckout=null;
    await consumerPage.route("**/*",async route=>{
     const requestUrl=new URL(route.request().url());
-    if(requestUrl.origin===appOrigin.origin){await route.continue();return;}
+    if(requestUrl.origin===appOrigin.origin){
+     // Simulate only the server-side intent write failing; keep readiness and all
+     // other local application requests intact.
+     if(requestUrl.pathname.endsWith("/rest/v1/rpc/rubi_record_checkout_intent")){
+      await route.fulfill({status:500,contentType:"application/json",body:JSON.stringify({message:"simulated local intent persistence failure"})});
+      return;
+     }
+     await route.continue();return;
+    }
     // Only a top-level document navigation proves the consumer is being redirected.
     // A fetch, XHR, image or other subresource to an allowlisted host must not pass.
     const request=route.request();
@@ -132,6 +140,7 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
     await route.abort();
    });
    await checkoutButton.click();
+   await expect(consumerPage.getByRole("status").filter({hasText:/não conseguimos registrar esta tentativa para acompanhamento no RUBI/i})).toBeVisible({timeout:10000});
    await expect.poll(()=>outboundCheckout?.hostname??null,{timeout:10000}).not.toBeNull();
    expect(outboundCheckout.protocol).toBe("https:");
    expect(allowedCheckoutHosts).toContain(outboundCheckout.hostname.toLowerCase());
