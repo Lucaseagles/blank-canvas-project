@@ -288,3 +288,24 @@ A campanha de Natal não pode criar ou alterar produtos, preço, desconto, dispo
 
 ## 11. Conferência de rotas para a central sazonal — 23/12/2026
 A verificação adicional do roteamento TanStack confirmou que `/deals` existe como Ofertas do Dia e `/offers` é uma segunda superfície distinta de ofertas; ambas devem ser inventariadas separadamente. `/trending` também é uma rota própria. O histórico possui rota própria `/history`. Alertas (`/alerts`) e Perfil (`/profile`) são superfícies separadas. O suporte é montado por `SupportFloatingBubble` em `src/routes/__root.tsx`, sem rota independente. A central administrativa da PR #497 foi ampliada para mapear 18 superfícies, incluindo esse componente global; rotas com parâmetros são exibidas como padrões e não como links quebrados. A conferência é estática e ainda requer E2E visual/responsivo.
+
+
+## 13. Verificação da possibilidade de editar a identidade de marca pelo painel — 23/12/2026
+
+Foi feita leitura estática dos contratos administrativos existentes:
+
+- `src/lib/brand-identity.functions.ts` expõe leitura pública e atualização Owner-auditada apenas do campo `display_name` da tabela `brand_identity`; não há campos de cor nesse contrato.
+- `src/lib/admin-settings.functions.ts` usa um registro explícito de tabelas/campos permitidos. O registro atual não contém uma configuração canônica de tema/cores globais; o editor genérico não deve ser usado como atalho para gravar JSON arbitrário.
+- O editor de categorias possui cores no escopo de tiles/categorias, não da identidade global do consumidor.
+- A central `/admin/seasonal-visual` é atualmente um hub de navegação e amostra estática; o próprio componente informa que não salva nem publica um tema global.
+
+**Conclusão:** não existe evidência suficiente de que o Owner já consiga trocar a cor principal do aplicativo inteiro pelo painel. A implementação correta exige um contrato persistente tipado e versionado, leitura pública segura, escrita exclusiva Owner no servidor, auditoria atômica, escopo `consumer`, preview isolado, validação de contraste, fallback e rollback. Não foi criada tabela, migration, RPC ou escrita em produção nesta etapa. A paleta azul-marinho/preto/azul-claro/prata/dourado permanece aplicada como direção de código nesta branch, não como tema dinâmico editável no painel.
+
+### Critérios mínimos para a futura entrega do editor de identidade
+
+1. Tokens nomeados e limitados: `primary`, `secondary`, `background`, `surface`, `foreground`, `mutedForeground`, `border`, `focus` e `seasonalAccent`.
+2. Validação HEX/HSL no servidor, sem CSS, HTML ou classes arbitrárias.
+3. Escopo e versão explícitos, começando por `consumer`; não afetar merchant, partner ou admin.
+4. Preview por viewport com contraste WCAG, foco, hover, disabled, loading e reduced-motion.
+5. Rascunho, comparação com tema padrão, publicação Owner-auditada e rollback como nova versão.
+6. Testes de autorização, concorrência, fallback, leitura pública e isolamento entre perfis.
