@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, ClipboardCheck, Eye, LockKeyhole, Palette, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,7 +70,7 @@ function ConsumerExperienceAudit() {
         </div>
       </section>
 
-      <Card className="rounded-2xl border-dashed"><CardContent className="flex gap-3 p-5"><LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><h3 className="font-bold">Limites e governança</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">Nenhuma ação de publicação ou alteração é executada nesta tela. Não cria tabelas, não grava configurações e não altera produção. Tema global, versionamento e rollback só devem ser habilitados com contrato tipado, autorização Owner no servidor e trilha auditável. Métricas de clique, visualização ou redirecionamento não comprovam venda nem pagamento.</p><div className="mt-3 flex flex-wrap gap-2"><Link to="/admin/consumer-control-center" className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Central de gestão <ArrowUpRight className="h-3 w-3" /></Link><Link to="/admin/seasonal-visual" className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Direção visual sazonal <ArrowUpRight className="h-3 w-3" /></Link></div></div></CardContent></Card>
+      <Card className="rounded-2xl border-dashed"><CardContent className="flex gap-3 p-5"><LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><h3 className="font-bold">Limites e governança</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">Nenhuma ação de publicação ou alteração é executada nesta tela. Não cria tabelas, não grava configurações e não altera produção. Tema global, versionamento e rollback só devem ser habilitados com contrato tipado, autorização Owner no servidor e trilha auditável. Métricas de clique, visualização ou redirecionamento não comprovam venda nem pagamento.</p><div className="mt-3 flex flex-wrap gap-2"><a href="/admin/consumer-control-center" className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Central de gestão <ArrowUpRight className="h-3 w-3" /></a><a href="/admin/seasonal-visual" className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline">Direção visual sazonal <ArrowUpRight className="h-3 w-3" /></a></div></div></CardContent></Card>
     </div>
   </main>;
 }
