@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const component = readFileSync(new URL("../components/support/SupportFloatingBubble.tsx", import.meta.url), "utf8");
+
+test("WhatsApp handoff is persisted before navigating away", () => {
+  const handler = component.match(/const handleWhatsApp = async \(\) => \{([\s\S]*?)\n  \};/)?.[1];
+  assert.ok(handler, "WhatsApp handoff handler exists");
+  assert.ok(handler.includes("await persistConversation(messages, true)"));
+  assert.ok(handler.indexOf("await persistConversation(messages, true)") < handler.indexOf("window.location.assign(whatsappUrl)"));
+  assert.match(handler, /catch \(error\)/);
+});
+
+test("WhatsApp handoff prevents duplicate attempts and exposes pending/error feedback", () => {
+  assert.match(component, /if \(!whatsappNumber \|\| isHandoffPending\) return/);
+  assert.match(component, /disabled=\{!whatsappNumber \|\| isHandoffPending\}/);
+  assert.match(component, /Registrando seu encaminhamento/);
+  assert.match(component, /role="alert"/);
+  assert.match(component, /setIsHandoffPending\(false\)/);
+});
+
+test("support conversation writes surface Supabase errors instead of silently losing the handoff", () => {
+  assert.match(component, /const \{ error \} = await \(supabase as any\)\.from\("support_conversations"\)\.update/);
+  assert.match(component, /if \(error\) throw error/);
+  assert.match(component, /const \{ data, error \} = await \(supabase as any\)\.from\("support_conversations"\)\.insert/);
+});
+
+test("anonymous users can still reach human support without implying that the chat history was saved", () => {
+  assert.match(component, /if \(!user\) return false/);
+  assert.match(component, /const persisted = await persistConversation\(messages, true\)/);
+  assert.match(component, /Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI/);
+  assert.match(component, /const message = persisted/);
+});
