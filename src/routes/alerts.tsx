@@ -112,11 +112,11 @@ function AlertsPage() {
           <BellOff className="w-10 h-10 text-muted-foreground opacity-20" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-4xl font-black italic uppercase tracking-tighter">Sinal Negado</h1>
-          <p className="text-muted-foreground max-w-md mx-auto">Por favor, sincronize seu perfil de operador para acessar alertas de inteligência.</p>
+          <h1 className="text-4xl font-black italic uppercase tracking-tighter">Acompanhe seus alertas</h1>
+          <p className="text-muted-foreground max-w-md mx-auto">Entre na sua conta para acompanhar seus alertas de preço e notificações. Seus dados ficam vinculados ao seu próprio perfil.</p>
         </div>
         <Button asChild className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter">
-          <Link to="/auth">Iniciar Sincronização</Link>
+          <Link to="/auth">Entrar ou criar conta</Link>
         </Button>
       </div>
     );
@@ -127,11 +127,11 @@ function AlertsPage() {
       <div className="space-y-4">
         <Badge variant="outline" className="px-5 py-2 rounded-full border-primary/30 bg-primary/5 text-primary glass-surface">
           <Bell className="w-3.5 h-3.5 mr-2 animate-pulse" />
-          MONITOR DE PREÇO ATIVO
+          SEUS ALERTAS E NOTIFICAÇÕES
         </Badge>
         <h1 className="text-6xl md:text-7xl font-black italic uppercase tracking-[-0.07em] leading-none">Centro de Alertas</h1>
         <p className="text-muted-foreground font-medium tracking-tight border-l-2 border-primary/20 pl-6">
-          Rastreamento em tempo real de deltas de preço e notificações de descoberta.
+          Acompanhe os alertas de preço que você configurou e as notificações da sua conta.
         </p>
       </div>
 
