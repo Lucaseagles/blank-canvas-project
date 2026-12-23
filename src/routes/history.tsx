@@ -299,7 +299,7 @@ function HistoryPage() {
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-background to-background">
       <div className="container mx-auto max-w-7xl px-4 py-12 md:py-16">
-        <header className="relative mb-9 overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-[#fff5f8] via-[#f8edf4] to-[#eee6f1] p-6 text-[#54223f] shadow-[0_24px_70px_-45px_rgba(83,25,63,.45)] dark:from-[#301c2b] dark:via-[#241b29] dark:to-[#1d1a25] dark:text-[#fff1f7] sm:p-9">
+        <header className="relative mb-9 overflow-hidden rounded-[2rem] border border-primary/15 bg-gradient-to-br from-[#eaf4ff] via-[#f4f8ff] to-[#dceaff] p-6 text-[#102b50] shadow-[0_24px_70px_-45px_rgba(16,43,80,.28)] dark:from-[#102b50] dark:via-[#081a32] dark:to-[#030a15] dark:text-[#eaf4ff] sm:p-9">
           <div className="pointer-events-none absolute -right-12 -top-20 h-56 w-56 rounded-full bg-primary/20 blur-3xl" />
           <div className="relative">
             <div className="inline-flex items-center gap-2 rounded-full border border-current/15 bg-white/40 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.18em] dark:bg-white/5">
