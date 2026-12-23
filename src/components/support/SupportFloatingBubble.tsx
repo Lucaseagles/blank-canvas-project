@@ -94,8 +94,8 @@ export function SupportFloatingBubble() {
     return data as { answer: string; source: "faq" | "ai" | "fallback" | "error"; confidence?: number; model?: string };
   }, []);
 
-  const handleSendMessage = async () => {
-    const question = input.trim();
+  const handleSendMessage = async (suggestedQuestion?: string) => {
+    const question = (suggestedQuestion ?? input).trim();
     if (!question || isTyping) return;
     const userMessage: SupportMessage = { id: crypto.randomUUID(), type: "user", text: question };
     const withUser = [...messages, userMessage];
@@ -154,6 +154,23 @@ export function SupportFloatingBubble() {
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 overscroll-contain">
             {messages.map((message) => <div key={message.id} className={cn("flex max-w-[90%] gap-2", message.type === "user" && "ml-auto flex-row-reverse")}><div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted", message.type === "user" && "bg-primary text-primary-foreground")}>{message.type === "bot" ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}</div><div className={cn("whitespace-pre-line rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed", message.type === "user" && "rounded-tr-md rounded-tl-2xl bg-primary text-primary-foreground")}>{message.text}</div></div>)}
             {isTyping && <div className="flex items-center gap-2 text-muted-foreground"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted"><Bot className="h-4 w-4" /></div><div className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-xs font-bold"><Loader2 className="h-4 w-4 animate-spin" /> Processando…</div></div>}
+            {messages.length === 1 && !isTyping && faqs.length > 0 && (
+              <div aria-label="Perguntas frequentes" className="space-y-2 pt-2">
+                <p className="px-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Perguntas frequentes</p>
+                <div className="flex flex-wrap gap-2">
+                  {faqs.slice(0, 4).map((faq) => (
+                    <button
+                      key={faq.question}
+                      type="button"
+                      onClick={() => void handleSendMessage(faq.question)}
+                      className="min-h-10 rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {faq.question}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
           <div className="shrink-0 space-y-2 border-t border-white/10 bg-background/90 p-3">
