@@ -805,7 +805,7 @@ test("CategoryStrip distinguishes loading and error states with retry", () => {
  const code=source("../components/product/CategoryStrip.tsx");
  assert.match(code,/isLoading/);
  assert.match(code,/aria-label="Carregando categorias"/);
- assert.match(code,/isError/);
+ assert.match(code,/isError && !categories\?\.length/);
  assert.match(code,/role="alert"/);
  assert.match(code,/refetch\(\)/);
  assert.match(code,/if \(!categories\?\.length\) return null/);
