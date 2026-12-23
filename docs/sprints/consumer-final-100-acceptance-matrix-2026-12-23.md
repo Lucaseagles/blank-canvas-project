@@ -373,7 +373,7 @@ A correção estática de texto e exposição de exceção não substitui a vali
  
 ### Auditoria de precisão funcional e acessibilidade da Central de Alertas — 23/12/2026
 
-- Corrigida a nomenclatura da aba: a consulta retorna alertas cadastrados; o código não comprova que exista um estado operacional separado de pausa/reativação. A interface não deve rotular todos como “ativos” sem campo de status que sustente essa afirmação.
+- A consulta canônica retorna `is_active` e `triggered_at`; a interface agora apresenta o estado como “Ativo”, “Inativo” ou “Alerta disparado”, sem inferir status apenas comparando o preço atual com o preço-alvo. O schema confirma um estado booleano, mas o fluxo de UI ainda não oferece ação própria de pausar/reativar.
 - A ação disponível na Central chama `deletePriceAlert` e exclui o registro. O feedback agora diz “Alerta de preço excluído”, não “desativado”; excluir não é pausar.
 - Removidas as promessas “Vigilância Automática”, “avisos assim que o valor cair” e “vigilância em tempo real” dos metadados/estado vazio. O código examinado não comprova monitoramento contínuo nem entrega garantida de notificações.
 - O cadastro de alerta continua disponível no detalhe de produto Marketplace. Esta alteração não cria um segundo formulário nem duplica o fluxo canônico.
@@ -381,3 +381,5 @@ A correção estática de texto e exposição de exceção não substitui a vali
 - O botão de exclusão recebeu nome acessível e fica desabilitado durante a mutação.
 - Testes de contrato foram ampliados para proteger a nomenclatura, a semântica de exclusão e a ausência de promessas de tempo real.
 - **Ainda não comprovado:** editar alerta, pausar/reativar, política de disparo, frequência de verificação, entrega efetiva de notificação, preferências de canal e E2E completo do ciclo. Esses pontos permanecem pendentes; não representam falha corrigida por esta alteração.
+
+- **Confirmação adicional da origem de notificações:** a migration `20260821021122_b5ad9610-92da-4cb1-bb6d-29b8f83fe4d5.sql` define a função/trigger `handle_price_drop_notification` em `price_history`, que cria linhas em `notifications` e marca os alertas correspondentes como inativos quando a condição de preço é satisfeita. Isso comprova um mecanismo de notificação in-app definido no código de migration; não comprova que essa migration esteja aplicada no ambiente de produção, nem entrega push/e-mail/SMS ou SLA de monitoramento.
