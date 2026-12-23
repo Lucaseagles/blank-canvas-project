@@ -50,10 +50,15 @@ function ConsumerControlCenter() {
       detail: "A amostra atual não encontrou vídeos publicados. Verifique se o conteúdo audiovisual do consumidor está abastecido e aprovado.",
       evidence: "Contagem de vídeos com status published",
     }] : []),
-    ...(data.kpis.clickToProductViewRatio === 0 ? [{
-      tone: "info" as const, title: "Não há proporção de clique por visualização calculável",
-      detail: "O indicador está em zero quando não existem visualizações de produto na janela. Isso é insuficiência de base para esse indicador, não prova de falha de conversão.",
-      evidence: "OUTBOUND_CLICK ÷ PRODUCT_VIEW",
+    ...(data.kpis.productViews === 0 ? [{
+      tone: "info" as const, title: "Não há visualizações de produto para calcular a proporção",
+      detail: "Nenhuma visualização de produto foi registrada na janela selecionada. A proporção não é calculável; isso não representa, por si só, uma falha de conversão.",
+      evidence: "PRODUCT_VIEW = 0; denominador insuficiente",
+    }] : []),
+    ...(data.kpis.productViews > 0 && data.kpis.clicks.period === 0 ? [{
+      tone: "info" as const, title: "Há visualizações, mas nenhum clique externo registrado",
+      detail: `${data.kpis.productViews.toLocaleString("pt-BR")} visualizações de produto foram registradas sem cliques externos na janela. Revise os CTAs, a disponibilidade dos links e a instrumentação antes de concluir que há um problema comercial.`,
+      evidence: "PRODUCT_VIEW > 0 e OUTBOUND_CLICK = 0",
     }] : []),
   ] : [];
 
