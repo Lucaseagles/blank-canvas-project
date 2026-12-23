@@ -125,7 +125,7 @@ function ConsumerHome() {
           </div>
           <div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0 sm:justify-end">
             {identity?.userId ? (
-              <Button asChild className="rounded-xl bg-[#7e2859] font-bold text-white hover:bg-[#632047]"><Link to="/profile">Abrir meu perfil <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              <Button asChild className="rubi-premium-button rounded-xl bg-[#7e2859] font-bold text-white hover:bg-[#632047]"><Link to="/profile">Abrir meu perfil <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
             ) : (
               <><Button asChild className="rounded-xl bg-[#7e2859] font-bold text-white hover:bg-[#632047]"><Link to="/auth">Entrar no sistema</Link></Button><Button asChild variant="outline" className="rounded-xl border-[#a64d78]/30 bg-white/70 font-bold text-[#632047] dark:bg-white/5 dark:text-[#ffe7f0]"><Link to="/register" search={{ audience: "consumer" }}>Criar conta gratuita</Link></Button></>
             )}
@@ -143,7 +143,7 @@ function ConsumerHome() {
             <Search className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Busca global</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Encontre produtos e compare oportunidades no catálogo disponível.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Buscar agora <ArrowRight className="h-3 w-3" /></span>
           </Link>
-          <Link to="/videos" className="group rounded-2xl border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
+          <Link to="/videos" className="rubi-discovery-tile group rounded-2xl border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none motion-reduce:transition-none">
             <Video className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Comércio em vídeo</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Descubra produtos por demonstrações e conteúdos relacionados.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Assistir vídeos <ArrowRight className="h-3 w-3" /></span>
           </Link>
@@ -151,7 +151,7 @@ function ConsumerHome() {
             <Sparkles className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Alertas de preço</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Acompanhe seus produtos e os sinais de preço registrados pela RUBI.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Ver alertas <ArrowRight className="h-3 w-3" /></span>
           </Link>
-          <Link to="/profile" className="group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+          <Link to="/profile" className="rubi-discovery-tile group rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
             <Heart className="h-5 w-5 text-primary" /><h2 className="mt-3 font-black">Seu espaço RUBI</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Acesse preferências, favoritos e acompanhamento das suas declarações de compra.</p>
             <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary">Entrar no perfil <ArrowRight className="h-3 w-3" /></span>
           </Link>
