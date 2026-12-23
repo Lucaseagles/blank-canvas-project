@@ -20,3 +20,17 @@ test("product cards avoid continuous scan and pulse effects and use restrained t
   assert.ok(card.includes("duration-200 ease-out"));
   assert.ok(card.includes("group-hover:scale-[1.04]"));
 });
+
+
+test("consumer home premium polish is subtle, interaction-led, and accessible", () => {
+  const css = read("../styles.css");
+  const home = read("../routes/index.tsx");
+  assert.ok(css.includes(".rubi-consumer-hero__image"));
+  assert.ok(css.includes(".rubi-premium-button:hover"));
+  assert.ok(css.includes(".rubi-discovery-tile:hover"));
+  assert.ok(css.includes(".rubi-premium-button:focus-visible"));
+  assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
+  assert.ok(home.includes("rubi-consumer-hero"));
+  assert.ok(home.includes("rubi-premium-button"));
+  assert.ok(home.includes("rubi-discovery-tile"));
+});
