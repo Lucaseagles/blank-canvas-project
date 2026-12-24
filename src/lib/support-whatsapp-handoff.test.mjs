@@ -27,10 +27,11 @@ test("support conversation writes surface Supabase errors instead of silently lo
 });
 
 test("anonymous users can still reach human support without implying that the chat history was saved", () => {
-  assert.match(component, /if \(!user\) return false/);
+  assert.match(component, /getUser: async \(\) => \{/);
+  assert.match(component, /return user \? \{ id: user\.id \} : null/);
   assert.match(component, /const persisted = await persistConversation\(messages, true\)/);
-  assert.match(component, /Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI/);
   assert.match(component, /const message = persisted/);
+  assert.match(component, /Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI/);
 });
 
 test("support component delegates conversation writes to the serialized persistence helper", () => {
