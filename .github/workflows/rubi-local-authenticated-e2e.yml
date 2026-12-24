@@ -113,6 +113,14 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 4.0.0-next.92
+      # Cache only the browser binaries; OS packages are installed and verified on every runner.
+      # The cache key is tied to the exact Playwright version, which pins its Chromium revision.
+      - name: Restore Playwright Chromium browser cache
+        id: playwright-browser-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-rubi-playwright-1.57.0-chromium
       - name: Install application and browser dependencies
         run: |
           npm ci
@@ -121,7 +129,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps @playwright/test@1.57.0
           mkdir -p node_modules/@playwright
           ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install --with-deps chromium
+          # Keep system-library validation on every fresh runner; Chromium binaries are restored from cache when available.
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
       - name: Defer the founding-Master gate and later migrations until the disposable owner exists
         run: |
           set -euo pipefail
