@@ -36,8 +36,10 @@ export const toggleHubFavorite = createServerFn({ method: "POST" })
       .select("id").eq("user_id", userId).eq("hub_product_id", hubProductId).maybeSingle();
     if (lookupError) throw lookupError;
     if (existing) {
-      const { error } = await supabase.from("favorites").delete().eq("id", existing.id).eq("user_id", userId);
+      const { data: deleted, error } = await supabase.from("favorites")
+        .delete().eq("id", existing.id).eq("user_id", userId).select("id").maybeSingle();
       if (error) throw error;
+      if (!deleted) throw new Error("Favorite not found or access denied.");
       return { favorited: false };
     }
     const { error } = await supabase.from("favorites").insert({ user_id: userId, product_id: null, hub_product_id: hubProductId });
