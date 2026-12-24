@@ -9,6 +9,7 @@ on:
       - sprint/381-integration
       - sprint/382-consumer-purchase-declaration
       - sprint/381-postgres-replay-evidence-child
+      - perf/rubi-e2e-playwright-browser-cache-20261224
       - fix/rubi-store-admin-consumer-catalog-bridge
       - sprint/integracao-consumidor-video-commerce
   pull_request:
