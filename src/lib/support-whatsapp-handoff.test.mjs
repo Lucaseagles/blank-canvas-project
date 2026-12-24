@@ -33,14 +33,11 @@ test("anonymous users can still reach human support without implying that the ch
   assert.match(component, /const message = persisted/);
 });
 
-test("support conversation persistence serializes the first insert and subsequent updates", () => {
-  assert.match(component, /const conversationIdRef = React\.useRef<string \| null>\(null\)/);
-  assert.match(component, /const persistenceQueueRef = React\.useRef<Promise<boolean>>\(Promise\.resolve\(true\)\)/);
-  assert.match(component, /const task = persistenceQueueRef\.current\.then\(async \(\) =>/);
-  assert.match(component, /const currentConversationId = conversationIdRef\.current/);
-  assert.match(component, /conversationIdRef\.current = data\.id/);
-  assert.match(component, /persistenceQueueRef\.current = task\.catch\(\(\) => false\)/);
-  assert.doesNotMatch(component, /const \[conversationId, setConversationId\]/);
+test("support component delegates conversation writes to the serialized persistence helper", () => {
+  assert.match(component, /createSupportConversationPersister/);
+  assert.match(component, /conversationPersister\.persist\(nextMessages, handoff\)/);
+  assert.match(component, /\.eq\("user_id", userId\)/);
+  assert.match(component, /whatsapp_handoff: handoff/);
 });
 
 test("consumer support exposes configured FAQ shortcuts and routes them through the same safe send flow", () => {
