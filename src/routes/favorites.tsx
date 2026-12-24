@@ -26,16 +26,24 @@ function FavoritesPage() {
   const getFavsFn = useServerFn(getFavorites);
   const toggleHubFavoriteFn = useServerFn(toggleHubFavorite);
   const [removingHubId, setRemovingHubId] = useState<string | null>(null);
-  const [removeError, setRemoveError] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const removeHubFavorite = async (hubProductId: string) => {
     setRemovingHubId(hubProductId);
     setRemoveError(false);
     try {
       await toggleHubFavoriteFn({ data: { hubProductId } });
-      await refetch();
     } catch {
-      setRemoveError(true);
+      setRemoveError("Não foi possível remover este favorito. Tente novamente.");
+      setRemovingHubId(null);
+      return;
+    }
+
+    try {
+      const refreshResult = await refetch();
+      if (refreshResult.isError) {
+        setRemoveError("Favorito removido, mas não foi possível atualizar a lista. Atualize a página.");
+      }
     } finally {
       setRemovingHubId(null);
     }
@@ -87,6 +95,7 @@ function FavoritesPage() {
         </header>
 
         <SavedVideosSection />
+        {removeError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{removeError}</p>}
 
         {!sessionReady ? (
           <div role="status" aria-label="Verificando sua conta" className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -115,7 +124,6 @@ function FavoritesPage() {
           </section>
         ) : favorites?.length ? (
           <>
-          {removeError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Não foi possível remover este favorito. Tente novamente.</p>}
           <section aria-label="Produtos favoritos" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {favorites.map((product: any) => product.hubProduct ? (
               <article key={`hub:${product.id}`} className="group relative overflow-hidden rounded-2xl border bg-card shadow-sm">
@@ -129,7 +137,7 @@ function FavoritesPage() {
                     <p className="text-lg font-black">R$ {Number(product.price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
                   </div>
                 </Link>
-                <Button type="button" variant="secondary" size="icon" className="absolute right-3 top-3 h-10 w-10 rounded-full shadow-md" aria-label={`Remover ${product.title} dos favoritos`} title="Remover dos favoritos" disabled={removingHubId === product.id} onClick={() => void removeHubFavorite(product.id)}><Trash2 className="h-4 w-4" /></Button>
+                <Button type="button" variant="secondary" size="icon" className="absolute right-3 top-3 h-10 w-10 rounded-full shadow-md" aria-label={`Remover ${product.title} dos favoritos`} title="Remover dos favoritos" aria-busy={removingHubId === product.id} disabled={removingHubId !== null} onClick={() => void removeHubFavorite(product.id)}><Trash2 className="h-4 w-4" /></Button>
               </article>
             ) : <ProductCard key={product.id} {...product} />)}
           </section>
