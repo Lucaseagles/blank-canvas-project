@@ -112,3 +112,15 @@ test("consumer signal analytics and interest score commit atomically", () => {
   assert.doesNotMatch(api, /rpc\("increment_user_interest_score"/);
   assert.match(types, /record_consumer_interest_signal: \{[\s\S]*?p_event_type: string[\s\S]*?Returns: number/);
 });
+
+
+test("alert center serializes destructive and read-state actions and exposes pending state accessibly", () => {
+  const route = read("../routes/alerts.tsx");
+  assert.match(route, /aria-busy=\{deleteAlertMutation\.isPending\}[\\s\\S]*?disabled=\{deleteAlertMutation\.isPending\}/);
+  assert.match(route, /aria-busy=\{markAllReadMutation\.isPending \\|\\| markReadMutation\.isPending\}[\\s\\S]*?disabled=\{markAllReadMutation\.isPending \\|\\| markReadMutation\.isPending\}/);
+  assert.match(route, /aria-busy=\{markReadMutation\.isPending \\|\\| markAllReadMutation\.isPending\}[\\s\\S]*?disabled=\{markReadMutation\.isPending \\|\\| markAllReadMutation\.isPending\}/);
+  assert.match(route, /Não foi possível carregar seus monitores de preço/);
+  assert.match(route, /Não foi possível carregar suas notificações/);
+  assert.match(route, /refetchAlerts\(\)/);
+  assert.match(route, /refetchNotifications\(\)/);
+});
