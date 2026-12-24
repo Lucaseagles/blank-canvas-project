@@ -79,8 +79,8 @@ function ConsumerControlCenter() {
         </div>
       </header>
 
-      {query.isError && <Card className="rounded-2xl border-destructive/30"><CardContent className="p-5 text-sm text-destructive">Não foi possível consultar os indicadores: {query.error.message}</CardContent></Card>}
-      {query.isLoading ? <Card className="rounded-2xl"><CardContent className="p-8 text-sm text-muted-foreground">Consultando fontes administrativas autorizadas…</CardContent></Card> : data && <>
+      {query.isError && <Card role="alert" className="rounded-2xl border-destructive/30"><CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm text-destructive">Não foi possível consultar os indicadores: {query.error.message}</p><Button type="button" variant="outline" className="rounded-xl" onClick={() => void query.refetch()} disabled={query.isFetching}><RefreshCw className={query.isFetching ? "mr-2 h-4 w-4 animate-spin" : "mr-2 h-4 w-4"} />Tentar novamente</Button></CardContent></Card>}
+      {query.isLoading ? <Card className="rounded-2xl"><CardContent aria-live="polite" aria-busy="true" className="p-8 text-sm text-muted-foreground">Consultando fontes administrativas autorizadas…</CardContent></Card> : data && <>
         <section className="grid gap-3 grid-cols-2 xl:grid-cols-4">
           <Metric label="Consumidores cadastrados" value={data.kpis.users.total} note={`${data.kpis.users.new} novos na janela`} />
           <Metric label="Produtos Marketplace" value={data.kpis.products.total} note={`${data.kpis.products.published} publicados`} />
