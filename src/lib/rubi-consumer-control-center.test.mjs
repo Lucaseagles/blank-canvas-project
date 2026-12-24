@@ -15,3 +15,14 @@ test("zero ratio is not misclassified as missing product views when outbound cli
   assert.match(dashboard, /data\.kpis\.productViews > 0 && data\.kpis\.clicks\.period === 0/);
   assert.doesNotMatch(dashboard, /clickToProductViewRatio === 0/);
 });
+
+test("consumer control center exposes an accessible retry path when metrics fail", () => {
+  assert.match(dashboard, /<Card role="alert"/);
+  assert.match(dashboard, /Tentar novamente/);
+  assert.match(dashboard, /onClick=\{\(\) => void query\.refetch\(\)\}/);
+});
+
+test("consumer control center announces its initial metrics loading state", () => {
+  assert.match(dashboard, /aria-live="polite"/);
+  assert.match(dashboard, /aria-busy="true"/);
+});
