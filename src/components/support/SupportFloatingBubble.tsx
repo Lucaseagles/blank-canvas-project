@@ -64,6 +64,26 @@ export function SupportFloatingBubble() {
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
+  React.useEffect(() => {
+    let cancelled = false;
+    const loadSupportConfig = async () => {
+      const [{ data: faqData }, { data: configData }] = await Promise.all([
+        (supabase as any).from("support_faq").select("question, answer, keywords, priority").eq("is_active", true).order("priority", { ascending: false }),
+        (supabase as any).from("whatsapp_config").select("public_phone_number, is_active").eq("is_active", true).limit(1).maybeSingle(),
+      ]);
+      if (cancelled) return;
+      if (Array.isArray(faqData) && faqData.length > 0) setFaqs(faqData as FAQ[]);
+      if (configData?.public_phone_number) setWhatsappNumber(String(configData.public_phone_number).replace(/\\D/g, ""));
+      else if (import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]) setWhatsappNumber(String(import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]).replace(/\\D/g, ""));
+    };
+    void loadSupportConfig();
+    return () => { cancelled = true; };
+  }, []);
+
+  React.useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isTyping]);
+
   const callSupportAI = React.useCallback(async (question: string) => {
     const sessionId = getSessionId();
     const { data, error } = await supabase.functions.invoke("support-ai", { body: { question, sessionId } });
