@@ -48,3 +48,88 @@ test("consumer history cache is scoped to the authenticated user and clears on s
   assert.match(source, /auth\.user\.id !== expectedUserId/);
   assert.match(source, /auth\.user\.id !== userId/);
 });
+
+ 
+test("product reviews do not claim verification without a verifiable source contract", () => {
+  const source = read("../components/product/ProductReviews.tsx");
+  assert.match(source, /Nota e quantidade de avaliações informadas pelo marketplace/);
+  assert.doesNotMatch(source, />Verificado</);
+  assert.doesNotMatch(source, /Média baseada em dados reais do marketplace/);
+});
+
+
+test("Marketplace favorite toggle fails closed on lookup error and verifies removal", () => {
+  const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
+  const toggle = engagement.slice(engagement.indexOf("export const toggleFavorite"), engagement.indexOf("export const toggleHubFavorite"));
+  assert.match(toggle, /data: existing, error: lookupError/);
+  assert.match(toggle, /if \(lookupError\) throw lookupError/);
+  assert.match(toggle, /\.delete\(\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(toggle, /if \(!deleted\) throw new Error/);
+});
+
+
+test("consumer alerts use customer-facing language and avoid unsupported real-time claims", () => {
+  const alerts = readFileSync(new URL("../routes/alerts.tsx", import.meta.url), "utf8");
+  assert.match(alerts, /Entre na sua conta para acompanhar seus alertas de preço e notificações/);
+  assert.match(alerts, /Acompanhe seus alertas/);
+  assert.match(alerts, /Entrar ou criar conta/);
+  assert.doesNotMatch(alerts, /perfil de operador|Sinal Negado|Iniciar Sincronização/);
+  assert.match(alerts, /Acompanhe os alertas de preço que você configurou e as notificações da sua conta/);
+  assert.doesNotMatch(alerts, /Rastreamento em tempo real|MONITOR DE PREÇO ATIVO|vigilância em tempo real|Vigilância Automática/);
+  assert.match(alerts, /Alerta de preço excluído/);
+  assert.doesNotMatch(alerts, /Monitor de preço desativado/);
+  assert.match(alerts, /Alertas cadastrados/);
+  assert.match(alerts, /alert\.triggered_at \? \(/);
+  assert.match(alerts, /alert\.is_active \? \(/);
+  assert.match(alerts, /Alerta disparado/);
+  assert.match(alerts, />\s*Ativo\s*</);
+  assert.match(alerts, />\s*Inativo\s*</);
+  assert.match(alerts, /Você pode cadastrar um alerta de preço na página de um produto Marketplace/);
+  assert.match(alerts, /aria-label="Excluir alerta de preço"/);
+  assert.match(alerts, /Marcar como lida/);
+});
+
+
+test("global route errors are localized and do not expose raw internal exception messages", () => {
+  const root = readFileSync(new URL("../routes/__root.tsx", import.meta.url), "utf8");
+  const error = readFileSync(new URL("../components/ui/PremiumError.tsx", import.meta.url), "utf8");
+  assert.match(root, /title="Algo deu errado"/);
+  assert.match(root, /Ocorreu um problema inesperado ao abrir esta página/);
+  assert.doesNotMatch(root, /message=\{error instanceof Error \? error\.message/);
+  assert.match(root, /title="Página não encontrada"/);
+  assert.match(root, /Não encontramos esta página/);
+  assert.match(error, /Tentar novamente/);
+  assert.match(error, /Voltar ao início/);
+  assert.doesNotMatch(error, /System Anomaly|Recalibrate|Return to Base|Sentinel Active/);
+});
+
+ 
+test("price alert trigger compares OLD and NEW product prices instead of OLD on a history INSERT", () => {
+  const migration = readFileSync(new URL("../../supabase/migrations/20261223194500_rubi_price_alert_product_update_trigger.sql", import.meta.url), "utf8");
+  assert.match(migration, /DROP TRIGGER IF EXISTS on_price_drop ON public\.price_history/);
+  assert.match(migration, /NEW\.current_price < OLD\.current_price/);
+  assert.match(migration, /AFTER UPDATE OF current_price ON public\.products/);
+  assert.match(migration, /NEW\.current_price <= pa\.target_price/);
+  assert.match(migration, /INSERT INTO public\.notifications/);
+  assert.match(migration, /SET triggered_at = now\(\),\s*is_active = false/);
+  assert.doesNotMatch(migration, /NEW\.price < OLD\.price/);
+});
+
+ 
+test("consumer price alert notification type uses the price-drop visual treatment", () => {
+  const alerts = readFileSync(new URL("../routes/alerts.tsx", import.meta.url), "utf8");
+  assert.match(alerts, /notif\.type === 'price_drop' \|\| notif\.type === 'price_alert'/);
+});
+
+ 
+test("price alert repair preserves the existing price history writer and uses product price updates", () => {
+  const historyMigration = readFileSync(new URL("../../supabase/migrations/20260820232333_6baef9b7-155b-4b1f-91d8-69c50597c369.sql", import.meta.url), "utf8");
+  const alertMigration = readFileSync(new URL("../../supabase/migrations/20261223194500_rubi_price_alert_product_update_trigger.sql", import.meta.url), "utf8");
+  assert.match(historyMigration, /CREATE OR REPLACE FUNCTION record_price_history\(\)/);
+  assert.match(historyMigration, /AFTER INSERT OR UPDATE ON public\.products/);
+  assert.match(historyMigration, /INSERT INTO public\.price_history \(product_id, price\)/);
+  assert.match(alertMigration, /DROP TRIGGER IF EXISTS on_price_drop ON public\.price_history/);
+  assert.match(alertMigration, /CREATE TRIGGER on_product_price_drop/);
+  assert.match(alertMigration, /AFTER UPDATE OF current_price ON public\.products/);
+  assert.doesNotMatch(alertMigration, /CREATE TABLE/i);
+});

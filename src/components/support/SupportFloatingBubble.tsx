@@ -2,6 +2,7 @@ import * as React from "react";
 import { Bot, ChevronDown, Loader2, MessageCircle, Phone, Send, Sparkles, User, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { createSupportConversationPersister } from "@/lib/support-conversation-persistence";
 
 type SupportMessage = { id: string; type: "bot" | "user"; text: string; source?: "faq" | "ai" | "fallback" | "error" };
 type FAQ = { question: string; answer: string; keywords: string[] | null; priority: number };
@@ -31,7 +32,35 @@ export function SupportFloatingBubble() {
   const [isTyping, setIsTyping] = React.useState(false);
   const [faqs, setFaqs] = React.useState<FAQ[]>(FALLBACK_FAQS);
   const [whatsappNumber, setWhatsappNumber] = React.useState("5581995734813");
-  const [conversationId, setConversationId] = React.useState<string | null>(null);
+  const conversationPersister = React.useMemo(() => createSupportConversationPersister({
+    getUser: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      return user ? { id: user.id } : null;
+    },
+    insert: async ({ userId, messages: nextMessages, handoff }) => {
+      const { data, error } = await (supabase as any)
+        .from("support_conversations")
+        .insert({ user_id: userId, messages: nextMessages, whatsapp_handoff: handoff })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data?.id ?? null;
+    },
+    update: async ({ conversationId, userId, messages: nextMessages, handoff }) => {
+      const { error } = await (supabase as any)
+        .from("support_conversations")
+        .update({ messages: nextMessages, whatsapp_handoff: handoff })
+        .eq("id", conversationId)
+        .eq("user_id", userId);
+      if (error) throw error;
+    },
+  }), []);
+  const persistConversation = React.useCallback(
+    (nextMessages: SupportMessage[], handoff = false) => conversationPersister.persist(nextMessages, handoff),
+    [conversationPersister],
+  );
+  const [isHandoffPending, setIsHandoffPending] = React.useState(false);
+  const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
@@ -44,25 +73,16 @@ export function SupportFloatingBubble() {
       ]);
       if (cancelled) return;
       if (Array.isArray(faqData) && faqData.length > 0) setFaqs(faqData as FAQ[]);
-      if (configData?.public_phone_number) setWhatsappNumber(String(configData.public_phone_number).replace(/\D/g, ""));
-      else if (import.meta.env['VITE_SUPPORT_WHATSAPP_NUMBER']) setWhatsappNumber(String(import.meta.env['VITE_SUPPORT_WHATSAPP_NUMBER']).replace(/\D/g, ""));
+      if (configData?.public_phone_number) setWhatsappNumber(String(configData.public_phone_number).replace(/\\D/g, ""));
+      else if (import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]) setWhatsappNumber(String(import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]).replace(/\\D/g, ""));
     };
     void loadSupportConfig();
     return () => { cancelled = true; };
   }, []);
 
-  React.useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, isTyping]);
-
-  const persistConversation = React.useCallback(async (nextMessages: SupportMessage[], handoff = false) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    if (conversationId) {
-      await (supabase as any).from("support_conversations").update({ messages: nextMessages, whatsapp_handoff: handoff }).eq("id", conversationId).eq("user_id", user.id);
-      return;
-    }
-    const { data } = await (supabase as any).from("support_conversations").insert({ user_id: user.id, messages: nextMessages, whatsapp_handoff: handoff }).select("id").single();
-    if (data?.id) setConversationId(data.id);
-  }, [conversationId]);
+  React.useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isTyping]);
 
   const callSupportAI = React.useCallback(async (question: string) => {
     const sessionId = getSessionId();
@@ -72,39 +92,50 @@ export function SupportFloatingBubble() {
     return data as { answer: string; source: "faq" | "ai" | "fallback" | "error"; confidence?: number; model?: string };
   }, []);
 
-  const handleSendMessage = async () => {
-    const question = input.trim();
+  const handleSendMessage = async (suggestedQuestion?: string) => {
+    const question = (suggestedQuestion ?? input).trim();
     if (!question || isTyping) return;
     const userMessage: SupportMessage = { id: crypto.randomUUID(), type: "user", text: question };
     const withUser = [...messages, userMessage];
     setMessages(withUser);
     setInput("");
     setIsTyping(true);
-    void persistConversation(withUser);
+    void persistConversation(withUser).catch((error) => console.error("Support conversation persistence failed", error));
 
     try {
       const result = await callSupportAI(question);
       const botMessage: SupportMessage = { id: crypto.randomUUID(), type: "bot", text: result.answer, source: result.source };
       const nextMessages = [...withUser, botMessage];
       setMessages(nextMessages);
-      void persistConversation(nextMessages);
+      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
     } catch (error) {
       console.error("Support AI request failed", error);
       const fallback = "Ainda não consegui responder com segurança. Posso encaminhar você para um humano pelo WhatsApp para receber atendimento. 👇";
       const nextMessages = [...withUser, { id: crypto.randomUUID(), type: "bot" as const, text: fallback, source: "error" as const }];
       setMessages(nextMessages);
-      void persistConversation(nextMessages);
+      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
     } finally {
       setIsTyping(false);
     }
   };
 
   const handleWhatsApp = async () => {
-    if (!whatsappNumber) return;
-    const message = "Olá! Preciso de ajuda com o Hub Eagles.";
-    const whatsappUrl = `https://wa.me/${whatsappNumber || "5581995734813"}?text=${encodeURIComponent(message)}`;
-    window.location.href = whatsappUrl;
-    await persistConversation(messages, true);
+    if (!whatsappNumber || isHandoffPending) return;
+    setIsHandoffPending(true);
+    setHandoffError(null);
+    try {
+      // Persist the handoff before leaving the app so the browser cannot interrupt the write.
+      const persisted = await persistConversation(messages, true);
+      const message = persisted
+        ? "Olá! Preciso de ajuda com o Hub Eagles."
+        : "Olá! Preciso de ajuda com o Hub Eagles. Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI.";
+      const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+      window.location.assign(whatsappUrl);
+    } catch (error) {
+      console.error("Support WhatsApp handoff could not be persisted", error);
+      setHandoffError("Não foi possível registrar seu encaminhamento agora. Tente novamente ou continue pelo atendimento aqui.");
+      setIsHandoffPending(false);
+    }
   };
 
   return (
@@ -118,16 +149,35 @@ export function SupportFloatingBubble() {
             <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/15 text-primary"><Bot className="h-5 w-5" /></div><div><p className="font-black tracking-tight">Atendimento Inteligente</p><p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Base + IA ativa</p></div></div>
             <button type="button" onClick={() => setIsOpen(false)} aria-label="Minimizar suporte" className="flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted"><ChevronDown className="h-5 w-5" /></button>
           </header>
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 overscroll-contain">
+          <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa" className="flex-1 space-y-3 overflow-y-auto px-4 py-4 overscroll-contain">
             {messages.map((message) => <div key={message.id} className={cn("flex max-w-[90%] gap-2", message.type === "user" && "ml-auto flex-row-reverse")}><div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted", message.type === "user" && "bg-primary text-primary-foreground")}>{message.type === "bot" ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}</div><div className={cn("whitespace-pre-line rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed", message.type === "user" && "rounded-tr-md rounded-tl-2xl bg-primary text-primary-foreground")}>{message.text}</div></div>)}
             {isTyping && <div className="flex items-center gap-2 text-muted-foreground"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted"><Bot className="h-4 w-4" /></div><div className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-xs font-bold"><Loader2 className="h-4 w-4 animate-spin" /> Processando…</div></div>}
+            {messages.length === 1 && !isTyping && faqs.length > 0 && (
+              <div aria-label="Perguntas frequentes" className="space-y-2 pt-2">
+                <p className="px-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Perguntas frequentes</p>
+                <div className="flex flex-wrap gap-2">
+                  {faqs.slice(0, 4).map((faq) => (
+                    <button
+                      key={faq.question}
+                      type="button"
+                      onClick={() => void handleSendMessage(faq.question)}
+                      className="min-h-10 rounded-full border border-primary/20 bg-primary/5 px-3 py-2 text-left text-xs font-semibold text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      {faq.question}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
           <div className="shrink-0 space-y-2 border-t border-white/10 bg-background/90 p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[10px] font-semibold text-muted-foreground">Precisa de atendimento humano?</p>
-              <button type="button" onClick={() => void handleWhatsApp()} disabled={!whatsappNumber} aria-label={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} title={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition-all hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40"><Phone className="h-4 w-4" /></button>
+              <button type="button" onClick={() => void handleWhatsApp()} disabled={!whatsappNumber || isHandoffPending} aria-label={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} title={whatsappNumber ? "Entrar no WhatsApp" : "WhatsApp não configurado"} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366] text-white shadow-sm transition-all hover:scale-105 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40">{isHandoffPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />}</button>
             </div>
+            {handoffError && <p role="alert" className="px-1 text-xs font-medium text-destructive">{handoffError}</p>}
+            {isHandoffPending && <p role="status" className="px-1 text-xs text-muted-foreground">Registrando seu encaminhamento…</p>}
             <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-muted/40 p-1.5 focus-within:border-primary/40"><input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void handleSendMessage(); } }} placeholder="Digite sua pergunta…" aria-label="Digite sua pergunta" className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground" maxLength={500} /><button type="button" onClick={() => void handleSendMessage()} disabled={!input.trim() || isTyping} aria-label="Enviar pergunta" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-40"><Send className="h-4 w-4" /></button></div>
             <p className="flex items-center justify-center gap-1 text-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground"><Sparkles className="h-3 w-3" /> Respostas baseadas na base cadastrada + IA controlada</p>
           </div>

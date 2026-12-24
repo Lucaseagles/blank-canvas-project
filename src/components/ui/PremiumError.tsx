@@ -10,8 +10,8 @@ interface PremiumErrorProps {
 }
 
 export function PremiumError({ 
-  title = "System Anomaly", 
-  message = "Our discovery engines encountered an unexpected signal interference.", 
+  title = "Não foi possível carregar", 
+  message = "Ocorreu um problema ao abrir esta página. Tente novamente ou volte ao início.", 
   reset,
   isNotFound = false 
 }: PremiumErrorProps) {
@@ -44,7 +44,7 @@ export function PremiumError({
               className="h-14 px-8 rounded-2xl border-glass-border bg-glass backdrop-blur-xl font-black uppercase tracking-tighter hover:bg-primary hover:text-primary-foreground transition-all gap-2"
             >
               <RefreshCw className="w-5 h-5" />
-              Recalibrate
+              Tentar novamente
             </Button>
           )}
           
@@ -53,14 +53,14 @@ export function PremiumError({
               className="h-14 px-8 rounded-2xl font-black uppercase tracking-tighter shadow-2xl shadow-primary/20 gap-2 w-full sm:w-auto"
             >
               <Home className="w-5 h-5" />
-              Return to Base
+              Voltar ao início
             </Button>
           </Link>
         </div>
 
         <div className="pt-12 flex items-center justify-center gap-2 opacity-30">
           <div className="w-2 h-2 rounded-full bg-primary animate-ping" />
-          <span className="text-[10px] font-black uppercase tracking-[0.3em]">Status: Sentinel Active</span>
+          <span className="text-[10px] font-black uppercase tracking-[0.3em]">Estamos prontos para ajudar</span>
         </div>
       </div>
     </div>

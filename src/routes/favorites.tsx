@@ -52,19 +52,19 @@ function FavoritesPage() {
   return (
     <main className="min-h-screen bg-background pb-20 pt-24">
       <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <header className="relative overflow-hidden rounded-[2rem] border border-[#d9b2c5]/30 bg-gradient-to-br from-[#fff5f8] via-[#fffaf5] to-[#f1e8f1] p-7 text-[#51213f] shadow-[0_24px_70px_-45px_rgba(83,25,63,.4)] sm:p-10">
-          <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-[#dba9c2]/30 blur-3xl" />
+        <header className="relative overflow-hidden rounded-[2rem] border border-[#7db8f5]/25 bg-gradient-to-br from-[#eaf4ff] via-[#f4f8ff] to-[#dceaff] p-7 text-[#102b50] shadow-[0_24px_70px_-45px_rgba(16,43,80,.28)] sm:p-10">
+          <div className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-[#8bbcf2]/30 blur-3xl" />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#a64d78]/20 bg-white/70 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.18em] text-[#7d3158]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#397fc5]/20 bg-white/70 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.18em] text-[#245b91]">
                 <Sparkles className="h-3.5 w-3.5" /> Sua seleção pessoal
               </span>
               <h1 className="mt-5 text-4xl font-black tracking-[-.05em] sm:text-5xl">Seus favoritos</h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-[#765268] sm:text-base">
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[#496783] sm:text-base">
                 Guarde o que chamou sua atenção, compare com calma e volte quando estiver pronto para decidir.
               </p>
             </div>
-            <Button asChild className="h-12 rounded-xl bg-[#7e2859] px-5 font-bold text-white hover:bg-[#632047]">
+            <Button asChild className="h-12 rounded-xl bg-[#174a7e] px-5 font-bold text-white hover:bg-[#10365f]">
               <Link to="/feed">Continuar descobrindo <ArrowRight className="ml-2 h-4 w-4" /></Link>
             </Button>
           </div>

@@ -4,22 +4,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPriceAlerts, getNotifications, deletePriceAlert, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ShoppingBag, ArrowRight, ExternalLink } from "lucide-react";
+import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute("/alerts")({
   head: () => ({
     meta: [
-      { title: "Alertas de Preço — Vigilância Automática" },
-      { name: "description", content: "Monitore preços dos seus produtos favoritos e receba avisos assim que o valor cair." },
-      { property: "og:title", content: "Alertas de Preço — Vigilância Automática" },
-      { property: "og:description", content: "Monitore preços dos seus produtos favoritos e receba avisos assim que o valor cair." },
+      { title: "Alertas de preço" },
+      { name: "description", content: "Consulte os alertas de preço cadastrados e as notificações disponíveis na sua conta." },
+      { property: "og:title", content: "Alertas de preço" },
+      { property: "og:description", content: "Consulte os alertas de preço cadastrados e as notificações disponíveis na sua conta." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -30,6 +30,7 @@ export const Route = createFileRoute("/alerts")({
 function AlertsPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "read">("all");
   
   const getAlertsFn = useServerFn(getPriceAlerts);
@@ -39,33 +40,45 @@ function AlertsPage() {
   const markAllReadFn = useServerFn(markAllNotificationsRead);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUserId(data.session?.user?.id ?? null);
+    let active = true;
+    let authEventSeen = false;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active || authEventSeen) return;
+      setUserId(error ? null : data.session?.user?.id ?? null);
+      setAuthReady(true);
+    }).catch(() => {
+      if (active && !authEventSeen) {
+        setUserId(null);
+        setAuthReady(true);
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
       setUserId(session?.user?.id ?? null);
+      setAuthReady(true);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => { active = false; sub.subscription.unsubscribe(); };
   }, []);
 
-  const { data: alerts, isLoading: loadingAlerts } = useQuery({
+  const { data: alerts, isLoading: loadingAlerts, isError: alertsError, refetch: refetchAlerts } = useQuery({
     queryKey: ["price-alerts", userId],
     queryFn: () => getAlertsFn(),
-    enabled: !!userId,
+    enabled: authReady && !!userId,
   });
 
-  const { data: notifications, isLoading: loadingNotifs } = useQuery({
+  const { data: notifications, isLoading: loadingNotifs, isError: notificationsError, refetch: refetchNotifications } = useQuery({
     queryKey: ["notifications", userId],
     queryFn: () => getNotifsFn(),
-    enabled: !!userId,
+    enabled: authReady && !!userId,
   });
 
   const deleteAlertMutation = useMutation({
     mutationFn: (alertId: string) => deleteAlertFn({ data: { alertId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
-      toast.success("Monitor de preço desativado.");
-    }
+      toast.success("Alerta de preço excluído.");
+    },
+    onError: () => toast.error("Não foi possível excluir este alerta. Tente novamente.")
   });
 
   const markReadMutation = useMutation({
@@ -88,6 +101,10 @@ function AlertsPage() {
   const unreadCount = notifications?.filter((notification) => !notification.read).length ?? 0;
   const filteredNotifications = (notifications ?? []).filter((notification) => notificationFilter === "all" || (notificationFilter === "unread" ? !notification.read : notification.read));
 
+  if (!authReady) {
+    return <div role="status" aria-label="Verificando sua conta" className="container mx-auto px-4 py-32 text-center text-muted-foreground">Verificando sua sessão…</div>;
+  }
+
   if (!userId) {
     return (
       <div className="container mx-auto py-32 px-4 text-center space-y-8">
@@ -95,11 +112,11 @@ function AlertsPage() {
           <BellOff className="w-10 h-10 text-muted-foreground opacity-20" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-4xl font-black italic uppercase tracking-tighter">Sinal Negado</h1>
-          <p className="text-muted-foreground max-w-md mx-auto">Por favor, sincronize seu perfil de operador para acessar alertas de inteligência.</p>
+          <h1 className="text-4xl font-black italic uppercase tracking-tighter">Acompanhe seus alertas</h1>
+          <p className="text-muted-foreground max-w-md mx-auto">Entre na sua conta para acompanhar seus alertas de preço e notificações. Seus dados ficam vinculados ao seu próprio perfil.</p>
         </div>
         <Button asChild className="rounded-2xl h-14 px-8 font-black uppercase tracking-tighter">
-          <Link to="/auth">Iniciar Sincronização</Link>
+          <Link to="/auth">Entrar ou criar conta</Link>
         </Button>
       </div>
     );
@@ -110,18 +127,18 @@ function AlertsPage() {
       <div className="space-y-4">
         <Badge variant="outline" className="px-5 py-2 rounded-full border-primary/30 bg-primary/5 text-primary glass-surface">
           <Bell className="w-3.5 h-3.5 mr-2 animate-pulse" />
-          MONITOR DE PREÇO ATIVO
+          SEUS ALERTAS E NOTIFICAÇÕES
         </Badge>
         <h1 className="text-6xl md:text-7xl font-black italic uppercase tracking-[-0.07em] leading-none">Centro de Alertas</h1>
         <p className="text-muted-foreground font-medium tracking-tight border-l-2 border-primary/20 pl-6">
-          Rastreamento em tempo real de deltas de preço e notificações de descoberta.
+          Acompanhe os alertas de preço que você configurou e as notificações da sua conta.
         </p>
       </div>
 
       <Tabs defaultValue="monitors" className="w-full space-y-8">
         <TabsList className="bg-glass border border-glass-border h-14 rounded-2xl p-1 w-full sm:w-auto">
           <TabsTrigger value="monitors" className="h-full rounded-xl px-8 font-black uppercase tracking-tighter italic data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">
-            Monitores Ativos ({alerts?.length || 0})
+            Alertas cadastrados ({alerts?.length || 0})
           </TabsTrigger>
           <TabsTrigger value="history" className="h-full rounded-xl px-8 font-black uppercase tracking-tighter italic data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">
             Histórico de Sinais ({unreadCount} Novos)
@@ -135,6 +152,11 @@ function AlertsPage() {
                 <div key={i} className="h-32 rounded-3xl bg-muted/20 animate-pulse border border-glass-border" />
               ))}
             </div>
+          ) : alertsError ? (
+            <section role="alert" className="rounded-3xl border border-dashed p-8 text-center">
+              <p className="font-semibold">Não foi possível carregar seus monitores de preço.</p>
+              <Button type="button" className="mt-4 rounded-xl" onClick={() => void refetchAlerts()}>Tentar novamente</Button>
+            </section>
           ) : alerts && alerts.length > 0 ? (
             <div className="grid gap-4">
               {alerts.map((alert: any) => (
@@ -153,9 +175,17 @@ function AlertsPage() {
                           <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest px-2 py-0 border-primary/20 text-primary">
                             {alert.products?.marketplaces?.name}
                           </Badge>
-                          {alert.products?.current_price <= alert.target_price && (
+                          {alert.triggered_at ? (
                             <Badge className="bg-green-500/10 text-green-500 border-green-500/20 text-[8px] font-black uppercase tracking-widest">
-                              Alvo Atingido
+                              Alerta disparado
+                            </Badge>
+                          ) : alert.is_active ? (
+                            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest">
+                              Ativo
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                              Inativo
                             </Badge>
                           )}
                         </div>
@@ -180,6 +210,8 @@ function AlertsPage() {
                         variant="ghost" 
                         size="icon" 
                         className="w-12 h-12 rounded-xl text-destructive hover:bg-destructive/10 border border-glass-border"
+                        aria-label="Excluir alerta de preço"
+                        disabled={deleteAlertMutation.isPending}
                         onClick={() => deleteAlertMutation.mutate(alert.id)}
                       >
                         <Trash2 className="w-5 h-5" />
@@ -195,8 +227,8 @@ function AlertsPage() {
                 <TrendingDown className="w-10 h-10" />
               </div>
               <div className="space-y-2">
-                <h3 className="text-2xl font-black italic uppercase">Nenhum Monitor Ativo</h3>
-                <p className="text-muted-foreground max-w-sm mx-auto">Defina preços alvo nas páginas de produtos para iniciar a vigilância em tempo real.</p>
+                <h3 className="text-2xl font-black italic uppercase">Nenhum alerta cadastrado</h3>
+                <p className="text-muted-foreground max-w-sm mx-auto">Você pode cadastrar um alerta de preço na página de um produto Marketplace. O acompanhamento e a emissão de notificações dependem dos recursos e dados disponíveis na plataforma.</p>
               </div>
               <Button asChild variant="outline" className="rounded-xl font-black uppercase tracking-tighter border-primary/20 text-primary">
                 <Link to="/feed">Iniciar Descoberta</Link>
@@ -225,6 +257,11 @@ function AlertsPage() {
                 <div key={i} className="h-20 rounded-2xl bg-muted/20 animate-pulse border border-glass-border" />
               ))}
             </div>
+          ) : notificationsError ? (
+            <section role="alert" className="rounded-3xl border border-dashed p-8 text-center">
+              <p className="font-semibold">Não foi possível carregar suas notificações.</p>
+              <Button type="button" className="mt-4 rounded-xl" onClick={() => void refetchNotifications()}>Tentar novamente</Button>
+            </section>
           ) : filteredNotifications.length > 0 ? (
             <div className="grid gap-3">
               {filteredNotifications.map((notif: any) => (
@@ -235,10 +272,9 @@ function AlertsPage() {
                       ? 'bg-white/2 border-glass-border/50 opacity-60' 
                       : 'bg-primary/5 border-primary/20 shadow-lg shadow-primary/5'
                   }`}
-                  onClick={() => !notif.read && markReadMutation.mutate(notif.id)}
                 >
                   <div className={`mt-1 w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                    notif.type === 'price_drop' ? 'bg-green-500/20 text-green-500' : 'bg-primary/20 text-primary'
+                    (notif.type === 'price_drop' || notif.type === 'price_alert') ? 'bg-green-500/20 text-green-500' : 'bg-primary/20 text-primary'
                   }`}>
                     {notif.type === 'price_drop' ? <TrendingDown size={20} /> : <AlertCircle size={20} />}
                   </div>
@@ -256,8 +292,11 @@ function AlertsPage() {
                     </p>
                     {!notif.read && (
                       <div className="pt-2 flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Sinal Não Lido</span>
+                        <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+                        <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Não lida</span>
+                        <Button type="button" variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs" onClick={() => markReadMutation.mutate(notif.id)} disabled={markReadMutation.isPending}>
+                          Marcar como lida
+                        </Button>
                       </div>
                     )}
                   </div>

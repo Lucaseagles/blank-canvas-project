@@ -27,8 +27,7 @@ export function ProductReviews({ rating, reviewCount, reviews }: ProductReviewsP
       ) : (
         <>
           <div className="flex items-center justify-between rounded-xl border border-glass-border bg-background/30 px-4 py-3">
-            <span className="text-xs text-muted-foreground">Média baseada em dados reais do marketplace</span>
-            <span className="rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-green-500">Verificado</span>
+            <span className="text-xs text-muted-foreground">Nota e quantidade de avaliações informadas pelo marketplace</span>
           </div>
           {realReviews.length > 0 && (
             <div className="space-y-3">
