@@ -542,12 +542,12 @@ jobs:
           done
           cat "$RUNNER_TEMP/rubi-vite.log"
           exit 1
-      - name: Run consumer-final E2E gate on mobile and desktop (other profiles are deferred)
+      - name: Run authenticated E2E gate for all four profiles on mobile and desktop
         env:
           RUBI_E2E_REPORT_PATH: ${{ runner.temp }}/rubi-local-auth-evidence.json
           RUBI_E2E_DIAGNOSTICS: "1"
         run: |
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs --grep "CONSUMER authenticates and reaches its protected journey|new consumer confirms email, completes onboarding and returns to Feed on next login|MASTER creates, publishes, edits and unpublishes a product visible in the consumer store|Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado|oculta a revisão obsoleta na experiência autenticada"
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs --grep "CONSUMER authenticates and reaches its protected journey|MERCHANT authenticates and reaches its protected journey|PARTNER authenticates and reaches its protected journey|MASTER authenticates and reaches its protected journey|MASTER sees the premium evidence state and accessible editorial progress|authenticated non-owner cannot enter the Master dashboard|new consumer confirms email, completes onboarding and returns to Feed on next login|MASTER creates, publishes, edits and unpublishes a product visible in the consumer store|Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado|oculta a revisão obsoleta na experiência autenticada"
       - name: Enforce complete authenticated E2E report
         if: success()
         run: |
@@ -560,8 +560,8 @@ jobs:
           for (const key of requiredStats) {
             if (!Number.isInteger(stats[key])) throw new Error(`Playwright report is missing integer stats.${key}`);
           }
-          if (stats.expected < 6 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0) {
-            throw new Error(`Consumer-final E2E report rejected: expected=${stats.expected}, unexpected=${stats.unexpected}, skipped=${stats.skipped}, flaky=${stats.flaky}. Require the six consumer journey checks and zero failures/skips/flakes.`);
+          if (stats.expected < 12 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0) {
+            throw new Error(`Four-profile E2E report rejected: expected=${stats.expected}, unexpected=${stats.unexpected}, skipped=${stats.skipped}, flaky=${stats.flaky}. Require all four profiles on mobile and desktop plus Master access-boundary checks, with zero failures/skips/flakes.`);
           }
 
           const tests = [];
@@ -579,8 +579,8 @@ jobs:
           };
           for (const suite of report.suites || []) visit(suite);
 
-          if (tests.length < 6) {
-            throw new Error(`Consumer-final E2E report contains only ${tests.length} test records; require at least 6.`);
+          if (tests.length < 12) {
+            throw new Error(`Four-profile E2E report contains only ${tests.length} test records; require at least 12.`);
           }
           const incomplete = tests.filter(test => !test.results.length || test.results.at(-1)?.status !== "passed");
           if (incomplete.length) {
@@ -589,6 +589,11 @@ jobs:
 
           const requiredScenarios = [
             { title: "CONSUMER authenticates and reaches its protected journey", minimum: 2 },
+            { title: "MERCHANT authenticates and reaches its protected journey", minimum: 2 },
+            { title: "PARTNER authenticates and reaches its protected journey", minimum: 2 },
+            { title: "MASTER authenticates and reaches its protected journey", minimum: 2 },
+            { title: "MASTER sees the premium evidence state and accessible editorial progress", minimum: 2 },
+            { title: "authenticated non-owner cannot enter the Master dashboard", minimum: 2 },
             { title: "new consumer confirms email, completes onboarding and returns to Feed on next login", minimum: 1 },
             { title: "MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", minimum: 1 },
             { title: "Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado", minimum: 1 },
@@ -600,7 +605,7 @@ jobs:
               throw new Error(`Required consumer-final scenario is missing: ${scenario.title} (found ${matches.length}; require ${scenario.minimum}).`);
             }
           }
-          console.log(`Consumer-final E2E report accepted: ${tests.length} test records; consumer auth checked on mobile and desktop; email confirmation, onboarding, persisted profile, second login, catalog CRUD and Story-to-offer journey passed; zero unexpected/skipped/flaky. Merchant, partner and Master profile journeys are deferred and do not gate this milestone.`);
+          console.log(`Four-profile authenticated E2E report accepted: ${tests.length} test records; consumer, merchant, partner and Master authenticated journeys checked on mobile and desktop; Master editorial evidence and non-owner access boundary verified; email confirmation, onboarding, persisted profile, second login, catalog CRUD and Story-to-offer journey passed; zero unexpected/skipped/flaky.`);
           NODE
       - name: Publish non-secret test evidence
         if: always()
