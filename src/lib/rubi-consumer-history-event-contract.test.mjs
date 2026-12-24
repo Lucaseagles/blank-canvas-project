@@ -147,6 +147,11 @@ test("RUBI Store favorites can be removed directly from the consumer favorites l
   assert.match(favorites, /toggleHubFavorite/);
   assert.match(favorites, /removeHubFavorite/);
   assert.match(favorites, /Remover dos favoritos/);
-  assert.match(favorites, /await refetch\(\)/);
+  assert.match(favorites, /const refreshResult = await refetch\(\)/);
+  assert.match(favorites, /refreshResult\.isError/);
+  assert.match(favorites, /Favorito removido, mas não foi possível atualizar a lista/);
   assert.match(favorites, /Não foi possível remover este favorito/);
+  assert.match(favorites, /disabled=\{removingHubId !== null\}/);
+  assert.match(favorites, /aria-busy=\{removingHubId === product\.id\}/);
+  assert.match(favorites, /removeError && <p role="alert"/);
 });
