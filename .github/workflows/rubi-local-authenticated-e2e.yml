@@ -121,7 +121,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-rubi-playwright-1.57.0-chromium
-      - name: Install application and browser dependencies
+      - name: Install application dependencies
         run: |
           npm ci
           # Install browser-test tooling outside the application dependency graph.
@@ -129,9 +129,14 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps @playwright/test@1.57.0
           mkdir -p node_modules/@playwright
           ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
-          # Keep system-library validation on every fresh runner; Chromium binaries are restored from cache when available.
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
+      - name: Install Chromium system libraries
+        run: "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
+      - name: Install Playwright Chromium binaries
+        run: "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
+      - name: Record Playwright browser cache evidence
+        run: |
+          echo "Playwright browser cache hit: ${{ steps.playwright-browser-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Playwright browser cache key: Linux-rubi-playwright-1.57.0-chromium" >> "$GITHUB_STEP_SUMMARY"
       - name: Defer the founding-Master gate and later migrations until the disposable owner exists
         run: |
           set -euo pipefail
