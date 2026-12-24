@@ -72,7 +72,7 @@
     "test:rubi-product-media-audit": "node --test src/lib/product-media-atomic-audit.test.mjs",
     "test:rubi-affiliate-recruitment-funnel": "node --test src/lib/rubi-affiliate-recruitment-funnel.test.mjs",
     "test:rubi-consumer-conversion": "node --test src/lib/rubi-consumer-conversion-onboarding.test.mjs",
-    "test:rubi-premium-hybrid": "node --test src/lib/rubi-premium-hybrid-performance.test.mjs",
+    "test:rubi-premium-hybrid": "node --test src/lib/rubi-premium-hybrid-performance.test.mjs src/lib/rubi-consumer-profile-premium.test.mjs",
     "test:rubi-partner-growth-academy": "node --test src/lib/rubi-partner-growth-academy.test.mjs",
     "test:rubi-partner-creator-studio": "node --test src/lib/rubi-partner-creator-studio.test.mjs",
     "test:rubi-partner-customer-acquisition": "node --test src/lib/rubi-partner-customer-acquisition.test.mjs",
