@@ -140,3 +140,13 @@ test("RUBI Store favorite removal verifies the row was deleted under the authent
   assert.match(toggle, /\.delete\(\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
   assert.match(toggle, /if \(!deleted\) throw new Error\("Favorite not found or access denied\."\)/);
 });
+
+
+test("RUBI Store favorites can be removed directly from the consumer favorites list", () => {
+  const favorites = readFileSync(new URL("../routes/favorites.tsx", import.meta.url), "utf8");
+  assert.match(favorites, /toggleHubFavorite/);
+  assert.match(favorites, /removeHubFavorite/);
+  assert.match(favorites, /Remover dos favoritos/);
+  assert.match(favorites, /await refetch\(\)/);
+  assert.match(favorites, /Não foi possível remover este favorito/);
+});
