@@ -266,7 +266,20 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     await consumerPage.reload();
     await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
 
+    // Exercise the new direct removal control on /favorites, not only the
+    // existing product-detail toggle. The item must disappear after refetch.
+    const removeFromFavoritesList = consumerPage.getByRole("button", {
+      name: `Remover ${title} dos favoritos`,
+      exact: true,
+    });
+    await expect(removeFromFavoritesList).toBeVisible();
+    await removeFromFavoritesList.click();
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toHaveCount(0, { timeout: 20000 });
+
+    // Re-add from the detail page to preserve coverage of the original toggle.
     await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true })).toBeVisible();
+    await consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true }).click();
     await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
     await consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true }).click();
     await expect(consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true })).toBeVisible();
