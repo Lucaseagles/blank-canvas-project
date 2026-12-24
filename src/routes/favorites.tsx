@@ -30,7 +30,7 @@ function FavoritesPage() {
 
   const removeHubFavorite = async (hubProductId: string) => {
     setRemovingHubId(hubProductId);
-    setRemoveError(false);
+    setRemoveError(null);
     try {
       await toggleHubFavoriteFn({ data: { hubProductId } });
     } catch {
