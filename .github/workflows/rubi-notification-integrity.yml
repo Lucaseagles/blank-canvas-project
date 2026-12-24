@@ -4,7 +4,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/lib/push.functions.ts'
-      - 'src/lib/engagement.functions.ts'
+      - 'src/lib/engagement.functions.ts'\n      - 'src/routes/alerts.tsx'
       - 'src/lib/rubi-notification-integrity.test.mjs'
       - 'src/hooks/useWebPush.ts'
       - 'src/hooks/useNotificationPreferences.ts'
