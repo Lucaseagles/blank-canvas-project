@@ -49,3 +49,16 @@ test("consumer support exposes configured FAQ shortcuts and routes them through 
   assert.match(component, /onClick=\{\(\) => void handleSendMessage\(faq\.question\)\}/);
   assert.match(component, /disabled=\{!input\.trim\(\) \|\| isTyping\}/);
 });
+
+test("consumer support loads active FAQ and WhatsApp configuration from Supabase", () => {
+  assert.match(component, /from\("support_faq"\)[\s\S]*?\.eq\("is_active", true\)[\s\S]*?\.order\("priority", \{ ascending: false \}\)/);
+  assert.match(component, /from\("whatsapp_config"\)[\s\S]*?\.eq\("is_active", true\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(component, /VITE_SUPPORT_WHATSAPP_NUMBER/);
+  assert.match(component, /let cancelled = false/);
+  assert.match(component, /if \(cancelled\) return/);
+});
+
+test("consumer support keeps the newest message visible as the conversation changes", () => {
+  assert.match(component, /messagesEndRef\.current\?\.scrollIntoView\(\{ behavior: "smooth" \}\)/);
+  assert.match(component, /\}, \[messages, isTyping\]\)/);
+});
