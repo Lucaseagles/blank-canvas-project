@@ -133,3 +133,10 @@ test("price alert repair preserves the existing price history writer and uses pr
   assert.match(alertMigration, /AFTER UPDATE OF current_price ON public\.products/);
   assert.doesNotMatch(alertMigration, /CREATE TABLE/i);
 });
+
+test("RUBI Store favorite removal verifies the row was deleted under the authenticated owner", () => {
+  const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
+  const toggle = engagement.slice(engagement.indexOf("export const toggleHubFavorite"), engagement.indexOf("export const getFavorites"));
+  assert.match(toggle, /\.delete\(\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(toggle, /if \(!deleted\) throw new Error\("Favorite not found or access denied\."\)/);
+});
