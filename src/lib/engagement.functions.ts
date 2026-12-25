@@ -47,6 +47,22 @@ export const toggleHubFavorite = createServerFn({ method: "POST" })
     return { favorited: true };
   });
 
+export const removeHubFavorite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { hubProductId: string }) => z.object({ hubProductId: z.string().uuid() }).parse(data))
+  .handler(async ({ data: { hubProductId }, context }) => {
+    const { supabase, userId } = context;
+    const { data: deleted, error } = await supabase.from("favorites")
+      .delete()
+      .eq("user_id", userId)
+      .eq("hub_product_id", hubProductId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!deleted) throw new Error("Favorite not found or access denied.");
+    return { success: true };
+  });
+
 export const getFavorites = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((data: { limit?: number, offset?: number }) => z.object({
