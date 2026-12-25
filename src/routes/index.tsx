@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPublicBrandIdentity } from "@/lib/brand-identity.functions";
 import { getPersonalizedFeed } from "@/lib/personalization.functions";
 import { ProductCard } from "@/components/product/ProductCard";
+import { ContinueBrowsing } from "@/components/product/ContinueBrowsing";
 import { CategoryStrip } from "@/components/product/CategoryStrip";
 import { BannerCarousel } from "@/components/product/BannerCarousel";
 import { FlashDeals } from "@/components/product/FlashDeals";
@@ -157,6 +158,7 @@ function ConsumerHome() {
           </Link>
         </section>
         <CategoryStrip />
+        <ContinueBrowsing compact limit={8} />
         <SeasonalMerchandising />
         <BannerCarousel />
         <div className="space-y-8" aria-label="Achadinhos em marketplaces externos">
