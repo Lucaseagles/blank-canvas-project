@@ -198,3 +198,14 @@ Nenhuma PR #504–#511 foi integrada à `main`; o ganho integrado continua **+0 
 2. Se todos passarem, solicitar revisão independente sem autoaprovação; manter Draft até então.
 3. Reconciliar a cadeia de dependências de favoritos e alertas antes de retarget/merge, repetindo os gates na base final.
 4. Prosseguir com auditoria de privacidade por finalidade, inspeção visual responsiva real e acessibilidade manual, que não são substituídas por testes de contrato.
+
+
+## Homologação concluída no SHA atual da PR #511
+
+A rechecagem terminou no mesmo HEAD `89bf0b1fa041b6f248a5f0cd0ed8489c8925ac04`:
+
+- Sprint 33 QA — run `51706932058`: **success**.
+- Hub V1 integration QA — run `51706932100`: **success**; etapa Install, build, TypeScript and lint concluída.
+- RUBI Local Authenticated E2E — Four Profiles — run `51706932129`: **success**; todas as etapas essenciais, incluindo ambiente Supabase local descartável, quatro perfis mobile/desktop, relatório completo, evidência sanitizada e descarte do ambiente, concluídas com sucesso.
+
+A PR #511 foi atualizada com os resultados e promovida de Draft para **Ready for review**. Continua aberta e não integrada. Consulta de reviews após a promoção: nenhuma revisão independente registrada. Portanto, o gate de CI está verde, mas revisão independente e inspeção manual de reload/handoff em dispositivo continuam pendentes. A pontuação validada/integrada não muda nesta atualização.
