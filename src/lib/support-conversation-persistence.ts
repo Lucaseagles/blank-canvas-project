@@ -32,15 +32,27 @@ export function createSupportConversationPersister(
   dependencies: SupportConversationPersistenceDependencies,
 ) {
   let conversationId: string | null = null;
+  let conversationOwnerId: string | null = null;
   let queue: Promise<unknown> = Promise.resolve();
 
   const resume = (): Promise<SupportConversationMessage[] | null> => {
     const task = queue.then(async () => {
       const user = await dependencies.getUser();
-      if (!user) return null;
+      if (!user) {
+        conversationId = null;
+        conversationOwnerId = null;
+        return null;
+      }
+      if (conversationOwnerId !== user.id) {
+        conversationId = null;
+        conversationOwnerId = user.id;
+      }
       if (!dependencies.loadLatest) return null;
       const existing = await dependencies.loadLatest(user.id);
-      if (!existing) return null;
+      if (!existing) {
+        conversationId = null;
+        return null;
+      }
       conversationId = existing.id;
       return Array.isArray(existing.messages) ? existing.messages : [];
     });
@@ -54,7 +66,15 @@ export function createSupportConversationPersister(
   ): Promise<boolean> => {
     const task = queue.then(async () => {
       const user = await dependencies.getUser();
-      if (!user) return false;
+      if (!user) {
+        conversationId = null;
+        conversationOwnerId = null;
+        return false;
+      }
+      if (conversationOwnerId !== user.id) {
+        conversationId = null;
+        conversationOwnerId = user.id;
+      }
 
       if (!conversationId) {
         const existing = dependencies.loadLatest ? await dependencies.loadLatest(user.id) : null;
