@@ -1370,3 +1370,97 @@ A Sprint permanece aberta enquanto existir qualquer critério obrigatório sem e
 - Novo teste de contrato cobre alternância A → B → logout → A e verifica que uma atualização da conta B nunca usa o ID de conversa da conta A; outro teste verifica limpeza e invalidação de restauração obsoleta na interface.
 - Commits de trabalho: `df99fe57a182c12c4d9313ed84ae9fa35836ce82`, `afb043db88fc0358ce2f5bc69d583b952f28571c`, `4c1a6c442e956c1d449edca2d9f762738569d07c`, `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`.
 - Estado no momento do registro: novo SHA `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`; workflows ainda aguardando publicação/início. Não considerar #511 aprovada até build/TypeScript/lint, QA e E2E relevantes passarem no SHA final, incluindo teste de isolamento.
+
+# Extensão do inventário — pilares complementares 16 a 23 (25/12/2026)
+
+## Por que esta extensão existe
+Os 15 pilares originais permanecem como a matriz principal e obrigatória de aceite do Consumidor Final. Esta extensão não substitui pilares, não cria uma segunda pontuação e não autoriza duplicar rotas, tabelas, componentes, serviços ou políticas. Ela explicita domínios transversais que precisam ser mapeados para os pilares existentes e comprovados ponta a ponta. Se já houver implementação, reutilizar e homologar; se não houver, abrir lacuna objetiva com dependência e dono.
+
+## Pilar 16 — Conta, autenticação e ciclo de vida da sessão
+- Cadastro e classificação inicial inequívoca como consumidor final; não mostrar seletor confuso de três portais no primeiro acesso.
+- Confirmação de e-mail, login, logout, recuperação de senha, troca de e-mail quando suportada, expiração/renovação de sessão e erros recuperáveis.
+- Retorno seguro ao destino pretendido após login (Feed, produto, vídeo, Story ou pré-checkout), sem open redirect e sem perder contexto permitido.
+- Idempotência em callbacks, links de confirmação e repetição de formulário; evitar conta duplicada e onboarding repetido.
+- Troca A→B, logout e login em outro perfil limpam cache local sensível, conversas, alertas e estados privados; nunca misturar dados entre contas.
+- Testes: anônimo, consumidor novo, consumidor existente, sessão expirada, conta alternada, link expirado/reutilizado, e-mail não confirmado e deep link malformado.
+
+## Pilar 17 — Confiança, segurança comercial, denúncia e moderação
+- Denunciar produto, vendedor, oferta, vídeo, Story, comentário, mensagem, perfil ou conteúdo inadequado conforme superfícies realmente existentes.
+- Motivos estruturados, evidência mínima, confirmação de recebimento, status de análise, resultado permitido e canal de contestação quando aplicável.
+- Bloqueio/ocultação e moderação com papéis autorizados, separação de funções e trilha auditável; usuário denunciado não acessa identidade/dados privados do denunciante.
+- Conteúdo proibido, link malicioso, fraude, falsificação, produto indisponível e violação de direitos devem ter fluxo de revisão/takedown e propagação para Feed, busca, Story e compartilhamentos.
+- Verificação de vendedor/parceiro/especialista não pode ser autoatribuída; selos não substituem autorização nem garantem produto.
+- Testes negativos de autorização, abuso, duplicidade de denúncia, remoção, restauração e retenção mínima de evidências.
+
+## Pilar 18 — Entrega, pós-venda e direitos do consumidor
+- Distinguir claramente compra externa, pedido RUBI Store, redirecionamento, declaração do consumidor e confirmação por fonte autorizada.
+- Exibir origem, vendedor, canal, condições, preço/frete/prazo/estoque apenas quando fornecidos por fonte válida e com data/estado.
+- Acompanhamento de entrega, comprovantes, cancelamento, devolução, garantia e reembolso somente quando existir integração/processo real e autorizado.
+- Se não houver integração, mostrar limite, instrução de contato e suporte sem inventar status ou prometer ação.
+- Histórico de alterações de status com origem e timestamp; não sobrescrever confirmação com evento mais fraco.
+- Testes para pedido externo, pedido Store, pagamento pendente, falha de confirmação, divergência CSV, devolução e suporte.
+
+## Pilar 19 — Compartilhamento, indicação e aquisição orgânica
+- Compartilhar produto, coleção, vídeo, Story e oferta por canais nativos/links quando suportados, com preview correto e fallback.
+- Links HTTPS, allowlist/validação de destinos, proteção contra open redirect, parâmetros limpos e ausência de tokens/PII.
+- Registrar eventos diferentes (share intent, share completed quando observável, click, redirect, return); nunca inferir compra a partir de compartilhamento.
+- Preservar atribuição first-touch de 90 dias somente conforme consentimento, elegibilidade e regras documentadas; explicar limites do checkout externo.
+- Convites/referrals com prevenção de autoindicação, spam, fraude e duplicidade; benefícios só quando regra, elegibilidade e fonte financeira existirem.
+- Testes mobile/desktop, apps sem handler, link expirado, preview, deep link, UTM e remoção de parâmetros sensíveis.
+
+## Pilar 20 — Confiabilidade, desempenho, resiliência e compatibilidade
+- Orçamento de desempenho para carregamento inicial, Feed, busca, detalhe, imagem, vídeo e navegação; medir em dispositivos e rede realista.
+- Paginação/infinite scroll sem perda de posição, duplicidade ou lacuna; cache com invalidação por conta e atualização de preço/disponibilidade.
+- Skeleton, vazio, erro, retry, offline, timeout, fallback de mídia e estados de ação em andamento/sucesso/falha.
+- Retry com idempotência para favoritos, alertas, suporte, notificações e pré-checkout; não repetir venda ou ação sensível.
+- Compatibilidade Android/iOS suportados, navegadores desktop/mobile, tamanhos de tela, teclado e leitores de tela.
+- Testes de rede lenta/intermitente, retorno do background, reload, concorrência, sessão expirada, asset quebrado e falha de serviço.
+
+## Pilar 21 — Localização, moeda e regras regionais
+- Idioma e formatos de data/hora, fuso horário, moeda e separadores coerentes com a região e com a origem da oferta.
+- Preço em BRL não pode ser assumido para oferta externa em outra moeda; indicar moeda e conversão/data quando houver.
+- Endereço, CEP, cobertura de entrega, disponibilidade e restrições regionais só quando fonte permitir.
+- Campanhas, cupons, expiração e quiet hours usam timezone explícito e consistente entre servidor e interface.
+- Conteúdo e acessibilidade textual em português brasileiro; internacionalização futura sem duplicar conteúdo ou quebrar layout.
+- Testes de virada de dia, horário de verão/offset, expiração, moeda, localização indisponível e região sem cobertura.
+
+## Pilar 22 — Governança de dados, observabilidade e resposta a incidentes
+- Inventário de tabelas, views, RPCs, Edge Functions, jobs, eventos, logs, destinos e leitores/escritores por finalidade.
+- Consentimento explícito quando necessário, revogação que interrompe futuras coletas, minimização, retenção, exportação, correção e exclusão/anônimização conforme política.
+- Eventos com esquema versionado, origem, timestamp, idempotency key e taxonomia; evitar payload com PII, tokens, mensagens privadas ou segredo.
+- Observabilidade técnica com correlação segura, métricas de falha/latência, alertas de indisponibilidade e runbooks; separar telemetria de produto de logs operacionais.
+- RPCs devem ter assinatura, grants e validação compatíveis com o chamador; não conceder permissões amplas para silenciar erros. Configuração pública deve expor somente campos públicos mínimos.
+- Testes de consentimento/revogação, RLS, SECURITY DEFINER, grants, anonimização, retenção, falha de telemetria e incidente sem exposição de dados.
+
+## Pilar 23 — Crescimento e relacionamento de longo prazo
+- Compartilhamento, convite, retorno ao app, campanhas e recomendações com frequência controlada e preferência do consumidor.
+- Missões, XP, marcos, benefícios e badges com regras explícitas; separar engajamento, qualificação, aprovação comercial, venda confirmada e valor financeiro.
+- Campanhas segmentadas com finalidade, elegibilidade, frequência, período, canal, prioridade, exclusão e rollback; não usar segmentação sensível.
+- Reativação sem spam, opt-out fácil, deduplicação e respeito a quiet hours e canais habilitados.
+- Medir retenção, retorno, conversão e satisfação com definições e denominadores claros; não apresentar métricas estimadas como resultado real.
+- Testes de opt-out, frequência, atribuição, autoindicação, campanha expirada, duplicidade e usuário sem consentimento.
+
+## Matriz de rastreabilidade dos pilares complementares
+| Complemento | Pilares principais relacionados | Evidência mínima |
+|---|---|---|
+| 16. Conta/sessão | 1, 11, 13, 14, 15 | E2E de cadastro, confirmação, retorno, troca de conta e isolamento A/B |
+| 17. Confiança/moderação | 4, 5, 10, 11, 14, 15 | Fluxo de denúncia/moderação, autorização negativa e auditoria |
+| 18. Pós-venda/direitos | 5, 7, 8, 10, 14, 15 | Estados de pedido sustentados por fonte e teste de limites externos |
+| 19. Compartilhamento/aquisição | 2, 3, 4, 5, 6, 12, 13 | Deep links/preview, segurança, consentimento e atribuição |
+| 20. Resiliência/desempenho | 1–15 | Medições e testes em rede/dispositivos, retry e recuperação |
+| 21. Localização/região | 3, 5, 7, 8, 9, 14 | Casos de timezone, moeda, validade e cobertura regional |
+| 22. Governança/observabilidade | 9, 10, 13, 14, 15 | Inventário de dados, RLS/grants, finalidade, retenção e telemetria |
+| 23. Crescimento/relacionamento | 2, 8, 9, 11, 12, 13 | Métricas reais, opt-out, campanhas e elegibilidade auditável |
+
+## Regras de aceite e pontuação para a extensão
+- Os 23 pilares devem ser cobertos na matriz final, mas a pontuação oficial continua sendo 100 pontos distribuídos uma única vez pelos 15 pilares principais. Os complementares são critérios transversais vinculantes: se um falhar, bloqueia o pilar principal relacionado; não cria pontos extras nem permite compensar falha de privacidade com nota visual.
+- Para cada requisito, registrar: estado (implementado, parcial, ausente, bloqueado, não aplicável justificado), rota/tela, componente, origem de dados, escritor/leitor, política/RPC, teste, evidência, PR e SHA.
+- Não aplicável exige justificativa e confirmação de que a ausência não quebra direito, segurança ou jornada.
+- Critério sem teste/evidência integrada permanece pendente. Teste verde em branch não é aceite final até retarget e revalidação na main.
+- Não adicionar nova tabela, coluna, RPC, rota ou componente antes de pesquisar a implementação canônica e justificar tecnicamente a necessidade.
+- A revisão complementar deve procurar explicitamente lacunas não listadas (p.ex. acessibilidade cognitiva, proteção contra fraude, recuperação de conta, compatibilidade, contingência, governança de mídia e direitos autorais). Novas lacunas entram nesta extensão com mapeamento, não como duplicatas.
+
+## Registro da rodada — 25/12/2026
+- PR #511 segue em estado de validação: no último snapshot, build/TypeScript/lint e QA estavam `in_progress` no SHA `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`. Não marcar aprovada até conclusão.
+- PR #512 permanece com E2E 19/19 e checks verdes no SHA `fa239319c4d3c9c5452f1df92c6766de3d2f9781`, mas sem review registrada e dependente da cadeia de alertas.
+- Esta atualização acrescenta critérios e rastreabilidade; não representa implementação concluída dos novos pilares.
