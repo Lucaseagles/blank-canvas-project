@@ -50,11 +50,11 @@ test("Master is authorized server-side by verified database role, not by email",
 
 test("Personalized feed surfaces database failures instead of converting them into an empty catalog",()=>{
  const fn=read("./personalization.functions.ts");
- assert.match(fn,/error: preferencesError[\s\S]*?if \(preferencesError\) throw preferencesError/);
- assert.match(fn,/error: shownError[\s\S]*?if \(shownError\) throw shownError/);
+ assert.match(fn,/error: preferencesError[\s\S]*?using non-personalized discovery/);
+ assert.match(fn,/error: shownError[\s\S]*?anti-repeat is temporarily degraded/);
  assert.match(fn,/const \{ data, error \} = await query;[\s\S]*?if \(error\) throw error/);
- assert.match(fn,/error: historyWriteError[\s\S]*?if \(historyWriteError\) throw historyWriteError/);
- assert.match(fn,/Unable to load personalized consumer feed:[\s\S]*?throw error/);
+ assert.match(fn,/error: historyWriteError[\s\S]*?anti-repeat is temporarily degraded/);
+ assert.match(fn,/error: affinityError[\s\S]*?products will render without affinity labels/);\n assert.match(fn,/Unable to load personalized consumer feed:[\s\S]*?throw error/);
  assert.doesNotMatch(fn,/return \[\];/);
 });
 test("Consumer home distinguishes feed loading, failure, empty and populated states",()=>{
@@ -64,4 +64,10 @@ test("Consumer home distinguishes feed loading, failure, empty and populated sta
  assert.match(home,/retryProducts/);
  assert.match(home,/Novas descobertas estarão disponíveis em breve/);
 });
-\ntest("Auxiliary feed failures degrade safely while catalog query failures remain explicit",()=>{\n const fn=read("./personalization.functions.ts");\n assert.match(fn,/if \\(error\\) throw error/);\n assert.match(fn,/Feed mix config unavailable; using safe default distribution/);\n assert.match(fn,/Recently shown history was not persisted/);\n assert.match(fn,/products will render without affinity labels/);\n});\n
+test("Auxiliary feed failures degrade safely while catalog query failures remain explicit",()=>{
+ const fn=read("./personalization.functions.ts");
+ assert.match(fn,/if \\(error\\) throw error/);
+ assert.match(fn,/Feed mix config unavailable; using safe default distribution/);
+ assert.match(fn,/Recently shown history was not persisted/);
+ assert.match(fn,/products will render without affinity labels/);
+});
