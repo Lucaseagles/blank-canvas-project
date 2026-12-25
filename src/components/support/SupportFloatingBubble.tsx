@@ -85,14 +85,24 @@ export function SupportFloatingBubble() {
       if (!cancelled && savedMessages?.length) setMessages(savedMessages);
     }).catch((error) => console.error("Support conversation resume failed", error));
     const loadSupportConfig = async () => {
-      const [{ data: faqData }, { data: configData }] = await Promise.all([
-        (supabase as any).from("support_faq").select("question, answer, keywords, priority").eq("is_active", true).order("priority", { ascending: false }),
-        (supabase as any).from("whatsapp_config").select("public_phone_number, is_active").eq("is_active", true).limit(1).maybeSingle(),
-      ]);
-      if (cancelled) return;
-      if (Array.isArray(faqData) && faqData.length > 0) setFaqs(faqData as FAQ[]);
-      if (configData?.public_phone_number) setWhatsappNumber(String(configData.public_phone_number).replace(/\\D/g, ""));
-      else if (import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]) setWhatsappNumber(String(import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]).replace(/\\D/g, ""));
+      try {
+        const [{ data: faqData, error: faqError }, { data: configData, error: configError }] = await Promise.all([
+          (supabase as any).from("support_faq").select("question, answer, keywords, priority").eq("is_active", true).order("priority", { ascending: false }),
+          (supabase as any).from("whatsapp_config").select("public_phone_number, is_active").eq("is_active", true).limit(1).maybeSingle(),
+        ]);
+        if (faqError) throw faqError;
+        if (configError) throw configError;
+        if (cancelled) return;
+        if (Array.isArray(faqData) && faqData.length > 0) setFaqs(faqData as FAQ[]);
+        const configuredNumber = configData?.public_phone_number ?? import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"];
+        if (configuredNumber) setWhatsappNumber(String(configuredNumber).replace(/\\D/g, ""));
+      } catch (error) {
+        console.error("Support configuration load failed; keeping safe defaults", error);
+        if (!cancelled) {
+          const fallbackNumber = import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"];
+          if (fallbackNumber) setWhatsappNumber(String(fallbackNumber).replace(/\\D/g, ""));
+        }
+      }
     };
     void loadSupportConfig();
     return () => { cancelled = true; };
