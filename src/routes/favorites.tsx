@@ -32,7 +32,7 @@ function FavoritesPage() {
     setRemovingHubId(hubProductId);
     setRemoveError(null);
     try {
-      await toggleHubFavoriteFn({ data: { hubProductId } });
+      await removeHubFavoriteFn({ data: { hubProductId } });
     } catch {
       setRemoveError("Não foi possível remover este favorito. Tente novamente.");
       setRemovingHubId(null);
