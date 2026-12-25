@@ -116,8 +116,8 @@ test("consumer signal analytics and interest score commit atomically", () => {
 
 test("alert center serializes destructive and read-state actions and exposes pending state accessibly", () => {
   const route = read("../routes/alerts.tsx");
-  assert.ok(route.includes("aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}"));
-  assert.ok(route.includes("disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}"));
+  assert.ok(route.includes("aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending || updateAlertTargetMutation.isPending}"));
+  assert.ok(route.includes("disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending || updateAlertTargetMutation.isPending}"));
   assert.ok(route.includes("aria-busy={markAllReadMutation.isPending || markReadMutation.isPending}"));
   assert.ok(route.includes("disabled={markAllReadMutation.isPending || markReadMutation.isPending}"));
   assert.ok(route.includes("aria-busy={markReadMutation.isPending || markAllReadMutation.isPending}"));
@@ -143,7 +143,7 @@ test("consumer price alerts can be paused and resumed only by their owner before
   assert.match(route, /: <><Play/);
   assert.match(route, /!alert\.triggered_at/);
   assert.match(route, /setAlertActiveMutation\.isPending/);
-  assert.match(route, /disabled=\{deleteAlertMutation\.isPending \|\| setAlertActiveMutation\.isPending\}/);
+  assert.match(route, /disabled=\{deleteAlertMutation\.isPending \|\| setAlertActiveMutation\.isPending \|\| updateAlertTargetMutation\.isPending\}/);
   assert.match(route, /onError: \(\) => \{[\s\S]*?invalidateQueries\(\{ queryKey: \["price-alerts", userId\] \}\)/);
 });
 
