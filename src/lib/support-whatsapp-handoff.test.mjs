@@ -82,7 +82,7 @@ test("authenticated consumer support resumes the latest unresolved conversation 
 test("support resume remains owner-scoped and anonymous sessions are not falsely restored", () => {
   const helper = readFileSync(new URL("./support-conversation-persistence.ts", import.meta.url), "utf8");
   assert.match(helper, /const user = await dependencies\.getUser\(\)/);
-  assert.match(helper, /if \(!user\) return null/);
+  assert.match(helper, /if \(!user\) \{\s*conversationId = null;\s*conversationOwnerId = null;\s*return null;/);
   assert.match(component, /\.eq\("user_id", userId\)/);
   assert.match(component, /return user \? \{ id: user\.id \} : null/);
 });
