@@ -116,8 +116,8 @@ test("consumer signal analytics and interest score commit atomically", () => {
 
 test("alert center serializes destructive and read-state actions and exposes pending state accessibly", () => {
   const route = read("../routes/alerts.tsx");
-  assert.ok(route.includes("aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}"));
-  assert.ok(route.includes("disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}"));
+  assert.ok(route.includes("aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending || updateAlertTargetMutation.isPending}"));
+  assert.ok(route.includes("disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending || updateAlertTargetMutation.isPending}"));
   assert.ok(route.includes("aria-busy={markAllReadMutation.isPending || markReadMutation.isPending}"));
   assert.ok(route.includes("disabled={markAllReadMutation.isPending || markReadMutation.isPending}"));
   assert.ok(route.includes("aria-busy={markReadMutation.isPending || markAllReadMutation.isPending}"));
@@ -143,6 +143,25 @@ test("consumer price alerts can be paused and resumed only by their owner before
   assert.match(route, /: <><Play/);
   assert.match(route, /!alert\.triggered_at/);
   assert.match(route, /setAlertActiveMutation\.isPending/);
-  assert.match(route, /disabled=\{deleteAlertMutation\.isPending \|\| setAlertActiveMutation\.isPending\}/);
+  assert.match(route, /disabled=\{deleteAlertMutation\.isPending \|\| setAlertActiveMutation\.isPending \|\| updateAlertTargetMutation\.isPending\}/);
   assert.match(route, /onError: \(\) => \{[\s\S]*?invalidateQueries\(\{ queryKey: \["price-alerts", userId\] \}\)/);
+});
+
+
+test("consumer price alert targets can be edited by their owner with stale-write protection", () => {
+  const api = read("../lib/engagement.functions.ts");
+  const route = read("../routes/alerts.tsx");
+  const mutation = api.slice(api.indexOf("export const updatePriceAlertTarget"), api.indexOf("export const setPriceAlertActive"));
+  assert.match(mutation, /middleware\(\[requireSupabaseAuth\]\)/);
+  assert.match(mutation, /alertId: z\.string\(\)\.uuid\(\)/);
+  assert.match(mutation, /targetPrice: z\.number\(\)\.finite\(\)\.positive\(\)/);
+  assert.match(mutation, /expectedTargetPrice: z\.number\(\)\.finite\(\)\.positive\(\)/);
+  assert.match(mutation, /\.from\("price_alerts"\)[\s\S]*?\.update\(\{ target_price: targetPrice \}\)[\s\S]*?\.eq\("id", alertId\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.eq\("target_price", expectedTargetPrice\)[\s\S]*?\.is\("triggered_at", null\)[\s\S]*?\.select\("id,target_price"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(mutation, /changed by another request, already triggered, or access denied/);
+  assert.match(route, /updatePriceAlertTargetFn\(\{ data: \{ alertId, targetPrice, expectedTargetPrice \} \}\)/);
+  assert.match(route, /Novo preço-alvo/);
+  assert.match(route, /Editar alvo/);
+  assert.match(route, /Salvar/);
+  assert.match(route, /Cancelar/);
+  assert.match(route, /updateAlertTargetMutation\.isPending/);
 });

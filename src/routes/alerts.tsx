@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { getPriceAlerts, getNotifications, deletePriceAlert, setPriceAlertActive, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
+import { getPriceAlerts, getNotifications, deletePriceAlert, setPriceAlertActive, updatePriceAlertTarget, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,6 +38,9 @@ function AlertsPage() {
   const getNotifsFn = useServerFn(getNotifications);
   const deleteAlertFn = useServerFn(deletePriceAlert);
   const setPriceAlertActiveFn = useServerFn(setPriceAlertActive);
+  const updatePriceAlertTargetFn = useServerFn(updatePriceAlertTarget);
+  const [editingAlertId, setEditingAlertId] = useState<string | null>(null);
+  const [targetPriceDraft, setTargetPriceDraft] = useState("");
   const markReadFn = useServerFn(markNotificationRead);
   const markAllReadFn = useServerFn(markAllNotificationsRead);
 
@@ -92,6 +96,21 @@ function AlertsPage() {
     onError: () => {
       queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
       toast.error("Não foi possível alterar este alerta. Atualize a lista e tente novamente.");
+    }
+  });
+
+  const updateAlertTargetMutation = useMutation({
+    mutationFn: ({ alertId, targetPrice, expectedTargetPrice }: { alertId: string; targetPrice: number; expectedTargetPrice: number }) =>
+      updatePriceAlertTargetFn({ data: { alertId, targetPrice, expectedTargetPrice } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
+      setEditingAlertId(null);
+      setTargetPriceDraft("");
+      toast.success("Preço-alvo atualizado.");
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
+      toast.error("Não foi possível atualizar o preço-alvo. Confira o alerta e tente novamente.");
     }
   });
 
@@ -221,13 +240,58 @@ function AlertsPage() {
                         </Link>
                       </Button>
                       {!alert.triggered_at && (
+                        <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          {editingAlertId === alert.id ? (
+                            <>
+                              <Input
+                                type="number"
+                                inputMode="decimal"
+                                min="0.01"
+                                max="100000000"
+                                step="0.01"
+                                aria-label={`Novo preço-alvo para ${alert.products?.title || "produto"}`}
+                                value={targetPriceDraft}
+                                onChange={(event) => setTargetPriceDraft(event.target.value)}
+                                className="h-12 w-full sm:w-32 rounded-xl"
+                              />
+                              <Button
+                                type="button"
+                                className="h-12 rounded-xl"
+                                aria-busy={updateAlertTargetMutation.isPending}
+                                disabled={updateAlertTargetMutation.isPending || !Number.isFinite(Number(targetPriceDraft)) || Number(targetPriceDraft) <= 0}
+                                onClick={() => updateAlertTargetMutation.mutate({
+                                  alertId: alert.id,
+                                  targetPrice: Number(targetPriceDraft),
+                                  expectedTargetPrice: Number(alert.target_price)
+                                })}
+                              >
+                                Salvar
+                              </Button>
+                              <Button type="button" variant="ghost" className="h-12 rounded-xl" disabled={updateAlertTargetMutation.isPending} onClick={() => { setEditingAlertId(null); setTargetPriceDraft(""); }}>
+                                Cancelar
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="h-12 rounded-xl"
+                              disabled={updateAlertTargetMutation.isPending || setAlertActiveMutation.isPending || deleteAlertMutation.isPending}
+                              onClick={() => { setEditingAlertId(alert.id); setTargetPriceDraft(String(alert.target_price)); }}
+                            >
+                              Editar alvo
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                      {!alert.triggered_at && (
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
                           className="h-12 rounded-xl"
                           aria-busy={setAlertActiveMutation.isPending}
-                          disabled={setAlertActiveMutation.isPending || deleteAlertMutation.isPending}
+                          disabled={setAlertActiveMutation.isPending || deleteAlertMutation.isPending || updateAlertTargetMutation.isPending}
                           onClick={() => setAlertActiveMutation.mutate({ alertId: alert.id, isActive: !alert.is_active })}
                         >
                           {alert.is_active ? <><Pause className="mr-2 h-4 w-4" /> Pausar</> : <><Play className="mr-2 h-4 w-4" /> Reativar</>}
@@ -238,8 +302,8 @@ function AlertsPage() {
                         size="icon" 
                         className="w-12 h-12 rounded-xl text-destructive hover:bg-destructive/10 border border-glass-border"
                         aria-label="Excluir alerta de preço"
-                        aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}
-                        disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}
+                        aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending || updateAlertTargetMutation.isPending}
+                        disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending || updateAlertTargetMutation.isPending}
                         onClick={() => deleteAlertMutation.mutate(alert.id)}
                       >
                         <Trash2 className="w-5 h-5" />
