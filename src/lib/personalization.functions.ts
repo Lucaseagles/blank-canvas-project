@@ -59,7 +59,7 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
         .select("relevant_pct, related_pct, discovery_pct")
         .limit(1)
         .maybeSingle();
-      if (feedMixError) throw feedMixError;
+      if (feedMixError) console.warn("Feed mix config unavailable; using safe default distribution:", feedMixError);
 
       // Explicit interests are resolved below; never reserve relevance slots without them.
       let categoryIds: string[] = [];
@@ -68,8 +68,8 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
         // Explicit category preferences take priority for both marketplace and RUBI Store.
         const { data: preferences, error: preferencesError } = await supabaseAdmin.from("user_preferences")
           .select("preferred_categories").eq("user_id", userId).maybeSingle();
-        if (preferencesError) throw preferencesError;
-        const explicitCategories = (preferences?.preferred_categories ?? []).filter(Boolean);
+        if (preferencesError) console.warn("Explicit consumer preferences unavailable; using non-personalized discovery:", preferencesError);
+        const explicitCategories = preferencesError ? [] : (preferences?.preferred_categories ?? []).filter(Boolean);
         if (explicitCategories.length) {
           categoryIds = explicitCategories.slice(0, 10);
         } else {
@@ -137,7 +137,7 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
       const finalProducts = [...relevantProducts, ...relatedProducts, ...discoveryProducts].slice(0, limit);
       if (userId && finalProducts.length) {
         const { error: historyWriteError } = await supabaseAdmin.from("recently_shown").insert(finalProducts.map(p => ({ user_id: userId, product_id: p.id, shown_at: new Date().toISOString() })));
-        if (historyWriteError) throw historyWriteError;
+        if (historyWriteError) console.warn("Recently shown history was not persisted; anti-repeat is temporarily degraded:", historyWriteError);
       }
 
       const affinityByProduct = new Map<string, number>();
