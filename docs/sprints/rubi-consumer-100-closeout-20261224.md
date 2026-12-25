@@ -738,3 +738,123 @@ A inspeção do detalhe confirmou que a consulta da tela inclui a relação `mar
 - adiciona diagnóstico sanitizado do corpo da página, erros JS e respostas HTTP caso o detalhe volte a não renderizar.
 
 **Estado após a correção:** implementação atualizada no HEAD `0bcfa881443f4b32306b99ee80fc4bd2d0ddd864`; nova execução do workflow ainda não confirmada no momento desta atualização. Portanto, o cenário continua **pendente**, sem pontuação de homologação. Não confundir a correção de fixture com aprovação E2E.
+
+## Auditoria objetiva do que existe e do que falta — 25/12/2026
+
+**Base inspecionada:** `main` em `33f9003448cf560b4672e782d3f5171065628297`. Esta é uma auditoria estática de código e testes; não é inspeção visual, aprovação de acessibilidade nem validação de produção.
+
+### 1. Diagnóstico principal
+
+O consumidor final não está começando do zero. As superfícies principais já existem. O trabalho para chegar a 100% é fechar comportamento real, estados, privacidade, isolamento, administração segura, visual/acessibilidade e homologação integrada. Uma rota ou componente existente prova presença, não conclusão.
+
+### 2. Inventário confirmado em main
+
+| Superfície | O que já existe | O que falta provar/completar |
+|---|---|---|
+| Home `/` | Hero, banners, prateleiras, atalhos, cards e descoberta | Todos os links, módulos, estados e responsividade por viewport |
+| Feed `/feed` | Feed personalizado, sinais, carregamento, erro e retry | Mix, anti-repetição, paginação, consentimento e jornadas anônima/autenticada |
+| Vídeos `/videos` | Player, vídeos salvos, progresso, deep links e vínculos tipados Marketplace/Hub | Play/pause/retomada, erro de mídia, direitos, CTA e origem por catálogo em E2E |
+| Categorias `/categories` | CategoriesPage e filtros; editor Owner em `/admin/categories` | Filtros/contagens/ordem/estados, teclado e leitor de tela |
+| Ofertas/Em alta `/deals`, `/offers`, `/trending` | Rotas e componentes próprios | Regras de ordenação, origem dos sinais, vazio/erro e E2E |
+| Busca `/search` | Sugestões, histórico de busca, filtros e consulta separada de Marketplace `products` e Store `hub_products` | E2E de relevância, filtros, ordenação, paginação, vazio/erro/retry e ausência de mistura |
+| Marketplace `/products`, `/product/$slug` | Catálogo, detalhe, origem, preço, avaliações da fonte, vídeos, favoritos, alertas e relacionados | Ciclo completo, preço/mídia indisponível, busca e filtros com fixtures reais |
+| RUBI Store `/hub-shop`, `/hub-product/$productId` | Catálogo `hub_products`, seções, Stories, detalhes, favoritos e pré-checkout | E2E de descoberta, filtros, Story, mídia, detalhe e persistência |
+| Favoritos `/favorites` | Marketplace, Store e biblioteca de vídeos; vazio/erro/retry; função de persistência | Isolamento consumidor A/B, sync entre sessões, logout/login e E2E completo dos três tipos |
+| Histórico `/history` | Eventos de produto/vídeo, deduplicação, retomada e remoção/ocultação | Isolamento A/B, retenção, consentimento, limpeza e cobertura completa Marketplace/Hub/vídeo |
+| Alertas `/alerts` | Listagem, leitura de notificações, cadastro e funções de gerenciamento | E2E aprovado do ciclo criar/editar/pausar/reativar/excluir, duplicidade, disparo, preferências e isolamento A/B |
+| Perfil `/profile` | Nome, preferências declaradas, interesses, notificações, gamificação, declarações e progressão | E2E completo de edição, sessão, erro, privacidade e controles de conta |
+| Cupons `/my-coupons` | Carteira de cupons reais ativos, cópia e condições/validade | E2E de elegibilidade, expiração, esgotamento, falha e cópia; copiar não pode ser tratado como resgate |
+| Cadastro/onboarding `/auth`, `/register`, `/onboarding` | Confirmação, classificação consumer, perfil persistido e retorno ao Feed; E2E de segundo login | Sessão expirada, recuperação de senha, retorno preservado e cenários negativos |
+| Suporte global | `SupportFloatingBubble` em `__root`, FAQ, conversa e handoff | Persistência/retomada, reload, falha, concorrência, handoff seguro e acessibilidade E2E |
+| Pré-checkout/retorno | `RubiPreCheckout` em `/r/$code` e `/hub-product/$productId`; estado de retorno na própria página | Falha/retorno/ambiguidade/retry E2E; checkout permanece externo e não confirma pagamento |
+
+### 3. Evidência já existente — e seus limites
+
+- E2E autenticado de quatro perfis em mobile/desktop: comprova entrada nas jornadas protegidas.
+- E2E de novo consumidor: comprova confirmação de e-mail, onboarding, perfil consumer persistido, retorno ao Feed e segundo login.
+- E2E de catálogo: Master cria/publica/edita/despublica produto Hub e consumidor o encontra na busca.
+- Nesse cenário há cobertura parcial de favoritos e histórico Hub; não equivale a isolamento entre duas contas ou cobertura completa de Marketplace e vídeos.
+- E2E de Story prova bloqueios por ausência de checkout/direitos e jornada até tentativa de navegação HTTPS autorizada. Não prova pagamento, entrega ou conciliação.
+- Testes de contrato/SQL cobrem partes de filtros, histórico, favoritos, privacidade, RLS e integridade; não substituem E2E visual/manual.
+
+**Alerta #512:** a primeira execução registrada teve 18 aprovados e 1 falha no cenário novo, antes de iniciar o ciclo de alerta, porque o produto descartável não tinha relação Marketplace necessária à consulta de detalhe. O fixture foi corrigido no commit `0bcfa881443f4b32306b99ee80fc4bd2d0ddd864`, preenchendo `marketplace_id` e dados mínimos válidos. Na consulta desta auditoria não havia novo workflow/check-run no novo SHA. Portanto, o teste continua pendente, não aprovado.
+
+### 4. Lacunas transversais
+
+**Privacidade e personalização**
+- Preferências declaradas e sinais comportamentais existem, mas são propósitos diferentes.
+- Web Push, Retention Pulse e prova social são escolhas específicas; não equivalem a consentimento geral para analytics/personalização.
+- Falta fechar o inventário writer → finalidade → retenção → controle do usuário e provar comportamento de desconhecido/aceito/recusado/retirado nos writers relevantes.
+- Defaults de analytics/personalização dependem de decisão explícita de produto e revisão qualificada. Não criar ledger/tabela duplicada sem reconciliar estruturas existentes.
+
+**Administração visual do consumidor**
+- Existem editores separados de banners, categorias, Store/Stories e configurações.
+- `/admin/seasonal-visual` é central de direção e atalhos; não é preview/editor global persistido.
+- `/admin/consumer-experience-audit` inventaria 20 superfícies; não inspeciona automaticamente a UI.
+- `/admin/consumer-control-center` mostra métricas e heurísticas determinísticas explicáveis; não é copiloto generativo nem publica alterações.
+- Ainda não comprovados: preview global isolado, tema/tokens versionados, agenda multissuperfície com conflitos, publicação coordenada, histórico completo e rollback auditado.
+
+**Visual e acessibilidade**
+- Refinamentos PM1 e componentes responsivos existem no código, mas não comprovam a experiência renderizada.
+- Falta inspeção real de todas as superfícies em mobile, tablet e desktop; overflow, safe area, zoom/reflow, contraste, teclado, foco, leitor de tela, reduced motion e estados de carregamento/vazio/erro.
+- Preview Lovable só pode ser considerado atualizado após integração correta na main e inspeção do resultado.
+
+### 5. Critérios operacionais de 100%
+
+Os pesos oficiais continuam os definidos acima (A–H, total 100). Abaixo estão os itens objetivos que devem ser marcados como aceitos apenas com evidência:
+
+| ID | Critério de aceite | Estado |
+|---|---|---|
+| A1 | Separação Marketplace `products` × RUBI Store `hub_products` em busca, vídeo, favorito, histórico e detalhe | Parcial: separação no código; cobertura integral pendente |
+| A2 | Home, Feed, Vídeos, Categorias, Ofertas e Em alta com jornadas anônima/autenticada | Parcial |
+| A3 | Busca, filtros, ordenação, paginação, vazio, erro e retry nos dois catálogos | Parcial |
+| A4 | Vídeo play/pause/progresso/retomada/deep link/salvar/CTA/direitos | Parcial |
+| B1 | Favoritos Marketplace/Hub/vídeo, reload, sessão e isolamento consumidor A/B | Parcial |
+| B2 | Histórico Marketplace/Hub/vídeo, deduplicação, retomada, limpeza, retenção e isolamento A/B | Parcial |
+| B3 | Alertas e notificações: ciclo completo, disparo, leitura, preferências, retry e isolamento A/B | Parcial; PRs #507–#510/#512 pendentes de gates/review/integração |
+| B4 | Progressão do consumidor transparente, sinais qualificados, marcos, convite e continuidade; aprovação continua humana | Parcial |
+| C1 | Inventário de todos os writers e suas finalidades/retenção | Pendente |
+| C2 | Escolhas separadas, defaults aprovados, retirada efetiva e estado desconhecido | Pendente |
+| C3 | Enforcement client/server e RLS para recusado/desconhecido/retirado | Parcial |
+| D1 | Cadastro/login, retorno ao produto, sessão expirada e same-browser | Parcial |
+| D2 | Destino HTTPS permitido e aviso claro de checkout externo | Parcial; contrato/E2E Story existentes |
+| D3 | Falha de intenção, indisponibilidade, retorno ambíguo e retry sem falsa confirmação | Pendente |
+| D4 | Integridade comercial: clique/redirect/declaração nunca tratados como pagamento | Parcial; regra existente, ampliar E2E |
+| E1 | Suporte autenticado persiste e retoma após reload/troca de sessão | Em evolução; #511 pendente |
+| E2 | FAQ e ações com fallback e conteúdo válido | Parcial |
+| E3 | Handoff após persistência e com dados mínimos | Parcial |
+| E4 | Concorrência, erro, retry e jornada E2E de suporte | Pendente |
+| F1 | Inspeção visual mobile de todas as superfícies/estados | Pendente |
+| F2 | Inspeção visual tablet de todas as superfícies/estados | Pendente |
+| F3 | Inspeção visual desktop de todas as superfícies/estados | Pendente |
+| F4 | Consistência PM1, sem clipping/overlap, reduced motion e regressão visual | Parcial no código; inspeção pendente |
+| G1 | Reutilização dos editores/records canônicos | Parcial: editores existentes |
+| G2 | Owner-only server-side e testes negativos de cada mutação | Parcial; consolidar matriz |
+| G3 | Preview global isolado, agenda, prioridade e conflito | Pendente |
+| G4 | Histórico, before/after e rollback auditado | Pendente |
+| H1 | Inventário de rotas/estados/critérios reconciliado no SHA candidato | Parcial; inventário estático |
+| H2 | Revisão independente aprovada | Pendente |
+| H3 | Acessibilidade automatizada + manual por dispositivo | Pendente |
+| H4 | Build, TS, lint, testes e E2E verdes no mesmo SHA | Pendente para candidata integrada |
+| H5 | Evidência sanitizada, main autorizada e revalidação do SHA resultante | Pendente |
+
+### 6. Ordem de trabalho derivada da análise
+
+1. Fechar cadeia de relacionamento: #504–#506 (busca/histórico/favoritos) e #507–#512 (alertas), com dependências, review e gates; incluir isolamento real entre duas identidades consumidoras.
+2. Fechar suporte #511 com E2E de persistência, reload, retomada, erro e handoff.
+3. Criar cobertura E2E dedicada para Marketplace, Store, busca, filtros, categorias, Feed, Vídeos e cupons.
+4. Fechar privacidade: inventário de writers, decisão de produto e enforcement; sem consentimento genérico improvisado.
+5. Fechar pré-checkout: login/retorno/falha e estado desconhecido, preservando o checkout externo.
+6. Completar administração visual: preview global, tokens versionados, agenda, publicação, histórico e rollback, reutilizando editores.
+7. Homologar PM1 e acessibilidade em mobile/tablet/desktop.
+8. Revisão independente, integração autorizada e revalidação na main.
+
+### 7. Regra de pontuação e estado
+
+- **Implementado em PR aberta**, **validado no SHA candidato** e **integrado/revalidado na main** são três colunas distintas.
+- O percentual oficial é somente o integrado/revalidado na main.
+- Não pontuar presença de rota, documento, PR aberta, workflow isolado ou teste em SHA diferente.
+- Falha, skip, flakiness ou review pendente não contam como aceite final.
+- Não recalcular percentual global sem evidência para cada peso. A estimativa histórica de 62,5% não é baseline validada para esta auditoria.
+
+**Conclusão:** inventário e lacunas analisados; 100% ainda não atingido. A maior parte das superfícies existe, mas o fechamento depende de jornadas completas, privacidade, administração segura, inspeção visual/acessibilidade e homologação integrada. Não criar telas, tabelas, catálogos ou motores paralelos onde já existe fonte canônica.
