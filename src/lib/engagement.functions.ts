@@ -141,6 +141,30 @@ export const getPriceAlerts = createServerFn({ method: "GET" })
     return data || [];
   });
 
+export const updatePriceAlertTarget = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { alertId: string; targetPrice: number; expectedTargetPrice: number }) => z.object({
+    alertId: z.string().uuid(),
+    targetPrice: z.number().finite().positive().max(100000000),
+    expectedTargetPrice: z.number().finite().positive().max(100000000)
+  }).parse(data))
+  .handler(async ({ data: { alertId, targetPrice, expectedTargetPrice }, context }) => {
+    const { supabase, userId } = context;
+    if (targetPrice === expectedTargetPrice) return { success: true, targetPrice };
+    const { data: updated, error } = await supabase
+      .from("price_alerts")
+      .update({ target_price: targetPrice })
+      .eq("id", alertId)
+      .eq("user_id", userId)
+      .eq("target_price", expectedTargetPrice)
+      .is("triggered_at", null)
+      .select("id,target_price")
+      .maybeSingle();
+    if (error) throw error;
+    if (!updated) throw new Error("Price alert not found, changed by another request, already triggered, or access denied.");
+    return { success: true, targetPrice: updated.target_price };
+  });
+
 export const setPriceAlertActive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { alertId: string; isActive: boolean }) => z.object({
