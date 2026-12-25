@@ -127,3 +127,20 @@ test("alert center serializes destructive and read-state actions and exposes pen
   assert.match(route, /refetchAlerts\(\)/);
   assert.match(route, /refetchNotifications\(\)/);
 });
+
+
+test("consumer price alerts can be paused and resumed only by their owner before triggering", () => {
+  const api = read("../lib/engagement.functions.ts");
+  const route = read("../routes/alerts.tsx");
+  const mutation = api.slice(api.indexOf("export const setPriceAlertActive"), api.indexOf("export const deletePriceAlert"));
+  assert.match(mutation, /middleware\(\[requireSupabaseAuth\]\)/);
+  assert.match(mutation, /alertId: z\.string\(\)\.uuid\(\)/);
+  assert.match(mutation, /isActive: z\.boolean\(\)/);
+  assert.match(mutation, /\.from\("price_alerts"\)[\s\S]*?\.update\(\{ is_active: isActive \}\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.eq\("is_active", !isActive\)[\s\S]*?\.is\("triggered_at", null\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(mutation, /if \(!updated\) throw new Error\("Price alert not found, already triggered, or access denied\."/);
+  assert.match(route, /setPriceAlertActiveFn\(\{ data: \{ alertId, isActive \} \}\)/);
+  assert.match(route, /alert\.is_active \? <><Pause/);
+  assert.match(route, /: <><Play/);
+  assert.match(route, /!alert\.triggered_at/);
+  assert.match(route, /setAlertActiveMutation\.isPending/);
+});
