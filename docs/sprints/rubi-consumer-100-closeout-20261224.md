@@ -105,6 +105,20 @@ The denominator is fixed at **100 points** for this closeout. Score is criterion
 - Report each workstream's earned/possible points, evidence, blocker and next action. If the baseline audit has not inspected a criterion, mark it **not audited**, not 0% complete and not assumed complete.
 - Keep the historical 70% estimate separate; it is not a verified baseline and must not be used in the denominator or presented as current completion.
 
+### Subpontuação objetiva do critério B — favoritos, histórico e alertas
+
+O bloco B (15 pontos) é limitado por três subcritérios de 5 pontos cada. Para evitar que uma melhoria parcial seja contabilizada como conclusão do módulo de alertas, os 5 pontos de alertas são divididos assim:
+
+| Item | Peso | Evidência necessária |
+|---|---:|---|
+| Cadastro | 1 | Cadastro pelo fluxo canônico de produto, validação de preço e persistência vinculada ao usuário. |
+| Edição | 1 | Alteração do preço-alvo existente, com validação, autorização e confirmação de persistência. |
+| Pausa/reativação | 1 | Transição condicional de `is_active`, filtro de proprietário, bloqueio de alertas já disparados e teste de concorrência/estado obsoleto. |
+| Exclusão | 1 | Exclusão confirmada da linha do próprio usuário; falha quando não existe ou não pertence à conta. |
+| Notificação e leitura | 1 | Evento disparado com fonte comprovada, leitura individual/em lote, isolamento por usuário, erros e retry. |
+
+Uma PR pode contribuir com apenas a fração comprovada do item correspondente. A PR #508, por exemplo, pode contribuir com **até 1 ponto percentual** no item pausa/reativação, mas somente após passar todos os gates, revisão independente, integração e revalidação na `main`. Enquanto estiver aberta, sua contribuição integrada permanece zero. Cadastro existente não significa que todos os cinco itens estejam aprovados.
+
 ## Initial score
 
 Do not carry forward the provisional 70% as an audited result. Establish a criterion-level baseline from the current `main`, then award points only when each criterion's complete acceptance contract is evidenced. Keep historical denominators separate from any expanded V2 scope.
