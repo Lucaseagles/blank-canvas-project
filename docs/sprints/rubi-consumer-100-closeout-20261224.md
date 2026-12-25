@@ -533,3 +533,51 @@ A inspeção de `src/lib/rubi-consumer-experience-audit.test.mjs` mostra que o t
 O teste `src/lib/rubi-analytics-privacy-hardening.test.mjs` verifica a migration, RLS/grants e o smoke PostgreSQL local em Supabase descartável. Ele prova controles de acesso e privilégio, mas não prova consentimento por finalidade, retenção, exportação, exclusão ou revogação.
 
 Portanto, o próximo critério técnico não é ampliar o número de linhas do inventário: é criar cobertura de comportamento real por rota/fluxo e completar a matriz de finalidade com todos os writers diretos, incluindo app shell, PopupTimingController, writer canônico, personalização e writers server-side. As decisões de finalidade/default/retenção/revogação seguem como dependência Owner + revisão de privacidade; nenhum gate genérico será implementado por suposição.
+
+
+## Matriz ampliada de writers e finalidades — auditoria estática em main
+
+A busca no código de `main` confirmou múltiplos caminhos de escrita. Esta lista registra writers diretamente encontrados; ainda não é uma prova de call graph exaustivo nem uma decisão de base legal.
+
+| Writer/caminho | Evento/operação observada | Efeito/destino | Critério que falta |
+|---|---|---|---|
+| `src/routes/__root.tsx` | `SESSION_START` via RPC `track_event` | Identificadores anônimo/sessão e evento de início | Definir se é operação necessária ou analytics opcional; evitar criar IDs persistentes antes da escolha aplicável |
+| `src/components/PopupTimingController.tsx` | `POPUP_TIMING_TRIGGER` via RPC | Gatilhos de navegação/tempo/dispositivo usados na temporização de popup | Separar cooldown funcional de rastreamento; classificar cada gatilho e aplicar a política aprovada |
+| `src/lib/analytics.ts::trackEvent` | Busca, feed, produto, Stories, vídeo, outbound e outros eventos de UX | Insert em `analytics_events`; cria/reutiliza IDs anônimo e sessão | Matriz evento→finalidade/campos/retention; gate consistente no writer canônico e em todos os chamadores |
+| `src/lib/personalization.functions.ts::updateInterestScore` | `view`, `click`, `favorite`, `video_start`, `video_complete` | RPC `record_consumer_interest_signal`; pode chamar `grant_points` em conclusão de vídeo | Desacoplar telemetria, perfil comportamental e recompensa; escolha separada e efeito de revogação |
+| `src/lib/social-cross-promo.functions.ts::trackFollowIntent` | `FOLLOW_CLICK` | Insert direto via service role em `analytics_events` | Classificar finalidade e minimização; não presumir que autenticação autoriza analytics |
+| `src/lib/rubi-onboarding-quiz.functions.ts` | `RUBI_AFFILIATE_APPLICATION_SUBMITTED` | Insert best-effort via service role após onboarding de candidatura | Distinguir registro operacional da candidatura de métrica opcional do funil; não bloquear o onboarding por falha telemétrica |
+| Scripts/smokes de teste | Inserts de fixtures em `analytics_events` | Apenas banco descartável/homologação | Garantir isolamento; não tratar fixtures como eventos de produção |
+
+### Separações obrigatórias
+
+1. **Telemetria:** medir navegação, impressões, cliques e funil.
+2. **Personalização comportamental:** criar/atualizar afinidade e perfil inferido.
+3. **Gamificação:** conceder pontos por ação elegível, sem depender da aceitação de analytics se a recompensa fizer parte de uma ação solicitada e aprovada.
+4. **Preferência declarada:** categorias e escolhas fornecidas diretamente pelo consumidor.
+5. **Operação/segurança:** autenticação, integridade, prevenção de abuso e registros necessários à execução.
+6. **Comunicação:** push, WhatsApp e reengajamento, cada um com finalidade/canal próprios.
+
+Não consolidar esses seis domínios em um único booleano. Não usar login, consentimento WhatsApp, categoria escolhida, opt-out de prova social ou presença de conta como autorização implícita para outro domínio.
+
+### Testes que deverão existir após a decisão de produto/privacidade
+
+- visitante anônimo com escolha desconhecida, aceita, recusada e revogada;
+- usuário autenticado com os mesmos quatro estados;
+- tentativa de bypass chamando diretamente RPC/server function;
+- nenhum ID analítico persistente opcional criado antes da escolha aplicável;
+- recusa de analytics não bloqueia login, Feed básico, busca solicitada, favoritos, vídeo, suporte ou pré-checkout;
+- recusa de personalização comportamental não apaga categorias declaradas;
+- desligar analytics não impede pontos válidos de gamificação, se a regra de recompensa for mantida;
+- revogação interrompe gravações futuras em todos os writers diretos e canônicos;
+- retenção, exportação, exclusão/anonymização e limpeza de derivados testadas;
+- erro ao consultar preferência falha de forma conservadora para processamento opcional, sem derrubar a jornada essencial.
+
+### Estado honesto
+
+- Writers diretos identificados nesta varredura: **6 caminhos de aplicação**, mais fixtures de teste.
+- Inventário exaustivo de todos os call sites e RPCs: **pendente**.
+- Decisão Owner sobre default, finalidade, retenção e revogação: **pendente**.
+- Revisão de privacidade/jurídica: **pendente**.
+- Gate de consentimento e testes de enforcement: **não implementados**.
+- Nenhuma migration ou escrita em produção foi realizada.
