@@ -475,7 +475,7 @@ A matriz foi ampliada para registrar a estrutura completa da experiência consum
 
 A auditoria da rota `/admin/consumer-experience-audit` identificou **20 superfícies mapeadas** (não 18). A rubrica foi corrigida para referenciar 20; os subfluxos globais (onboarding, consentimento, continuidade e suporte) também estão descritos, sem criar pontos extras ou ultrapassar 100. O inventário completo detalha as jornadas de aceitação, mas não é evidência de que as telas foram homologadas.
 
-Commit documental da ampliação: `7a0199674e01038ea9c799e3475fe0241a6ccac2` na branch `sprint/consumer-100-closeout-20261224`. Continua fora da main e não soma pontos de implementação/integração.
+Commits documentais da ampliação: `02ad2ac459453bd06e91ad0a5a20fa882da10b78`, `3a48a9b8896c3541ff14a1022b262f8bce6ec666` e atualização consolidada `a314bc52452dff3077ffa60c1facc8a1b0a84eaa`, na branch `sprint/consumer-100-closeout-20261224`. O documento continua fora da main e não soma pontos de implementação/integração.
 
 ### Rechecagem da PR #511 após correção de testes
 
@@ -483,11 +483,12 @@ Head consultado: `285163d181a75830a8c2c025ab53330c539ae754`.
 
 - Sprint 33 QA — run `51710239334`: **success**.
 - Hub V1 integration QA — run `51710239333`: **success**.
-- RUBI Local Authenticated E2E — Four Profiles — run `51710239304`: **in_progress** na última consulta.
+- RUBI Local Authenticated E2E — Four Profiles — run `51710239304`: **success**.
+- Os três workflows estão concluídos com sucesso no mesmo SHA.
 - Revisão independente: nenhuma review registrada.
 - PR #511: aberta, Ready for review, não integrada.
 
-Não declarar #511 aprovada até o E2E terminar com sucesso no mesmo SHA e a revisão independente ser concluída. Não somar pontos integrados nesta atualização.
+O estado anterior “in_progress” foi superado pelo resultado final de sucesso. A #511 não deve ser considerada aprovada até revisão independente e inspeção manual exigida. Não somar pontos integrados nesta atualização.
 
 
 ## Revalidação consolidada das PRs consumidoras — 25/12/2026
@@ -523,3 +524,12 @@ Workflows verdes demonstram gates automatizados, mas não substituem revisão, i
 ### Lacuna transversal prioritária — privacidade por finalidade
 
 A inspeção direta de `src/lib/analytics.ts` confirma que `trackEvent` cria/reutiliza IDs anônimo e de sessão e tenta inserir eventos sem consultar uma preferência geral de finalidade. `src/lib/personalization.functions.ts::updateInterestScore` valida a identidade opcional e grava sinais comportamentais; a conclusão de vídeo também pode chamar a RPC de pontos. Isso exige classificar cada evento e separar telemetria, recomendação e gamificação. Não criar gate genérico, consentimento presumido ou migration antes de decisão explícita sobre finalidade, padrão, retenção e revogação. A auditoria existente `docs/privacy/rubi-consumer-purpose-consent-inventory-2026-12-23.md` continua sendo a base, e seus itens de decisão permanecem abertos.
+
+
+### Limite da evidência automatizada da central de auditoria
+
+A inspeção de `src/lib/rubi-consumer-experience-audit.test.mjs` mostra que o teste atual confirma a presença textual das 20 superfícies, a separação dos catálogos e a redação honesta sobre checkout/suporte. Ele também confirma que lacunas de preview/tema/rollback/acessibilidade permanecem marcadas como pendentes. **Esse teste é um contrato estático da matriz; não navega pelas 20 rotas nem prova os fluxos reais.**
+
+O teste `src/lib/rubi-analytics-privacy-hardening.test.mjs` verifica a migration, RLS/grants e o smoke PostgreSQL local em Supabase descartável. Ele prova controles de acesso e privilégio, mas não prova consentimento por finalidade, retenção, exportação, exclusão ou revogação.
+
+Portanto, o próximo critério técnico não é ampliar o número de linhas do inventário: é criar cobertura de comportamento real por rota/fluxo e completar a matriz de finalidade com todos os writers diretos, incluindo app shell, PopupTimingController, writer canônico, personalização e writers server-side. As decisões de finalidade/default/retenção/revogação seguem como dependência Owner + revisão de privacidade; nenhum gate genérico será implementado por suposição.
