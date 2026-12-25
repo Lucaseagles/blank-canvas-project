@@ -95,12 +95,12 @@ export function SupportFloatingBubble() {
         if (cancelled) return;
         if (Array.isArray(faqData) && faqData.length > 0) setFaqs(faqData as FAQ[]);
         const configuredNumber = configData?.public_phone_number ?? import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"];
-        if (configuredNumber) setWhatsappNumber(String(configuredNumber).replace(/\\D/g, ""));
+        if (configuredNumber) setWhatsappNumber(String(configuredNumber).replace(/\D/g, ""));
       } catch (error) {
         console.error("Support configuration load failed; keeping safe defaults", error);
         if (!cancelled) {
           const fallbackNumber = import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"];
-          if (fallbackNumber) setWhatsappNumber(String(fallbackNumber).replace(/\\D/g, ""));
+          if (fallbackNumber) setWhatsappNumber(String(fallbackNumber).replace(/\D/g, ""));
         }
       }
     };
