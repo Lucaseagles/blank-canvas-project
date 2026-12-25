@@ -62,3 +62,25 @@ test("consumer support keeps the newest message visible as the conversation chan
   assert.match(component, /messagesEndRef\.current\?\.scrollIntoView\(\{ behavior: "smooth" \}\)/);
   assert.match(component, /\}, \[messages, isTyping\]\)/);
 });
+
+
+test("authenticated consumer support resumes the latest unresolved conversation after reload", () => {
+  const helper = readFileSync(new URL("./support-conversation-persistence.ts", import.meta.url), "utf8");
+  assert.match(component, /loadLatest: async \(userId\) =>/);
+  assert.match(component, /\.eq\("user_id", userId\)/);
+  assert.match(component, /\.eq\("resolved", false\)/);
+  assert.match(component, /\.order\("updated_at", \{ ascending: false \}\)/);
+  assert.match(component, /conversationPersister\.resume\(\)/);
+  assert.match(component, /setMessages\(savedMessages\)/);
+  assert.match(helper, /const resume = \(\): Promise<SupportConversationMessage\[\] \| null>/);
+  assert.match(helper, /conversationId = existing\.id/);
+  assert.match(helper, /queue = task\.catch\(\(\) => undefined\)/);
+});
+
+test("support resume remains owner-scoped and anonymous sessions are not falsely restored", () => {
+  const helper = readFileSync(new URL("./support-conversation-persistence.ts", import.meta.url), "utf8");
+  assert.match(helper, /const user = await dependencies\.getUser\(\)/);
+  assert.match(helper, /if \(!user\) return null/);
+  assert.match(component, /\.eq\("user_id", userId\)/);
+  assert.match(component, /return user \? \{ id: user\.id \} : null/);
+});
