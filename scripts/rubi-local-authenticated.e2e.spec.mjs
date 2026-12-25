@@ -577,3 +577,97 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
   }
 });
+
+
+// Real consumer price-alert lifecycle against a product isolated in disposable local Supabase.
+test("consumer manages price alerts from product detail through pause, edit, resume and deletion", async ({ page }) => {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) throw new Error("Missing disposable local Supabase admin configuration.");
+  const { createClient } = await import("@supabase/supabase-js");
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const unique = Date.now();
+  const slug = `rubi-qa-price-alert-${unique}`;
+  const title = `RUBI QA Price Alert ${unique}`;
+  const { data: product, error: productError } = await admin.from("products").insert({
+    title,
+    current_price: 49.9,
+    status: "active",
+    slug,
+  }).select("id,slug").single();
+  if (productError || !product) throw new Error("Could not create isolated local price-alert product: " + (productError?.message ?? "missing product"));
+
+  let alertId = null;
+  try {
+    await signIn(page, "CONSUMER", `/product/${slug}`);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /Alerta de Preço/i }).click();
+    await page.getByLabel("Preço alvo").fill("35.50");
+    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await expect(page.getByText("Alerta de preço criado.")).toBeVisible();
+
+    const { data: createdAlert, error: alertLookupError } = await admin
+      .from("price_alerts")
+      .select("id")
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID)
+      .single();
+    if (alertLookupError || !createdAlert) throw new Error("Consumer alert was not persisted in disposable Supabase: " + (alertLookupError?.message ?? "missing alert"));
+    alertId = createdAlert.id;
+
+    // Repeating the create action must explain the existing alert instead of creating a duplicate.
+    await page.getByRole("button", { name: /Alerta de Preço/i }).click();
+    await page.getByLabel("Preço alvo").fill("30.00");
+    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await expect(page.getByText(/Você já acompanha este produto/)).toBeVisible();
+    const { count: duplicateCount, error: duplicateError } = await admin
+      .from("price_alerts")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID);
+    if (duplicateError || duplicateCount !== 1) throw new Error("Duplicate price-alert submission created more than one row.");
+
+    await page.goto("/alerts");
+    await expect(page.getByRole("heading", { name: "Centro de Alertas" })).toBeVisible();
+    const alertCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(alertCard).toBeVisible();
+    await expect(alertCard).toContainText("R$ 35.5");
+
+    await alertCard.getByRole("button", { name: "Editar alvo" }).click();
+    const targetInput = alertCard.getByRole("spinbutton", { name: `Novo preço-alvo para ${title}` });
+    await targetInput.fill("32.75");
+    await alertCard.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(alertCard).toContainText("R$ 32.75");
+    await page.reload();
+    const persistedCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(persistedCard).toContainText("R$ 32.75");
+
+    await persistedCard.getByRole("button", { name: "Pausar" }).click();
+    await expect(persistedCard).toContainText("Inativo");
+    await page.reload();
+    const pausedCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(pausedCard.getByRole("button", { name: "Reativar" })).toBeVisible();
+
+    await pausedCard.getByRole("button", { name: "Reativar" }).click();
+    await expect(pausedCard).toContainText("Ativo");
+    await page.reload();
+    const activeCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(activeCard.getByRole("button", { name: "Pausar" })).toBeVisible();
+
+    await activeCard.getByRole("button", { name: "Excluir alerta de preço" }).click();
+    await expect(page.getByText("Nenhum alerta cadastrado")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Nenhum alerta cadastrado")).toBeVisible();
+    const { count: remainingCount, error: remainingError } = await admin
+      .from("price_alerts")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID);
+    if (remainingError || remainingCount !== 0) throw new Error("Deleted price alert remains persisted.");
+  } finally {
+    if (alertId) await admin.from("price_alerts").delete().eq("id", alertId);
+    await admin.from("products").delete().eq("id", product.id);
+  }
+});
