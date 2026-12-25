@@ -6,9 +6,11 @@ export type SupportConversationMessage = {
 };
 
 type AuthenticatedUser = { id: string };
+type StoredConversation = { id: string; messages: SupportConversationMessage[] };
 
 type SupportConversationPersistenceDependencies = {
   getUser: () => Promise<AuthenticatedUser | null>;
+  loadLatest: (userId: string) => Promise<StoredConversation | null>;
   insert: (input: {
     userId: string;
     messages: SupportConversationMessage[];
@@ -23,15 +25,27 @@ type SupportConversationPersistenceDependencies = {
 };
 
 /**
- * Serializes one support session's writes so its first insert completes before
- * later updates. A failed write does not poison the queue; the next attempt can
- * retry the insert or continue with the conversation id already established.
+ * Serializes writes and resumes the latest unresolved conversation for the
+ * authenticated owner. Anonymous sessions intentionally remain local-only.
  */
 export function createSupportConversationPersister(
   dependencies: SupportConversationPersistenceDependencies,
 ) {
   let conversationId: string | null = null;
-  let queue: Promise<boolean> = Promise.resolve(true);
+  let queue: Promise<unknown> = Promise.resolve();
+
+  const resume = (): Promise<SupportConversationMessage[] | null> => {
+    const task = queue.then(async () => {
+      const user = await dependencies.getUser();
+      if (!user) return null;
+      const existing = await dependencies.loadLatest(user.id);
+      if (!existing) return null;
+      conversationId = existing.id;
+      return Array.isArray(existing.messages) ? existing.messages : [];
+    });
+    queue = task.catch(() => undefined);
+    return task;
+  };
 
   const persist = (
     messages: SupportConversationMessage[],
@@ -40,6 +54,11 @@ export function createSupportConversationPersister(
     const task = queue.then(async () => {
       const user = await dependencies.getUser();
       if (!user) return false;
+
+      if (!conversationId) {
+        const existing = await dependencies.loadLatest(user.id);
+        if (existing) conversationId = existing.id;
+      }
 
       if (conversationId) {
         await dependencies.update({
@@ -56,19 +75,14 @@ export function createSupportConversationPersister(
         messages,
         handoff,
       });
-      if (!createdId) {
-        throw new Error("Support conversation was not created");
-      }
-
+      if (!createdId) throw new Error("Support conversation was not created");
       conversationId = createdId;
       return true;
     });
 
-    // Keep the queue usable after a rejected write while preserving the
-    // rejection for the caller that initiated that specific operation.
-    queue = task.catch(() => false);
+    queue = task.catch(() => undefined);
     return task;
   };
 
-  return { persist };
+  return { persist, resume };
 }
