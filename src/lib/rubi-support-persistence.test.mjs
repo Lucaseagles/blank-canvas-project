@@ -72,3 +72,40 @@ test("anonymous sessions do not write a conversation", async () => {
   assert.equal(await persister.persist([message("anonymous")], true), false);
   assert.equal(writes, 0);
 });
+
+
+test("resumes the latest unresolved conversation and appends future messages to that record", async () => {
+  const operations = [];
+  const persister = createSupportConversationPersister({
+    getUser: async () => ({ id: "user-resume" }),
+    loadLatest: async (userId) => {
+      operations.push({ kind: "load", userId });
+      return { id: "conversation-existing", messages: [message("saved", "Mensagem anterior")] };
+    },
+    insert: async (input) => {
+      operations.push({ kind: "insert", input });
+      return "unexpected-new-conversation";
+    },
+    update: async (input) => { operations.push({ kind: "update", input }); },
+  });
+
+  assert.deepEqual(await persister.resume(), [message("saved", "Mensagem anterior")]);
+  assert.equal(await persister.persist([message("saved"), message("new")]), true);
+  assert.deepEqual(operations.map((item) => item.kind), ["load", "update"]);
+  assert.equal(operations[1].input.conversationId, "conversation-existing");
+  assert.equal(operations[1].input.userId, "user-resume");
+});
+
+test("resume does not expose or load another user's conversation for an anonymous session", async () => {
+  let loads = 0;
+  const persister = createSupportConversationPersister({
+    getUser: async () => null,
+    loadLatest: async () => { loads += 1; return { id: "private", messages: [message("private")] }; },
+    insert: async () => null,
+    update: async () => {},
+  });
+
+  assert.equal(await persister.resume(), null);
+  assert.equal(await persister.persist([message("anonymous")]), false);
+  assert.equal(loads, 0);
+});
