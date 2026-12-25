@@ -1470,3 +1470,27 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Os novos testes específicos de alternância A→B→logout→A e invalidação de restauração obsoleta passaram no mesmo job; a falha foi incompatibilidade da asserção estática legada, não falha observada no novo teste de isolamento.
 - Atualização feita em `src/lib/support-whatsapp-handoff.test.mjs`, commit `073b86905bb5bf9d7373fb25ddbc39f7467d8022`, para validar o contrato reforçado (limpeza de ambos os IDs antes de retornar null).
 - A nova execução ainda não apareceu no check-runs no momento da consulta. #511 continua pendente até QA e build/lint concluírem com sucesso no SHA atualizado.
+
+## Pilares complementares adicionais — 24 e 25 (25/12/2026)
+
+### Pilar 24 — Direitos autorais, licenças e governança de mídia
+- Para cada foto, vídeo, áudio, música, depoimento, marca, imagem de produto e conteúdo de parceiro, registrar origem, titular/responsável, autorização/licença, escopo de uso, canais, território, prazo e atribuição exigida.
+- Impedir publicação sem evidência de direito de uso; submissão de parceiro permanece pendente até aprovação e verificação.
+- Expiração, revogação, reclamação de titular ou takedown devem propagar para Feed, busca, Stories, vídeos, vitrine, cache, preview e links compartilhados.
+- Preservar trilha de auditoria de aprovação, alteração, licença, renovação, retirada e responsável; não manter cópia pública por cache depois de revogação.
+- Testes: mídia sem licença, licença expirada, uso fora do escopo, denúncia do titular, takedown e restauração após regularização.
+- Relaciona-se especialmente aos pilares 4, 5, 12, 15 e 17.
+
+### Pilar 25 — Voz do consumidor, avaliações e qualidade percebida
+- Distinguir avaliação verificada de compra, opinião não verificada, comentário, reação, reclamação, sugestão e pesquisa de satisfação.
+- Só exibir selo de compra verificada quando houver evidência de pedido/pagamento válida; clique, redirect ou declaração do consumidor não bastam.
+- Regras transparentes para nota, média, contagem, ordenação, moderação, denúncia, contestação, edição e remoção; não fabricar avaliações nem ocultar críticas legítimas.
+- Coletar satisfação após atendimento/experiência com frequência controlada, opção de não responder e minimização de dados.
+- Feedback deve alimentar fila de melhoria com categoria, severidade, superfície, versão, estado e resolução, sem expor dados privados.
+- Testes: review sem compra, review verificada, duplicidade, abuso, moderação, contestação, remoção, média recalculada e satisfação recusada.
+- Relaciona-se especialmente aos pilares 5, 7, 10, 14, 15 e 17.
+
+### Consolidação da extensão
+- O inventário de cobertura passa a conter 25 pilares: 15 pilares principais + 10 complementares (16–25).
+- A pontuação permanece única em 100 pontos nos 15 pilares principais. Os pilares 16–25 são gates transversais obrigatórios; qualquer falha bloqueia os critérios principais relacionados.
+- A matriz de rastreabilidade deve evitar dupla contagem e vincular cada requisito a uma evidência canônica.
