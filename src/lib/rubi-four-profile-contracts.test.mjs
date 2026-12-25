@@ -48,7 +48,7 @@ test("Master is authorized server-side by verified database role, not by email",
 });
 
 
-test("Personalized feed surfaces database failures instead of converting them into an empty catalog",()=>{
+test("Personalized feed distinguishes catalog failures from auxiliary degradation",()=>{
  const fn=read("./personalization.functions.ts");
  assert.match(fn,/error: preferencesError[\s\S]*?using non-personalized discovery/);
  assert.match(fn,/error: shownError[\s\S]*?anti-repeat is temporarily degraded/);
