@@ -50,12 +50,12 @@ test("Master is authorized server-side by verified database role, not by email",
 
 test("Personalized feed surfaces database failures instead of converting them into an empty catalog",()=>{
  const fn=read("./personalization.functions.ts");
- assert.match(fn,/error: preferencesError[\\s\\S]*?if \\(preferencesError\\) throw preferencesError/);
- assert.match(fn,/error: shownError[\\s\\S]*?if \\(shownError\\) throw shownError/);
- assert.match(fn,/const \\{ data, error \} = await query;[\\s\\S]*?if \\(error\\) throw error/);
- assert.match(fn,/error: historyWriteError[\\s\\S]*?if \\(historyWriteError\\) throw historyWriteError/);
- assert.match(fn,/Unable to load personalized consumer feed:[\\s\\S]*?throw error/);
- assert.doesNotMatch(fn,/return \\[\\];/);
+ assert.match(fn,/error: preferencesError[\s\S]*?if \(preferencesError\) throw preferencesError/);
+ assert.match(fn,/error: shownError[\s\S]*?if \(shownError\) throw shownError/);
+ assert.match(fn,/const \{ data, error \} = await query;[\s\S]*?if \(error\) throw error/);
+ assert.match(fn,/error: historyWriteError[\s\S]*?if \(historyWriteError\) throw historyWriteError/);
+ assert.match(fn,/Unable to load personalized consumer feed:[\s\S]*?throw error/);
+ assert.doesNotMatch(fn,/return \[\];/);
 });
 test("Consumer home distinguishes feed loading, failure, empty and populated states",()=>{
  const home=read("../routes/index.tsx");
