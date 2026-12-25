@@ -1035,3 +1035,294 @@ O Consumidor Final só será declarado 100% quando os 15 pilares e os critérios
 5. Após as integrações, reexecutar a homologação integrada da Sprint-mãe e recalcular somente os pontos efetivamente integrados.
 
 A ordem acima é uma proposta de coordenação baseada nas bases/head atuais; antes de cada merge, confirmar novamente mergeability, branch protection, dependências, reviews, checks e ausência de mudanças concorrentes. Não fazer merge automático nem contar checks antigos após retarget.
+
+
+# Caderno integral de aceite — todos os detalhes de produto, negócio e Premium 1 (25/12/2026)
+
+Este caderno é parte normativa da Sprint-mãe. Deve ser usado junto ao inventário mestre, aos 15 pilares, às frentes A–H e à rubrica de 100 pontos. **Não é uma nova Sprint, não é um segundo backlog e não autoriza duplicar sistemas.** Cada item deve receber um estado explícito: `EXISTE E FOI PROVADO`, `EXISTE PARCIALMENTE`, `FALTA IMPLEMENTAR`, `BLOQUEADO POR DECISÃO/DEPENDÊNCIA` ou `NÃO SE APLICA COM JUSTIFICATIVA`.
+
+## Regras globais que valem para todos os pilares
+
+- A prioridade de produto é o Consumidor Final. Lojista, Parceiros e Shadow Master não viram escopo de portal completo nesta Sprint; só entram quando uma regra compartilhada de identidade, autorização, conteúdo, atendimento ou segurança for necessária para a jornada do consumidor.
+- Antes de qualquer implementação: mapear rota, componente, hook, server function/RPC, tabela, policy/grant, evento, editor e teste existentes na `main`. Reutilizar e corrigir a fonte canônica. Não criar clone com outro nome.
+- Uma tela, mock, card, fixture, rota, migration ou teste isolado não prova a jornada completa. A funcionalidade precisa de writer/reader, autorização, persistência, estado de erro e integração quando aplicável.
+- Marketplace `products` e Store `hub_products` são domínios diferentes. Toda associação de produto, vídeo, Story, favorito, histórico, compra, link, analytics e destino precisa manter o discriminador de origem. Nunca resolver por UUID/título/SKU coincidente.
+- Separar exposição, impressão, visualização, clique, intenção, redirecionamento, declaração, pedido, pagamento, comissão e entrega. Um evento não pode ser promovido a outro sem prova da fonte responsável.
+- Dados demo ficam em fixtures/ambientes de demonstração e são rotulados. Produção sem conteúdo usa empty state, nunca números ou avaliações inventados.
+- Preferências e consentimentos são por finalidade. Ausência de escolha não é consentimento. Retirada deve parar o processamento futuro nos writers afetados; não basta esconder um toggle.
+- Qualquer ação sensível deve ser autorizada no servidor, com RLS/grants, escopo e auditoria apropriados. Badge, papel exibido, parâmetro de URL ou estado do cliente nunca concedem permissão.
+- Erros, loading, vazio, offline, indisponibilidade, retry, duplicidade, concorrência e sessão expirada fazem parte do aceite, não são polimento opcional.
+- PM1 deve ser consistente em todos os módulos, sem transformar cada aba em um produto visual diferente.
+
+## P1 — Início, Home e navegação: aceite detalhado
+
+- [ ] Uma porta clara de consumidor: “Comprar”; não expor seletor confuso de login de consumidor/lojista/parceiro na jornada inicial.
+- [ ] Home com hierarquia editorial e atalhos para Feed, Vídeos/Stories, RUBI Store, Achadinhos, categorias, busca, favoritos, histórico e perfil.
+- [ ] Seções configuráveis com prioridade, período, ordem, público elegível, origem do conteúdo e fallback.
+- [ ] Continuar de onde parou: produto, vídeo, busca, categoria e jornada de compra, quando houver estado válido.
+- [ ] Preservar scroll/posição, filtros, ordenação, termo de busca e catálogo de origem ao entrar e voltar de um detalhe.
+- [ ] Busca sempre localizável e acessível; navegação consistente em mobile, tablet e desktop.
+- [ ] Banners e cards abrem destinos validados; nenhum CTA decorativo ou sem ação.
+- [ ] Empty state, skeleton/loading, erro/retry, offline e conteúdo indisponível.
+- [ ] Atalhos podem ser personalizados apenas se isso não prejudicar a navegação principal e houver fallback padrão.
+- [ ] Campanhas sazonais não quebram o layout base nem removem caminhos essenciais.
+
+## P2 — Feed e descoberta: aceite detalhado
+
+- [ ] Feed personalizado com base em preferências declaradas e sinais permitidos; distinguir interesse duradouro, interesse recente e intenção atual.
+- [ ] Seções como “Selecionados para você”, “Você pode gostar também” e descoberta relacionada, com origem e critério explicáveis.
+- [ ] Conteúdo inesperado, mas relacionado, sem virar repetição ou ruído.
+- [ ] Misturar de forma equilibrada Marketplace, Store, vídeos, Stories, categorias e conteúdo editorial quando elegíveis.
+- [ ] Recomendação não pode inventar tendência, escassez, popularidade, economia, avaliação ou “mais vendido”.
+- [ ] Controles “não tenho interesse”, ocultar produto/tema e reduzir personalização; a decisão deve afetar futuras seleções.
+- [ ] Anti-repetição, deduplicação e limite de exposição; não insistir no item rejeitado.
+- [ ] Retomar vídeo/conteúdo e abrir detalhe do catálogo correto.
+- [ ] Sinais de interesse usam writer canônico (incluindo `record_consumer_interest_signal` quando for o mecanismo vigente), com minimização, finalidade, consentimento e isolamento.
+- [ ] Testar usuário novo, histórico existente, sem consentimento opcional, com preferência explícita, após ocultar/rejeitar e com fonte de catálogo indisponível.
+- [ ] “Descobertas RUBI” pode ser curadoria editorial, mas deve ser identificada como tal, sem fingir recomendação algorítmica.
+
+## P3 — Busca e categorias: aceite detalhado
+
+- [ ] Busca Marketplace e RUBI Store com resultados tipados, sem misturar `products` e `hub_products`.
+- [ ] Autocomplete, sugestões, busca parcial, correção de digitação, acentos, sinônimos e nomes de marca/modelo quando os dados permitirem.
+- [ ] Histórico de busca com opção de limpar e política de retenção.
+- [ ] Filtros combináveis: categoria, faixa de preço, marca, atributos, disponibilidade, avaliação verificada e origem, apenas se o dado existir.
+- [ ] Ordenação por relevância, preço, novidade e critérios que tenham dados confiáveis.
+- [ ] Paginação/infinite scroll sem duplicar nem perder resultados.
+- [ ] Categorias e subcategorias com taxonomia consistente, breadcrumbs quando úteis e filtros preservados.
+- [ ] Busca por conteúdo/vídeo quando indexado; resultado mostra o tipo e destino.
+- [ ] Estados sem resultado com correção/sugestões, erro de fonte, timeout, retry e indisponibilidade.
+- [ ] Busca por imagem e linguagem natural ficam como evolução separada até existir implementação segura e verificável; não declarar como entregue por existir ideia ou protótipo.
+
+## P4 — Vídeos e Stories: pilar estratégico de conteúdo e conversão
+
+- [ ] Feed/player de vídeo real com play/pause, mute/volume, progresso, retomar, conclusão, fullscreen quando suportado e tratamento de erro.
+- [ ] Controles acessíveis, foco, legendas/subtítulos, transcrição quando disponível, áudio compreensível e reduced motion.
+- [ ] Vídeo pode ser cadastrado pelo Owner, originado por link externo validado ou submetido por parceiro autorizado; submissão não equivale a publicação.
+- [ ] Workflow de revisão, direitos/licença, origem, autor, status, período, expiração, remoção/takedown e trilha de auditoria.
+- [ ] Vídeo só aparece ao consumidor quando aprovado, ativo, disponível e autorizado.
+- [ ] Tag de produto com referência tipada: Marketplace abre detalhe Marketplace; Store abre detalhe `hub_products`.
+- [ ] CTA de vídeo, carrossel de produtos relacionados, conteúdo relacionado e compartilhamento preservam origem/destino.
+- [ ] Métricas distintas para impressão, início, progresso, conclusão e clique; autoplay/replay não pode inflar tempo qualificado.
+- [ ] Retomada de reprodução e progresso persistente autenticado, com política para sessão anônima.
+- [ ] Stories podem conter imagem/vídeo, oferta, produto, texto, CTA, prazo, campanha e link de destino.
+- [ ] Story expirado, revogado, sem mídia/destino válido ou com produto inativo não pode continuar promovendo oferta.
+- [ ] Histórias e vídeos salvos/favoritados devem respeitar suporte existente, privacidade e catálogo tipado.
+- [ ] Carrossel relacionado e CTA não podem levar a produto errado ou inexistente.
+- [ ] Homologar mídia lenta/quebrada, URL expirada, vídeo removido, direitos revogados, Story expirado, produto indisponível, vídeo sem produto e deep link incorreto.
+
+## P5 — Produtos, ofertas, Achadinhos e RUBI Eagles Store
+
+### Achadinhos / Marketplace externo
+- [ ] Identificar a plataforma de origem (Shopee, TikTok Shop, Instagram, Kwai, SHEIN, Mercado Livre ou outras origens aprovadas) e deixar claro que a compra/checkout ocorre fora da RUBI.
+- [ ] Link de destino seguro, HTTPS e host permitido; revalidar conforme regra vigente e tratar redirect.
+- [ ] Mostrar preço, preço anterior, desconto, frete, prazo, cupom, vendedor, reputação, estoque e condições somente se houver fonte atual e confiável.
+- [ ] Comparar custo total quando dados de frete/cupom estiverem disponíveis; não declarar “melhor oferta” com dados incompletos.
+- [ ] Exibir validade/atualização da informação e estado de oferta expirada/alterada/indisponível.
+- [ ] Oferecer alternativas semelhantes e comparação com critério explicado, sem forçar RUBI Store se não houver vantagem real.
+- [ ] Diferenciar Ofertas do dia, Ofertas e Em alta conforme regras distintas; Em alta só com sinais válidos.
+- [ ] Cupons externos devem mostrar condições, plataforma, validade, elegibilidade e ação real disponível (copiar/abrir/aplicar); não dizer “aplicado” se só foi copiado.
+- [ ] Não prometer garantia, devolução, entrega ou estoque que pertence à plataforma externa sem fonte.
+
+### RUBI Eagles Store / catálogo próprio
+- [ ] Vitrine com banners, categorias, campanhas, coleções, Stories, vídeos, seções editoriais e cards de produtos.
+- [ ] Usar `hub_products` e os grants/associações autorizados; nunca tratar como `products`.
+- [ ] Página de produto com galeria profissional, vídeo demonstrativo, título claro, benefício principal, descrição, especificações, variações, preço, preço anterior se comprovado, disponibilidade e fornecedor/entrega quando aplicável.
+- [ ] Copy comercial: headline, subheadline, imagem hero, demonstração de uso, benefícios, comparação honesta, objeções, FAQ, condições, garantia/frete quando comprovados, cupom aplicável e CTA.
+- [ ] Prova social apenas verificada; distinguir avaliação confirmada de conteúdo editorial ou demonstração.
+- [ ] Produtos relacionados, cross-sell, bump e downsell apenas quando compatíveis, elegíveis e transparentes; evitar ofertas intrusivas.
+- [ ] CTA de pré-checkout revalida produto, preço, fornecedor e destino no servidor.
+- [ ] Fornecedor/warehouse: exibir prazo, frete, disponibilidade e status somente quando houver fonte/contrato operacional válido.
+- [ ] Painel de merchandising pode controlar conteúdo, ordem, imagem, copy, campanha e sazonalidade por editor canônico; preview, agenda, validação, histórico e rollback.
+- [ ] Analytics separa visualização, clique, pré-checkout e confirmação externa; não chamar clique de venda.
+
+## P6 — Favoritos, coleções e histórico
+
+- [ ] Adicionar/remover favorito de produto em Marketplace e Store com origem tipada e idempotência.
+- [ ] Coleções personalizadas (ex.: quero comprar, casa, presentes, beleza, comparar depois), se compatível com arquitetura existente; não criar tabela duplicada antes de auditar.
+- [ ] Salvar vídeo/Story/conteúdo apenas quando a fonte e o contrato suportarem.
+- [ ] Histórico de produto, vídeo, conteúdo e busca com origem, data e retomada.
+- [ ] Remover item individual, limpar histórico em lote e controlar retenção.
+- [ ] Estado de produto indisponível/expirado sem quebrar a coleção; oferecer alternativa quando houver.
+- [ ] Sincronizar após login sem misturar contas; definir comportamento de migração de sessão anônima.
+- [ ] Isolamento entre usuários, RLS, zero-row, refresh, concorrência, logout/login e duas contas em paralelo.
+- [ ] Favorito e histórico não são prova de compra nem autorização de recomendação sem finalidade.
+
+## P7 — Compras, pedidos e acompanhamento
+
+- [ ] Central “Minhas compras/acompanhar” com origem, produto, destino externo, data, etapa e histórico.
+- [ ] Estados sem ambiguidade: interesse/pré-checkout iniciado, redirecionado, retorno recebido, declaração do consumidor, aguardando reconciliação, confirmação documentada, cancelado/expirado quando comprovado, desconhecido.
+- [ ] Nunca mostrar “pago”, “pedido confirmado”, “enviado” ou “entregue” sem fonte de confirmação apropriada.
+- [ ] Informações de pedido/recibo/nota/rastreio somente quando recebidas de fonte válida.
+- [ ] Acesso contextual a suporte, dúvidas, devolução/cancelamento e política do vendedor/plataforma, sem prometer que RUBI controla processos externos.
+- [ ] Kairos/Kaiross continua checkout externo: sem integração/API/webhook comprovados, RUBI não controla confirmação, pagamento, split ou entrega.
+- [ ] Fallback manual de conciliação CSV Kairos, se utilizado, precisa de importação autorizada, validação, idempotência, auditoria e indicação de origem/data; jamais apresentar como automação.
+- [ ] UTM pode ser parte do link/relatório externo, mas não alegar visibilidade no dashboard RUBI sem integração.
+- [ ] Duplicidade, retorno sem marcador, retorno atrasado, usuário sem login, rede interrompida e declaração repetida.
+
+## P8 — Cupons, benefícios, recompensas e campanhas
+
+- [ ] Carteira de cupons com ativos, usados, expirados, indisponíveis e elegibilidade; filtros por origem/categoria/Store.
+- [ ] Cada cupom mostra código/ação, desconto/benefício, condições, mínimo, produtos elegíveis, plataforma, período, limite e restrições.
+- [ ] Aplicabilidade é validada no momento da ação; cupom expirado/incompatível não aparece como disponível.
+- [ ] Diferenciar cupom RUBI Store, cupom externo e benefício promocional; não prometer desconto no checkout externo.
+- [ ] Campanhas sazonais e comerciais: início/fim, fuso horário, público, canais/superfícies, produtos, prioridade, regras e fallback.
+- [ ] Benefícios por marco/primeira compra/engajamento somente se houver regra publicada, critério auditável e orçamento/limite aprovado.
+- [ ] Recompensa lúdica/XP nunca vira saldo, comissão, dinheiro ou pagamento sem produto financeiro real aprovado.
+- [ ] Alertas de cupom/benefício próximos do vencimento respeitam preferências, frequência e consentimento.
+- [ ] Admin preview, agendamento, pausa, cancelamento, histórico, resultado e rollback no editor canônico.
+- [ ] Medir exposição, resgate/tentativa e aplicação confirmada separadamente.
+
+## P9 — Notificações e alertas
+
+- [ ] Uma central canônica de notificações, reaproveitando rota, Navbar/badge e persistência existentes.
+- [ ] Lista com não lidas/lidas, data, categoria, prioridade, origem, ação/deep link e estado; marcar uma ou todas como lidas.
+- [ ] Atualização do badge e refresh sem polling excessivo; sincronizar entre dispositivos quando suportado.
+- [ ] Preferências por finalidade/categoria/canal: preço, vídeo/conteúdo, mensagem, suporte, cupom/benefício, campanha, compra/retorno e segurança.
+- [ ] Controles de frequência, quiet hours/silenciar categorias e opt-out granular, com defaults aprovados.
+- [ ] Produtores reais de evento conectados aos writers e à entrega; template pronto não é evento funcional.
+- [ ] In-app e Web Push são canais distintos. Push exige subscription válida, permissão, envio server-side, tratamento de rejeição/expiração e telemetria.
+- [ ] Estado de entrega não pode ser inferido pela criação do registro; distinguir queued/sent/delivered/failed quando a infraestrutura suportar.
+- [ ] Deduplicação, idempotência, retries com limite/backoff e dead-letter/registro de falha quando houver infraestrutura.
+- [ ] Deep link seguro, autorização no destino, sem expor dados privados em payload.
+- [ ] Agrupar alertas repetidos, evitar spam e respeitar preferências/consentimento.
+- [ ] Testar preço abaixo da meta, mudança/expiração, nova mensagem, resposta do suporte, cupom, campanha, status de compra apenas comprovado e falha de push.
+- [ ] Admin pode auditar volume, origem, falha e preferências sem ler conteúdo privado desnecessário.
+
+## P10 — RUBI Connect, mensagens e atendimento
+
+- [ ] Evoluir a bolha azul/FAQ/suporte existentes; não criar segunda central ou botão concorrente.
+- [ ] “Falar com vendedor” contextual no produto/compra, com produto, catálogo, origem e motivo pré-associados.
+- [ ] Conversa mediada pela RUBI; interlocutor pode ser vendedor, afiliado, parceiro, influencer, expert ou equipe RUBI conforme autorização e contexto.
+- [ ] A automação pode oferecer primeira resposta, FAQ e triagem; não fingir humano nem bloquear escalonamento.
+- [ ] Mensagem inicial automática de parceiro é opcional; a ausência dela não remove a mediação e o suporte RUBI.
+- [ ] Admin principal, admin comercial/vendedor RUBI Eagles e admin de suporte são funções operacionais propostas a reconciliar com papéis/permissões existentes, não assumir como roles já cadastradas.
+- [ ] Admin assume/atribui/transfere/devolve conversa mantendo histórico, produto, anexos permitidos, motivo, estado e responsável anterior.
+- [ ] Parceiro só vê/respondе conversas e produtos dentro de escopo explicitamente concedido; consumidor só vê sua própria conversa.
+- [ ] Histórico persistente, retomada, ordenação, timestamps, estado enviado/recebido/lido quando tecnicamente verdadeiro.
+- [ ] Templates/respostas rápidas, busca, anexos com tipo/tamanho/antivírus quando aplicável, bloqueio de abuso/spam, denúncia e limites.
+- [ ] Fila/triagem por assunto e prioridade; timeout, indisponibilidade, reatribuição, escalonamento e encerramento.
+- [ ] Notificações de nova mensagem e resposta com deep link seguro; preferências e quiet hours.
+- [ ] FAQ continua disponível se WhatsApp/configuração externa falhar.
+- [ ] WhatsApp é handoff externo, só depois de persistência bem-sucedida, com contexto mínimo e sem tokens/segredos.
+- [ ] Avaliação de atendimento opcional após encerramento, sem condicionar suporte.
+- [ ] Testes: duas contas, interlocutor não autorizado, admin takeover, transferência, anexo bloqueado, offline, retry, duplicidade, reabertura, remoção de acesso e isolamento RLS.
+
+## P11 — Minha RUBI, perfis, identidade e selos premium
+
+### Perfil do consumidor
+- [ ] Foto/avatar, nome de exibição, dados pessoais estritamente necessários e opções de visibilidade.
+- [ ] Resumo com atividade recente, favoritos, histórico, vídeos salvos, compras/acompanhar, mensagens, alertas, cupons e conquistas disponíveis.
+- [ ] Abas existentes preservadas ao evoluir perfil; não remover funções ou dados durante integração.
+- [ ] Preferências de conteúdo, categorias, personalização, aparência, acessibilidade, idioma se suportado, notificações e privacidade.
+- [ ] Segurança: e-mail/telefone conforme fluxo existente, sessões/dispositivos, recuperação, logout, consentimentos e ações sobre dados.
+- [ ] Atalhos para suporte/FAQ, política, guia e ajuda.
+- [ ] Perfil público só existe se intencional e autorizado; não expor compras, e-mail, histórico, conversas ou dados sensíveis.
+- [ ] Estado vazio e progresso explicados; nada de métricas fictícias.
+
+### Papéis/identidades a representar sem duplicar contas
+- [ ] Consumidor RUBI.
+- [ ] Afiliado/vendedor afiliado.
+- [ ] Parceiro comercial.
+- [ ] Influencer/criador.
+- [ ] Expert/especialista.
+- [ ] Vendedor.
+- [ ] Vendedor administrador RUBI Eagles/equipe comercial autorizada.
+- [ ] Administrador de suporte.
+- [ ] Administrador principal/Owner/Shadow Master.
+- [ ] Uma conta pode acumular papéis concedidos, mas identidade, papel, função comercial, verificação, conquista e permissão continuam conceitos separados.
+- [ ] Portais completos de outros perfis ficam fora do escopo; a jornada do consumidor pode mostrar status, identidade do interlocutor e progressão autorizada.
+
+### Famílias de selos
+- [ ] Selo de papel: identifica a função, não prova confiança nem concede acesso.
+- [ ] Selo de verificação: identidade verificada, vendedor oficial, parceiro aprovado/ativo ou expert validado somente após critério verificável.
+- [ ] Selo de conteúdo: conteúdo aprovado/licenciado, quando houver processo editorial.
+- [ ] Selo de conquista: marcos de participação, formação, qualidade ou desempenho com regra pública.
+- [ ] Estado: pendente, ativo, suspenso, expirado ou revogado, quando aplicável.
+- [ ] Cada selo possui critério, emissor, escopo, data, validade, revisão, revogação, auditoria e texto acessível que explica o significado.
+- [ ] “Vendedor administrador RUBI Eagles” é reservado à equipe autorizada; nunca autodeclarado ou atribuído por nome de perfil.
+- [ ] Selos aparecem contextualmente em perfil, cabeçalho do chat, vitrine e identidade junto ao produto, sem poluir todas as telas.
+- [ ] Badge não concede route/API/grant; autorização é server-side.
+- [ ] Visual PM1: tamanho discreto, ícone + texto/tooltip, contraste, quebra de linha mobile, sem cortar avatar ou CTA; não depender só de cor.
+
+## P12 — Evolução, missões e ativação de novos papéis
+
+- [ ] Área “Minha evolução” no perfil com metas, missões, progresso, marcos, histórico e explicação de cada indicador.
+- [ ] Separar XP/engajamento lúdico, qualidade, elegibilidade, candidatura e aprovação comercial.
+- [ ] Critérios configuráveis, transparentes e versionados; mostrar o que falta sem revelar dados de terceiros.
+- [ ] Convite/pop-up compacto, dispensável/minimizável, sem competir com suporte; oportunidade permanece acessível no perfil.
+- [ ] Ao atingir marco, feedback discreto e acessível; não prometer renda/comissão ou aprovação automática.
+- [ ] Solicitação de ativação explica requisitos, dados usados, status, prazo estimado quando conhecido e canal de ajuda.
+- [ ] Estados: não elegível, elegível para solicitar, candidatura enviada, em análise, precisa de informação, aprovado, recusado com motivo, suspenso/revogado.
+- [ ] Aprovação humana e auditada quando exigida; ferramenta só aparece após grant/escopo real.
+- [ ] Possíveis caminhos: afiliado, influencer, expert, parceiro comercial e outros papéis aprovados. Não reduzir o ecossistema a afiliado.
+- [ ] Preservar conta, perfil, histórico, favoritos, compras e identidade de consumidor após ativação.
+- [ ] Atribuição first-touch de aquisição permanece 90 dias conforme regra vigente; não misturar com confirmação de venda ou pagamento.
+- [ ] Comissão só é elegível sob regras existentes, produto autorizado/vitrine do parceiro, vínculo válido e confirmação exigida; não criar tabelas de comissão/payout/ledger nem guardar comissão no pedido.
+- [ ] Métricas de clique, cadastro, cliente atribuído, intenção, venda importada/confirmada e comissão elegível devem permanecer separadas.
+
+## P13 — Personalização e continuidade da experiência
+
+- [ ] Preferências declaradas, categorias favoritas e temas de interesse editáveis pelo consumidor.
+- [ ] Sinais comportamentais separados de preferências declaradas e de eventos comerciais.
+- [ ] Explicar como a personalização funciona em linguagem simples e oferecer controles para reduzir/desativar finalidades opcionais.
+- [ ] Ocultar tema/produto, ajustar recomendações e limpar histórico conforme política.
+- [ ] Personalizar atalhos, coleções e canais/categorias de notificação quando suportado.
+- [ ] Manter continuidade de navegação e reprodução entre sessões/dispositivos com autorização.
+- [ ] Não inferir consentimento, perfil sensível ou intenção de compra de uma única ação.
+- [ ] Testar opt-out, retirada de consentimento, conta nova, conta com histórico e alternância de dispositivo.
+
+## P14 — Privacidade, segurança, confiança e acessibilidade
+
+- [ ] Inventariar todos os writers, readers, eventos, RPCs, jobs, notificações, analytics e destinos externos por finalidade.
+- [ ] Aprovar finalidade/base/retention antes de processar dados opcionais; consentimento separado e revogável por finalidade.
+- [ ] Enforcement no writer/server-side; retirar consentimento interrompe futuros writes e canais aplicáveis.
+- [ ] RLS/grants/SECURITY DEFINER revisados; negar acesso cruzado entre consumidores, parceiros e administradores sem escopo.
+- [ ] Dados pessoais mínimos em eventos, links, logs, payloads e handoff; não registrar token/URL sensível.
+- [ ] Exportação, correção e exclusão/anonimização conforme política aplicável e trilha auditável.
+- [ ] Segurança de sessão, recuperação, dispositivos, anexos, links, rate limiting e abuso.
+- [ ] Acessibilidade automatizada e manual: teclado, leitor de tela, foco, labels, contraste, zoom/reflow, tamanho de texto, alvos de toque, orientação, mensagens de erro, reduced motion e alternativa a gesto.
+- [ ] Pop-up/bolha: pequeno, não bloqueante, pode ser fechado/minimizado ou recolhido lateralmente; gesto nunca é única forma de interação.
+- [ ] Tutorial inicial explica como dispensar/recolher o pop-up, com botão acessível equivalente.
+- [ ] Regras de retorno do popup: volta em visita/sessão futura conforme frequência definida, sem reaparecer em cada clique nem impedir o consumidor de trabalhar.
+- [ ] Inspeção em dispositivo real e teste de teclado/leitor de tela; axe/Lighthouse não substituem homologação manual.
+
+## P15 — Qualidade, operação, observabilidade e 100% real
+
+- [ ] Matriz de rastreabilidade requisito → rota/componente → função/RPC/tabela/policy → teste → evidência → PR → SHA integrado.
+- [ ] Unit, integração, contrato, banco descartável/replay, RLS, E2E anônimo/autenticado e testes negativos.
+- [ ] Jornada mobile e desktop; quatro perfis quando a autorização compartilhada exigir.
+- [ ] Build, typecheck, lint, migrations em ambiente descartável, testes de persistência e regressão.
+- [ ] Revisão independente; nenhuma aprovação antiga conta em novo SHA sem revalidação.
+- [ ] Inspeção visual PM1 em telas reais; anexar screenshots/recordings sanitizados.
+- [ ] Acessibilidade automatizada e manual; falhas bloqueadoras corrigidas.
+- [ ] Logs/telemetria sem dados pessoais desnecessários; alertas de falha, retries e recuperação.
+- [ ] Nenhum workflow usa produção para escrita, nenhum segredo em logs, nenhuma migration de produção como atalho.
+- [ ] Merge apenas com branch protection satisfeita, conflitos resolvidos, reviews, checks e dependências no SHA exato.
+- [ ] Reexecutar gates integrados depois de cada merge relevante e recalcular score só com itens comprovados na `main`.
+
+## PM1 — sistema visual transversal obrigatório
+
+- [ ] Base visual: azul-marinho/azul RUBI, preto/grafite e azul-claro para interação; prata e dourado em acentos discretos; não usar rosa como identidade.
+- [ ] Natal/Carnaval/outras temporadas são temas/campanhas configuráveis, com preview, agenda, fallback e rollback; não substituem a identidade RUBI.
+- [ ] Hierarquia editorial: título, benefício, preço/condição, origem e CTA; evitar visual de planilha ou painel administrativo na área de consumidor.
+- [ ] Cards e vitrines premium, imagens nítidas, recortes consistentes, placeholders e fallback; carrossel controlável e sem movimento forçado.
+- [ ] Popups leves com acento azul-claro, botão de fechar, minimizar/recolher e opção acessível equivalente.
+- [ ] Feedback de clique sutil; sem loop, pulsação constante, brilho excessivo ou animação que prejudique leitura.
+- [ ] Não sobrepor preço, badge, imagem, CTA, avatar ou texto; sem texto vertical acidental, truncamento crítico ou scroll horizontal involuntário.
+- [ ] Mobile-first com layout específico para tablet/desktop, breakpoints testados e toque confortável.
+- [ ] Contraste, foco, tipografia, espaçamento, leitura e estados consistentes em todas as 20 superfícies.
+
+## Entregáveis obrigatórios da Sprint-mãe
+
+1. Inventário atualizado da `main` e mapa de reutilização (sem duplicações).
+2. Matriz completa dos 15 pilares e de todas as caixas acima, com estado, evidência e responsável/PR.
+3. Mapa de dependências e ordem de integração das PRs abertas.
+4. PRs funcionais somente para gaps reais, com aceite testável e evidência.
+5. Revisão independente, CI, E2E, privacidade/RLS, visual PM1 e acessibilidade.
+6. Homologação integrada no SHA final da `main`.
+7. Relatório final com contagem de critérios: aprovados, pendentes, bloqueados e não aplicáveis justificados; score objetivo de 100 pontos sem duplicar pontuação.
+
+## Regra de continuidade da execução
+
+A Sprint permanece aberta enquanto existir qualquer critério obrigatório sem evidência integrada. Não encerrar a conversa nem declarar a entrega concluída por ter terminado este documento. O trabalho segue por ondas/PRs, atualizando este mesmo caderno e a PR #503. Cada rodada deve registrar: o que foi auditado, o que foi alterado, commit/PR, checks, revisão, o que falta e próximo passo. Só parar quando os 15 pilares estiverem aprovados e integrados à `main`.
