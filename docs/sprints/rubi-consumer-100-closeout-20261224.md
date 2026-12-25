@@ -467,3 +467,24 @@ A conclusão exige simultaneamente:
 11. Nenhuma alegação de venda/pagamento/estoque/avaliação ou integração externa sem fonte comprovada.
 
 O inventário de 20 superfícies não substitui a rubrica de 100 pontos; ele detalha os critérios para impedir que o score esconda lacunas internas. O score permanece limitado a 100 e cada evidência só pode ser contabilizada uma vez.
+
+
+## Atualização de inventário completo — 24/12/2026
+
+A matriz foi ampliada para registrar a estrutura completa da experiência consumidor-first, consolidando decisões anteriores sem incluir como escopo de implementação as áreas de lojista e parceiros. O inventário agora descreve entrada/onboarding, home/feed, vídeos e Stories, Marketplace/Achadinhos, RUBI Store, ofertas, busca/categorias, favoritos, histórico, alertas/notificações, perfil/preferências/compras, evolução para possível afiliado, compartilhamento, suporte, pré-checkout/retorno, UX Premium 1, conteúdo/Owner e privacidade.
+
+A auditoria da rota `/admin/consumer-experience-audit` identificou **20 superfícies mapeadas** (não 18). A rubrica foi corrigida para referenciar 20; os subfluxos globais (onboarding, consentimento, continuidade e suporte) também estão descritos, sem criar pontos extras ou ultrapassar 100. O inventário completo detalha as jornadas de aceitação, mas não é evidência de que as telas foram homologadas.
+
+Commit documental da ampliação: `7a0199674e01038ea9c799e3475fe0241a6ccac2` na branch `sprint/consumer-100-closeout-20261224`. Continua fora da main e não soma pontos de implementação/integração.
+
+### Rechecagem da PR #511 após correção de testes
+
+Head consultado: `285163d181a75830a8c2c025ab53330c539ae754`.
+
+- Sprint 33 QA — run `51710239334`: **success**.
+- Hub V1 integration QA — run `51710239333`: **success**.
+- RUBI Local Authenticated E2E — Four Profiles — run `51710239304`: **in_progress** na última consulta.
+- Revisão independente: nenhuma review registrada.
+- PR #511: aberta, Ready for review, não integrada.
+
+Não declarar #511 aprovada até o E2E terminar com sucesso no mesmo SHA e a revisão independente ser concluída. Não somar pontos integrados nesta atualização.
