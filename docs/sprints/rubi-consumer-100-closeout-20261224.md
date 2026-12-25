@@ -1016,3 +1016,22 @@ A contagem final de PRs não é fixada antecipadamente: depende da auditoria e d
 ## Critério de encerramento
 
 O Consumidor Final só será declarado 100% quando os 15 pilares e os critérios A–H estiverem implementados, testados, revisados, visualmente inspecionados, acessíveis e integrados/revalidados na `main`. Exibir separadamente implementado, validado no SHA candidato e integrado. Sem pontuação por promessa, documentação, PR aberta, check isolado ou mock.
+
+
+## Rechecagem executiva da Sprint — 25/12/2026 (após atualização do plano)
+
+### Estado observado nas PRs existentes
+- #504, #505, #506, #507, #508, #509, #510 e #511: os workflows associados aos HEADs consultados terminaram com sucesso. Isso valida apenas os gates automatizados listados; todas continuam abertas/não integradas e sem submissão de revisão independente.
+- #511: E2E autenticado de quatro perfis, Hub V1 integration QA e Sprint 33 QA passaram no SHA `285163d181a75830a8c2c025ab53330c539ae754`. Ainda faltam revisão independente, inspeção visual e acessibilidade manual.
+- #512: o HEAD `0bcfa881443f4b32306b99ee80fc4bd2d0ddd864` teve 18 testes aprovados e 1 falha. O log mostrou erro PostgREST `42703` porque o detalhe Marketplace selecionava `videos.duration`, inexistente no schema, em vez do campo tipado `duration_seconds`.
+- Correção aplicada em #512 no commit `934a1e3ea846cfa9208ef2653c9e3259c8194345`: removida somente a seleção obsoleta `duration`, mantendo `duration_seconds`. Nenhuma migration/coluna/tabela foi criada.
+- No momento desta atualização, Hub V1 integration QA (run `51830369906`) estava `queued` e RUBI Local Authenticated E2E — Four Profiles (run `51830369898`) estava `in_progress` no novo HEAD #512. Não declarar aprovação antes da conclusão.
+
+### Ordem de integração recomendada
+1. #504 (independente, base main) — depois revisão independente e revalidação na main.
+2. #505 → #506 — integrar #505; retarget #506 para main; repetir gates.
+3. #507 → #508 → #509 → #510 → #512 — integrar em ordem, retargetar a próxima PR para main e repetir gates no novo SHA a cada passo.
+4. #511 (base main, independente da cadeia de alertas) — pode avançar em paralelo após revisão independente e inspeção manual; não duplicar suporte.
+5. Após as integrações, reexecutar a homologação integrada da Sprint-mãe e recalcular somente os pontos efetivamente integrados.
+
+A ordem acima é uma proposta de coordenação baseada nas bases/head atuais; antes de cada merge, confirmar novamente mergeability, branch protection, dependências, reviews, checks e ausência de mudanças concorrentes. Não fazer merge automático nem contar checks antigos após retarget.
