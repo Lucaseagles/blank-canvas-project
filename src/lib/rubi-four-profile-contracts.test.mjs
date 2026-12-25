@@ -7,7 +7,7 @@ test("Consumer feed sends session token to authenticated server function via POS
  const fn=read("./personalization.functions.ts");
  const server=read("./personalization.server.ts");
  assert.match(feed,/session\?\.access_token \?\? null/);
- assert.match(feed,/userId: session\?\.user\.id \?\? null/);
+ assert.match(feed,/userId: nextUserId/);
  assert.match(fn,/getPersonalizedFeed = createServerFn\(\{ method: "POST" \}\)/);
  assert.match(fn,/await verifyOptionalUser\(userId, accessToken\)/);
  assert.match(server,/data\?\.claims\?\.sub !== userId/);
