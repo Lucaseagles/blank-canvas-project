@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { getFavorites, toggleHubFavorite } from "@/lib/engagement.functions";
+import { getFavorites, removeHubFavorite } from "@/lib/engagement.functions";
 import { SavedVideosSection } from "@/components/video/SavedVideosSection";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,7 +24,7 @@ function FavoritesPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const getFavsFn = useServerFn(getFavorites);
-  const toggleHubFavoriteFn = useServerFn(toggleHubFavorite);
+  const removeHubFavoriteFn = useServerFn(removeHubFavorite);
   const [removingHubId, setRemovingHubId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
