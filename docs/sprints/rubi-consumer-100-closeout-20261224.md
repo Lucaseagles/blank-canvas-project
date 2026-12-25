@@ -581,3 +581,66 @@ Não consolidar esses seis domínios em um único booleano. Não usar login, con
 - Revisão de privacidade/jurídica: **pendente**.
 - Gate de consentimento e testes de enforcement: **não implementados**.
 - Nenhuma migration ou escrita em produção foi realizada.
+
+
+## Auditoria de cobertura comportamental real — comparação com os E2Es existentes
+
+Data da inspeção: 25/12/2026. Arquivos consultados diretamente na `main`:
+
+- `scripts/rubi-local-authenticated.e2e.spec.mjs` — SHA `2d1a5295dd41fc8cc8f6b3c16d939ebe0fa9d9a5`, 580 linhas.
+- `scripts/rubi-local-story-offer.e2e.spec.mjs` — SHA `50447d16bd72ffc78453aa4f76565589ce6306ee`, 203 linhas.
+- `src/routes/admin/consumer-experience-audit.tsx` — SHA `44d726c1601385a8cdc53c9a95c3ae041e10313b`.
+
+### O que os E2Es identificados realmente cobrem
+
+| Jornada | Evidência encontrada | Limite |
+|---|---|---|
+| Autenticação dos quatro perfis | Suite autenticada parametrizada para mobile e desktop | Prova entrada e destino protegido; não prova todas as rotas de consumidor |
+| Vídeos | Jornada do consumidor abre `/videos` e verifica ausência de erro de carregamento | Não cobre integralmente player, pausa, retomada, legendas, preferência, estados vazios e todos os vínculos |
+| RUBI Store | Master cria/publica/edita/remove fixture; consumidor encontra produto na Store e busca | Cobertura concentrada no catálogo/CRUD e descoberta do fixture; não é homologação de todos os detalhes, filtros, recomendações e pré-checkout |
+| Cadastro/onboarding | Confirmação de e-mail, onboarding do consumidor e retorno ao Feed no login seguinte | Não comprova todos os estados de sessão expirada, recuperação de senha, cancelamento e falhas de rede |
+| Continuidade de aquisição | Confirmação de e-mail preserva `partner_ref` e first-touch | Não equivale a jornada completa de parceiros nem amplia o escopo atual para outras áreas |
+| RUBI Story | Bloqueia publicação sem checkout oficial, sem direitos, com revisão obsoleta ou produto/fornecedor inativo; cobre Story aprovado até limite HTTPS autorizado | Não cobre todas as superfícies nem prova compra/pagamento externo |
+| Controle de acesso | Não-Owner não entra no painel Master | Deve continuar junto aos testes de isolamento de dados por conta e por recurso |
+
+### Cobertura não demonstrada por esses dois arquivos
+
+A consulta desses E2Es não encontrou testes comportamentais dedicados e completos para:
+
+- Início e Feed: personalização com escolha recusada, recuperação de erro, paginação/continuação e ranking verificável.
+- Categorias, Ofertas do dia, Ofertas e Em alta: filtros, ordenação, conteúdo indisponível, campanhas expiradas e diferenciação sem dados fictícios.
+- Busca: resultados Marketplace e RUBI Store tipados, filtro, ordenação, erro, vazio, repetição e histórico em cenários de falha. Há PR de histórico de busca, mas seu contrato estático não substitui o teste comportamental da tela.
+- Favoritos: salvar/remover, sincronização entre dispositivos/sessões, falha de gravação e isolamento por usuário.
+- Histórico: persistência, limpeza/retenção, retomada e fronteira entre anônimo e autenticado.
+- Alertas: criar/duplicar/editar/pausar/reativar/excluir, transição disparado, falha e entrega real.
+- Perfil: preferências declaradas, privacidade, notificações, compras declaradas e acessibilidade das abas.
+- Detalhe Marketplace e detalhe RUBI Store: preço/origem/mídia, links validados, indisponibilidade, recomendações e CTA correspondente a cada catálogo.
+- Pré-checkout e retorno: contexto após autenticação, retorno externo, retry, marcador local e declaração explicitamente não confirmada.
+- Suporte: reidratação após reload, FAQ, persistência antes do WhatsApp, erro e navegação por teclado/leitor de tela. PR #511 acrescenta cobertura automatizada, mas segue fora da main até revisão/merge.
+- Compartilhamento: destino seguro, preview, cópia, fallback e não exposição de tokens.
+- Progressão consumidor→convite RUBI Indica: sinais qualificados, timeline transparente, pausa/recusa e retorno sem mudança automática de papel.
+
+**Importante:** “não encontrado nestes dois E2Es” não significa “não existe em nenhum teste do repositório”. Significa que essa cobertura ainda não foi comprovada pelo par de suítes auditado; outros testes unitários/contratuais existem e devem ser ligados ao mapa de evidências antes do fechamento.
+
+### Plano de homologação por fatias sem duplicação
+
+1. **Discovery:** uma suíte de jornada que percorra Início → Feed → Categorias → Ofertas/Em alta → Busca, com origem do catálogo explícita e estados carregando/vazio/erro/retry.
+2. **Catálogos e conteúdo:** suíte Marketplace vs RUBI Store, detalhe correto, vídeo/Story vinculado ao produto certo, produto indisponível e link externo validado.
+3. **Relacionamento:** suíte Favoritos + Histórico + Alertas, com recarga, sessão, duas contas isoladas, concorrência, erro e repetição idempotente.
+4. **Conta e confiança:** perfil/preferências/privacidade, suporte azul, compartilhamento e recuperação de sessão.
+5. **Conversão:** pré-checkout, autenticação no meio do caminho, retorno, retry e declaração; jamais afirmar pagamento sem evidência externa.
+6. **Premium 1 e acessibilidade:** capturas e inspeção de cada superfície em 390×844, tablet e desktop; teclado, foco, leitor de tela, contraste, zoom, reduced motion, overflow e alvos de toque.
+7. **Release:** gates obrigatórios no mesmo SHA, review independente, evidência sanitizada, merge autorizado e reexecução dos gates na `main`.
+
+### Regra de pontuação por evidência
+
+- Teste estático/regex: comprova contrato textual, não comportamento visual ou funcional.
+- Teste unitário/server: comprova regra isolada, não jornada completa.
+- E2E real no navegador: comprova apenas os passos e estados executados.
+- Captura visual: comprova aparência naquele viewport/estado, não acessibilidade completa.
+- Auditoria manual: precisa registrar dispositivo, versão, roteiro, resultado e defeitos.
+- PR aberta: não conta como integrada.
+- Resultado em SHA antigo: não conta como evidência do HEAD atual.
+- Falha, skip, flaky, estado pendente ou artefato ausente: critério não aprovado até nova execução válida.
+
+Não atribuir pontos às lacunas acima apenas porque existe uma rota, componente, teste de contrato ou PR aberta. Cada item da rubrica mantém seu peso original e precisa de evidência vinculada.
