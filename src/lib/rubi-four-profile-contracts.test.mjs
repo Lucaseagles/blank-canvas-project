@@ -13,6 +13,14 @@ test("Consumer feed sends session token to authenticated server function via POS
  assert.match(server,/data\?\.claims\?\.sub !== userId/);
  assert.match(server,/client\.auth\.getClaims\(token\)/);
 });
+test("Consumer feed invalidates stale responses and reloads on account changes",()=>{
+ const feed=read("../routes/feed.tsx");
+ assert.match(feed,/supabase\.auth\.onAuthStateChange/);
+ assert.match(feed,/let requestVersion = 0/);
+ assert.match(feed,/version !== requestVersion/);
+ assert.match(feed,/setProducts\(\[\]\)/);
+ assert.match(feed,/authSubscription\.subscription\.unsubscribe\(\)/);
+});
 test("Merchant wholesale prices require verified token and approved merchant profile",()=>{
  const fn=read("./hub-catalog.functions.ts");
  assert.match(fn,/getMerchantHubCatalog[\s\S]*?supabaseAdmin\.auth\.getUser\(data\.accessToken\)/);
