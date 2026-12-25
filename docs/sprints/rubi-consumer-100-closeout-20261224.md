@@ -117,7 +117,7 @@ O bloco B (15 pontos) é limitado por três subcritérios de 5 pontos cada. Para
 | Exclusão | 1 | Exclusão confirmada da linha do próprio usuário; falha quando não existe ou não pertence à conta. |
 | Notificação e leitura | 1 | Evento disparado com fonte comprovada, leitura individual/em lote, isolamento por usuário, erros e retry. |
 
-Mapeamento de candidatos atuais: **PR #508** atende ao item pausa/reativação (até 1 ponto) e **PR #509** atende ao item edição (até 1 ponto). Ambas estão em Draft/dependência, portanto ainda não pontuam no bloco validado nem integrado. O cadastro e a notificação/leitura exigem auditoria de evidência própria; não presumir que a presença de funções antigas cumpra todos os requisitos.
+Mapeamento de candidatos atuais: **PR #508** atende ao item pausa/reativação (até 1 ponto), **PR #509** atende ao item edição (até 1 ponto) e **PR #510** atende à robustez do cadastro/duplicidade (fração de até 1 ponto dentro do ciclo de cadastro). As três dependem da cadeia anterior, revisão independente e integração; nenhuma pontua no bloco validado/integrado enquanto esses gates não forem concluídos. A notificação/leitura exige auditoria de evidência própria; não presumir que a presença de funções antigas cumpra todos os requisitos.
 
 Uma PR pode contribuir com apenas a fração comprovada do item correspondente. A PR #508, por exemplo, pode contribuir com **até 1 ponto percentual** no item pausa/reativação, mas somente após passar todos os gates, revisão independente, integração e revalidação na `main`. Enquanto estiver aberta, sua contribuição integrada permanece zero. Cadastro existente não significa que todos os cinco itens estejam aprovados.
 
