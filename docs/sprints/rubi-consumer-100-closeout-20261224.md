@@ -1464,3 +1464,9 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - PR #511 segue em estado de validação: no último snapshot, build/TypeScript/lint e QA estavam `in_progress` no SHA `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`. Não marcar aprovada até conclusão.
 - PR #512 permanece com E2E 19/19 e checks verdes no SHA `fa239319c4d3c9c5452f1df92c6766de3d2f9781`, mas sem review registrada e dependente da cadeia de alertas.
 - Esta atualização acrescenta critérios e rastreabilidade; não representa implementação concluída dos novos pilares.
+
+### Achado de QA e correção de contrato — PR #511 (25/12/2026)
+- O QA do SHA `1daf7f6328eff6c51c2c82c7f99e3ca85385212f` falhou em 1 teste de contrato antigo (`support resume remains owner-scoped and anonymous sessions are not falsely restored`), pois ainda esperava retorno imediato `if (!user) return null`. A implementação reforçada agora também limpa `conversationId` e `conversationOwnerId` antes de retornar, que é a proteção necessária para logout/troca de conta.
+- Os novos testes específicos de alternância A→B→logout→A e invalidação de restauração obsoleta passaram no mesmo job; a falha foi incompatibilidade da asserção estática legada, não falha observada no novo teste de isolamento.
+- Atualização feita em `src/lib/support-whatsapp-handoff.test.mjs`, commit `073b86905bb5bf9d7373fb25ddbc39f7467d8022`, para validar o contrato reforçado (limpeza de ambos os IDs antes de retornar null).
+- A nova execução ainda não apareceu no check-runs no momento da consulta. #511 continua pendente até QA e build/lint concluírem com sucesso no SHA atualizado.
