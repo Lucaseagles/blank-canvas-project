@@ -7,12 +7,12 @@ const source = readFileSync(new URL("../routes/search.tsx", import.meta.url), "u
 test("consumer search records only after both catalog queries finish successfully", () => {
   assert.match(source, /isFetching: isHubFetching/);
   assert.match(source, /isLoading, isFetching, isError: productsError/);
-  assert.match(source, /!authReady \|\| isFetching \|\| isHubFetching \|\| productsError \|\| hubProductsError/);
+  assert.match(source, /searchSubmission\.term !== activeQuery \|\| isFetching \|\| isHubFetching \|\| productsError \|\| hubProductsError/);
 });
 
 test("consumer search history counts marketplace and RUBI Store results without merging catalog sources", () => {
   assert.match(source, /const resultCount = products\.length \+ hubProducts\.length/);
-  assert.match(source, /from\('search_history'\)\.insert\(\{ user_id: userId, query: searchSubmission\.term, result_count: resultCount \}\)/);
+  assert.match(source, /from\('search_history'\)\.insert\(\{ user_id: searchSubmission\.submittedByUserId, query: searchSubmission\.term, result_count: resultCount \}\)/);
   assert.match(source, /getHubCatalog\(\)/);
   assert.match(source, /from\('products'\)/);
 });
