@@ -1504,3 +1504,82 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - PRs #504–#510 também permanecem sem review independente no snapshot consultado. Cadeia de favoritos #505→#506 e alertas #507→#508→#509→#510→#512 não deve ser integrada fora de ordem.
 - PR #503 permanece Draft e documental; nenhum ponto de conclusão é atribuído por documentação ou por checks de branch.
 - Total de PRs abertas no snapshot: **10 (#503–#512)**, sendo #503 sprint-mãe e nove PRs filhas.
+
+
+## Padrão visual premium global — PM1 (aceite obrigatório para os 25 pilares)
+
+**Natureza:** contrato visual e matriz de homologação. Este texto não afirma que as telas abaixo já estejam visualmente concluídas. A implementação deve ser comparada com os componentes existentes na `main`, reutilizando tokens, variantes e padrões já presentes; qualquer lacuna vira correção pontual em PR própria.
+
+### Identidade e princípios que não podem ser perdidos
+- Identidade RUBI: azul-marinho, azul RUBI, preto/grafite e superfícies claras/escurecidas coerentes; azul-claro como acento de interação; prata e dourado discretos para detalhes premium. Não introduzir rosa como cor dominante nem descaracterizar a marca.
+- Linguagem visual Premium 1 (PM1): editorial, sofisticada, limpa, confiável, comercialmente clara e consistente; hierarquia tipográfica evidente, espaçamento deliberado, alinhamento, respiro e densidade controlada.
+- Cards, vitrines e galerias devem priorizar fotografia de produto de qualidade, recorte consistente, proporção adequada, fallback legível, preço e informação essencial em primeiro plano. Não esconder dados para obter aparência minimalista.
+- Efeitos de interação discretos e rápidos; sem animação contínua, brilho excessivo, parallax obrigatório ou movimento que prejudique leitura. Respeitar `prefers-reduced-motion`.
+- Preservar responsividade real em mobile, tablet e desktop, incluindo safe areas, teclado virtual, rolagem, orientação e zoom. Proibidos sobreposição, texto vertical acidental, corte de CTA, overflow horizontal e conteúdo inacessível atrás de popups.
+- Tema sazonal (Natal, Carnaval e futuras campanhas) é uma camada temporária sobre a identidade RUBI, não substituição da marca. Deve ter preview, janela, prioridade, fallback, histórico e rollback; nenhum preset pode mudar preço, estoque, origem, regras de catálogo, autorização ou checkout.
+- Não criar um segundo design system. Auditar e reutilizar os tokens, componentes e estilos existentes; alterar a fundação compartilhada somente com prova de lacuna transversal e análise de regressão.
+
+### Matriz visual por pilar principal
+| Pilar | Elementos PM1 que precisam ser homologados | Estados e comportamento obrigatórios |
+|---|---|---|
+| 1. Início e navegação | Hero, banner, Navbar, BottomNav, Footer, atalhos, módulos editoriais e cabeçalhos | Mobile/desktop, safe-area, menu aberto/fechado, rota ativa, scroll, carregamento, erro e fallback de banner |
+| 2. Feed e descoberta | Hierarquia das prateleiras, cards, chips, recomendações, módulos de vídeo/Story e etiquetas de curadoria | Feed vazio/carregando/erro, paginação, repetição, ocultar conteúdo, continuidade de posição e foco |
+| 3. Busca e categorias | Campo de busca, autocomplete, filtros, chips, breadcrumbs, tiles e resultados multicatálogo | Teclado aberto, filtros aplicados/removidos, sem resultado, erro/retry, loading, paginação e texto ampliado |
+| 4. Vídeos e Stories | Player, controles, legenda, progresso, capas, overlays, Story viewer e carrossel de produtos | Play/pause/mute, foco/teclado, legenda, áudio, mídia lenta/quebrada, expirada, retirada e reduced motion |
+| 5. Produtos, ofertas, Achadinhos e Store | Galeria, ProductCard, preço, economia válida, variações, selo de origem, vendedor, frete/condições, CTA e ficha | Preço ausente/inválido, indisponível, expirado, externo/interno, imagem quebrada, variação, estoque e CTA desabilitado |
+| 6. Favoritos e histórico | Coleções, cartões salvos, timeline, ações de remover e cabeçalhos | Vazio, item indisponível, remoção confirmada/falha, sincronização e recuperação após login |
+| 7. Compras e acompanhamento | Linha de status, resumo do produto, origem, histórico, comprovantes e suporte contextual | Aguardando conciliação, declaração não verificada, confirmação externa válida, atraso, erro e ausência de rastreio |
+| 8. Cupons e campanhas | Carteira, chips de benefício, datas, regras, campanhas, banner e etiquetas | Ativo/usado/expirado/inelegível, período/timezone, limite, aplicação inválida e campanha encerrada |
+| 9. Notificações e alertas | Central, badge, agrupamento, abas, cartões de alerta e preferências | Lida/não lida, todas lidas, pausado/ativo, duplicado bloqueado, falha, deep link e quiet hours |
+| 10. RUBI Connect e suporte | Bubble existente, popup, FAQ, conversa, identificação de interlocutor, selos, anexos e transferência | Aberto/minimizado/recolhido/fechado, envio, falha, offline, retomada, takeover, transferência e escalonamento |
+| 11. Perfil, identidade e selos | Avatar, cabeçalho, dados, resumo, badges, preferências, privacidade e segurança | Perfil incompleto, edição, validação, selo suspenso/expirado, sessão e conteúdo privado nunca exposto |
+| 12. Progressão e ativação | Progresso, metas, marcos, missões, popup compacto e estados de elegibilidade | Não elegível/elegível/em análise/aprovado/rejeitado/suspenso; XP não pode parecer dinheiro ou comissão |
+| 13. Personalização e continuidade | Preferências, explicações, atalhos, coleções e controles de personalização | Opt-in/opt-out, revogação, sem histórico, troca de dispositivo, conta nova e preferência restaurada |
+| 14. Privacidade, segurança e acessibilidade | Diálogos de consentimento, permissões, configurações, alertas e controles acessíveis | Foco visível, teclado, leitor de tela, contraste, zoom, reduced motion, confirmação e erro compreensível |
+| 15. Qualidade e operações | Estados globais, skeletons, feedback, erros, banners de sistema e consistência de componentes | Testes de regressão visual, screenshot por viewport, rede lenta, offline, falha parcial e recuperação |
+
+### Critérios visuais transversais dos pilares 16–25
+- **16 Conta/sessão:** formulários de cadastro/login, validação, recuperação, confirmação, loading e mensagens de erro; preservar contraste, rótulos e retorno ao destino sem confusão de portas.
+- **17 Confiança/moderação:** denúncia, confirmação, revisão, bloqueio e contestação com linguagem neutra, sem expor denunciante ou transformar selo decorativo em permissão.
+- **18 Pós-venda/direitos:** status e avisos distinguem claramente informação confirmada, declaração do consumidor e dado indisponível; não usar verde/ícone de sucesso para compra não confirmada.
+- **19 Compartilhamento:** preview social com imagem, título, preço somente se atual e origem correta; links seguros e estados de cópia/compartilhamento acessíveis.
+- **20 Resiliência:** skeleton, fallback de imagem, retry, timeout, offline e recuperação mantêm hierarquia e não deslocam controles críticos.
+- **21 Localização:** moeda, data, horário e validade formatados conforme região/fuso; nunca truncar valores ou datas importantes.
+- **22 Governança/observabilidade:** mensagens de erro voltadas ao consumidor não exibem IDs internos, SQL, stack trace, tokens ou dados de terceiros.
+- **23 Crescimento:** convite, campanha, missão e benefício deixam regras, elegibilidade e frequência compreensíveis; sem urgência falsa ou promessa de renda.
+- **24 Direitos de mídia:** créditos, atribuição, aviso de conteúdo e mídia removida/expirada aparecem de forma coerente; conteúdo sem direito não recebe tratamento visual de destaque.
+- **25 Voz do consumidor:** avaliações, comentários e reclamações distinguem verificação real, moderação e resposta oficial; média e contagem legíveis, sem manipulação visual para esconder crítica.
+
+### Componentes e padrões de interface que exigem revisão compartilhada
+- Casca global: `src/routes/__root.tsx`, Navbar, BottomNav, Footer, popups e suporte flutuante.
+- Descoberta: Home, Feed, Search, Categories, Deals/Offers/Trending, ProductCard e prateleiras editoriais.
+- Conteúdo: player de vídeos, Stories, capas, mídia relacionada e compartilhamento.
+- Comércio: ficha de produto, galeria, preço, variações, CTA e pré-checkout.
+- Relacionamento: Favoritos, Histórico, Alertas, Notificações, Perfil e RUBI Connect.
+- Campanhas: BannerCarousel, SeasonalMerchandising, seções da Store e editor administrativo existente.
+
+### Protocolo de homologação visual
+1. Inventariar componente e rota reais na `main`; identificar o token/variante compartilhado e os consumidores impactados antes de alterar.
+2. Capturar baseline e screenshots após a mudança nos viewports mobile estreito, mobile amplo, tablet e desktop; usar a mesma fixture/dados para comparação.
+3. Testar estados padrão, loading, vazio, erro, indisponível, disabled, hover/focus/pressed, autenticado/anônimo e conteúdo longo.
+4. Verificar contraste, foco, teclado, leitor de tela, zoom/reflow, alvos de toque, alt text, legenda e reduced motion.
+5. Conferir recorte de imagem, proporções, fallback, CLS/layout shift, peso/carregamento e legibilidade sobre imagem.
+6. Confirmar que o visual não altera catálogo, origem, preço, desconto, estoque, disponibilidade, atribuição, consentimento, permissão, métricas ou destino de checkout.
+7. Registrar evidências no PR com rota, viewport, estado, commit SHA e antes/depois; screenshot isolado não substitui teste funcional.
+8. Reexecutar visual e funcional após integração; evidência antiga de branch não aprova um SHA diferente da `main`.
+
+### Gate de aprovação PM1
+- Nenhuma sobreposição, corte, overflow horizontal, texto vertical acidental ou CTA encoberto nos viewports testados.
+- Hierarquia, leitura, preço, origem, condições e ação principal são claros sem depender apenas de cor ou ícone.
+- Contraste/foco/teclado/leitor de tela e reduced motion passam nos critérios aplicáveis.
+- Estados vazios, loading, erro, indisponível e fallback têm desenho consistente e ação útil.
+- Não há dados comerciais, avaliações, urgência, estoque, entrega, confirmação ou confiança inventados.
+- Nenhuma mudança de visual contorna consentimento, RLS, autorização, direitos de mídia ou limites do checkout externo.
+- A aprovação visual exige revisão humana com evidência; automação de screenshot é complementar, não substituta.
+- Falha PM1 em componente compartilhado bloqueia todos os pilares consumidores afetados até correção e regressão.
+
+### Lacuna conhecida — central visual sazonal
+A auditoria existente `docs/audits/consumer-seasonal-visual-admin-audit-2026-12-23.md` encontrou base parcial em banners, configurações, seções Store, Stories e merchandising sazonal, mas não comprovou painel unificado, preset visual versionado, preview de página inteira, publicação coordenada e rollback da campanha completa. A próxima implementação deve referenciar os registros canônicos existentes, não duplicá-los. O escopo administrativo serve para governar a experiência do consumidor e não transforma as demais áreas de login em prioridade desta Sprint.
+
+### Evidência mínima antes de pontuar
+Para cada superfície visual: rota/componente, token ou variante, screenshot antes/depois, viewport, estados testados, resultado de acessibilidade, resultado funcional, SHA e PR. Sem isso, estado permanece parcial/pendente; documentação e screenshot sem teste não contam como conclusão.
