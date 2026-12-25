@@ -141,6 +141,28 @@ export const getPriceAlerts = createServerFn({ method: "GET" })
     return data || [];
   });
 
+export const setPriceAlertActive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { alertId: string; isActive: boolean }) => z.object({
+    alertId: z.string().uuid(),
+    isActive: z.boolean()
+  }).parse(data))
+  .handler(async ({ data: { alertId, isActive }, context }) => {
+    const { supabase, userId } = context;
+    const { data: updated, error } = await supabase
+      .from("price_alerts")
+      .update({ is_active: isActive })
+      .eq("id", alertId)
+      .eq("user_id", userId)
+      .eq("is_active", !isActive)
+      .is("triggered_at", null)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!updated) throw new Error("Price alert not found, already triggered, or access denied.");
+    return { success: true, isActive };
+  });
+
 export const deletePriceAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { alertId: string }) => z.object({ alertId: z.string().uuid() }).parse(data))
