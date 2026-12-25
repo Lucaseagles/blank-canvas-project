@@ -124,3 +124,20 @@ Uma PR pode contribuir com apenas a fração comprovada do item correspondente. 
 ## Initial score
 
 Do not carry forward the provisional 70% as an audited result. Establish a criterion-level baseline from the current `main`, then award points only when each criterion's complete acceptance contract is evidenced. Keep historical denominators separate from any expanded V2 scope.
+
+
+## Atualização de acompanhamento — 24/12/2026, 23h (UTC−3)
+
+Esta seção registra o estado observado nesta rodada, sem alterar a pontuação dos critérios.
+
+- **PR #509 — edição de preço-alvo:** aberta, pronta para revisão, não integrada. O workflow E2E autenticado anteriormente pendente agora consta como concluído com sucesso (run `51702459354`). As revisões independentes consultadas continuam vazias.
+- **PR #510 — criação de alertas sem duplicidade:** aberta, pronta para revisão, não integrada. O E2E autenticado (run `51702681088`) e o workflow de build/TypeScript/lint (run `51702681375`) constam como concluídos com sucesso; a integridade já havia passado no SHA registrado anteriormente. As revisões independentes consultadas continuam vazias.
+- **PR #511 — retomada do suporte:** aberta, em Draft, não integrada e sem revisão independente registrada. O diff atual adiciona recuperação da conversa não resolvida mais recente, filtrada pelo usuário autenticado, e testes para retomada/continuidade e sessão anônima. A consulta de workflows por SHA ainda precisa ser reconciliada com o head exato; portanto, não declarar seus workflows aprovados nesta atualização.
+- **PR #503 — matriz de fechamento:** permanece Draft e não integrada. Esta atualização documental não gera pontos por si só.
+
+### Decisões de gate nesta rodada
+
+1. Não integrar #509/#510 enquanto a cadeia anterior (#507 → #508 → #509 → #510) não for reconciliada, revisada e validada na base correta.
+2. Não promover #511 a Ready for review até conferir os testes e o estado de execução no head exato; revisão independente continua obrigatória.
+3. Não somar pontos ao percentual validado ou integrado nesta rodada. O ganho oficial permanece **+0 ponto** até integração e revalidação na `main`.
+4. Próxima auditoria técnica: confirmar o ciclo completo de alertas (cadastro, edição, pausa/reativação, exclusão e leitura de notificações) e testar suporte em corrida de reload, falha de gravação, retomada e handoff.
