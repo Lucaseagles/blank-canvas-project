@@ -591,18 +591,51 @@ test("consumer manages price alerts from product detail through pause, edit, res
   const unique = Date.now();
   const slug = `rubi-qa-price-alert-${unique}`;
   const title = `RUBI QA Price Alert ${unique}`;
+  // Match the minimum valid shape of a consumer-visible Marketplace product:
+  // the detail query embeds marketplaces(name, slug), so the fixture must carry
+  // a real FK rather than relying on a nullable relationship.
+  const { data: marketplace, error: marketplaceError } = await admin
+    .from("marketplaces")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+  if (marketplaceError || !marketplace?.id) {
+    throw new Error("Could not resolve a disposable Marketplace for the price-alert product: " + (marketplaceError?.message ?? "no marketplace fixture"));
+  }
   const { data: product, error: productError } = await admin.from("products").insert({
     title,
+    description: "Produto temporário de homologação local de alertas de preço.",
     current_price: 49.9,
     status: "active",
     slug,
+    marketplace_id: marketplace.id,
+    affiliate_url: "https://checkout.example.test/qa-price-alert",
+    images: [],
   }).select("id,slug").single();
   if (productError || !product) throw new Error("Could not create isolated local price-alert product: " + (productError?.message ?? "missing product"));
 
   let alertId = null;
+  const productPageDiagnostics = { pageErrors: [], failedResponses: [] };
+  page.on("pageerror", error => productPageDiagnostics.pageErrors.push(error.message));
+  page.on("response", async response => {
+    if (response.status() < 400) return;
+    const url = new URL(response.url());
+    let body = "";
+    try { body = (await response.text()).slice(0, 600); } catch { body = "response body unavailable"; }
+    productPageDiagnostics.failedResponses.push({ status: response.status(), method: response.request().method(), path: url.pathname, body: scrubSensitive(body) });
+  });
   try {
     await signIn(page, "CONSUMER", `/product/${slug}`);
-    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    try {
+      await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    } catch (error) {
+      throw new Error("Disposable Marketplace product did not render on its detail route. " + JSON.stringify({
+        pathname: new URL(page.url()).pathname,
+        body: (await page.locator("body").innerText()).slice(0, 1800),
+        diagnostics: productPageDiagnostics,
+        original: error.message,
+      }));
+    }
     await page.getByRole("button", { name: /Alerta de Preço/i }).click();
     await page.getByLabel("Preço alvo").fill("35.50");
     await page.getByRole("button", { name: "Confirmar", exact: true }).click();
