@@ -151,3 +151,28 @@ Esta seção registra o estado observado nesta rodada, sem alterar a pontuação
 - Revisões independentes consultadas para #509, #510 e #511: nenhuma submissão registrada.
 - Nenhum desses estados altera o percentual integrado; todas as PRs permanecem abertas e não integradas.
 
+
+
+## Correção adicional — suporte: confirmação de update antes do handoff
+
+Na revisão do diff de #511, foi identificado um caso de integridade que os testes anteriores não cobriam: uma atualização filtrada por `id` e `user_id` poderia afetar zero linhas (por exemplo, registro removido, estado obsoleto ou bloqueio por RLS) sem erro SQL. O helper poderia interpretar isso como persistência bem-sucedida e permitir o encaminhamento ao WhatsApp.
+
+Correção aplicada na branch #511:
+- A atualização agora solicita `.select("id").maybeSingle()` após o update.
+- Erro SQL continua sendo propagado.
+- Ausência de linha atualizada gera erro explícito, impedindo handoff com falso sucesso.
+- Teste de integridade verifica filtros de proprietário, retorno da linha e rejeição de zero linhas.
+
+Commits desta correção:
+- `e1142209f6cb481665f4bd40e341cb25aeaacb12` — confirmação de update.
+- `667c387a3b371b1db5b11a57eb4e60753234bb4a` — teste de zero linhas.
+
+**Estado:** #511 permanece Draft. O novo HEAD `667c387a3b371b1db5b11a57eb4e60753234bb4a` ainda não apresenta workflows de PR na consulta imediatamente após o push; aguardar disparo e validar todos no mesmo SHA. Não conceder pontos ainda.
+
+## Rechecagem consolidada de alertas
+
+Na consulta mais recente:
+- #509, SHA `fe9b6035cff241188c44f4839de478bc2bcd6ffd`: integridade, Hub V1 e E2E concluídos com sucesso.
+- #510, SHA `857c2ad736f1ea9493ebfcc8dabc1d089c1a03f4`: integridade, Hub V1 e E2E concluídos com sucesso.
+- As revisões independentes continuam ausentes para #504–#511.
+- #509 e #510 continuam abertas e não integradas; a dependência sequencial #507 → #508 → #509 → #510 permanece.
