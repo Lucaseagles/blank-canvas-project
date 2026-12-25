@@ -488,3 +488,38 @@ Head consultado: `285163d181a75830a8c2c025ab53330c539ae754`.
 - PR #511: aberta, Ready for review, não integrada.
 
 Não declarar #511 aprovada até o E2E terminar com sucesso no mesmo SHA e a revisão independente ser concluída. Não somar pontos integrados nesta atualização.
+
+
+## Revalidação consolidada das PRs consumidoras — 25/12/2026
+
+Esta seção substitui qualquer estado anterior de workflow registrado acima quando houver divergência. Os resultados abaixo foram consultados por SHA exato; não significam revisão independente nem integração.
+
+| PR | HEAD consultado | Workflows concluídos com sucesso no HEAD | Estado de integração/revisão |
+|---|---|---|---|
+| #504 busca/histórico | `777ecea705beb4058518a10508e685a7262b6ed8` | Sprint 33 QA; Hub V1 integration QA; Four Profiles E2E | Aberta; sem review independente; não integrada |
+| #505 remoção segura de favorito | `6596d6c67aa882d39e5fbf86cd72657f74288b07` | Notification integrity; Hub V1; Sprint 33 QA; Four Profiles E2E | Aberta; sem review independente; não integrada |
+| #506 remover favorito na lista | `566de7ea487317544594270948d6d2b689b39978` | Notification integrity; Hub V1; Four Profiles E2E | Aberta; depende de #505; sem review independente |
+| #507 serialização de alertas | `8a0fefea71b7c5061866d7853a2432e04bee2e3e` | Notification integrity; Sprint 33 QA; Hub V1; Four Profiles E2E | Aberta; sem review independente; não integrada |
+| #508 pausar/reativar alertas | `99769a6e12057ed4ee0f9ca639ed66fb7bb0712a` | Notification integrity; Hub V1; Four Profiles E2E | Aberta; depende de #507; sem review independente |
+| #509 editar preço-alvo | `fe9b6035cff241188c44f4839de478bc2bcd6ffd` | Notification integrity; Hub V1; Four Profiles E2E | Aberta; depende de #508; sem review independente |
+| #510 criação sem duplicidade | `857c2ad736f1ea9493ebfcc8dabc1d089c1a03f4` | Notification integrity; Hub V1; Four Profiles E2E | Aberta; depende de #509; sem review independente |
+| #511 continuidade do suporte | `285163d181a75830a8c2c025ab53330c539ae754` | Sprint 33 QA; Hub V1; Four Profiles E2E | Aberta; pronta para review; sem review independente; não integrada |
+
+### Dependências de integração
+
+- #504, #505, #507 e #511 têm base diretamente na `main` e podem ser avaliadas como trilhas independentes.
+- #506 só deve ser retargetada para `main` depois da integração de #505, com reexecução dos gates no novo SHA.
+- #508 depende de #507; #509 depende de #508; #510 depende de #509. A cadeia deve ser integrada em ordem e cada PR retargetada/revalidada após o predecessor entrar na `main`.
+- Nenhuma dessas PRs foi integrada nesta consulta. Não executar merge automaticamente: revisão independente e decisão de prontidão continuam obrigatórias.
+
+### Atualização da PR #511
+
+O E2E Four Profiles terminou com sucesso no run `51710239304`; portanto, o estado anterior “in_progress” está superado. Os três workflows estão verdes no mesmo SHA. A revisão independente permanece pendente.
+
+### Pontuação
+
+Workflows verdes demonstram gates automatizados, mas não substituem revisão, inspeção visual/acessibilidade manual, aceitação de domínio nem integração. O ganho oficial integrado permanece **+0 ponto** nesta atualização. Não converter oito PRs com workflows verdes em percentual de conclusão.
+
+### Lacuna transversal prioritária — privacidade por finalidade
+
+A inspeção direta de `src/lib/analytics.ts` confirma que `trackEvent` cria/reutiliza IDs anônimo e de sessão e tenta inserir eventos sem consultar uma preferência geral de finalidade. `src/lib/personalization.functions.ts::updateInterestScore` valida a identidade opcional e grava sinais comportamentais; a conclusão de vídeo também pode chamar a RPC de pontos. Isso exige classificar cada evento e separar telemetria, recomendação e gamificação. Não criar gate genérico, consentimento presumido ou migration antes de decisão explícita sobre finalidade, padrão, retenção e revogação. A auditoria existente `docs/privacy/rubi-consumer-purpose-consent-inventory-2026-12-23.md` continua sendo a base, e seus itens de decisão permanecem abertos.
