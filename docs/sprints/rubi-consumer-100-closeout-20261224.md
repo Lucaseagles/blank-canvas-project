@@ -1337,3 +1337,24 @@ A Sprint permanece aberta enquanto existir qualquer critério obrigatório sem e
 - No momento desta atualização, os workflows de build/TypeScript/lint e E2E autenticado foram iniciados no novo SHA e ainda estavam em andamento. Não considerar a correção homologada até ambos concluírem com sucesso no mesmo SHA.
 - A ausência da RPC `track_event` com a assinatura chamada pelo shell e a leitura negada de `whatsapp_config` devem permanecer registradas como achados transversais para auditoria de telemetria e configuração pública do suporte. Não conceder SELECT amplo nem expor configuração administrativa para silenciar o erro; avaliar uma interface pública mínima e segura, ou fallback explícito.
 - A PR #512 continua dependente da cadeia #507 → #508 → #509 → #510; nenhuma integração foi executada nesta atualização. Revisão independente e revalidação após retarget continuam obrigatórias.
+
+### Atualização de evidências — 25/12/2026 (rechecagem)
+
+#### PR #512 — alerta de preço
+- Commit validado: `fa239319c4d3c9c5452f1df92c6766de3d2f9781`.
+- Checks no mesmo SHA: `Install, build, TypeScript and lint` = success; `authenticated-local` = success.
+- O log do E2E registra **19 passed**, zero unexpected, zero skipped e zero flaky. Cobertura inclui os quatro perfis em mobile/desktop, onboarding/retorno ao Feed, CRUD de produto pelo Master, Story→produto→limite de checkout HTTPS autorizado e ciclo do alerta de preço (criar/pausar/editar/retomar/excluir).
+- A PR está mergeable/clean, porém permanece aberta e sem review registrada. Base atual: `feat/consumer-price-alert-duplicate-guard-20261224`; depende de #510, que depende de #509, #508 e #507. Não integrar fora dessa ordem.
+
+#### PRs independentes/relacionadas — rechecagem de estado
+- #504 (histórico de busca): base `main`, mergeable/clean; checks authenticated-local, build/TypeScript/lint e QA em success. Sem review registrada.
+- #505 (remoção de favorito RUBI Store): base `main`, mergeable/clean; build/TypeScript/lint, contrato de ownership/persistência de notificações, QA e authenticated-local em success. Sem review registrada.
+- #506 (remoção de itens RUBI Store dos favoritos): base #505, mergeable/clean; authenticated-local, build/TypeScript/lint e contrato de persistência em success. Sem review registrada. Preservar ordem #505 → #506.
+- #507 (serialização de ações do centro de alertas): base `main`, mergeable/clean; authenticated-local, build/TypeScript/lint, QA e contrato de persistência em success. Sem review registrada.
+- #511 (retomar conversas de suporte após recarga): base `main`, mergeable/clean; build/TypeScript/lint, authenticated-local e QA em success. Sem review registrada.
+- #512: sem review registrada. Checks e E2E verdes no SHA acima.
+
+#### Gate de integração
+- Checks verdes e estado mergeable/clean são pré-requisitos, não substituem revisão independente, branch protection ou confirmação da ordem de dependências.
+- Não foi executado merge nesta rechecagem. Antes de cada integração, atualizar base, verificar se o SHA mudou, conferir checks no SHA exato, review aprovada e política do repositório; depois revalidar os descendentes.
+- PR #503 continua Draft e documento-orquestrador; a conclusão da Sprint exige implementação e evidência de todos os 15 pilares na `main`, não somente aprovação documental.
