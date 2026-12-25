@@ -143,4 +143,6 @@ test("consumer price alerts can be paused and resumed only by their owner before
   assert.match(route, /: <><Play/);
   assert.match(route, /!alert\.triggered_at/);
   assert.match(route, /setAlertActiveMutation\.isPending/);
+  assert.match(route, /disabled=\{deleteAlertMutation\.isPending \|\| setAlertActiveMutation\.isPending\}/);
+  assert.match(route, /onError: \(\) => \{[\s\S]*?invalidateQueries\(\{ queryKey: \["price-alerts", userId\] \}\)/);
 });
