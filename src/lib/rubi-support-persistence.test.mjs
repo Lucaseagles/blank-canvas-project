@@ -109,3 +109,43 @@ test("resume does not expose or load another user's conversation for an anonymou
   assert.equal(await persister.persist([message("anonymous")]), false);
   assert.equal(loads, 0);
 });
+
+test("account switching never updates the previous owner's resumed support conversation", async () => {
+  let currentUser = { id: "user-a" };
+  const operations = [];
+  const persister = createSupportConversationPersister({
+    getUser: async () => currentUser,
+    loadLatest: async (userId) => {
+      operations.push({ kind: "load", userId });
+      return { id: `conversation-${userId}`, messages: [message(`saved-${userId}`)] };
+    },
+    insert: async () => { throw new Error("unexpected insert"); },
+    update: async (input) => { operations.push({ kind: "update", input }); },
+  });
+
+  assert.deepEqual(await persister.resume(), [message("saved-user-a")]);
+  currentUser = { id: "user-b" };
+  assert.equal(await persister.persist([message("message-user-b")]), true);
+
+  assert.deepEqual(operations.map((item) => item.kind === "load" ? `load:${item.userId}` : `update:${item.input.conversationId}`), [
+    "load:user-a",
+    "load:user-b",
+    "update:conversation-user-b",
+  ]);
+  assert.equal(operations.at(-1).input.userId, "user-b");
+
+  currentUser = null;
+  assert.equal(await persister.resume(), null);
+  currentUser = { id: "user-a" };
+  assert.equal(await persister.persist([message("message-user-a")]), true);
+  assert.equal(operations.at(-1).input.conversationId, "conversation-user-a");
+  assert.equal(operations.at(-1).input.userId, "user-a");
+});
+
+test("support bubble clears restored messages and invalidates stale resumes on auth changes", async () => {
+  const source = readFileSync(new URL("../components/support/SupportFloatingBubble.tsx", import.meta.url), "utf8");
+  assert.match(source, /supabase\.auth\.onAuthStateChange/);
+  assert.match(source, /setMessages\(\[\{ id: "welcome"/);
+  assert.match(source, /generation === resumeGeneration/);
+  assert.match(source, /subscription\.unsubscribe\(\)/);
+});
