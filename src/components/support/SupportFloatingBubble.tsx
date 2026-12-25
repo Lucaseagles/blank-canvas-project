@@ -59,12 +59,15 @@ export function SupportFloatingBubble() {
       return data?.id ?? null;
     },
     update: async ({ conversationId, userId, messages: nextMessages, handoff }) => {
-      const { error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from("support_conversations")
         .update({ messages: nextMessages, whatsapp_handoff: handoff })
         .eq("id", conversationId)
-        .eq("user_id", userId);
+        .eq("user_id", userId)
+        .select("id")
+        .maybeSingle();
       if (error) throw error;
+      if (!data?.id) throw new Error("Support conversation was not updated or access was denied");
     },
   }), []);
   const persistConversation = React.useCallback(
