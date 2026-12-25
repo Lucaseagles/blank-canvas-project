@@ -10,7 +10,7 @@ type StoredConversation = { id: string; messages: SupportConversationMessage[] }
 
 type SupportConversationPersistenceDependencies = {
   getUser: () => Promise<AuthenticatedUser | null>;
-  loadLatest: (userId: string) => Promise<StoredConversation | null>;
+  loadLatest?: (userId: string) => Promise<StoredConversation | null>;
   insert: (input: {
     userId: string;
     messages: SupportConversationMessage[];
@@ -38,6 +38,7 @@ export function createSupportConversationPersister(
     const task = queue.then(async () => {
       const user = await dependencies.getUser();
       if (!user) return null;
+      if (!dependencies.loadLatest) return null;
       const existing = await dependencies.loadLatest(user.id);
       if (!existing) return null;
       conversationId = existing.id;
@@ -56,7 +57,7 @@ export function createSupportConversationPersister(
       if (!user) return false;
 
       if (!conversationId) {
-        const existing = await dependencies.loadLatest(user.id);
+        const existing = dependencies.loadLatest ? await dependencies.loadLatest(user.id) : null;
         if (existing) conversationId = existing.id;
       }
 
