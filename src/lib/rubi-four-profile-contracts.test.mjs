@@ -64,3 +64,4 @@ test("Consumer home distinguishes feed loading, failure, empty and populated sta
  assert.match(home,/retryProducts/);
  assert.match(home,/Novas descobertas estarão disponíveis em breve/);
 });
+\ntest("Auxiliary feed failures degrade safely while catalog query failures remain explicit",()=>{\n const fn=read("./personalization.functions.ts");\n assert.match(fn,/if \\(error\\) throw error/);\n assert.match(fn,/Feed mix config unavailable; using safe default distribution/);\n assert.match(fn,/Recently shown history was not persisted/);\n assert.match(fn,/products will render without affinity labels/);\n});\n
