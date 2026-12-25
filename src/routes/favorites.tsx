@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { getFavorites } from "@/lib/engagement.functions";
+import { getFavorites, removeHubFavorite as removeHubFavoriteAction } from "@/lib/engagement.functions";
 import { SavedVideosSection } from "@/components/video/SavedVideosSection";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Heart, LockKeyhole, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Heart, LockKeyhole, Search, Sparkles, Trash2 } from "lucide-react";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export const Route = createFileRoute("/favorites")({
@@ -24,6 +24,30 @@ function FavoritesPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const getFavsFn = useServerFn(getFavorites);
+  const removeHubFavoriteFn = useServerFn(removeHubFavoriteAction);
+  const [removingHubId, setRemovingHubId] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const removeHubFavorite = async (hubProductId: string) => {
+    setRemovingHubId(hubProductId);
+    setRemoveError(null);
+    try {
+      await removeHubFavoriteFn({ data: { hubProductId } });
+    } catch {
+      setRemoveError("Não foi possível remover este favorito. Tente novamente.");
+      setRemovingHubId(null);
+      return;
+    }
+
+    try {
+      const refreshResult = await refetch();
+      if (refreshResult.isError) {
+        setRemoveError("Favorito removido, mas não foi possível atualizar a lista. Atualize a página.");
+      }
+    } finally {
+      setRemovingHubId(null);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -71,6 +95,7 @@ function FavoritesPage() {
         </header>
 
         <SavedVideosSection />
+        {removeError && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{removeError}</p>}
 
         {!sessionReady ? (
           <div role="status" aria-label="Verificando sua conta" className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -98,9 +123,10 @@ function FavoritesPage() {
             <Button onClick={() => void refetch()} className="mt-4 rounded-xl">Tentar novamente</Button>
           </section>
         ) : favorites?.length ? (
+          <>
           <section aria-label="Produtos favoritos" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {favorites.map((product: any) => product.hubProduct ? (
-              <article key={`hub:${product.id}`} className="group overflow-hidden rounded-2xl border bg-card shadow-sm">
+              <article key={`hub:${product.id}`} className="group relative overflow-hidden rounded-2xl border bg-card shadow-sm">
                 <Link to="/hub-product/$productId" params={{ productId: product.id }} className="block">
                   <div className="aspect-[4/5] overflow-hidden bg-muted">
                     {product.image ? <img src={product.image} alt={product.title} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading="lazy" /> : <div className="flex h-full items-center justify-center text-muted-foreground">RUBI Store</div>}
@@ -111,9 +137,11 @@ function FavoritesPage() {
                     <p className="text-lg font-black">R$ {Number(product.price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>
                   </div>
                 </Link>
+                <Button type="button" variant="secondary" size="icon" className="absolute right-3 top-3 h-10 w-10 rounded-full shadow-md" aria-label={`Remover ${product.title} dos favoritos`} title="Remover dos favoritos" aria-busy={removingHubId === product.id} disabled={removingHubId !== null} onClick={() => void removeHubFavorite(product.id)}><Trash2 className="h-4 w-4" /></Button>
               </article>
             ) : <ProductCard key={product.id} {...product} />)}
           </section>
+          </>
         ) : (
           <section className="rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center sm:px-12">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-primary"><Heart className="h-7 w-7" /></div>
