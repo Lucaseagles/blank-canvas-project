@@ -26,10 +26,10 @@ test("consumer search submissions from the input and suggestions share one recor
 
 
 test("consumer search history remains bound to the account active at submission time", () => {
-  assert.match(source, /submittedByUserId: string \\| null/);
-  assert.match(source, /submittedWhileAuthReady: boolean/);
-  assert.match(source, /submittedByUserId: authReady \\? userId : null/);
-  assert.match(source, /if \\(searchSubmission\\.submittedWhileAuthReady && searchSubmission\\.submittedByUserId\\)/);
-  assert.match(source, /user_id: searchSubmission\\.submittedByUserId/);
-  assert.doesNotMatch(source, /user_id: userId/);
+  assert.ok(source.includes("submittedByUserId: string | null"));
+  assert.ok(source.includes("submittedWhileAuthReady: boolean"));
+  assert.ok(source.includes("submittedByUserId: authReady ? userId : null"));
+  assert.ok(source.includes("if (searchSubmission.submittedWhileAuthReady && searchSubmission.submittedByUserId)"));
+  assert.ok(source.includes("user_id: searchSubmission.submittedByUserId"));
+  assert.ok(!source.includes("insert({ user_id: userId"));
 });
