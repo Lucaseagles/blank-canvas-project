@@ -96,9 +96,26 @@ export const createPriceAlert = createServerFn({ method: "POST" })
   }).parse(data))
   .handler(async ({ data: { productId, targetPrice }, context }) => {
     const { supabase, userId } = context;
-    const { error } = await supabase.from("price_alerts").insert({ user_id: userId, product_id: productId, target_price: targetPrice, is_active: true });
+    const findExisting = () => supabase.from("price_alerts")
+      .select("id,is_active,triggered_at,target_price")
+      .eq("user_id", userId)
+      .eq("product_id", productId)
+      .maybeSingle();
+    const { data: existing, error: lookupError } = await findExisting();
+    if (lookupError) throw lookupError;
+    if (existing) return { success: false, alreadyExists: true, alert: existing };
+
+    const { error } = await supabase.from("price_alerts").insert({
+      user_id: userId, product_id: productId, target_price: targetPrice, is_active: true
+    });
+    if (error?.code === "23505") {
+      // A concurrent request may have inserted the same user/product pair after the lookup.
+      const { data: concurrent, error: retryLookupError } = await findExisting();
+      if (retryLookupError) throw retryLookupError;
+      if (concurrent) return { success: false, alreadyExists: true, alert: concurrent };
+    }
     if (error) throw error;
-    return { success: true };
+    return { success: true, alreadyExists: false };
   });
 
 export const getNotifications = createServerFn({ method: "GET" })

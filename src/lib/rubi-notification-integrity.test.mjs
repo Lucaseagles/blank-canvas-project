@@ -165,3 +165,19 @@ test("consumer price alert targets can be edited by their owner with stale-write
   assert.match(route, /Cancelar/);
   assert.match(route, /updateAlertTargetMutation\.isPending/);
 });
+
+
+test("consumer price alert creation handles existing and concurrent duplicate user/product alerts", () => {
+  const api = read("../lib/engagement.functions.ts");
+  const product = read("../routes/product/$slug.tsx");
+  const mutation = api.slice(api.indexOf("export const createPriceAlert"), api.indexOf("export const getNotifications"));
+  assert.ok(mutation.includes(".middleware([requireSupabaseAuth])"));
+  assert.ok(mutation.includes('.eq("user_id", userId)'));
+  assert.ok(mutation.includes('.eq("product_id", productId)'));
+  assert.ok(mutation.includes("alreadyExists: true"));
+  assert.ok(mutation.includes('error?.code === "23505"'));
+  assert.ok(mutation.includes("retryLookupError"));
+  assert.ok(product.includes("if (result.alreadyExists)"));
+  assert.ok(product.includes("Você já acompanha este produto"));
+  assert.ok(product.includes("disabled={!Number.isFinite(Number(targetPrice)) || Number(targetPrice) <= 0}"));
+});
