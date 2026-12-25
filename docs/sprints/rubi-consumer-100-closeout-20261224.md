@@ -176,3 +176,25 @@ Na consulta mais recente:
 - #510, SHA `857c2ad736f1ea9493ebfcc8dabc1d089c1a03f4`: integridade, Hub V1 e E2E concluídos com sucesso.
 - As revisões independentes continuam ausentes para #504–#511.
 - #509 e #510 continuam abertas e não integradas; a dependência sequencial #507 → #508 → #509 → #510 permanece.
+
+
+## Rechecagem da rodada atual — PRs #504–#511
+
+Consulta de estado no GitHub após a última atualização:
+
+- #504, #505, #506, #507, #508, #509 e #510 permanecem abertas e não integradas. Nenhuma revisão independente foi registrada. #506 continua baseada em #505; #508 → #509 → #510 continuam encadeadas após #507.
+- #511 permanece aberta, Draft, não integrada e sem revisão independente.
+- O HEAD atual da #511 é `89bf0b1fa041b6f248a5f0cd0ed8489c8925ac04`. Além da retomada da conversa e da confirmação de update por linha afetada, este HEAD inclui tratamento de falha no carregamento da FAQ/configuração, preservação dos defaults e normalização do telefone de WhatsApp.
+- A revalidação de #511 foi disparada no SHA atual: Sprint 33 QA run `51706932058` está em execução; Hub V1 integration QA run `51706932100` e RUBI Local Authenticated E2E — Four Profiles run `51706932129` estão pendentes na última consulta. Runs antigos ou de SHA anterior não substituem esta execução.
+- Foram adicionados testes de contrato para fallback de configuração e remoção de caracteres não numéricos do telefone. Esses testes ainda dependem de execução verde no SHA atual e de revisão independente.
+
+### Estado de pontuação
+
+Nenhuma PR #504–#511 foi integrada à `main`; o ganho integrado continua **+0 ponto**. Não atribuir percentual validado apenas por implementação ou por workflows de commits anteriores. A matriz de 100 pontos continua sendo a referência; esta atualização documental não gera pontos.
+
+### Próximas ações objetivas
+
+1. Aguardar os três workflows de #511 no SHA `89bf0b1fa041b6f248a5f0cd0ed8489c8925ac04` e inspecionar logs de qualquer falha.
+2. Se todos passarem, solicitar revisão independente sem autoaprovação; manter Draft até então.
+3. Reconciliar a cadeia de dependências de favoritos e alertas antes de retarget/merge, repetindo os gates na base final.
+4. Prosseguir com auditoria de privacidade por finalidade, inspeção visual responsiva real e acessibilidade manual, que não são substituídas por testes de contrato.
