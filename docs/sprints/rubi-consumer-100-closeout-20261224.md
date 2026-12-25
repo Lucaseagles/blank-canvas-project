@@ -1583,3 +1583,13 @@ A auditoria existente `docs/audits/consumer-seasonal-visual-admin-audit-2026-12-
 
 ### Evidência mínima antes de pontuar
 Para cada superfície visual: rota/componente, token ou variante, screenshot antes/depois, viewport, estados testados, resultado de acessibilidade, resultado funcional, SHA e PR. Sem isso, estado permanece parcial/pendente; documentação e screenshot sem teste não contam como conclusão.
+
+
+### Base visual existente na main — evidência de reutilização (25/12/2026)
+A leitura direta da `main` no SHA `33f9003448cf560b4672e782d3f5171065628297` confirmou:
+- `src/styles.css` já contém design tokens semânticos em Oklch, temas claro/escuro, superfícies/elevation, tipografia, safe-area, superfícies premium compartilhadas, estados de foco e regras de reduced motion.
+- `src/lib/rubi-premium-hybrid-performance.test.mjs` cobre a camada compartilhada, foco acessível, redução de movimento, ProductCard sem efeitos contínuos de scan/pulse, Home premium, fallback de imagem e estados acessíveis de favorito.
+- `docs/rubi-visual-experience-and-layout-customization.md` já define personalização segura por público, edição por blocos/slots, mídia licenciada, direção visual minimalista e critérios de conclusão por rota.
+- `docs/audits/consumer-seasonal-visual-admin-audit-2026-12-23.md` identifica a lacuna específica de orquestração sazonal transversal.
+
+**Interpretação correta:** há uma fundação de design system e testes premium reutilizáveis; isso não prova consistência visual homologada em todas as rotas dos 15 pilares. A próxima auditoria deve comparar cada rota real com os tokens e padrões existentes, identificar diferenças e corrigir somente as lacunas comprovadas. Não reescrever tokens globais nem ampliar efeitos sem evidência.
