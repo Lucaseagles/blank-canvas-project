@@ -209,3 +209,18 @@ A rechecagem terminou no mesmo HEAD `89bf0b1fa041b6f248a5f0cd0ed8489c8925ac04`:
 - RUBI Local Authenticated E2E — Four Profiles — run `51706932129`: **success**; todas as etapas essenciais, incluindo ambiente Supabase local descartável, quatro perfis mobile/desktop, relatório completo, evidência sanitizada e descarte do ambiente, concluídas com sucesso.
 
 A PR #511 foi atualizada com os resultados e promovida de Draft para **Ready for review**. Continua aberta e não integrada. Consulta de reviews após a promoção: nenhuma revisão independente registrada. Portanto, o gate de CI está verde, mas revisão independente e inspeção manual de reload/handoff em dispositivo continuam pendentes. A pontuação validada/integrada não muda nesta atualização.
+
+
+## Consolidação dos gates das PRs de descoberta, favoritos e alertas
+
+Consulta por SHA das PRs #504–#510 confirmou execuções concluídas com sucesso dos workflows associados aos respectivos heads informados nesta auditoria:
+
+- #504: Sprint 33 QA, Hub V1 integration QA e E2E quatro perfis — success.
+- #505: RUBI notification integrity, Hub V1 integration QA, Sprint 33 QA e E2E quatro perfis — success.
+- #506: Hub V1 integration QA, RUBI notification integrity e E2E quatro perfis — success.
+- #507: RUBI notification integrity, Sprint 33 QA, Hub V1 integration QA e E2E quatro perfis — success.
+- #508: RUBI notification integrity, Hub V1 integration QA e E2E quatro perfis — success.
+- #509: RUBI notification integrity, Hub V1 integration QA e E2E quatro perfis — success.
+- #510: RUBI notification integrity, Hub V1 integration QA e E2E quatro perfis — success.
+
+Isso confirma CI verde nos SHAs consultados, não aprovação independente nem prontidão automática para merge. As PRs permanecem abertas; nenhuma revisão independente foi encontrada. Dependências permanecem: #506 depende da base #505; #508 depende de #507; #509 depende de #508; #510 depende de #509. Antes de integrar uma cadeia, retarget para a base correta após cada merge e repetir os gates no novo SHA/base. Não mesclar apenas porque workflows individuais estão verdes.
