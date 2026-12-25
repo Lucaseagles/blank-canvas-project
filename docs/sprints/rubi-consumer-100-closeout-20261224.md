@@ -78,6 +78,33 @@ G0 inventory → G1 functionality → G2 security/privacy → G3 visual → G4 a
 7. Marketplace `products` and RUBI Store `hub_products` remain distinct sources.
 8. Kairos remains external; no unverified payment webhook/API is assumed.
 
+
+
+## Audited consumer completion score — 100 points
+
+The denominator is fixed at **100 points** for this closeout. Score is criterion-based, not PR-based. A point is earned only for a mapped acceptance item with implementation present on the candidate branch, passing relevant tests on the exact same SHA, and the required review/evidence. A feature that exists only in a branch does not count as integrated progress; a test that is pending, skipped, flaky, or run against another SHA earns no validation credit. Regressions can remove previously earned points.
+
+| Workstream | Weight | What earns the points |
+|---|---:|---|
+| A — Discovery and catalog journey | 20 | 5 catalog/source integrity; 5 route/search/filter/sort behavior; 5 loading/empty/error/retry and video-to-product continuity; 5 anonymous/authenticated responsive E2E and keyboard behavior. |
+| B — Consumer relationship and alerts | 15 | 5 favorites save/remove/sync and per-user isolation; 5 history persistence/resume and session boundaries; 5 alert/notification lifecycle with negative authorization tests and retry states. |
+| C — Privacy and purpose | 10 | 3 complete writer/purpose inventory; 3 explicit, separate user choices and withdrawal semantics; 4 client/server enforcement tests proving declined/unknown choices do not silently enable optional processing. No points for an unapproved default. |
+| D — Purchase and pre-checkout continuity | 15 | 4 login/return-to-product continuity; 4 validated destination and external-checkout disclosure; 4 failed/returned/retry E2E; 3 truthful payment boundary (no false confirmation). |
+| E — Support continuity | 10 | 3 reliable persistence and resume; 3 FAQ and action behavior; 2 safe WhatsApp handoff after persistence; 2 concurrency/error/reload E2E. |
+| F — Premium consumer experience | 20 | 5 mobile; 5 tablet; 5 desktop; 5 consistent visual system, readable states, reduced motion, no overlap/clipping, plus real browser inspection evidence. |
+| G — Owner visual administration dependency | 5 | 2 reuse of canonical editors/records; 1 server-side Owner authorization; 1 preview/scheduling safeguards; 1 audited version/rollback evidence. This is limited to the administration needed to safely deliver consumer-facing content; it does not expand the current priority to full merchant/partner administration. |
+| H — Integrated homologation and release evidence | 5 | 1 route/criterion inventory reconciled; 1 independent review; 1 accessibility automation plus manual device check; 1 same-SHA regression/E2E/build/TS/lint; 1 evidence bundle and main-release review. |
+| **Total** | **100** | **100% means every listed acceptance item is proven and integrated, not merely coded.** |
+
+### Reporting rules
+
+- **Implemented %**: weighted points with code present on an open candidate PR; show separately and label as not yet integrated.
+- **Validated %**: weighted points whose acceptance evidence is green on the exact candidate SHA, including required negative tests and review. Pending or skipped evidence is zero for that item.
+- **Integrated %**: weighted points already merged to main and revalidated against the resulting main SHA. This is the official consumer completion percentage.
+- Never add PR percentages together. Multiple PRs can contribute to one criterion; each criterion's weight is capped at its stated maximum.
+- Report each workstream's earned/possible points, evidence, blocker and next action. If the baseline audit has not inspected a criterion, mark it **not audited**, not 0% complete and not assumed complete.
+- Keep the historical 70% estimate separate; it is not a verified baseline and must not be used in the denominator or presented as current completion.
+
 ## Initial score
 
 Do not carry forward the provisional 70% as an audited result. Establish a criterion-level baseline from the current `main`, then award points only when each criterion's complete acceptance contract is evidenced. Keep historical denominators separate from any expanded V2 scope.
