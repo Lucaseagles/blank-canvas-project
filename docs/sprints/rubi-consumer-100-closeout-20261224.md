@@ -87,7 +87,7 @@ The denominator is fixed at **100 points** for this closeout. Score is criterion
 | Workstream | Weight | What earns the points |
 |---|---:|---|
 | A — Discovery and catalog journey | 20 | 5 catalog/source integrity; 5 route/search/filter/sort behavior; 5 loading/empty/error/retry and video-to-product continuity; 5 anonymous/authenticated responsive E2E and keyboard behavior. |
-| B — Consumer relationship and alerts | 15 | 5 favorites save/remove/sync and per-user isolation; 5 history persistence/resume and session boundaries; 5 alert/notification lifecycle with negative authorization tests and retry states. |
+| B — Consumer relationship and alerts | 15 | 5 favorites save/remove/sync and per-user isolation; 3 history persistence/resume and session boundaries; 4 alert/notification lifecycle with negative authorization tests and retry states; 3 consumer progression and affiliate-readiness experience (qualified activity, transparent milestones, invitation and profile continuity; application remains subject to review). |
 | C — Privacy and purpose | 10 | 3 complete writer/purpose inventory; 3 explicit, separate user choices and withdrawal semantics; 4 client/server enforcement tests proving declined/unknown choices do not silently enable optional processing. No points for an unapproved default. |
 | D — Purchase and pre-checkout continuity | 15 | 4 login/return-to-product continuity; 4 validated destination and external-checkout disclosure; 4 failed/returned/retry E2E; 3 truthful payment boundary (no false confirmation). |
 | E — Support continuity | 10 | 3 reliable persistence and resume; 3 FAQ and action behavior; 2 safe WhatsApp handoff after persistence; 2 concurrency/error/reload E2E. |
@@ -107,19 +107,19 @@ The denominator is fixed at **100 points** for this closeout. Score is criterion
 
 ### Subpontuação objetiva do critério B — favoritos, histórico e alertas
 
-O bloco B (15 pontos) é limitado por três subcritérios de 5 pontos cada. Para evitar que uma melhoria parcial seja contabilizada como conclusão do módulo de alertas, os 5 pontos de alertas são divididos assim:
+O bloco B (15 pontos) cobre favoritos (5), histórico (3), alertas/notificações (4) e progressão do consumidor para possível afiliado (3). Os 4 pontos de alertas são divididos em cinco itens de 0,8 ponto:
 
 | Item | Peso | Evidência necessária |
 |---|---:|---|
-| Cadastro | 1 | Cadastro pelo fluxo canônico de produto, validação de preço e persistência vinculada ao usuário. |
-| Edição | 1 | Alteração do preço-alvo existente, com validação, autorização e confirmação de persistência. |
-| Pausa/reativação | 1 | Transição condicional de `is_active`, filtro de proprietário, bloqueio de alertas já disparados e teste de concorrência/estado obsoleto. |
-| Exclusão | 1 | Exclusão confirmada da linha do próprio usuário; falha quando não existe ou não pertence à conta. |
-| Notificação e leitura | 1 | Evento disparado com fonte comprovada, leitura individual/em lote, isolamento por usuário, erros e retry. |
+| Cadastro | 0,8 | Cadastro pelo fluxo canônico de produto, validação de preço e persistência vinculada ao usuário. |
+| Edição | 0,8 | Alteração do preço-alvo existente, com validação, autorização e confirmação de persistência. |
+| Pausa/reativação | 0,8 | Transição condicional de `is_active`, filtro de proprietário, bloqueio de alertas já disparados e teste de concorrência/estado obsoleto. |
+| Exclusão | 0,8 | Exclusão confirmada da linha do próprio usuário; falha quando não existe ou não pertence à conta. |
+| Notificação e leitura | 0,8 | Evento disparado com fonte comprovada, leitura individual/em lote, isolamento por usuário, erros e retry. |
 
-Mapeamento de candidatos atuais: **PR #508** atende ao item pausa/reativação (até 1 ponto), **PR #509** atende ao item edição (até 1 ponto), **PR #510** atende à robustez do cadastro/duplicidade (fração de até 1 ponto dentro do ciclo de cadastro) e **PR #511** busca atender à persistência e retomada de suporte (até 3 pontos, condicionados à cobertura completa de persistência/resume). Todas dependem de gates, revisão independente e integração; nenhuma pontua no bloco validado/integrado enquanto esses requisitos não forem concluídos. A notificação/leitura exige auditoria de evidência própria; não presumir que a presença de funções antigas cumpra todos os requisitos.
+Mapeamento de candidatos atuais: **PR #508** atende ao item pausa/reativação (até 0,8 ponto), **PR #509** atende ao item edição (até 0,8 ponto), **PR #510** atende à robustez do cadastro/duplicidade (fração de até 0,8 ponto dentro do ciclo de cadastro) e **PR #511** busca atender à persistência e retomada de suporte (até 3 pontos, condicionados à cobertura completa de persistência/resume). Todas dependem de gates, revisão independente e integração; nenhuma pontua no bloco validado/integrado enquanto esses requisitos não forem concluídos. A notificação/leitura exige auditoria de evidência própria; não presumir que a presença de funções antigas cumpra todos os requisitos.
 
-Uma PR pode contribuir com apenas a fração comprovada do item correspondente. A PR #508, por exemplo, pode contribuir com **até 1 ponto percentual** no item pausa/reativação, mas somente após passar todos os gates, revisão independente, integração e revalidação na `main`. Enquanto estiver aberta, sua contribuição integrada permanece zero. Cadastro existente não significa que todos os cinco itens estejam aprovados.
+Uma PR pode contribuir com apenas a fração comprovada do item correspondente. A PR #508, por exemplo, pode contribuir com **até 0,8 ponto percentual** no item pausa/reativação, mas somente após passar todos os gates, revisão independente, integração e revalidação na `main`. Enquanto estiver aberta, sua contribuição integrada permanece zero. Cadastro existente não significa que todos os cinco itens estejam aprovados.
 
 ## Initial score
 
@@ -224,3 +224,46 @@ Consulta por SHA das PRs #504–#510 confirmou execuções concluídas com suces
 - #510: RUBI notification integrity, Hub V1 integration QA e E2E quatro perfis — success.
 
 Isso confirma CI verde nos SHAs consultados, não aprovação independente nem prontidão automática para merge. As PRs permanecem abertas; nenhuma revisão independente foi encontrada. Dependências permanecem: #506 depende da base #505; #508 depende de #507; #509 depende de #508; #510 depende de #509. Antes de integrar uma cadeia, retarget para a base correta após cada merge e repetir os gates no novo SHA/base. Não mesclar apenas porque workflows individuais estão verdes.
+
+
+## Critério B — progressão do consumidor e convite de afiliado (3 pontos)
+
+A evolução consumidor → possível afiliado pertence à experiência do consumidor somente na parte visível: progresso, metas, convite e continuidade no perfil. Candidatura, análise, aprovação, concessão de acesso e operação do painel continuam no fluxo separado de parceiros/Owner.
+
+### Auditoria do que já existe na main
+
+- src/components/profile/RubiAffiliateMiniInvite.tsx já apresenta convite compacto e opcional e consulta getMyRubiAffiliateInvitation.
+- src/lib/rubi-affiliate-invitation.functions.ts calcula readiness score em janela de 60 dias: perfil consumidor (25), preferências declaradas (20), pelo menos 3 sinais significativos (20), pelo menos 8 sinais (20) e atividade em 3 dias distintos (15); desbloqueia com score >= 60, desde que não exista perfil parceiro.
+- Os sinais atuais incluem visualizações de produto/loja, preferências e eventos de vídeo (video_start, video_complete, RUBI_FEED_VIDEO_VIEW). Há deduplicação parcial por conteúdo/dia e bloqueio conservador quando a consulta atinge o limite de eventos.
+- O convite registra eventos de exibido/aberto/pausado/opt-out e direciona ao onboarding de parceiro. Atualmente oferece pausa de 30 dias ou ocultação permanente; não implementa arrastar para dispensar e reaparecer na próxima sessão.
+- O perfil já possui XP/missões e aba de rede/indicação, mas não foi comprovada uma linha do tempo dedicada de prontidão para afiliado nem um estado explícito de oportunidade desbloqueada com candidatura e histórico de análise.
+- O readiness atual não mede compartilhamentos qualificados de produtos nem tempo assistido verificável. Cliques repetidos, autoplay e loops não podem ser convertidos em mérito.
+
+### Distribuição dos 3 pontos
+
+| Item | Peso | Aceitação obrigatória |
+|---|---:|---|
+| Sinais qualificados e proteção contra abuso | 1 | Compartilhamentos de produto deduplicados e atribuíveis; vídeo com tempo assistido/limiar verificável e conclusão; frequência por dias; limites contra spam, replay, automação e múltiplas contas. |
+| Linha do tempo e metas transparentes | 1 | Perfil mostra patamar atual, critérios, progresso real por critério, histórico de marcos, próximos passos e motivo de bloqueio; estados loading/empty/error/retry; sem números inventados ou promessa de renda. |
+| Convite e continuidade no perfil | 1 | Convite pequeno e acessível, dispensável sem bloquear suporte; some na sessão e pode reaparecer em sessão futura; perfil mantém opção desbloqueada; candidatura explícita e auditável, sem aprovar ou abrir painel automaticamente. |
+
+### Regras de elegibilidade e segurança
+
+1. Readiness é convite para solicitar análise, não aprovação nem garantia de comissão.
+2. O consumidor permanece consumidor até aprovação explícita. Não criar automaticamente papel, grant, painel, link de venda ou comissão.
+3. O motor deve ser server-side, autenticado, idempotente, com eventos permitidos, janela temporal definida e isolamento por usuário.
+4. Compartilhamentos contam somente quando a ação útil é comprovada; vídeo conta por tempo real verificável, não por duração declarada pelo cliente ou repetição de play.
+5. Preferências declaradas, analytics opcionais e sinais comportamentais são finalidades distintas. O gate C de privacidade precisa resolver a escolha do consumidor antes de usar sinais opcionais para pontuação.
+6. Não recompensar recrutamento por si só. Benefício financeiro depende de venda legítima confirmada e regra comercial/legal aprovada.
+7. Aprimorar RubiAffiliateMiniInvite, sem duplicá-lo; preservar a bolha azul de suporte existente e não criar popup concorrente.
+8. Reutilizar gamificação e registros canônicos quando compatíveis, sem nova tabela/referral ledger por conveniência. Não misturar consumer-to-consumer referral, partner-to-customer acquisition e consumer-to-partner qualification.
+
+### Dependências e estado
+
+C — privacidade/purpose bloqueia qualquer pontuação baseada em analytics ou personalização opcional sem escolha válida. Aprovação comercial e administração de parceiros permanecem fora do fechamento consumidor, exceto a interface de candidatura e o estado seguro que o consumidor consulta.
+
+Estado da auditoria: parcialmente existente, não homologado. O mini convite e readiness score existem na main, mas linha do tempo, compartilhamentos qualificados, tempo assistido confiável, gesto de dispensar/retorno por sessão e candidatura com estado transparente ainda não foram comprovados. Não atribuir pontos até implementação, testes de abuso/privacidade, inspeção responsiva, revisão independente e integração na main.
+
+## Atualização de evidência — PR #511, SHA 2f6bd33f9fbff38268c99d12d7c5c5ebb862acea
+
+Sprint 33 QA run 51708261935 falhou no job qa. A inspeção do log identificou duas asserções de teste desatualizadas em src/lib/support-whatsapp-handoff.test.mjs: uma ainda exigia o padrão anterior de tratamento de erro da configuração, embora o código use Promise.allSettled; a outra procurava nomes de variáveis antigos para normalização do telefone, enquanto a implementação normaliza a variável consolidada number. A correção dos testes foi enviada em commit separado e precisa ser revalidada no novo SHA antes de alterar o estado de aprovação.
