@@ -38,7 +38,7 @@ Close the consumer journey with demonstrable functionality, privacy, responsive 
 **Acceptance:** concurrency/contract tests and E2E covering create, append, reload, failure and handoff; no secrets or unnecessary personal data in forwarded context.
 
 ### F — Premium consumer experience
-**Surfaces:** all 18 mapped consumer surfaces plus global shell/navigation.  
+**Surfaces:** all 20 mapped consumer surfaces plus global shell/navigation.  
 **Deliverables:** consistent RUBI blue/black/light-blue visual system, responsive layout, coherent typography/cards/states, reduced motion, no overlaps or clipped/vertical text.  
 **Acceptance:** actual browser screenshots/inspection at mobile, tablet and desktop; visual regressions tested; no claim of Lovable approval without a real preview inspection.
 
@@ -267,3 +267,203 @@ Estado da auditoria: parcialmente existente, não homologado. O mini convite e r
 ## Atualização de evidência — PR #511, SHA 2f6bd33f9fbff38268c99d12d7c5c5ebb862acea
 
 Sprint 33 QA run 51708261935 falhou no job qa. A inspeção do log identificou duas asserções de teste desatualizadas em src/lib/support-whatsapp-handoff.test.mjs: uma ainda exigia o padrão anterior de tratamento de erro da configuração, embora o código use Promise.allSettled; a outra procurava nomes de variáveis antigos para normalização do telefone, enquanto a implementação normaliza a variável consolidada number. A correção dos testes foi enviada em commit separado e precisa ser revalidada no novo SHA antes de alterar o estado de aprovação.
+
+
+## Inventário mestre ampliado — experiência completa do consumidor final
+
+Este inventário consolida os requisitos de produto definidos para a RUBI Eagles em conversas anteriores e confronta-os com as 20 superfícies atualmente enumeradas em `src/routes/admin/consumer-experience-audit.tsx`. Ele não muda o limite de 100 pontos nem declara homologação. Funcionalidades globais e subfluxos são detalhados abaixo para evitar que uma rota mapeada esconda lacunas internas.
+
+### 1. Entrada, identidade e onboarding do consumidor
+
+**Experiência desejada**
+- Uma única porta clara para o consumidor: **Comprar**. As áreas de vender e monetizar pertencem a outros contextos e não devem aparecer como seletor confuso de login na jornada de compra.
+- Cadastro/login do consumidor deve concluir onboarding e encaminhar ao Feed; em visitas futuras, não pedir novo login se a sessão válida existir.
+- OAuth/Google e confirmação de e-mail precisam preservar destino, produto, código de indicação permitido e estado da jornada após autenticação.
+- Separar conta anônima, consumidor autenticado, Owner e perfis comerciais por autorização real; não inferir papel por texto do cliente.
+- Acesso ao catálogo público não deve ser bloqueado por consentimentos opcionais de marketing/analytics.
+
+**Homologação**
+- Primeiro cadastro, confirmação de e-mail, Google, login seguinte, sessão persistente, logout, sessão expirada, deep link e retorno para a tela/produto de origem.
+- E2E anônimo e autenticado em mobile e desktop; autorização negativa para rotas e dados de outros perfis.
+- Estados de erro, loading, retry, validação, senha e sessão expirada; navegação por teclado/leitor de tela.
+
+### 2. Home, Feed e descoberta personalizada
+
+**Experiência desejada**
+- Home como entrada premium única, com hierarquia simples para Feed, vídeos, RUBI Store e Achadinhos/Marketplace.
+- Feed com recomendações úteis e explicáveis, respeitando preferências declaradas, origem do catálogo e controles do consumidor.
+- Perfil dinâmico pode distinguir interesses permanentes, interesses recentes e intenção atual; rejeição/ocultação de conteúdo deve ser respeitada.
+- Comparação de vantagem real deve considerar preço, frete, cupom, prazo, qualidade, garantia, disponibilidade e benefícios, sem declarar vencedor quando dados forem ausentes.
+- Priorizar RUBI Store quando a vantagem for comprovada, sem esconder opções externas relevantes.
+- Testar recomendações sem histórico, com histórico, após rejeição, com preferências explícitas e com personalização opcional recusada.
+- Laboratório A/B/bandit, radar, busca por imagem, montador e assistente são capacidades estratégicas; só entram como concluídas quando existirem, forem explicáveis, seguras e aprovadas. Não são presumidas pela existência de heurísticas.
+
+### 3. Vídeos e RUBI Story
+
+**Experiência desejada**
+- Feed de vídeos com reprodução real, controles acessíveis, continuidade, pausa, progresso, conclusão, favoritos/salvos e associação tipada ao produto correto.
+- Vídeos podem ser administrados pelo Owner, publicados por links externos ou submetidos por parceiros conforme revisão/licença; o consumidor só vê conteúdo aprovado, disponível e autorizado.
+- Vídeos de produtos Marketplace devem abrir detalhe Marketplace; vídeos de produtos RUBI Store devem abrir detalhe `hub_products`. Nunca resolver catálogo por coincidência de UUID, título ou SKU.
+- Stories podem conter vídeo/foto, oferta, produto, CTA e prazo/expiração; mídia e direitos editoriais devem ser válidos. Conteúdo expirado, revogado ou sem destino válido não pode continuar como oferta ativa.
+- Não contabilizar autoplay, replay infinito ou simples abertura como tempo qualificado de vídeo.
+
+**Homologação**
+- Reprodução, pause/resume, áudio, mute, avanço, erro de mídia, URL expirada, indisponibilidade, vídeo sem produto, produto removido, destino incorreto, direitos revogados, Story expirado e acessibilidade.
+- Evidência de tempo assistido deve vir de medição confiável e deduplicada antes de alimentar metas ou ranking.
+
+### 4. Marketplace, Achadinhos e ofertas externas
+
+**Experiência desejada**
+- Achadinhos é uma área de descoberta e conversão, não um mural de links sem contexto.
+- Suportar origens externas como TikTok Shop, Shopee, Instagram, Kwai, SHEIN, Mercado Livre e outras fontes aprovadas, com link/destino claramente identificado.
+- Exibir preço, desconto, frete, cupom, prazo, reputação, disponibilidade e condições apenas quando a fonte comprovar e a informação estiver atualizada.
+- Diferenciar **Ofertas do dia** (`/deals`), **Ofertas** (`/offers`) e **Em alta** (`/trending`); não fundir suas regras ou rótulos.
+- Links externos devem ser validados/allowlisted, e tracking deve guardar somente dados mínimos (por exemplo, host), nunca tokens brutos ou URLs sensíveis em analytics.
+- A RUBI não deve afirmar estoque, garantia, preço final ou política de devolução que pertence ao marketplace sem fonte verificável.
+
+**Homologação**
+- Links válidos/inválidos, host não aprovado, redirecionamento, produto indisponível, preço alterado, cupom expirado, ausência de dados, volta ao app e telemetria permitida.
+- Fixtures fictícias devem permanecer identificadas como demonstração e isoladas de produção.
+
+### 5. RUBI Eagles Store — vitrine própria
+
+**Experiência desejada**
+- A RUBI Store é a vitrine própria e deve ocupar posição principal de conversão quando houver oferta com vantagem comprovada.
+- Página de loja com seções editoriais, banners, categorias, Stories, campanhas e produtos; imagens fortes, vídeos, copy e descrição completos e confiáveis.
+- Detalhe do produto deve apresentar mídia, benefícios, especificações, preço cadastrado, fornecedor/entrega quando aplicável, perguntas frequentes, produtos relacionados e CTA coerente.
+- Produtos da RUBI Store vêm de `hub_products`; não consultar nem gravar em `products` por semelhança.
+- Exibir apenas produtos ativos, aprovados, com preço positivo e checkout seguro revalidado no servidor.
+- Exemplos/demos em cada aba devem estar rotulados como demonstração; nunca simular venda real, avaliação real, estoque ou prova social.
+
+**Homologação**
+- Catálogo vazio, produto ativo/inativo, fornecedor inválido, preço ausente, mídia quebrada, variação, indisponibilidade, relacionados, Stories e campanha.
+- Validar que o CTA só abre destino HTTPS aprovado e que o produto não é apresentado como comprado/pago.
+
+### 6. Busca, categorias e navegação
+
+**Experiência desejada**
+- Busca com sugestões, filtros, ordenação, categorias, preço e estados sem resultados.
+- A origem do resultado deve ser explícita: Marketplace `products` ou RUBI Store `hub_products`.
+- Busca unificada só pode ocorrer com identidade tipada e roteamento correto; não misturar catálogos para facilitar a query.
+- Categorias e coleções devem ter navegação consistente, breadcrumbs quando necessário, filtros preservados e retorno à posição/contexto.
+- Busca por imagem e assistente de descoberta permanecem capacidades planejadas, não entregues por inferência.
+
+**Homologação**
+- Consulta vazia, termo parcial, acentos, typo, filtro combinado, ordenação, paginação, sem resultados, erro de fonte, retry, mudança de catálogo, deep link e retorno.
+
+### 7. Favoritos, histórico, alertas e notificações
+
+**Experiência desejada**
+- Favoritos com adicionar/remover, sincronização, isolamento por usuário e retorno à origem correta do catálogo.
+- Histórico com persistência e retomada, distinguindo sessão anônima e autenticada; retenção e exclusão devem refletir a política real.
+- Alertas de preço: criar, editar, pausar, reativar, excluir, disparar e marcar notificação como lida; estados de erro e retry.
+- Evitar duplicidade de alertas e operações concorrentes; confirmar que uma alteração afetou exatamente a linha do próprio usuário.
+- Notificações devem ter origem, finalidade, preferências e deep link seguros; não afirmar entrega se somente houve criação de evento.
+- Benefícios, cupons e recompensas só podem aparecer com regra publicada, elegibilidade comprovada e condições claras.
+
+**Homologação**
+- Duas contas não podem ver, editar ou remover dados uma da outra; testes de zero-row/RLS, concorrência, refresh, logout/login e estados vazios.
+
+### 8. Perfil, preferências, compras e evolução do consumidor
+
+**Experiência desejada**
+- Perfil mantém dados, preferências, categorias, privacidade, favoritos/histórico, notificações, vídeos salvos, suporte e acompanhamento sem apagar abas/funções existentes ao integrar novas.
+- Acompanhamento de intenção/declaracão de compra precisa deixar claro que declaração não é pedido pago.
+- Linha de evolução do consumidor inclui missões/XP existentes sem misturar pontuação lúdica com autorização comercial.
+- Evolução para possível afiliado deve mostrar metas transparentes, sinais qualificados, progresso e marcos. Convite compacto é dispensável e pode reaparecer na próxima sessão conforme regra clara; a oportunidade também fica acessível no perfil.
+- Desbloqueio significa **direito de solicitar análise**, nunca aprovação automática, comissão, grant, link ou painel.
+- Não contar recrutamento, cadastro, clique repetido ou convite enviado como venda ou contribuição comercial confirmada.
+
+**Homologação**
+- Preservar abas e dados ao longo de mudanças; estado desbloqueado, candidatura, pendência, rejeição/necessidade de informação e aprovação devem ser estados explícitos e autorizados.
+- O consumidor só vê seu próprio progresso e status; nenhum dado pessoal de convidados ou outros usuários é exposto.
+
+### 9. Compartilhamento, suporte e continuidade
+
+**Experiência desejada**
+- Compartilhar produto, oferta, vídeo ou Story deve preservar a origem e o destino correto, sem falsificar atribuição ou venda.
+- O suporte usa a bolha azul já existente, global no layout raiz. Aprimorar o mesmo componente; não criar outro botão/popup de suporte.
+- Conversa autenticada deve persistir e retomar com isolamento por usuário; sessão anônima pode permanecer local quando esse for o contrato.
+- FAQ deve continuar utilizável se a configuração WhatsApp falhar; falha de uma fonte não descarta a outra.
+- Handoff WhatsApp só ocorre depois de confirmar persistência; contexto enviado deve ser mínimo e sem segredos.
+- O convite de afiliado é um elemento distinto, menor e não concorrente com a bolha de suporte.
+
+### 10. Pré-checkout, checkout externo e retorno
+
+**Experiência desejada**
+- Preservar a jornada consumidor-first antes do redirecionamento: resumo do produto, origem, condições, destino validado, login/Google se necessário, retorno ao produto e explicação de que o checkout é externo.
+- Marketplace: abrir URL afiliada configurada e validada; não representar clique como pedido RUBI.
+- RUBI Store: `RubiPreCheckout` revalida produto, fornecedor, preço e host HTTPS aprovado no servidor.
+- Kairos/Kaiross é fronteira externa. A RUBI não controla confirmação de pagamento após o redirecionamento sem API/webhook/integração real comprovada.
+- Marcador de retorno, UTM, clique, declaração do consumidor ou importação manual não se tornam confirmação financeira automática.
+- Acompanhamento deve separar: intenção, declaração, aguardando reconciliação externa, confirmação documentada e estado desconhecido. Não inventar status pago.
+- Qualquer reconciliação futura por arquivo/CSV deve ser manual, auditada, idempotente e explicitamente identificada como importação; não presumir que exista integração automática.
+
+**Homologação**
+- Anônimo/autenticado, login no meio, retorno com/sem marcador, link inválido, host não permitido, preço alterado, produto inativo, falha de rede, clique duplicado, retry e declaração repetida.
+- Provar que status permanece desconhecido/aguardando reconciliação sem evidência de provedor.
+
+### 11. Direção visual Premium 1 e responsividade
+
+- Identidade RUBI: azul, preto e azul-claro; prata e dourado como acentos sazonais discretos. Não usar rosa como identidade.
+- Natal e outras campanhas sazonais podem mudar banners/acentos, mas não alterar a identidade-base nem prejudicar legibilidade.
+- Cards de produto, carrosséis, imagens e vídeos precisam ter hierarquia, recorte, proporção, carregamento e fallback coerentes.
+- Microinterações discretas apenas em ações; sem animações contínuas/loop, excesso de efeitos, sobreposição, texto vertical acidental, corte de conteúdo ou botão inacessível.
+- Mobile é prioritário, mas tablet e desktop precisam de layout deliberado, não apenas esticamento da versão mobile.
+- Acessibilidade: foco visível, ordem lógica, nomes acessíveis, contraste, alvos de toque, teclado, leitor de tela, zoom, reduced motion, feedback não dependente de cor e formulários com erro anunciado.
+
+### 12. Conteúdo e governança que impactam o consumidor
+
+- Reutilizar editores canônicos de banners, categorias, seções Store, Stories, vídeos e campanhas.
+- Shadow Master/Owner precisa de preview isolado, validação de mídia, link, contraste, período, prioridade, expiração, versão, histórico e rollback antes de publicar experiência global.
+- Publicação de conteúdo não pode alterar produção sem autorização e trilha auditável.
+- Sazonalidade precisa de prévia completa de todas as superfícies impactadas, agendamento, fallback e reversão.
+- Não construir um segundo editor, tabela de tema, catálogo ou central de suporte se já existe fonte canônica adequada.
+
+### 13. Matriz operacional de homologação por superfície
+
+Cada uma das 20 superfícies do inventário atual deve ser validada em quatro dimensões: (a) comportamento feliz, (b) estados de loading/empty/error/retry e indisponibilidade, (c) segurança/privacidade/origem dos dados, (d) mobile/tablet/desktop + teclado/leitor de tela. O suporte global e as transições entre superfícies também precisam de E2E.
+
+| Superfície mapeada | Jornada que precisa ser provada |
+|---|---|
+| Início | Entrada, navegação, vitrines, banners e destinos válidos |
+| Feed | Preferências, recomendações, rejeição, personalização e retorno |
+| Vídeos | Playback, progresso, associação e destino do produto |
+| Categorias | Taxonomia, filtros e navegação |
+| Ofertas do dia | Curadoria diária, validade e condições |
+| Ofertas | Listagem, filtros e destino |
+| Em alta | Ordenação e sinais comprovados |
+| Busca | Query, sugestões, filtros, origem tipada e histórico |
+| Favoritos | Salvar, remover, sincronizar e isolar |
+| Histórico | Persistir, retomar, limpar e respeitar sessão |
+| Alertas | Criar, editar, pausar, reativar, excluir e notificar |
+| Perfil | Dados, preferências, privacidade, evolução e abas preservadas |
+| RUBI Store | Vitrine, seções, catálogo e conversão externa |
+| Stories | Mídia, validade, produto e CTA |
+| Catálogo Marketplace | Fonte products e navegação |
+| Detalhe Marketplace | Mídia, avaliação, oferta e link externo |
+| Detalhe RUBI Store | Fonte hub_products, conteúdo e pré-checkout |
+| Pré-checkout | Revalidação, autenticação e redirecionamento |
+| Retorno do checkout | Estado honesto, reconciliação e continuidade |
+| Suporte | Persistência, retomada, FAQ e handoff |
+
+### 14. Regra de exemplos e conteúdo demonstrativo
+
+O consumidor não deve encontrar abas vazias por falta de fixtures de homologação. Cada aba/superfície deve ter pelo menos um exemplo representativo em ambiente de demonstração e idealmente três para demonstrar variedade. Dados fictícios precisam de rótulo claro, isolamento de produção e nenhuma aparência de venda/avaliação real. Em produção, ausência de conteúdo deve gerar estado vazio bem desenhado, não números ou ofertas inventadas.
+
+### 15. Critério de conclusão do consumidor final
+
+A conclusão exige simultaneamente:
+1. Todas as 20 superfícies e subfluxos relevantes inventariados e reconciliados com as rotas/componentes reais.
+2. Cadastro, login, sessão e continuidade do consumidor comprovados.
+3. Catálogos Marketplace e RUBI Store separados e tipados em toda a jornada.
+4. Vídeos/Stories e seus destinos comprovados.
+5. Busca, favoritos, histórico, alertas, notificações, perfil, suporte e pré-checkout com estados e persistência corretos.
+6. Privacidade por finalidade aprovada e enforcement server-side, sem consentimento presumido.
+7. UI Premium 1 inspecionada em navegador real em mobile/tablet/desktop.
+8. Acessibilidade automatizada e manual, inclusive em dispositivo real.
+9. E2E anônimo e autenticado, quatro perfis e testes negativos de autorização no mesmo SHA candidato.
+10. Revisão independente, evidência anexada, merge em main e revalidação no SHA resultante.
+11. Nenhuma alegação de venda/pagamento/estoque/avaliação ou integração externa sem fonte comprovada.
+
+O inventário de 20 superfícies não substitui a rubrica de 100 pontos; ele detalha os critérios para impedir que o score esconda lacunas internas. O score permanece limitado a 100 e cada evidência só pode ser contabilizada uma vez.
