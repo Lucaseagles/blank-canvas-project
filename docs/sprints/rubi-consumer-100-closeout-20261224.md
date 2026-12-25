@@ -1450,10 +1450,10 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 | 20. Resiliência/desempenho | 1–15 | Medições e testes em rede/dispositivos, retry e recuperação |
 | 21. Localização/região | 3, 5, 7, 8, 9, 14 | Casos de timezone, moeda, validade e cobertura regional |
 | 22. Governança/observabilidade | 9, 10, 13, 14, 15 | Inventário de dados, RLS/grants, finalidade, retenção e telemetria |
-| 23. Crescimento/relacionamento | 2, 8, 9, 11, 12, 13 | Métricas reais, opt-out, campanhas e elegibilidade auditável |
+| 23. Crescimento/relacionamento | 2, 8, 9, 11, 12, 13 | Métricas reais, opt-out, campanhas e elegibilidade auditável |\n| 24. Direitos autorais/governança de mídia | 4, 5, 12, 15, 17 | Licença/escopo/validade, revogação propagada e takedown |\n| 25. Voz do consumidor/avaliações | 5, 7, 10, 14, 15, 17 | Compra verificada baseada em evidência, moderação e contestação |
 
 ## Regras de aceite e pontuação para a extensão
-- Os 23 pilares devem ser cobertos na matriz final, mas a pontuação oficial continua sendo 100 pontos distribuídos uma única vez pelos 15 pilares principais. Os complementares são critérios transversais vinculantes: se um falhar, bloqueia o pilar principal relacionado; não cria pontos extras nem permite compensar falha de privacidade com nota visual.
+- Os 25 pilares devem ser cobertos na matriz final, mas a pontuação oficial continua sendo 100 pontos distribuídos uma única vez pelos 15 pilares principais. Os complementares são critérios transversais vinculantes: se um falhar, bloqueia o pilar principal relacionado; não cria pontos extras nem permite compensar falha de privacidade com nota visual.
 - Para cada requisito, registrar: estado (implementado, parcial, ausente, bloqueado, não aplicável justificado), rota/tela, componente, origem de dados, escritor/leitor, política/RPC, teste, evidência, PR e SHA.
 - Não aplicável exige justificativa e confirmação de que a ausência não quebra direito, segurança ou jornada.
 - Critério sem teste/evidência integrada permanece pendente. Teste verde em branch não é aceite final até retarget e revalidação na main.
@@ -1494,3 +1494,13 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - O inventário de cobertura passa a conter 25 pilares: 15 pilares principais + 10 complementares (16–25).
 - A pontuação permanece única em 100 pontos nos 15 pilares principais. Os pilares 16–25 são gates transversais obrigatórios; qualquer falha bloqueia os critérios principais relacionados.
 - A matriz de rastreabilidade deve evitar dupla contagem e vincular cada requisito a uma evidência canônica.
+
+
+## Atualização de execução — 25/12/2026 (snapshot posterior)
+- Corrigida a inconsistência editorial da matriz: o inventário é de **25 pilares**, não 23; a tabela transversal agora inclui explicitamente os pilares 24 (direitos autorais/governança de mídia) e 25 (voz do consumidor/avaliações).
+- PR #511 HEAD atual: `073b86905bb5bf9d7373fb25ddbc39f7467d8022`. Sprint 33 QA run `51835147439`, Hub V1 integration QA run `51835147440` e RUBI Local Authenticated E2E — Four Profiles run `51835147452`: **todos success no mesmo SHA**. A implementação também inclui isolamento A→B→logout→A e invalidação de restauração assíncrona obsoleta.
+- PR #511 continua **sem review independente**; checks verdes não equivalem a aprovação ou integração.
+- PR #512 HEAD `fa239319c4d3c9c5452f1df92c6766de3d2f9781`: Hub V1 integration QA e E2E autenticado concluídos com success; dependência #510 e cadeia #507→#508→#509→#510→#512 permanecem obrigatórias; sem review registrada.
+- PRs #504–#510 também permanecem sem review independente no snapshot consultado. Cadeia de favoritos #505→#506 e alertas #507→#508→#509→#510→#512 não deve ser integrada fora de ordem.
+- PR #503 permanece Draft e documental; nenhum ponto de conclusão é atribuído por documentação ou por checks de branch.
+- Total de PRs abertas no snapshot: **10 (#503–#512)**, sendo #503 sprint-mãe e nove PRs filhas.
