@@ -674,3 +674,35 @@ Os resultados foram consultados por SHA exato. A ausência de reviews foi confir
 ### Próxima fatia de implementação comportamental
 
 Com Favoritos e Histórico parcialmente cobertos, a lacuna mais objetiva dentro da jornada de relacionamento passa a ser **Alertas de preço**: criar, impedir duplicidade concorrente, editar alvo, pausar/reativar, excluir, respeitar o disparo e isolar notificações por consumidor. As PRs #507–#510 implementam parte dessa integridade e têm gates verdes, mas ainda falta a revisão independente e uma jornada E2E de interface que exercite os estados persistidos ponta a ponta. Não contar os smokes SQL como substitutos dessa jornada visual.
+
+
+## Nova fatia de homologação E2E — PR #512 (25/12/2026)
+
+Foi criada a PR [#512 — homologar o ciclo de vida dos alertas no navegador](https://github.com/Lucaseagles/blank-canvas-project/pull/512), branch `feat/consumer-price-alert-ui-e2e-20261225`, HEAD `ba367b3ef74432c5a444599affa2862693c97ef1`.
+
+A suíte Playwright agora inclui o cenário “consumer manages price alerts from product detail through pause, edit, resume and deletion”, que:
+1. cria produto Marketplace descartável no Supabase local;
+2. autentica o consumidor de QA;
+3. cria alerta pela tela de produto;
+4. repete a criação e exige aviso de duplicidade e exatamente um registro;
+5. edita o preço-alvo e valida persistência após reload;
+6. pausa e reativa, validando estado após reload;
+7. exclui e verifica ausência na interface e no banco;
+8. remove as fixtures no bloco `finally`.
+
+O workflow autenticado foi atualizado para executar o novo teste junto aos cenários existentes. A fixture usa a chave administrativa somente no Supabase local descartável; não há migration, tabela ou escrita de produção.
+
+**Dependência de integração:** #512 é filha da #510 e tem base `feat/consumer-price-alert-duplicate-guard-20261224`. A cadeia de implementação e validação continua #507 → #508 → #509 → #510 → #512. Integrar na ordem, retarget para `main` e reexecutar gates a cada mudança de base.
+
+**Estado no momento desta atualização:** PR #512 aberta, não integrada; GitHub ainda não retornou execução de workflow para seu HEAD. Portanto, o teste foi adicionado ao repositório, mas seu resultado é **pendente**, não aprovado. Revisão independente também pendente. Não atribuir pontos de homologação até o workflow terminar com zero falhas, skips e flakiness no mesmo SHA, e até revisão/integração.
+
+### Limite da nova evidência
+
+A PR cobre o ciclo visual e persistente do alerta Marketplace para um consumidor autenticado. Ainda não comprova:
+- disparo real do alerta no navegador por queda de preço (há smoke SQL transacional separado);
+- isolamento E2E entre duas contas consumidoras;
+- estados de falha/retry de rede e concorrência de ações na interface;
+- entrega/abertura de notificação em diferentes dispositivos;
+- inspeção manual de acessibilidade e visual em dispositivos físicos.
+
+Esses itens continuam na rubrica original; não foram removidos nem considerados concluídos.
