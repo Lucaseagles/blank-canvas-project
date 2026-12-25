@@ -99,6 +99,6 @@ test("support configuration failures keep safe FAQ defaults and do not break the
 
 test("WhatsApp phone normalization strips every non-digit character", () => {
   assert.equal(" +55 (81) 99573-4813 ".replace(/\D/g, ""), "5581995734813");
-  assert.match(component, /String\(configuredNumber\)\.replace\(\/\\D\/g, ""\)/);
-  assert.match(component, /String\(fallbackNumber\)\.replace\(\/\\D\/g, ""\)/);
+  assert.ok(component.includes(String.raw\`String(configuredNumber).replace(/\D/g, "")\`));
+  assert.ok(component.includes(String.raw\`String(fallbackNumber).replace(/\D/g, "")\`));
 });
