@@ -858,3 +858,161 @@ Os pesos oficiais continuam os definidos acima (A–H, total 100). Abaixo estão
 - Não recalcular percentual global sem evidência para cada peso. A estimativa histórica de 62,5% não é baseline validada para esta auditoria.
 
 **Conclusão:** inventário e lacunas analisados; 100% ainda não atingido. A maior parte das superfícies existe, mas o fechamento depende de jornadas completas, privacidade, administração segura, inspeção visual/acessibilidade e homologação integrada. Não criar telas, tabelas, catálogos ou motores paralelos onde já existe fonte canônica.
+
+
+# Plano executivo ampliado — 15 pilares e estratégia de conclusão (25/12/2026)
+
+Este adendo consolida as decisões de produto já aprovadas nas conversas e as recomendações consideradas melhores para a RUBI. Ele amplia a matriz A–H existente; não a substitui e não cria um segundo plano concorrente. A prioridade permanece **Consumidor Final**. As áreas Lojista, Parceiros e Shadow Master só entram quando uma dependência compartilhada for indispensável à integridade do consumidor.
+
+## Princípio de execução
+
+- Uma única Sprint-mãe de conclusão: este closeout (PR #503).
+- Frentes de trabalho agrupadas em ondas. Criar PR filha somente quando houver mudança funcional independente, testável e revisável.
+- Primeiro auditar a implementação atual na `main`; depois classificar cada item como existente e completo, existente mas incompleto, ausente, bloqueado por decisão ou dependência externa.
+- Não criar rota, componente, tabela, RPC, sistema de mensagens, central de notificações, perfil, badge ou editor duplicado.
+- Não considerar documento, mock, fixture, rota ou componente isolado como funcionalidade concluída.
+- Nenhum dado de demonstração pode parecer venda, estoque, preço, avaliação, cupom ou depoimento real.
+- Nenhuma migration, escrita, segredo ou deploy em Supabase de produção é autorizado por este plano.
+
+## Os 15 pilares obrigatórios do Consumidor Final
+
+1. **Início e navegação:** home editorial Premium 1; atalhos úteis; continuar de onde parou; módulos e banners administráveis; busca acessível; preservar posição e contexto ao navegar; conteúdo sazonal com fallback.
+2. **Feed e descoberta:** seleção personalizada e explicável; mistura equilibrada de descoberta e interesses declarados; anti-repetição; continuar conteúdo; salvar/ocultar recomendações; sinais comportamentais separados de preferências declaradas; nunca fabricar tendência ou popularidade.
+3. **Busca e categorias:** Marketplace e RUBI Store consultados como catálogos distintos; autocomplete, correção, sinônimos, histórico, filtros combináveis, ordenação, paginação, busca por vídeo/conteúdo e estados sem resultado/erro/retry. Busca visual e linguagem natural ficam como evolução futura, não bloqueiam o fechamento básico.
+4. **Vídeos e Stories:** player resiliente, progresso/retomada, legendas e acessibilidade, áudio, CTA e vínculo tipado ao produto correto; identificação de creator/expert; direitos, origem, expiração, duplicidade e remoção segura; campanhas e publicação agendada sem links quebrados.
+5. **Produtos, ofertas e merchandising:** separar Achadinhos externos de RUBI Store. Achadinhos mostram origem/plataforma, destino, vendedor quando comprovado, preço/condições com fonte e validade, cupom aplicável, alternativas e aviso de oferta expirada. RUBI Store tem galeria, vídeo, benefícios, variações, comparação, frete, condições, prova social comprovada, FAQ, objeções, CTA e cross-sell/bump apenas quando elegível. Cliques e redirecionamentos não são vendas.
+6. **Favoritos e histórico:** salvar/remover Marketplace, Store e vídeos quando suportado; coleções; sincronização; histórico de produto/vídeo/busca; retomar; ocultar/remover; estados indisponíveis; isolamento entre contas e comportamento consistente após logout/login.
+7. **Compras e acompanhamento:** área central com origem/destino, intenção iniciada, redirecionamento, retorno, confirmação e entrega apenas quando comprovados; histórico de estados, comprovantes quando disponíveis e suporte contextual. Kairos é checkout externo: sem API/webhook comprovado, RUBI não declara pagamento, entrega ou conciliação. Manter fallback documentado de evidência RUBI + declaração do consumidor + importação manual de CSV Kairos quando disponível.
+8. **Cupons, benefícios e campanhas:** carteira com validade, condições e elegibilidade; campanhas de Store/categoria/sazonais; alertas de expiração; nunca mostrar cupom inválido como aplicável nem confundir copiar com resgatar.
+9. **Notificações e alertas:** central única existente, leitura individual/em lote, deduplicação, deep links, preferências por finalidade/categoria, frequência/silêncio, histórico de entrega, retry e estado de falha. Conectar produtores reais para preço, conteúdo, mensagem, suporte, cupom, campanha e compra; não prometer push enquanto assinatura, envio e evento não estiverem conectados e comprovados.
+10. **Mensagens e suporte — RUBI Connect:** evoluir a bolha/FAQ/suporte existentes, não duplicá-los. Criar a experiência de conversa contextual “Falar com vendedor” no produto/compra, mediada pela RUBI. A conversa pode envolver vendedor, afiliado, influencer, expert ou equipe RUBI conforme vínculo e permissão, mas começa sob intermediação/controles RUBI. A automação pode responder primeiro; atendimento humano assume quando necessário. Mensagem automática inicial do parceiro é opcional e nunca substitui o atendimento RUBI. Handoff preserva histórico, produto, motivo e anexos autorizados. Incluir fila, responsável, transferência, status, notificações, templates, busca, proteção contra spam, erros/retry, satisfação e limites de privacidade. WhatsApp é handoff externo após persistência bem-sucedida, não substituto de histórico interno.
+11. **Minha RUBI, perfis e identidade:** perfil do consumidor com foto, dados autorizados, preferências, segurança/sessões, atividade, compras, favoritos, histórico, mensagens, alertas, cupons, conquistas, privacidade, acessibilidade e suporte. O perfil público só expõe dados autorizados. Identidade visual, papel, função comercial, verificação e permissões são dimensões separadas. Uma pessoa pode acumular papéis elegíveis sem criar contas duplicadas.
+12. **Progressão do consumidor para papéis parceiros:** critérios transparentes, metas, progresso, conquistas, histórico, explicação de elegibilidade, solicitação e aprovação humana; badges e ferramentas são liberados apenas após autorização. Caminhos possíveis: afiliado, influencer, expert, parceiro comercial e outros papéis aprovados. Não reduzir parceiro a afiliado nem transformar automaticamente todo consumidor em afiliado. Preservar conta, identidade, histórico e permissões anteriores.
+13. **Personalização e continuidade:** interesses declarados, sinais comportamentais com finalidade explícita, controles para ocultar/reduzir recomendações, atalhos, coleções, preferências de conteúdo e notificações; manter sincronização entre dispositivos e retorno ao contexto. Preferência ausente/desconhecida nunca significa consentimento.
+14. **Privacidade, segurança e acessibilidade:** finalidade e retenção por writer, escolha e retirada efetivas, RLS e isolamento; sessões e recuperação; proteção de conversas/anexos; auditoria; teclado, leitor de tela, contraste, foco, zoom/reflow, texto, reduced motion e alternativas acessíveis a gestos.
+15. **Qualidade, visual e homologação:** testes unitários, contratos, banco descartável, integração e E2E; quatro perfis quando pertinente; mobile/tablet/desktop; inspeção visual real; acessibilidade automatizada e manual; performance, regressão, logs e recuperação; revisão independente e evidência no mesmo SHA.
+
+## Especificação obrigatória dos pilares 10, 11 e 12
+
+### 10 — RUBI Connect, mensagens e atendimento
+
+**Fluxo de produto esperado**
+1. Consumidor abre produto ou compra e seleciona “Falar com vendedor”.
+2. A conversa já recebe contexto mínimo do produto, origem/catálogo e intenção, sem copiar dados pessoais desnecessários.
+3. A RUBI identifica o interlocutor autorizado (vendedor/partner/expert/equipe) e aplica as regras de acesso.
+4. A camada de automação pode sugerir/responder inicialmente; quando não resolver, encaminha para atendimento humano.
+5. O administrador responsável pode assumir, transferir ou devolver a conversa sem perder contexto.
+6. O consumidor recebe resposta dentro da RUBI, com notificações e histórico persistente.
+7. Se houver handoff para WhatsApp, persistir e confirmar a conversa antes de abrir o canal externo.
+
+**Papéis operacionais propostos, sujeitos à auditoria de autorização existente**
+- Admin principal: governança, configuração e supervisão global.
+- Admin comercial/vendedor RUBI Eagles: atendimento de dúvidas comerciais e informações de oferta.
+- Admin de suporte: problemas de conta, navegação, suporte e escalonamento.
+- Vendedor/partner/expert autorizado: responde apenas dentro do escopo de produto/conversa concedido.
+Essas distinções são uma especificação funcional; não presumem que os papéis ou permissões já existam no banco. Antes de qualquer alteração, mapear `user_roles`, políticas, funções e autorização server-side existentes.
+
+### 11 — Identidade, perfis e selos
+
+A UI pode apresentar identidades/papéis distintos, sem confundir papel com permissão:
+- Consumidor RUBI.
+- Afiliado/vendedor afiliado.
+- Parceiro comercial.
+- Influencer/criador.
+- Expert/especialista.
+- Vendedor.
+- Vendedor administrador RUBI Eagles (equipe comercial autorizada).
+- Administrador de suporte.
+- Administrador principal/Owner.
+
+**Regras de identidade**
+- Uma conta pode ter mais de um papel, se concedido; não criar login/conta duplicada por papel.
+- Badge de papel descreve função; badge de verificação descreve uma checagem real; badge de conquista descreve progresso. Não misturar os três.
+- Badge não concede acesso. Toda ação sensível exige autorização server-side e verificação de escopo.
+- “Vendedor administrador RUBI Eagles” é exclusivo de equipe autorizada e nunca pode ser autodeclarado.
+- Selos de confiança/identidade só aparecem após critério verificável; não chamar alguém de verificado por possuir conta ou papel.
+- Exibir selo/nome/descrição somente onde fizer sentido: cabeçalho de perfil, conversa, vitrine, produto e área de atividade, respeitando privacidade e contexto.
+
+**Famílias de selos a auditar e formalizar**
+- Papel: Consumidor, Afiliado, Parceiro, Influencer, Expert, Vendedor, Admin comercial, Admin suporte, Admin principal.
+- Confiança/verificação: identidade verificada, parceiro aprovado/ativo, vendedor oficial autorizado, expert validado, conteúdo aprovado — cada um com critérios, autoridade emissora, validade, revogação e trilha de auditoria.
+- Conquistas: marcos de participação, qualidade, formação ou desempenho com regra transparente, sem comprar status e sem insinuar vendas não confirmadas.
+- Estado: ativo, pendente, suspenso, expirado ou revogado, quando aplicável.
+- Exibir tooltip/descrição acessível explicando o significado do selo; não usar apenas cor ou ícone.
+
+### 12 — Progressão e ativação de papéis
+
+- Metas configuráveis e explicadas, sem métricas ocultas; diferenciar atividade, qualidade, elegibilidade e aprovação.
+- Exibir progresso e histórico; notificação/popup discreto ao alcançar marco, com opção de fechar/minimizar e retorno conforme regra configurada.
+- Solicitação de ativação deve explicar requisitos, dados utilizados, prazo/estado e possibilidade de recusa com motivo.
+- Aprovação/rejeição humana e auditada para papéis que exigem validação; revogação/suspensão com trilha e comunicação.
+- Ferramentas aparecem progressivamente após autorização real; badges informativos nunca liberam rotas ou APIs.
+- Preservar a identidade de consumidor e o histórico ao ativar novo papel.
+- Não prometer comissão, renda, vendas ou status sem regra e evidência. A atribuição first-touch de 90 dias permanece separada da confirmação financeira; elegibilidade e confirmação seguem regras existentes.
+
+## Selos e apresentação visual — requisitos PM1
+
+- Direção visual Premium 1: azul-marinho/preto/azul-claro RUBI, com prata e dourado discretos para hierarquia; sem rosa/ameixa.
+- Selos pequenos, legíveis, com contraste, espaçamento e explicação; não transformar perfil em painel de medalhas excessivo.
+- No mobile, badges podem quebrar linha sem cortar texto, sobrepor avatar ou empurrar ações para fora da tela.
+- Não usar animação contínua; feedback de interação sutil e reduced motion respeitado.
+- Gestos de arrastar/recolher popups devem ter alternativa por botão acessível e instrução inicial. Popups devem ser pequenos, dispensáveis, não bloquear navegação e retornar conforme regra de sessão/visita aprovada.
+
+## Plano de execução recomendado — uma Sprint-mãe, quatro ondas
+
+A contagem final de PRs não é fixada antecipadamente: depende da auditoria e do tamanho real de cada lacuna. Não criar PR apenas para representar uma ideia.
+
+### Onda 0 — Reconciliação e bloqueadores imediatos
+- Atualizar baseline para o HEAD atual da `main` (não reaproveitar automaticamente a auditoria em `33f9003`).
+- Listar PRs abertas, dependências, branches empilhadas, reviews, workflows e SHA atual.
+- Reconciliar primeiro as cadeias existentes: busca/histórico/favoritos (#504–#506), alertas (#507–#512) e suporte (#511), incluindo status final do E2E da #512.
+- Confirmar se a #503 continua como Sprint-mãe e manter a documentação central nela.
+- Entrega: matriz de integração com ordem exata, estado por SHA e bloqueador real.
+
+### Onda 1 — Relacionamento e continuidade
+- Fechar busca, favoritos, histórico e ciclo de alertas com isolamento real entre duas contas.
+- Completar produtores e preferências de notificações; separar in-app de Web Push.
+- Fechar persistência, retomada e handoff do suporte atual.
+- Auditar e especificar RUBI Connect sem construir chat paralelo.
+- PRs independentes apenas para lacunas concretas, cada uma com contrato, E2E e negativos de autorização.
+
+### Onda 2 — Identidade, perfil, selos e progressão
+- Inventariar papéis, badges, conquistas, permissões, políticas e telas existentes.
+- Definir matriz role × badge × capability × surface × issuer × revocation.
+- Completar perfil do consumidor e estados de conta/segurança/privacidade.
+- Implementar progressão e ativação somente após regras e autorização server-side aprovadas.
+- Não alterar portais completos de lojista/parceiro; apenas dependências compartilhadas e visualização de papel no consumidor.
+
+### Onda 3 — Descoberta, comércio e pré-checkout
+- Completar jornadas de Home/Feed/Vídeos/Stories/Categorias/Busca/Marketplace/Store/Cupons.
+- Fechar estados de compra/retorno e transparência de checkout externo.
+- Validar recomendações, merchandising, origem/preço/condições e ausência de falsa prova social.
+- Garantir conteúdo e exemplos claramente rotulados como demonstração.
+
+### Onda 4 — Privacidade, Premium, administração visual e homologação final
+- Concluir finalidade/retirada de consentimento e enforcement nos writers.
+- Completar preview/agenda/publicação/rollback usando editores e registros canônicos.
+- Inspecionar visualmente todas as superfícies em mobile, tablet e desktop.
+- Executar acessibilidade automatizada e manual em dispositivo real.
+- Revisão independente, regressão completa, evidência sanitizada e revalidação após cada merge na `main`.
+
+## Política de criação de PRs filhas
+
+- **PR de integração/consolidação** quando a cadeia empilhada estiver pronta e a integração limpa reduzir risco; não mesclar branches empilhadas diretamente em sequência sem rebase/retarget e gates.
+- **PR funcional** para mudança isolada que possa ser testada e revisada sem depender de trabalho não integrado.
+- **PR de documentação** somente para decisões/matriz que ainda não estejam registradas; não abrir outra Sprint central.
+- Agrupar correções pequenas da mesma jornada quando compartilham arquivos e critérios; separar domínio de segurança, banco ou interface quando a revisão independente exigir.
+- Cada PR declara: critério, gap, comportamento antes/depois, fonte existente reutilizada, dependências, testes, SHA, segurança/privacidade, evidência visual e como desfazer.
+- Após merge de uma dependência: atualizar base da próxima PR, resolver conflitos, executar todos os gates no novo SHA. Aprovação antiga não é transferida automaticamente.
+
+## Ajuda necessária do ChatGPT e colaboração do usuário
+
+- ChatGPT pode auditar código, PRs, workflows, contratos, documentação, dependências, evidências e sugerir/realizar alterações pelo conector GitHub quando a permissão permitir.
+- Para inspeção visual real, o usuário deve abrir a versão integrada/preview no Lovable ou navegador e compartilhar screenshots/gravação ou descrever o problema; não declarar inspeção visual feita sem evidência visual.
+- Para acessibilidade física, o usuário pode executar a jornada em dispositivo real e enviar evidência; automação não substitui leitor de tela/teclado/toque real.
+- Para decisões de produto/legal (defaults de consentimento, critérios de verificação, regras de selos e dados públicos), propor recomendação e registrar aprovação antes de habilitar comportamento.
+- Não é necessário que o usuário forneça novamente o contexto já consolidado neste documento. Perguntar apenas quando uma decisão nova for indispensável.
+
+## Critério de encerramento
+
+O Consumidor Final só será declarado 100% quando os 15 pilares e os critérios A–H estiverem implementados, testados, revisados, visualmente inspecionados, acessíveis e integrados/revalidados na `main`. Exibir separadamente implementado, validado no SHA candidato e integrado. Sem pontuação por promessa, documentação, PR aberta, check isolado ou mock.
