@@ -69,7 +69,7 @@ G0 inventory → G1 functionality → G2 security/privacy → G3 visual → G4 a
 
 ## Initial verified findings from current-main audit
 
-1. The repo contains an 18-surface consumer acceptance matrix; it explicitly says its inventory is not proof of homologation.
+1. The current consumer audit route inventories 20 consumer-facing surfaces; the inventory is a map for homologation, not proof that those surfaces have passed.
 2. Search, favorites, history, alerts and support still need broader route/state E2E evidence.
 3. The canonical analytics writer does not itself consult a general purpose preference; a repo-wide writer inventory and product decision are required before implementing defaults.
 4. The personalization feed preserves explicit declared categories separately from behavioral scores; that boundary must remain.
