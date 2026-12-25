@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createSupportConversationPersister } from "./support-conversation-persistence.ts";
 
 const message = (id, text = id) => ({ id, type: "user", text });
