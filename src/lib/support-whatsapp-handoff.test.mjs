@@ -102,3 +102,12 @@ test("WhatsApp phone normalization strips every non-digit character", () => {
   assert.ok(component.includes('String(configuredNumber).replace(/\\D/g, "")'));
   assert.ok(component.includes('String(fallbackNumber).replace(/\\D/g, "")'));
 });
+
+
+test("FAQ and WhatsApp configuration failures are isolated so one successful source is preserved", () => {
+  assert.match(component, /Promise\.allSettled\(\[/);
+  assert.match(component, /faqResult\.status === "fulfilled" && !faqResult\.value\.error/);
+  assert.match(component, /configResult\.status === "fulfilled" && !configResult\.value\.error/);
+  assert.match(component, /keeping built-in FAQ/);
+  assert.match(component, /using environment fallback/);
+});
