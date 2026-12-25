@@ -89,7 +89,10 @@ function AlertsPage() {
       queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
       toast.success(variables.isActive ? "Alerta de preço reativado." : "Alerta de preço pausado.");
     },
-    onError: () => toast.error("Não foi possível alterar este alerta. Atualize a lista e tente novamente.")
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
+      toast.error("Não foi possível alterar este alerta. Atualize a lista e tente novamente.");
+    }
   });
 
   const markReadMutation = useMutation({
@@ -235,8 +238,8 @@ function AlertsPage() {
                         size="icon" 
                         className="w-12 h-12 rounded-xl text-destructive hover:bg-destructive/10 border border-glass-border"
                         aria-label="Excluir alerta de preço"
-                        aria-busy={deleteAlertMutation.isPending}
-                        disabled={deleteAlertMutation.isPending}
+                        aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}
+                        disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}
                         onClick={() => deleteAlertMutation.mutate(alert.id)}
                       >
                         <Trash2 className="w-5 h-5" />
