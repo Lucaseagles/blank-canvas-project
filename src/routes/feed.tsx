@@ -23,7 +23,47 @@ function FeedPage() {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
-  useEffect(() => { let mounted = true; const load = async () => { setIsLoading(true); setFeedError(null); try { const { data: { session } } = await supabase.auth.getSession(); const data = await fetchFeed({ data: { userId: session?.user.id ?? null, accessToken: session?.access_token ?? null, limit: 12 } }); if (mounted) { setUserId(session?.user.id ?? null); setProducts(data || []); setIsLoading(false); } } catch (err) { console.error("Feed load error:", err); if (mounted) { setFeedError("Não foi possível carregar suas descobertas. Verifique sua conexão e tente novamente."); setIsLoading(false); } } }; void load(); return () => { mounted = false; }; }, [fetchFeed, retryCount]);
+  useEffect(() => {
+    let mounted = true;
+    let requestVersion = 0;
+
+    const load = async (session: { user: { id: string }; access_token: string } | null) => {
+      const version = ++requestVersion;
+      const nextUserId = session?.user.id ?? null;
+      setUserId(nextUserId);
+      setProducts([]);
+      setIsLoading(true);
+      setFeedError(null);
+
+      try {
+        const data = await fetchFeed({
+          data: {
+            userId: nextUserId,
+            accessToken: session?.access_token ?? null,
+            limit: 12,
+          },
+        });
+        if (!mounted || version !== requestVersion) return;
+        setProducts(data || []);
+        setIsLoading(false);
+      } catch (err) {
+        console.error("Feed load error:", err);
+        if (!mounted || version !== requestVersion) return;
+        setFeedError("Não foi possível carregar suas descobertas. Verifique sua conexão e tente novamente.");
+        setIsLoading(false);
+      }
+    };
+
+    const { data: authSubscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      void load(session as { user: { id: string }; access_token: string } | null);
+    });
+
+    return () => {
+      mounted = false;
+      requestVersion += 1;
+      authSubscription.subscription.unsubscribe();
+    };
+  }, [fetchFeed, retryCount]);
   return (<><main className="container mx-auto max-w-7xl space-y-8 px-4 pb-16 pt-20 sm:space-y-10 sm:px-6 sm:pt-24 lg:px-8">
     <RubiConsumerExperienceHero />
     <RubiStorefrontEntry audience="consumer" />
