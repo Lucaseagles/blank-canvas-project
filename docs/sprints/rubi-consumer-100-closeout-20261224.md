@@ -1326,3 +1326,14 @@ Este caderno é parte normativa da Sprint-mãe. Deve ser usado junto ao inventá
 ## Regra de continuidade da execução
 
 A Sprint permanece aberta enquanto existir qualquer critério obrigatório sem evidência integrada. Não encerrar a conversa nem declarar a entrega concluída por ter terminado este documento. O trabalho segue por ondas/PRs, atualizando este mesmo caderno e a PR #503. Cada rodada deve registrar: o que foi auditado, o que foi alterado, commit/PR, checks, revisão, o que falta e próximo passo. Só parar quando os 15 pilares estiverem aprovados e integrados à `main`.
+
+## Atualização operacional — 25/12/2026
+
+### PR #512 — alerta de preço: diagnóstico E2E e correção
+
+- A execução no commit `934a1e3ea846cfa9208ef2653c9e3259c8194345` concluiu Hub V1 integration QA com sucesso, mas o E2E autenticado falhou no cenário de ciclo de vida do alerta.
+- A falha ocorreu antes da criação do alerta: a rota de detalhe do produto não carregou. O diagnóstico apontou seleção inexistente `videos.subtitle` (PostgREST `42703`), além de avisos independentes de telemetria (`track_event`, RPC não encontrada com os argumentos enviados) e leitura de `whatsapp_config` negada para o cliente.
+- Correção aplicada no arquivo `src/routes/product/$slug.tsx`, commit `fa239319c4d3c9c5452f1df92c6766de3d2f9781`: removida a coluna inexistente `videos.subtitle` da seleção e do fallback de renderização; mantidos os campos canônicos `subtitle_text` e `subtitle_url`. Nenhuma migration, tabela, coluna ou permissão foi criada/alterada.
+- No momento desta atualização, os workflows de build/TypeScript/lint e E2E autenticado foram iniciados no novo SHA e ainda estavam em andamento. Não considerar a correção homologada até ambos concluírem com sucesso no mesmo SHA.
+- A ausência da RPC `track_event` com a assinatura chamada pelo shell e a leitura negada de `whatsapp_config` devem permanecer registradas como achados transversais para auditoria de telemetria e configuração pública do suporte. Não conceder SELECT amplo nem expor configuração administrativa para silenciar o erro; avaliar uma interface pública mínima e segura, ou fallback explícito.
+- A PR #512 continua dependente da cadeia #507 → #508 → #509 → #510; nenhuma integração foi executada nesta atualização. Revisão independente e revalidação após retarget continuam obrigatórias.
