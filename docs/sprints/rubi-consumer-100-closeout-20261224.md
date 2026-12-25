@@ -644,3 +644,33 @@ A consulta desses E2Es não encontrou testes comportamentais dedicados e complet
 - Falha, skip, flaky, estado pendente ou artefato ausente: critério não aprovado até nova execução válida.
 
 Não atribuir pontos às lacunas acima apenas porque existe uma rota, componente, teste de contrato ou PR aberta. Cada item da rubrica mantém seu peso original e precisa de evidência vinculada.
+
+
+## Correção de precisão — cobertura real de Favoritos e Histórico
+
+Na revisão cruzada da suíte `scripts/rubi-local-authenticated.e2e.spec.mjs`, foi confirmado que o fluxo de CRUD do produto descartável também executa uma jornada de consumidor autenticado para Favoritos e Histórico. A matriz anterior, na seção “Cobertura não demonstrada por esses dois arquivos”, generalizou incorretamente esses dois módulos como não cobertos. Esta correção substitui aquela leitura:
+
+| Módulo | Cobertura já comprovada no E2E existente | O que ainda falta provar |
+|---|---|---|
+| Favoritos RUBI Store | Consumidor adiciona o produto aos favoritos; vê na lista; recarrega e confirma persistência; remove pela página do produto e confirma remoção da lista | Isolamento entre duas contas; falha/retry; sincronização entre dispositivos; remoção direta na lista com confirmação de erro/RLS; catálogo Marketplace separado |
+| Histórico | Abrir detalhe do produto gera registro; consumidor encontra o item no histórico; remove; recarrega e confirma que permanece removido | Isolamento entre contas; política/limite de retenção; comportamento anônimo→autenticado; falha/retry; paginação e mistura correta de catálogos |
+
+**Regra de auditoria:** a cobertura acima recebe crédito somente nos subcritérios e estados efetivamente exercitados. Não equivale a homologação integral dos módulos nem cobre automaticamente Marketplace, privacidade, retenção, acessibilidade ou todos os estados de erro. Os testes de contrato e PRs #505/#506 complementam a evidência de integridade, mas permanecem não integrados até merge e revalidação na `main`.
+
+## Estado atualizado das PRs filhas — consulta de 25/12/2026
+
+Consulta direta ao GitHub confirmou:
+
+| PR | HEAD consultado | Gates automatizados no HEAD | Revisão independente | Estado de integração |
+|---|---|---|---|---|
+| #507 | `8a0fefea71b7c5061866d7853a2432e04bee2e3e` | Notification integrity, Sprint 33 QA, Hub V1 QA e Four Profiles E2E: success | Nenhuma review registrada | Aberta; não integrada |
+| #508 | `99769a6e12057ed4ee0f9ca639ed66fb7bb0712a` | Notification integrity, Hub V1 QA e Four Profiles E2E: success | Nenhuma review registrada | Aberta; depende de #507 |
+| #509 | `fe9b6035cff241188c44f4839de478bc2bcd6ffd` | Notification integrity, Hub V1 QA e Four Profiles E2E: success | Nenhuma review registrada | Aberta; depende de #508 |
+| #510 | `857c2ad736f1ea9493ebfcc8dabc1d089c1a03f4` | Notification integrity, Hub V1 QA e Four Profiles E2E: success | Nenhuma review registrada | Aberta; depende de #509 |
+| #511 | `285163d181a75830a8c2c025ab53330c539ae754` | Sprint 33 QA, Hub V1 QA e Four Profiles E2E: success | Nenhuma review registrada | Aberta; não integrada |
+
+Os resultados foram consultados por SHA exato. A ausência de reviews foi confirmada pela lista de revisões de cada PR. Gates verdes não significam aprovação independente, e nenhuma dessas PRs deve ser marcada como integrada. A cadeia #507→#508→#509→#510 continua exigindo integração em ordem, retarget para `main` e reexecução dos gates após cada mudança de base.
+
+### Próxima fatia de implementação comportamental
+
+Com Favoritos e Histórico parcialmente cobertos, a lacuna mais objetiva dentro da jornada de relacionamento passa a ser **Alertas de preço**: criar, impedir duplicidade concorrente, editar alvo, pausar/reativar, excluir, respeitar o disparo e isolar notificações por consumidor. As PRs #507–#510 implementam parte dessa integridade e têm gates verdes, mas ainda falta a revisão independente e uma jornada E2E de interface que exercite os estados persistidos ponta a ponta. Não contar os smokes SQL como substitutos dessa jornada visual.
