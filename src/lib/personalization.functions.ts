@@ -66,8 +66,9 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
       let recentlyShownIds: string[] = [];
       if (userId) {
         // Explicit category preferences take priority for both marketplace and RUBI Store.
-        const { data: preferences } = await supabaseAdmin.from("user_preferences")
+        const { data: preferences, error: preferencesError } = await supabaseAdmin.from("user_preferences")
           .select("preferred_categories").eq("user_id", userId).maybeSingle();
+        if (preferencesError) throw preferencesError;
         const explicitCategories = (preferences?.preferred_categories ?? []).filter(Boolean);
         if (explicitCategories.length) {
           categoryIds = explicitCategories.slice(0, 10);
@@ -75,7 +76,8 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
           // Consent-first: category targeting never derives preferences from behavioral scores.
           categoryIds = [];
         }
-        const { data: shown } = await supabaseAdmin.from("recently_shown").select("product_id").eq("user_id", userId).order("shown_at", { ascending: false }).limit(40);
+        const { data: shown, error: shownError } = await supabaseAdmin.from("recently_shown").select("product_id").eq("user_id", userId).order("shown_at", { ascending: false }).limit(40);
+        if (shownError) throw shownError;
         recentlyShownIds = shown?.map(s => s.product_id).filter(Boolean) || [];
       }
       const {relevantCount,relatedCount,discoveryCount}=planRubiFeedMix(limit,{
@@ -90,7 +92,8 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
 
       const collect = async (bucket: any[], count: number, query: any) => {
         if (count <= 0) return;
-        const { data } = await query;
+        const { data, error } = await query;
+        if (error) throw error;
         for (const product of data || []) {
           if (!used.has(product.id) && bucket.length < count) {
             bucket.push(product);
@@ -108,7 +111,8 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
       const missing = limit - (relevantProducts.length + relatedProducts.length + discoveryProducts.length);
       if (missing > 0) {
         const fallbackUsed = new Set<string>([...relevantProducts, ...relatedProducts, ...discoveryProducts].map(p => p.id));
-        const { data: fallback } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(limit));
+        const { data: fallback, error: fallbackError } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(limit));
+        if (fallbackError) throw fallbackError;
         for (const product of fallback || []) {
           if (!fallbackUsed.has(product.id)) {
             discoveryProducts.push(product);
@@ -117,7 +121,8 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
           if (discoveryProducts.length >= discoveryCount + missing) break;
         }
         if (discoveryProducts.length < discoveryCount + missing && recentlyShownIds.length) {
-          const { data: recycle } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(limit));
+          const { data: recycle, error: recycleError } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(limit));
+          if (recycleError) throw recycleError;
           const existingIds = new Set([...relevantProducts, ...relatedProducts, ...discoveryProducts].map(p => p.id));
           for (const product of recycle || []) {
             if (existingIds.size >= limit) break;
@@ -130,16 +135,21 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
       }
 
       const finalProducts = [...relevantProducts, ...relatedProducts, ...discoveryProducts].slice(0, limit);
-      if (userId && finalProducts.length) await supabaseAdmin.from("recently_shown").insert(finalProducts.map(p => ({ user_id: userId, product_id: p.id, shown_at: new Date().toISOString() })));
+      if (userId && finalProducts.length) {
+        const { error: historyWriteError } = await supabaseAdmin.from("recently_shown").insert(finalProducts.map(p => ({ user_id: userId, product_id: p.id, shown_at: new Date().toISOString() })));
+        if (historyWriteError) throw historyWriteError;
+      }
 
       const affinityByProduct = new Map<string, number>();
       let affinityThreshold = 70;
       if (userId && finalProducts.length) {
         const productIds = finalProducts.map(p => p.id);
-        const [{ data: affinityRows }, { data: proofConfig }] = await Promise.all([
+        const [{ data: affinityRows, error: affinityError }, { data: proofConfig, error: proofConfigError }] = await Promise.all([
           supabaseAdmin.from("content_affinity_log").select("content_id, affinity_score, created_at").eq("user_id", userId).in("content_id", productIds).order("created_at", { ascending: false }),
           supabaseAdmin.from("social_proof_config").select("content_affinity_threshold").limit(1).maybeSingle(),
         ]);
+        if (affinityError) throw affinityError;
+        if (proofConfigError) throw proofConfigError;
         affinityThreshold = Number((proofConfig as any)?.content_affinity_threshold ?? 70);
         for (const row of affinityRows || []) {
           if (!affinityByProduct.has(row.content_id)) affinityByProduct.set(row.content_id, Number(row.affinity_score));
@@ -159,7 +169,7 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
         };
       });
     } catch (error) {
-      console.error("Catastrophic error in getPersonalizedFeed:", error);
-      return [];
+      console.error("Unable to load personalized consumer feed:", error);
+      throw error;
     }
   });
