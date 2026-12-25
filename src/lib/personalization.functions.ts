@@ -77,8 +77,8 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
           categoryIds = [];
         }
         const { data: shown, error: shownError } = await supabaseAdmin.from("recently_shown").select("product_id").eq("user_id", userId).order("shown_at", { ascending: false }).limit(40);
-        if (shownError) throw shownError;
-        recentlyShownIds = shown?.map(s => s.product_id).filter(Boolean) || [];
+        if (shownError) console.warn("Recently shown history unavailable; anti-repeat is temporarily degraded:", shownError);
+        recentlyShownIds = shownError ? [] : (shown?.map(s => s.product_id).filter(Boolean) || []);
       }
       const {relevantCount,relatedCount,discoveryCount}=planRubiFeedMix(limit,{
         relevant:feedMix?.relevant_pct??70,related:feedMix?.related_pct??20,
@@ -148,10 +148,10 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
           supabaseAdmin.from("content_affinity_log").select("content_id, affinity_score, created_at").eq("user_id", userId).in("content_id", productIds).order("created_at", { ascending: false }),
           supabaseAdmin.from("social_proof_config").select("content_affinity_threshold").limit(1).maybeSingle(),
         ]);
-        if (affinityError) throw affinityError;
-        if (proofConfigError) throw proofConfigError;
-        affinityThreshold = Number((proofConfig as any)?.content_affinity_threshold ?? 70);
-        for (const row of affinityRows || []) {
+        if (affinityError || proofConfigError) console.warn("Consumer affinity metadata unavailable; products will render without affinity labels:", affinityError ?? proofConfigError);
+
+        if (!affinityError && !proofConfigError) affinityThreshold = Number((proofConfig as any)?.content_affinity_threshold ?? 70);
+        if (!affinityError && !proofConfigError) for (const row of affinityRows || []) {
           if (!affinityByProduct.has(row.content_id)) affinityByProduct.set(row.content_id, Number(row.affinity_score));
         }
       }
