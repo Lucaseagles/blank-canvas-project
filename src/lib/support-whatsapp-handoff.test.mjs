@@ -21,8 +21,10 @@ test("WhatsApp handoff prevents duplicate attempts and exposes pending/error fee
 });
 
 test("support conversation writes surface Supabase errors instead of silently losing the handoff", () => {
-  assert.match(component, /const \{ error \} = await \(supabase as any\)[\s\S]*?\.from\("support_conversations"\)[\s\S]*?\.update/);
+  assert.match(component, /const \{ data, error \} = await \(supabase as any\)[\s\S]*?\.from\("support_conversations"\)[\s\S]*?\.update/);
+  assert.match(component, /\.eq\("id", conversationId\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
   assert.match(component, /if \(error\) throw error/);
+  assert.match(component, /if \(!data\?\.id\) throw new Error\("Support conversation was not updated or access was denied"\)/);
   assert.match(component, /const \{ data, error \} = await \(supabase as any\)[\s\S]*?\.from\("support_conversations"\)[\s\S]*?\.insert/);
 });
 
