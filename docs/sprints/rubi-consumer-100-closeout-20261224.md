@@ -706,3 +706,12 @@ A PR cobre o ciclo visual e persistente do alerta Marketplace para um consumidor
 - inspeção manual de acessibilidade e visual em dispositivos físicos.
 
 Esses itens continuam na rubrica original; não foram removidos nem considerados concluídos.
+
+
+### Atualização de execução da PR #512
+
+Após a abertura da PR, o GitHub iniciou os workflows no HEAD `ba367b3ef74432c5a444599affa2862693c97ef1`:
+- RUBI Local Authenticated E2E — Four Profiles, run `51715350646`: **in_progress**.
+- Hub V1 integration QA, run `51715350650`: **in_progress**.
+
+Isso substitui o estado inicial “ainda sem execução”. Nenhum dos dois resultados deve ser tratado como sucesso até conclusão. O SHA não mudou desde a abertura; revisar resultados finais nesse mesmo HEAD antes de pontuar.
