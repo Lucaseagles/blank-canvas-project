@@ -715,3 +715,13 @@ Após a abertura da PR, o GitHub iniciou os workflows no HEAD `ba367b3ef74432c5a
 - Hub V1 integration QA, run `51715350650`: **in_progress**.
 
 Isso substitui o estado inicial “ainda sem execução”. Nenhum dos dois resultados deve ser tratado como sucesso até conclusão. O SHA não mudou desde a abertura; revisar resultados finais nesse mesmo HEAD antes de pontuar.
+
+
+### Atualização de gates — consulta posterior (25/12/2026)
+
+Consulta ao GitHub no HEAD `ba367b3ef74432c5a444599affa2862693c97ef1`:
+- Hub V1 integration QA, run `51715350650`: **success**. Build/geração de rotas, TypeScript e ESLint concluídos com sucesso.
+- RUBI Local Authenticated E2E — Four Profiles, run `51715350646`: **in_progress** na última consulta. O bootstrap do Supabase local descartável e os smokes de integridade anteriores concluíram; a etapa Playwright autenticada (quatro perfis, mobile e desktop, incluindo novo cenário de alertas) ainda não havia encerrado.
+- PR #512 permanece aberta, não integrada, sem revisão independente registrada.
+
+A pontuação da rubrica não muda: build verde não substitui E2E, revisão, inspeção visual/manual nem integração na `main`. A cobertura E2E de isolamento de alertas entre duas contas continua explicitamente pendente; o teste atual verifica o ciclo de vida de um alerta pertencente ao consumidor de QA.
