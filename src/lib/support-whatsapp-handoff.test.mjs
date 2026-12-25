@@ -86,3 +86,19 @@ test("support resume remains owner-scoped and anonymous sessions are not falsely
   assert.match(component, /\.eq\("user_id", userId\)/);
   assert.match(component, /return user \? \{ id: user\.id \} : null/);
 });
+
+
+test("support configuration failures keep safe FAQ defaults and do not break the support bubble", () => {
+  assert.match(component, /const loadSupportConfig = async \(\) => \{[\s\S]*?try \{/);
+  assert.match(component, /if \(faqError\) throw faqError/);
+  assert.match(component, /if \(configError\) throw configError/);
+  assert.match(component, /catch \(error\) \{[\s\S]*?Support configuration load failed; keeping safe defaults/);
+  assert.match(component, /if \(!cancelled\) \{[\s\S]*?VITE_SUPPORT_WHATSAPP_NUMBER/);
+  assert.match(component, /const \[faqs, setFaqs\] = React\.useState<FAQ\[]>\(FALLBACK_FAQS\)/);
+});
+
+test("WhatsApp phone normalization strips every non-digit character", () => {
+  assert.equal(" +55 (81) 99573-4813 ".replace(/\D/g, ""), "5581995734813");
+  assert.match(component, /String\(configuredNumber\)\.replace\(\/\\D\/g, ""\)/);
+  assert.match(component, /String\(fallbackNumber\)\.replace\(\/\\D\/g, ""\)/);
+});
