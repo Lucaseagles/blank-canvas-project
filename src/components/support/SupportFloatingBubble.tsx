@@ -37,6 +37,18 @@ export function SupportFloatingBubble() {
       const { data: { user } } = await supabase.auth.getUser();
       return user ? { id: user.id } : null;
     },
+    loadLatest: async (userId) => {
+      const { data, error } = await (supabase as any)
+        .from("support_conversations")
+        .select("id,messages")
+        .eq("user_id", userId)
+        .eq("resolved", false)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? { id: data.id, messages: Array.isArray(data.messages) ? data.messages : [] } : null;
+    },
     insert: async ({ userId, messages: nextMessages, handoff }) => {
       const { data, error } = await (supabase as any)
         .from("support_conversations")
@@ -66,6 +78,9 @@ export function SupportFloatingBubble() {
 
   React.useEffect(() => {
     let cancelled = false;
+    void conversationPersister.resume().then((savedMessages) => {
+      if (!cancelled && savedMessages?.length) setMessages(savedMessages);
+    }).catch((error) => console.error("Support conversation resume failed", error));
     const loadSupportConfig = async () => {
       const [{ data: faqData }, { data: configData }] = await Promise.all([
         (supabase as any).from("support_faq").select("question, answer, keywords, priority").eq("is_active", true).order("priority", { ascending: false }),
