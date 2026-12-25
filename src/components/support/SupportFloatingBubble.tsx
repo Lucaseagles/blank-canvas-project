@@ -81,9 +81,33 @@ export function SupportFloatingBubble() {
 
   React.useEffect(() => {
     let cancelled = false;
-    void conversationPersister.resume().then((savedMessages) => {
-      if (!cancelled && savedMessages?.length) setMessages(savedMessages);
-    }).catch((error) => console.error("Support conversation resume failed", error));
+    let activeUserId: string | null | undefined;
+    let resumeGeneration = 0;
+
+    const syncConversationForCurrentUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const nextUserId = user?.id ?? null;
+      if (nextUserId === activeUserId) return;
+
+      activeUserId = nextUserId;
+      const generation = ++resumeGeneration;
+      setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+      if (!nextUserId) return;
+
+      const savedMessages = await conversationPersister.resume();
+      if (!cancelled && generation === resumeGeneration && activeUserId === nextUserId && savedMessages?.length) {
+        setMessages(savedMessages);
+      }
+    };
+
+    void syncConversationForCurrentUser().catch((error) => console.error("Support conversation resume failed", error));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+      // Defer the session read until Supabase finishes its auth-state callback.
+      void Promise.resolve().then(() => syncConversationForCurrentUser()).catch((error) => {
+        console.error("Support conversation resume after auth change failed", error);
+      });
+    });
+
     const loadSupportConfig = async () => {
       const [faqResult, configResult] = await Promise.allSettled([
         (supabase as any).from("support_faq").select("question, answer, keywords, priority").eq("is_active", true).order("priority", { ascending: false }),
@@ -108,7 +132,11 @@ export function SupportFloatingBubble() {
       if (number) setWhatsappNumber(String(number).replace(/\D/g, ""));
     };
     void loadSupportConfig();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      resumeGeneration += 1;
+      subscription.unsubscribe();
+    };
   }, []);
 
   React.useEffect(() => {
