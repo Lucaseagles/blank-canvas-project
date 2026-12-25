@@ -141,3 +141,13 @@ Esta seção registra o estado observado nesta rodada, sem alterar a pontuação
 2. Não promover #511 a Ready for review até conferir os testes e o estado de execução no head exato; revisão independente continua obrigatória.
 3. Não somar pontos ao percentual validado ou integrado nesta rodada. O ganho oficial permanece **+0 ponto** até integração e revalidação na `main`.
 4. Próxima auditoria técnica: confirmar o ciclo completo de alertas (cadastro, edição, pausa/reativação, exclusão e leitura de notificações) e testar suporte em corrida de reload, falha de gravação, retomada e handoff.
+
+
+## Rechecagem de workflows — atualização da rodada noturna
+
+- **#509** no SHA `fe9b6035cff241188c44f4839de478bc2bcd6ffd`: nova execução do E2E `51705533999` está `in_progress`; novas execuções de RUBI notification integrity `51705534014` e Hub V1 integration QA `51705534005` concluíram com sucesso. Não encerrar a PR enquanto o E2E atual estiver em execução.
+- **#510** no SHA `857c2ad736f1ea9493ebfcc8dabc1d089c1a03f4`: nova execução do E2E `51705537641` está `in_progress`; novas execuções de RUBI notification integrity `51705537776` e Hub V1 integration QA `51705537721` concluíram com sucesso.
+- **#511** no SHA `2568b27ee740e7ab5afba2d27a401854695e929f`: Hub V1 integration QA `51705650731` concluiu com sucesso; Sprint 33 QA `51705650734` está `in_progress`; RUBI Local Authenticated E2E — Four Profiles `51705650736` está `pending`. A PR continua Draft.
+- Revisões independentes consultadas para #509, #510 e #511: nenhuma submissão registrada.
+- Nenhum desses estados altera o percentual integrado; todas as PRs permanecem abertas e não integradas.
+
