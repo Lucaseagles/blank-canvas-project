@@ -1358,3 +1358,15 @@ A Sprint permanece aberta enquanto existir qualquer critério obrigatório sem e
 - Checks verdes e estado mergeable/clean são pré-requisitos, não substituem revisão independente, branch protection ou confirmação da ordem de dependências.
 - Não foi executado merge nesta rechecagem. Antes de cada integração, atualizar base, verificar se o SHA mudou, conferir checks no SHA exato, review aprovada e política do repositório; depois revalidar os descendentes.
 - PR #503 continua Draft e documento-orquestrador; a conclusão da Sprint exige implementação e evidência de todos os 15 pilares na `main`, não somente aprovação documental.
+
+### Revisão de isolamento de suporte — 25/12/2026
+
+- Durante a revisão funcional da PR #511 foi identificado um caso que os testes anteriores não cobriam: a mesma instância persistente do balão de suporte pode sobreviver a uma troca de conta no navegador. Sem reset explícito, o identificador da conversa poderia continuar em memória e as mensagens restauradas da conta anterior poderiam permanecer visíveis até a próxima atualização.
+- Correção em andamento na branch da PR #511:
+  - o persister agora associa o ID da conversa ao ID do proprietário autenticado e descarta o ID em logout ou troca de usuário;
+  - o balão observa mudanças de autenticação, limpa a conversa exibida e restaura somente a conversa do usuário atual;
+  - respostas de restauração antigas são invalidadas por geração para não sobrescrever a conversa da conta recém-autenticada;
+  - a inscrição de auth é cancelada no cleanup do componente.
+- Novo teste de contrato cobre alternância A → B → logout → A e verifica que uma atualização da conta B nunca usa o ID de conversa da conta A; outro teste verifica limpeza e invalidação de restauração obsoleta na interface.
+- Commits de trabalho: `df99fe57a182c12c4d9313ed84ae9fa35836ce82`, `afb043db88fc0358ce2f5bc69d583b952f28571c`, `4c1a6c442e956c1d449edca2d9f762738569d07c`, `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`.
+- Estado no momento do registro: novo SHA `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`; workflows ainda aguardando publicação/início. Não considerar #511 aprovada até build/TypeScript/lint, QA e E2E relevantes passarem no SHA final, incluindo teste de isolamento.
