@@ -725,3 +725,16 @@ Consulta ao GitHub no HEAD `ba367b3ef74432c5a444599affa2862693c97ef1`:
 - PR #512 permanece aberta, não integrada, sem revisão independente registrada.
 
 A pontuação da rubrica não muda: build verde não substitui E2E, revisão, inspeção visual/manual nem integração na `main`. A cobertura E2E de isolamento de alertas entre duas contas continua explicitamente pendente; o teste atual verifica o ciclo de vida de um alerta pertencente ao consumidor de QA.
+
+
+### Correção após primeira execução E2E da PR #512
+
+Consulta aos logs e ao artefato sanitizado do run `51715350646` confirmou **18 aprovados, 1 falha, 0 skips e 0 flaky**. A falha foi no novo cenário de alertas, antes de criar o alerta: o produto Marketplace temporário não foi renderizado na rota `/product/:slug`. O cenário de login e os demais testes existentes passaram.
+
+A inspeção do detalhe confirmou que a consulta da tela inclui a relação `marketplaces(name, slug)`. O fixture inicial criava o produto sem `marketplace_id`, portanto não representava um produto Marketplace completo para essa consulta. A correção foi registrada no commit `0bcfa881443f4b32306b99ee80fc4bd2d0ddd864` da PR #512:
+- resolve um Marketplace já existente no Supabase local descartável;
+- grava o FK `marketplace_id`, descrição, URL HTTPS reservada para teste e array de imagens;
+- mantém `status = active`, necessário à leitura pública do catálogo;
+- adiciona diagnóstico sanitizado do corpo da página, erros JS e respostas HTTP caso o detalhe volte a não renderizar.
+
+**Estado após a correção:** implementação atualizada no HEAD `0bcfa881443f4b32306b99ee80fc4bd2d0ddd864`; nova execução do workflow ainda não confirmada no momento desta atualização. Portanto, o cenário continua **pendente**, sem pontuação de homologação. Não confundir a correção de fixture com aprovação E2E.
