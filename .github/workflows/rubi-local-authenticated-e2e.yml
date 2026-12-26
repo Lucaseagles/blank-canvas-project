@@ -249,6 +249,13 @@ jobs:
         run: node --test src/lib/rubi-local-marketplace-feed-fixture.test.mjs
       - name: Create isolated Marketplace Feed product through audited Owner RPC
         run: node scripts/rubi-local-marketplace-feed-fixture.mjs seed
+      - name: Install PostgreSQL client for isolated worker smoke
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+
       - name: Prove audited Marketplace product RPC grants, Owner boundary, audit atomicity and rollback
         run: |
           set -euo pipefail
@@ -258,12 +265,6 @@ jobs:
             -v category_id="$RUBI_QA_FEED_CATEGORY_ID" \\
             -v marketplace_id="$RUBI_QA_FEED_MARKETPLACE_ID" \\
             -f scripts/rubi-local-marketplace-feed-audit-smoke.sql
-      - name: Install PostgreSQL client for isolated worker smoke
-        run: |
-          if ! command -v psql >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y postgresql-client
-          fi
 
       - name: Prove consumer price alert trigger thresholds, ownership and rollback on disposable PostgreSQL
         run: |
