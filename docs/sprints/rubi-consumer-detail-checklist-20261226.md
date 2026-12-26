@@ -25,7 +25,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 ## Painel de execução
 | Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
 |---|---:|---|---|---|---|
-| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `0846ea0`: 4/4 workflows same-head verdes; build/TypeScript passaram; bundles `hub-shop` client/SSR gerados | Review independente, teste montado da Navbar, checagem explícita pós-geração para `/hub-shop`, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
+| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `0846ea0`: 4/4 workflows verdes; novo HEAD `1abbcafa` adiciona execução do teste de identidade e asserção gerada de `/hub-shop` (checks queued) | Aguardar CI same-head do novo SHA; teste montado da Navbar, review independente, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
 | 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
 | 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
@@ -491,3 +491,14 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - **Estado do Pilar 01 permanece [~] parcial**: sem review independente; sem teste comportamental montado dedicado; sem homologação visual manual mobile/tablet/desktop, teclado, foco, leitor de tela, contraste e reduced-motion; sem revalidação após integração autorizada. A rota `/history` segue condicionada ao RLS do Pilar 07.
 - PR #518 segue independente e ainda requer diagnóstico de seu artifact E2E; não atribuir falhas anteriores à correção de login sem trace/asserção.
 - Nenhuma PR foi integrada à `main`; nenhuma migration, escrita em produção ou escrita em Supabase foi executada.
+
+## Continuidade — fechar lacunas dos próprios workflows de #519 (26/12/2026)
+- Auditoria dos logs do SHA `0846ea0187f50b3d3f16675035bb2c7a1dfd7c5d` mostrou que o script `test:rubi-navbar-identity` estava declarado no `package.json`, mas não era executado por `Sprint 33 QA` nem pelos outros workflows consultados. Portanto, os quatro checks verdes anteriores não cobriam efetivamente o teste novo do guard.
+- Atualizado `.github/workflows/sprint-33-qa.yml` para executar explicitamente `npm run test:rubi-navbar-identity`.
+- Atualizado `.github/workflows/consumer-demo-homologation.yml`: após gerar `src/routeTree.gen.ts`, além da verificação preexistente de `consumer-homologation`, agora exige `grep -q 'hub-shop' src/routeTree.gen.ts`. Isso comprova registro gerado específico da rota RUBI Store; não altera arquivo gerado manualmente.
+- Novo HEAD da #519: `1abbcafa9e110507d062c47c53ce2050d19d9e83`; PR continua Draft e base `main` `33f9003448cf560b4672e782d3f5171065628297`.
+- No momento da consulta após as duas alterações, os quatro checks do novo SHA estavam `queued`: `consumer-demo`, `Install, build, TypeScript and lint`, `authenticated-local` e `qa`. Não declarar teste aprovado até conclusão same-head.
+- Comentário registrado na #519 descrevendo as lacunas descobertas e os gates restantes. Sem review independente registrada.
+- O teste adicionado continua sendo de helper/contrato estático; não prova componente React montado. Falta teste com Navbar montada e promises atrasadas de `has_role`, favoritos e notificações sob A→B, logout e unmount, verificando ausência de vazamento visual/persistido.
+- **Pilar 01 permanece [~] parcial**; faltam CI no novo SHA, review independente, teste montado, inspeção visual/acessível mobile/tablet/desktop e revalidação após integração autorizada. Histórico permanece condicionado à validação RLS do Pilar 07.
+- Nenhuma PR integrada à `main`, nenhuma migration, nenhuma escrita em produção ou Supabase.
