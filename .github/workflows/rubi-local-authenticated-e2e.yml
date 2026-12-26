@@ -19,6 +19,9 @@ on:
       - "src/components/store/**"
       - "src/lib/**"
       - "scripts/rubi-local-auth-fixtures.mjs"
+      - "scripts/rubi-local-marketplace-feed-fixture.mjs"
+      - "scripts/rubi-local-marketplace-feed-audit-smoke.sql"
+      - "src/lib/rubi-local-marketplace-feed-fixture.test.mjs"
       - "scripts/rubi-local-video-retention-order-smoke.sql"
       - "scripts/rubi-local-price-alert-trigger-smoke.sql"
       - "scripts/rubi-local-authenticated.e2e.spec.mjs"
@@ -242,6 +245,19 @@ jobs:
           supabase migration up --local
       - name: Seed isolated consumer, approved merchant and approved partner identities
         run: node scripts/rubi-local-auth-fixtures.mjs seed-profiles
+      - name: Verify Marketplace Feed fixture safety contracts
+        run: node --test src/lib/rubi-local-marketplace-feed-fixture.test.mjs
+      - name: Create isolated Marketplace Feed product through audited Owner RPC
+        run: node scripts/rubi-local-marketplace-feed-fixture.mjs seed
+      - name: Prove audited Marketplace product RPC grants, Owner boundary, audit atomicity and rollback
+        run: |
+          set -euo pipefail
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \\
+            -v master_id="$RUBI_QA_MASTER_USER_ID" \\
+            -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID" \\
+            -v category_id="$RUBI_QA_FEED_CATEGORY_ID" \\
+            -v marketplace_id="$RUBI_QA_FEED_MARKETPLACE_ID" \\
+            -f scripts/rubi-local-marketplace-feed-audit-smoke.sql
       - name: Install PostgreSQL client for isolated worker smoke
         run: |
           if ! command -v psql >/dev/null 2>&1; then
@@ -617,6 +633,9 @@ jobs:
           }
           console.log(`Four-profile authenticated E2E report accepted: ${tests.length} test records; consumer, merchant, partner and Master authenticated journeys checked on mobile and desktop; Master editorial evidence and non-owner access boundary verified; email confirmation, onboarding, persisted profile, second login, catalog CRUD and Story-to-offer journey passed; zero unexpected/skipped/flaky.`);
           NODE
+      - name: Remove disposable Marketplace Feed product and run-scoped category
+        if: always()
+        run: node scripts/rubi-local-marketplace-feed-fixture.mjs cleanup
       - name: Publish non-secret test evidence
         if: always()
         run: |
