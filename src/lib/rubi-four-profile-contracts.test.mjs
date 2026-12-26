@@ -73,3 +73,15 @@ test("Auxiliary feed failures degrade safely while catalog query failures remain
  assert.match(fn,/Recently shown history was not persisted/);
  assert.match(fn,/products will render without affinity labels/);
 });
+
+test("Feed fallback excludes recently shown products before intentional recycle",()=>{
+ const fn=read("./personalization.functions.ts");
+ const fallbackStart=fn.indexOf("// Search for unseen products first.");
+ const recycleStart=fn.indexOf("// Only recycle a previously shown item",fallbackStart);
+ assert.ok(fallbackStart >= 0 && recycleStart > fallbackStart);
+ const unseenPass=fn.slice(fallbackStart,recycleStart);
+ assert.match(unseenPass,/limit\(Math\.min\(limit \+ used\.size, 200\)\)/);
+ assert.match(unseenPass,/if \(!used\.has\(product\.id\)\)/);
+ assert.match(unseenPass,/used\.add\(product\.id\)/);
+ assert.match(fn.slice(recycleStart),/if \(discoveryProducts\.length < discoveryCount \+ missing && recentlyShownIds\.length\)/);
+});
