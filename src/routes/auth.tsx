@@ -179,7 +179,10 @@ function LoginPage() {
 
       toast.success("Login realizado com sucesso. Acessando sistema...");
       const safeReturn = safeInternalReturn(search.returnTo);
-      if (search.audience === "consumer" && data.user) {
+      // A plain consumer login from the Home/Navbar has no audience query. Treat
+      // that entry as the consumer journey too, so existing consumers return to
+      // Feed instead of being sent through onboarding on every login.
+      if ((search.audience === "consumer" || !search.audience) && data.user) {
         const { data: consumerProfile, error: profileError } = await supabase
           .from("commercial_profiles" as any)
           .select("id")
