@@ -468,3 +468,13 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Dependência cruzada: link `/history` foi exposto no menu, mas seu acesso continua condicionado à auditoria RLS do Pilar 07. Não ampliar policy sem provar isolamento `auth.uid() = user_id`.
 - PR #518 permanece separada: não atribuir a ela as falhas anteriores do E2E sem trace/asserção diagnóstica. A suíte de quatro perfis de #519 passou no SHA informado, mas isso não resolve automaticamente os cenários diagnósticos de #518.
 - Nenhum merge, alteração de produção, migration ou escrita no Supabase foi executado.
+
+
+## Atualização de execução — PR #519 teste de destinos de navegação (26/12/2026)
+- Novo HEAD #519: `0846ea0187f50b3d3f16675035bb2c7a1dfd7c5d`. O PR continua aberto e Draft; consulta posterior confirmou `mergeable=true`; não há reviews em `/pulls/519/reviews`.
+- Adicionado teste de contrato que verifica se cada um dos 13 destinos do menu do consumidor possui um arquivo de rota correspondente e uma declaração `createFileRoute`: Feed, Achadinhos, RUBI Store, Busca, Categorias, Ofertas, Em Alta, Vídeos, Alertas, Favoritos, Histórico, Cupons e Perfil.
+- O teste foi adicionado ao arquivo de teste já criado no #519; não adiciona dependências, rotas, tabelas, RPCs ou migrations.
+- Atenção ao gerador: `src/routes/hub-shop.tsx` declara `createFileRoute("/hub-shop")`, mas o `src/routeTree.gen.ts` consultado no branch não mostrava essa rota entre os imports/rotas geradas. Não editar o arquivo gerado manualmente; verificar se o build/regeneração automática o atualiza e se o typecheck confirma a rota.
+- Checks no novo SHA estão em execução: `authenticated-local` in_progress; `consumer-demo`, `qa` e `Install, build, TypeScript and lint` queued na última consulta. Não declarar CI verde nem teste local executado.
+- A PR permanece sem review independente. O teste novo é contrato estático de existência de rota; não substitui teste montado da Navbar, validação real de navegação, sessão assíncrona, nem homologação visual/acessível.
+- Nenhuma integração em main, alteração de produção ou escrita no Supabase foi executada.
