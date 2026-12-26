@@ -592,3 +592,11 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - No PR #519, a proteção de respostas antigas usa `createIdentityRequestGuard`, com contratos para troca de conta, logout, unmount e supersessão de refresh. A cobertura atual é de helper + contrato estático; ainda falta teste do componente Navbar montado com auth/requests controlados.
 - No PR #513, SHA `76ad708576414151455e8fc5416218b3ffa7f72e`: Sprint 33 QA e Hub V1 integration QA passaram; build/TypeScript/lint passou. O job `authenticated-local` ainda estava em andamento na última consulta; não declarar a PR aprovada até terminar e inspecionar o relatório sanitizado.
 - Nenhuma alteração foi integrada à `main`; PR #503 segue como sprint mãe Draft.
+
+
+## Marco de validação atingido — #513 histórico same-HEAD (26/12/2026)
+- Commit validado: `76ad708576414151455e8fc5416218b3ffa7f72e`.
+- Três checks same-HEAD concluídos com sucesso: `qa` (run `51994213008`), `authenticated-local` (run `51994213063`) e `Install, build, TypeScript and lint` (run `51994213009`).
+- Artifact sanitizado `rubi-local-e2e-sanitized-evidence` (`17930586038`) inspecionado: 18 expected, 0 unexpected, 0 skipped, 0 flaky. Inclui jornadas mobile/desktop dos quatro perfis, novo consumidor com confirmação/onboarding e retorno ao Feed, Master CRUD e bloqueio de não-Owner, Story aprovado→produto→limite HTTPS autorizado e Story com revisão obsoleta oculto.
+- O cenário A→B→A no mesmo SPA está dentro do teste Master CRUD; a inspeção do spec confirma troca via cliente Supabase singleton sem reload, consulta do histórico de B sem reutilizar item de A e retorno a A com o item de A novamente disponível. A cobertura não é um teste separado no relatório sanitizado.
+- Status: evidência técnica de CI/E2E concluída para o SHA acima. PR #513 permanece Draft e Pilar 07 [~] até revisão independente, teste determinístico de resposta atrasada/logout/unmount e validação final após integração. Não declarar 100% nem integrar automaticamente.
