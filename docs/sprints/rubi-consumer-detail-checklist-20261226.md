@@ -664,3 +664,7 @@ Nenhuma PR dos Pilares 01–03 foi integrada à `main` nesta atualização. Nenh
 ### Refinamento de contratos de busca e login — polling (26/12/2026)
 - #504 HEAD atual `da8d72b224970c92430f5fff66ddd59af5576a20`: removida a opção provisória “Mais recentes” porque a RPC fuzzy `search_products_fuzzy` não fornece `created_at`; não manter ordenação sem campo confiável. Popularidade também permanece removida enquanto a métrica de avaliações não tiver proveniência homologada. O contrato de busca agora exige apenas opções sustentadas pelos dados. Sprint 33 QA, Hub V1 e Four Profiles E2E foram disparados no SHA atual e estavam em execução/na fila na última consulta.
 - #518 HEAD `40426416cb93214a8875f3caa5aaef100371e643`: Auth return flow QA e Sprint 33 QA success. Hub V1 integration QA e Four Profiles E2E ainda pending. A correção preserva retornos protegidos `/admin`, `/wholesale` e `/partner/portal` sem alterar autorização; esperar os dois gates pendentes.
+
+
+### Pilar 01 — teste montado de navegação (26/12/2026)
+- PR #519 HEAD `e227e8a26881ad3d4dc8bb222a22337924c9bc49`: adicionado Playwright em mobile e desktop para consumidor autenticado abrir o menu, encontrar RUBI Store/Buscar/Histórico, não visualizar Centro de Comando e navegar até `/search`. Os quatro workflows same-HEAD foram disparados e estavam queued/pending; nenhum resultado foi contado ainda.
