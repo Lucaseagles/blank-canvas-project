@@ -25,13 +25,13 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 ## Painel de execução
 | Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
 |---|---:|---|---|---|---|
-| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `0846ea0`: 4/4 workflows verdes; novo HEAD `1abbcafa` adiciona execução do teste de identidade e asserção gerada de `/hub-shop` (checks queued) | Aguardar CI same-head do novo SHA; teste montado da Navbar, review independente, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
+| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `1abbcafa`: Consumer Demo e build/TS/lint verdes; QA e Four Profiles E2E ainda em execução; workflow agora exige `/hub-shop` gerado e executa teste do guard | Aguardar QA/E2E same-head, review independente, teste montado da Navbar, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
 | 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
 | 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
 | 05 Marketplace e Achadinhos | Principal | [ ] | A mapear | Importador canônico existente | Catálogo, origem, links, vídeo, filtros e segurança |
 | 06 RUBI Eagles Store | Principal | [ ] | A mapear | Importador canônico `hub_products` | Catálogo, vitrine, produto, preço/estoque confiáveis e pré-checkout |
-| 07 Favoritos e histórico | Principal | [~] | #505/#506 a reconciliar | Componentes de histórico encontrados; documento de reconciliação anterior aponta possível bloqueio SELECT em analytics_events para consumidor comum | Confirmar policy/RLS na main atual, depois validar persistência, isolamento, idempotência e UX |
+| 07 Favoritos e histórico | Principal | [~] | #505/#506 + #513 | Main tem policy SELECT `auth.uid() = user_id`, policy Owner preservada e smoke PostgreSQL de isolamento/grants; ContinueBrowsing tinha cache sem userId, corrigido em #513 HEAD `61a3136` (QA queued) | Validar CI same-head, teste montado A→B/logout, favoritos/histórico ponta a ponta, persistência, idempotência e UX |
 | 08 Compras e acompanhamento | Principal | [~] | #517 | 4 workflows verdes no SHA consultado | Provar estados sem confundir intenção com pagamento |
 | 09 Cupons, benefícios e campanhas | Principal | [ ] | A mapear | — | Regras, validade, elegibilidade, transparência e não duplicação |
 | 10 Notificações e alertas | Principal | [~] | #507–#510/#512 | PRs existentes a reconciliar | Preferências, preço-alvo, persistência, leitura, concorrência |
@@ -502,3 +502,21 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - O teste adicionado continua sendo de helper/contrato estático; não prova componente React montado. Falta teste com Navbar montada e promises atrasadas de `has_role`, favoritos e notificações sob A→B, logout e unmount, verificando ausência de vazamento visual/persistido.
 - **Pilar 01 permanece [~] parcial**; faltam CI no novo SHA, review independente, teste montado, inspeção visual/acessível mobile/tablet/desktop e revalidação após integração autorizada. Histórico permanece condicionado à validação RLS do Pilar 07.
 - Nenhuma PR integrada à `main`, nenhuma migration, nenhuma escrita em produção ou Supabase.
+
+## Pilar 07 — RLS confirmado e isolamento do cache de ContinueBrowsing (26/12/2026)
+- Reauditada a `main`: migration `20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql` habilita RLS e cria policy `Users can view their own events` para `authenticated` com `USING (auth.uid() = user_id)`. A policy `Admin view analytics` não é removida, preservando a leitura Owner-scoped.
+- A mesma migration remove aliases permissivos antigos de INSERT; usuário autenticado só insere eventos próprios; `anon` só insere eventos sem `user_id`; grants de tabela ficam mínimos (`anon` INSERT; `authenticated` SELECT/INSERT; `service_role` completo).
+- O teste `rubi-analytics-privacy-hardening.test.mjs` verifica a migration e o smoke; `scripts/rubi-local-analytics-privacy-smoke.sql` em PostgreSQL descartável valida RLS ligado, policy pessoal, policy Owner, INSERT próprio, bloqueio de INSERT cruzado, INSERT anônimo sem atribuição e grants mínimos. O workflow E2E Four Profiles já executa esse smoke.
+- A tabela `hidden_from_recently_viewed` também tem RLS e policy `Users manage own hidden recent products` com `auth.uid() = user_id` para USING/WITH CHECK, conforme migration `20260901020000_sprint33_search_and_recently_viewed.sql`.
+- Apesar do RLS correto, `ContinueBrowsing` usava queryKey `['recently-viewed', limit]`, consultava sessão só no mount e não acompanhava troca/logout. Isso permitia reapresentação de cache anterior no mesmo QueryClient após mudança de identidade; é um risco de UI/cache, não uma falha demonstrada da policy.
+- PR #513 branch `feat/consumer-home-resume-history-20261225`, novo HEAD `61a3136680090e66089f6fc3b4504d495089aaff`: queryKey inclui `userId`; execução depende de sessão resolvida; `onAuthStateChange` observa troca/logout; cache da identidade anterior é removido; leitura/ação de ocultar validam o usuário esperado; invalidação fica limitada à query daquela identidade.
+- Adicionado contrato de regressão no arquivo existente `src/lib/rubi-consumer-history-event-contract.test.mjs`; esse arquivo já é executado pelo script `test:rubi-consumer-journey-contract` do Sprint 33 QA. Check `qa` do novo SHA estava queued na última consulta.
+- Ainda falta E2E/React montado com conta A contendo histórico → troca para B/logout → comprovar que A não aparece nem permite ações na UI; testar B, re-login A, erro de rede e unmount. Não marcar Pilar 07 fechado até teste e integração autorizada/revalidação.
+
+
+## PR #519 — validação dos próprios testes e geração de rota (26/12/2026)
+- A inspeção dos logs do HEAD `0846ea0187f50b3d3f16675035bb2c7a1dfd7c5d` revelou que o script `test:rubi-navbar-identity` estava declarado, mas não era chamado pelos workflows. Corrigido em `.github/workflows/sprint-33-qa.yml` com step explícito.
+- Em `.github/workflows/consumer-demo-homologation.yml`, após `npm run build`, adicionado `grep -q 'hub-shop' src/routeTree.gen.ts` além da verificação existente de `consumer-homologation`.
+- Novo HEAD `1abbcafa9e110507d062c47c53ce2050d19d9e83`: na última consulta, `consumer-demo` e `Install, build, TypeScript and lint` estavam concluídos com sucesso; `qa` e `authenticated-local` ainda em execução. Aguardar os dois restantes no mesmo SHA.
+- A suíte E2E Four Profiles não substitui teste montado da Navbar; o script puro do guard só passa a ter cobertura CI após a inclusão do step em Sprint 33 QA.
+- PR permanece Draft, sem review independente; Pilar 01 permanece [~].
