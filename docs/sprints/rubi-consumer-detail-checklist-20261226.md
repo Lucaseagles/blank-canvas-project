@@ -564,3 +564,11 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - A PR continua Draft, sem review independente e sem merge. O teste só será considerado comprovado após o E2E same-head passar e o artefato confirmar A→B→A sem reload, com o mesmo QueryClient.
 
 - Atualização de polling: no SHA `fa20590d`, QA e Hub integration verdes; TypeScript, ESLint e build verdes; E2E ainda executando a suíte dos quatro perfis. Ainda não há aprovação do teste A→B→A, pois o passo autenticado não terminou e o artefato sanitizado ainda não foi publicado.
+
+
+## Atualização de execução — #513 contrato de histórico corrigido; CI novo SHA pendente (26/12/2026)
+- No SHA `e8e914a1b613d8ed48ad392734a68ee654cbaa50`, o Sprint 33 QA falhou em 1/25 verificações na asserção da linha 159 de `rubi-consumer-history-event-contract.test.mjs`. Hub V1 integration QA e Four Profiles E2E concluíram success nesse mesmo SHA.
+- A falha foi localizada no padrão de regex do teste: o arquivo continha escape duplicado para o trecho multiline. Corrigido para `[\\s\\S]` em novo commit `76ad708576414151455e8fc5416218b3ffa7f72e`.
+- No novo SHA, os três checks foram disparados e estão queued: `qa`, `authenticated-local` e `Install, build, TypeScript and lint`. A correção ainda não está aprovada até todos terminarem com sucesso.
+- O E2E Four Profiles anterior no SHA `e8e914a1` passou, mas não substitui a reexecução same-head. PR #513 permanece Draft e não integrada; Pilar 07 permanece [~].
+- A branch `main` permanece no SHA `33f9003448cf560b4672e782d3f5171065628297`; nenhuma integração foi feita neste ciclo.
