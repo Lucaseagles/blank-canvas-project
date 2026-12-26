@@ -78,7 +78,7 @@ test("Marketplace feed and official RUBI movement use declared category preferen
  const marketplace=source("./personalization.functions.ts");
  const movement=source("./rubi-movement-feed.functions.ts");
  const shelf=source("../components/store/RubiApprovedMovementShelf.tsx");
- assert.match(marketplace,/explicitCategories = preferencesError \\? \\[\\] : \\(preferences\\?\\.preferred_categories/);
+ assert.match(marketplace,/explicitCategories = preferencesError \? \[\] : \(preferences\?\.preferred_categories/);
  assert.match(marketplace,/categoryIds = explicitCategories\.slice/);
  assert.match(movement,/user_preferences/);
  assert.match(movement,/rankRubiOffersByInterests/);
@@ -638,7 +638,7 @@ test("Consent-first category personalization reaches marketplace and approved St
  const profile=source("../routes/profile.tsx");
  const ranking=source("./rubi-unified-interest-ranking.ts");
  const mix=source("./rubi-feed-mix.ts");
- assert.match(marketplace,/const explicitCategories = preferencesError \\? \\[\\] : \\(preferences\\?\\.preferred_categories/);
+ assert.match(marketplace,/const explicitCategories = preferencesError \? \[\] : \(preferences\?\.preferred_categories/);
  assert.match(marketplace,/categoryIds = explicitCategories\.slice\(0, 10\)/);
  assert.match(marketplace,/Consent-first: category targeting never derives preferences from behavioral scores/);
  assert.doesNotMatch(marketplace,/from\("user_interests"\)\.select\("category_id"\)/);
