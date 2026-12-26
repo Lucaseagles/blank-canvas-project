@@ -190,7 +190,7 @@ function LoginPage() {
           .eq("audience", "consumer")
           .maybeSingle();
         const isProtectedWorkspaceReturn = Boolean(
-          safeReturn && /^\\/(?:admin|wholesale|partner\\/portal)(?:\\/|$)/.test(safeReturn),
+          safeReturn && /^\/(?:admin|wholesale|partner\/portal)(?:\/|$)/.test(safeReturn),
         );
         // A generic login is consumer-first, but must not hijack an existing
         // protected workspace deep link. The destination keeps its own server
