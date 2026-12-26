@@ -53,3 +53,13 @@ test("consumer product cards and category tiles use polished, accessible visual 
   assert.ok(css.includes(".rubi-category-tile:hover"));
   assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
 });
+
+
+test("consumer home reconnects the existing continue-browsing history module", () => {
+  const home = read("../routes/index.tsx");
+  const history = read("../components/product/ContinueBrowsing.tsx");
+  assert.ok(home.includes('import { ContinueBrowsing } from "@/components/product/ContinueBrowsing";'));
+  assert.match(home, /<ContinueBrowsing\s+compact\s+limit=\{8\}\s*\/>/);
+  assert.ok(home.includes('<CategoryStrip />'));
+  assert.ok(history.includes('Continue de onde parou'));
+});

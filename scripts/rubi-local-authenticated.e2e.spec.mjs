@@ -94,6 +94,21 @@ async function signIn(page, key, path, expectedPath = path) {
   }
 }
 
+
+async function switchProfileInPlace(page, key) {
+  const email = process.env[`RUBI_QA_${key}_EMAIL`];
+  const password = process.env[`RUBI_QA_${key}_PASSWORD`];
+  if (!email || !password) throw new Error(`Missing ephemeral credentials for in-place ${key} switch.`);
+  return page.evaluate(async ({ email, password }) => {
+    const { supabase } = await import("/src/integrations/supabase/client.ts");
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) throw new Error("Could not end the previous isolated test session.");
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user) throw new Error("Could not authenticate the next isolated test profile.");
+    return data.user.id;
+  }, { email, password });
+}
+
 for (const viewport of viewports) {
   test.describe(`RUBI authenticated profiles — ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
@@ -280,7 +295,45 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
     const historyCard = historyLink.locator("xpath=..");
     await expect(historyCard).toBeVisible({ timeout: 20000 });
-    await historyCard.getByRole("button", { name: `Remover ${title} do histórico` }).click();
+
+    // The Home shelf must never reuse account A's cached history after a profile switch.
+    await consumerPage.goto("/");
+    const consumerRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(consumerRecentShelf.getByText(title, { exact: true })).toBeVisible({ timeout: 20000 });
+
+    // Change identities through the same Supabase singleton without a document reload.
+    // This preserves the mounted React tree and QueryClient, exercising the real cache boundary.
+    const merchantUserId = process.env.RUBI_QA_MERCHANT_USER_ID;
+    if (!merchantUserId) throw new Error("Missing isolated merchant user id for history cache isolation.");
+    const merchantHistoryResponse = consumerPage.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${merchantUserId}`;
+    }, { timeout: 20000 });
+    const switchedMerchantUserId = await switchProfileInPlace(consumerPage, "MERCHANT");
+    expect(switchedMerchantUserId).toBe(merchantUserId);
+    await merchantHistoryResponse;
+    await expect(consumerPage).toHaveURL(url => new URL(url).pathname === "/");
+    const merchantRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(merchantRecentShelf.getByText(title, { exact: true })).toHaveCount(0);
+
+    // Return to account A in the same SPA and prove its own history remains independently available.
+    const consumerUserId = process.env.RUBI_QA_CONSUMER_USER_ID;
+    if (!consumerUserId) throw new Error("Missing isolated consumer user id for history cache isolation.");
+    const consumerHistoryResponse = consumerPage.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${consumerUserId}`;
+    }, { timeout: 20000 });
+    const switchedConsumerUserId = await switchProfileInPlace(consumerPage, "CONSUMER");
+    expect(switchedConsumerUserId).toBe(consumerUserId);
+    await consumerHistoryResponse;
+    const restoredConsumerRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(restoredConsumerRecentShelf.getByText(title, { exact: true })).toBeVisible({ timeout: 20000 });
+    await consumerPage.goto("/history");
+    const historyLinkAfterSwitch = consumerPage.getByRole("link", { name: new RegExp(title) });
+    const historyCardAfterSwitch = historyLinkAfterSwitch.locator("xpath=..");
+    await expect(historyCardAfterSwitch).toBeVisible({ timeout: 20000 });
+
+    await historyCardAfterSwitch.getByRole("button", { name: `Remover ${title} do histórico` }).click();
     await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
     await consumerPage.reload();
     await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);

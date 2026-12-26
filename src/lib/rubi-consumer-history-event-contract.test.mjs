@@ -133,3 +133,28 @@ test("price alert repair preserves the existing price history writer and uses pr
   assert.match(alertMigration, /AFTER UPDATE OF current_price ON public\.products/);
   assert.doesNotMatch(alertMigration, /CREATE TABLE/i);
 });
+
+
+test("ContinueBrowsing cache and hide actions stay scoped to the current authenticated identity", () => {
+  const source = read("../components/product/ContinueBrowsing.tsx");
+  assert.match(source, /queryKey: \['recently-viewed', userId, limit\]/);
+  assert.match(source, /enabled: authReady && !!userId/);
+  assert.match(source, /onAuthStateChange/);
+  assert.match(source, /authEventSeen/);
+  assert.match(source, /getRecent\(userId!, limit\)/);
+  assert.match(source, /auth\.user\.id !== expectedUserId/);
+  assert.match(source, /\.eq\('user_id', expectedUserId\)/);
+  assert.match(source, /auth\.user\.id !== userId/);
+  assert.match(source, /removeQueries\(\{ queryKey: \['recently-viewed', previousUserId\] \}\)/);
+  assert.match(source, /invalidateQueries\(\{ queryKey: \['recently-viewed', userId\] \}\)/);
+  assert.doesNotMatch(source, /queryKey: \['recently-viewed', limit\]/);
+});
+
+test("ContinueBrowsing discards delayed history reads after the authenticated identity changes", () => {
+  const source = read("../components/product/ContinueBrowsing.tsx");
+  assert.match(source, /async function isCurrentHistoryUser\(expectedUserId: string\)/);
+  assert.match(source, /supabase\.auth\.getSession\(\)/);
+  assert.match(source, /if \(!\(await isCurrentHistoryUser\(expectedUserId\)\)\) return \[\]/);
+  assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
+  assert.match(source, /never refresh a stale[\s\S]*?query after an account switch/);
+});
