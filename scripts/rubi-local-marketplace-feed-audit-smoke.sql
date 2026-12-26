@@ -52,7 +52,7 @@ begin
   end if;
   if not exists(select 1 from public.admin_audit_log
     where actor_user_id=current_setting('rubi.qa.master_id')::uuid
-      and action_type='RUBI_PRODUCT_CREATED' and entity_type='product' and entity_id=v_id) then
+      and action_type='RUBI_PRODUCT_CREATED' and entity_type='product' and entity_id=v_id::text) then
     raise exception 'Owner product write did not atomically create its audit record';
   end if;
 end
