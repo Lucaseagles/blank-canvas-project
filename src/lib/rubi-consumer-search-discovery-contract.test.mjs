@@ -9,6 +9,8 @@ test("consumer search keeps catalogs separate and reports the combined successfu
   assert.match(search, /products\.length \+ hubProducts\.length/);
   assert.match(search, /Marketplace: \{products\.length\}/);
   assert.match(search, /Nenhum resultado no Marketplace/);
+  assert.match(search, /placeholder="Buscar produtos e ofertas/);
+  assert.doesNotMatch(search, /placeholder="Buscar produtos, marcas/);
 });
 
 test("consumer search exposes only evidence-backed sorting and an independent Store retry state", () => {
