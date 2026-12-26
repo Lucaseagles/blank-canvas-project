@@ -622,7 +622,10 @@ for (const viewport of viewports) {
         await expect(page).toHaveURL((url) => url.pathname === destination.path);
         if (index < destinations.length - 1) {
           await page.goto("/feed");
-          await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
+          await page.waitForLoadState("networkidle");
+          const reopenMenu = page.getByRole("button", { name: "Abrir menu de navegação" });
+          await expect(reopenMenu).toBeVisible();
+          await reopenMenu.click();
           await expect(page.getByRole("link", { name: /Feed/ })).toBeVisible();
         }
       }
