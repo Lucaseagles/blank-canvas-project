@@ -20,3 +20,13 @@ test("consumer search exposes only evidence-backed sorting and an independent St
   assert.match(search, /hubProductsError \? <div role="alert"/);
   assert.match(search, /refetchHubProducts\(\)/);
 });
+
+test("consumer can filter catalog origin without merging Marketplace and RUBI Store", () => {
+  assert.match(search, /aria-label="Filtrar por origem do catálogo"/);
+  assert.match(search, /option value="marketplace">Marketplace/);
+  assert.match(search, /option value="rubi_store">RUBI Store/);
+  assert.match(search, /if \(source === 'marketplace'\) return \[\]/);
+  assert.match(search, /if \(source === 'rubi_store'\) return \[\]/);
+  assert.match(search, /setSource\('all'\)/);
+  assert.match(search, /source !== 'rubi_store'/);
+});
