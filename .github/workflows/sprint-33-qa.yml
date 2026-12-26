@@ -31,6 +31,9 @@ jobs:
       - name: Generate TanStack routes and verify initial build
         run: npm run build
 
+      - name: Consumer Navbar identity and route contract regression
+        run: npm run test:rubi-navbar-identity
+
       - name: Sprint 287 product status audit regression
         run: npm run test:rubi-product-status-audit
 

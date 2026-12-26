@@ -103,6 +103,14 @@ for (const viewport of viewports) {
         await signIn(page, profile.key, profile.path);
         if (profile.heading) await expect(page.getByRole("heading", { name: profile.heading }).first()).toBeVisible();
         if (profile.proof === "consumer") {
+          await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
+          await expect(page.getByRole("link", { name: /RUBI Store/ })).toBeVisible();
+          await expect(page.getByRole("link", { name: /Buscar/ })).toBeVisible();
+          await expect(page.getByRole("link", { name: /Histórico/ })).toBeVisible();
+          await expect(page.getByText("Centro de Comando")).toHaveCount(0);
+          await page.getByRole("link", { name: /Buscar/ }).click();
+          await expect(page).toHaveURL((url) => url.pathname === "/search");
+          await page.goto("/feed");
           // The video tab must remain useful with either published clips or an
           // explicitly labeled editorial preview; a backend error is never a valid empty state.
           await page.goto("/videos");
@@ -577,3 +585,67 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
   }
 });
+
+
+
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer navigation — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer can reach all 14 destinations including Comprar without seeing Master controls", async ({ page }) => {
+      await signIn(page, "CONSUMER", "/feed");
+      await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
+      const menu = page.getByRole("dialog");
+      await expect(menu).toBeVisible();
+      for (const label of [/Comprar/, /Feed/, /Achadinhos/, /RUBI Store/, /Buscar/, /Categorias/, /Ofertas/, /Seu interesse/, /Vídeos/, /Alertas/, /Favoritos/, /Histórico/, /Meus Cupons/, /Meu perfil/]) {
+        await expect(menu.getByRole("link", { name: label })).toBeVisible();
+      }
+      await expect(menu.getByText("Centro de Comando")).toHaveCount(0);
+      const destinations = [
+        { label: /Comprar/, path: "/comprar" },
+        { label: /Feed/, path: "/feed" },
+        { label: /Achadinhos/, path: "/products" },
+        { label: /RUBI Store/, path: "/hub-shop" },
+        { label: /Buscar/, path: "/search" },
+        { label: /Categorias/, path: "/categories" },
+        { label: /Ofertas/, path: "/deals" },
+        { label: /Seu interesse/, path: "/trending" },
+        { label: /Vídeos/, path: "/videos" },
+        { label: /Alertas/, path: "/alerts" },
+        { label: /Favoritos/, path: "/favorites" },
+        { label: /Histórico/, path: "/history" },
+        { label: /Meus Cupons/, path: "/my-coupons" },
+        { label: /Meu perfil/, path: "/profile" },
+      ];
+      for (let index = 0; index < destinations.length; index += 1) {
+        const destination = destinations[index];
+        await menu.getByRole("link", { name: destination.label }).click();
+        await expect(page).toHaveURL((url) => url.pathname === destination.path);
+        if (index < destinations.length - 1) {
+          await page.goto("/feed");
+          await page.waitForLoadState("networkidle");
+          const reopenMenu = page.getByRole("button", { name: "Abrir menu de navegação" });
+          await expect(reopenMenu).toBeVisible();
+          await reopenMenu.click();
+          await expect(page.getByRole("link", { name: /Feed/ })).toBeVisible();
+        }
+      }
+
+      // Deep-link, refresh and browser back/forward must preserve the consumer route.
+      await page.goto("/history");
+      await page.waitForLoadState("networkidle");
+      await expect(page).toHaveURL((url) => url.pathname === "/history");
+      await page.reload();
+      await expect(page).toHaveURL((url) => url.pathname === "/history");
+      await page.goBack();
+      await expect(page).toHaveURL((url) => url.pathname === "/profile");
+      await page.goForward();
+      await expect(page).toHaveURL((url) => url.pathname === "/history");
+
+      await page.goto("/comprar");
+      await page.waitForLoadState("networkidle");
+      await expect(page).toHaveURL((url) => url.pathname === "/comprar");
+      await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
+    });
+  });
+}
