@@ -153,6 +153,11 @@ for (const viewport of viewports) {
       let failNextFeedRequest = false;
       let feedRequestCount = 0;
       let injectedFailures = 0;
+      let holdNextFeedRequest = false;
+      let releaseRecoveryRequest;
+      let markRecoveryIntercepted;
+      const recoveryIntercepted = new Promise((resolve) => { markRecoveryIntercepted = resolve; });
+      const recoveryRelease = new Promise((resolve) => { releaseRecoveryRequest = resolve; });
       const isFeedRequest = (request) => {
         const body = request.postData() ?? "";
         return request.method() === "POST" && body.includes('"userId"') && /"limit"\s*:\s*12/.test(body);
@@ -173,6 +178,11 @@ for (const viewport of viewports) {
               body: JSON.stringify({ message: "RUBI QA injected transient Feed failure" }),
             });
             return;
+          }
+          if (holdNextFeedRequest) {
+            holdNextFeedRequest = false;
+            markRecoveryIntercepted();
+            await recoveryRelease;
           }
         }
         await route.continue();
@@ -199,11 +209,17 @@ for (const viewport of viewports) {
       // A same-user TOKEN_REFRESHED event must not clear cards that were already rendered.
       await expect(fixtureProduct).toBeVisible();
 
+      holdNextFeedRequest = true;
       const recoveredResponse = page.waitForResponse(
         (response) => isFeedRequest(response.request()) && response.status() === 200,
         { timeout: 20000 },
       );
       await page.getByRole("button", { name: "Tentar novamente" }).click();
+      await recoveryIntercepted;
+      // Keep the retry request paused so this assertion proves cards stay rendered
+      // while the same-user retry is still in flight, not only after it succeeds.
+      await expect(fixtureProduct).toBeVisible();
+      releaseRecoveryRequest();
       await recoveredResponse;
       await expect(fixtureProduct).toBeVisible();
       await expect(page.getByText(/Não foi possível carregar suas descobertas/)).toHaveCount(0);
