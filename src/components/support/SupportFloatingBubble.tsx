@@ -71,37 +71,47 @@ export function SupportFloatingBubble() {
     },
   }), []);
   const persistConversation = React.useCallback(
-    (nextMessages: SupportMessage[], handoff = false) => conversationPersister.persist(nextMessages, handoff),
+    (nextMessages: SupportMessage[], handoff = false, expectedUserId: string | null = authContextRef.current.userId) => conversationPersister.persist(nextMessages, handoff, expectedUserId),
     [conversationPersister],
   );
   const [isHandoffPending, setIsHandoffPending] = React.useState(false);
   const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
+  const authContextRef = React.useRef<{ userId: string | null; generation: number }>({ userId: null, generation: 0 });
 
   React.useEffect(() => {
     let cancelled = false;
-    let activeUserId: string | null | undefined;
-    let resumeGeneration = 0;
 
     const syncConversationForCurrentUser = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       const nextUserId = user?.id ?? null;
-      if (nextUserId === activeUserId) return;
-
-      activeUserId = nextUserId;
-      const generation = ++resumeGeneration;
-      setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+      if (nextUserId !== authContextRef.current.userId) {
+        authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+        setIsTyping(false);
+        setIsHandoffPending(false);
+        setHandoffError(null);
+      }
+      const generation = authContextRef.current.generation;
       if (!nextUserId) return;
 
       const savedMessages = await conversationPersister.resume();
-      if (!cancelled && generation === resumeGeneration && activeUserId === nextUserId && savedMessages?.length) {
+      if (!cancelled && generation === authContextRef.current.generation && authContextRef.current.userId === nextUserId && savedMessages?.length) {
         setMessages(savedMessages);
       }
     };
 
     void syncConversationForCurrentUser().catch((error) => console.error("Support conversation resume failed", error));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+      if (nextUserId !== authContextRef.current.userId) {
+        authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+        setIsTyping(false);
+        setIsHandoffPending(false);
+        setHandoffError(null);
+      }
       // Defer the session read until Supabase finishes its auth-state callback.
       void Promise.resolve().then(() => syncConversationForCurrentUser()).catch((error) => {
         console.error("Support conversation resume after auth change failed", error);
@@ -134,7 +144,7 @@ export function SupportFloatingBubble() {
     void loadSupportConfig();
     return () => {
       cancelled = true;
-      resumeGeneration += 1;
+      authContextRef.current = { ...authContextRef.current, generation: authContextRef.current.generation + 1 };
       subscription.unsubscribe();
     };
   }, []);
@@ -154,43 +164,50 @@ export function SupportFloatingBubble() {
   const handleSendMessage = async (suggestedQuestion?: string) => {
     const question = (suggestedQuestion ?? input).trim();
     if (!question || isTyping) return;
+    const operationContext = { ...authContextRef.current };
+    const isCurrentOperation = () => operationContext.generation === authContextRef.current.generation && operationContext.userId === authContextRef.current.userId;
     const userMessage: SupportMessage = { id: crypto.randomUUID(), type: "user", text: question };
     const withUser = [...messages, userMessage];
     setMessages(withUser);
     setInput("");
     setIsTyping(true);
-    void persistConversation(withUser).catch((error) => console.error("Support conversation persistence failed", error));
+    void persistConversation(withUser, false, operationContext.userId).catch((error) => console.error("Support conversation persistence failed", error));
 
     try {
       const result = await callSupportAI(question);
+      if (!isCurrentOperation()) return;
       const botMessage: SupportMessage = { id: crypto.randomUUID(), type: "bot", text: result.answer, source: result.source };
       const nextMessages = [...withUser, botMessage];
       setMessages(nextMessages);
-      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
+      void persistConversation(nextMessages, false, operationContext.userId).catch((error) => console.error("Support conversation persistence failed", error));
     } catch (error) {
+      if (!isCurrentOperation()) return;
       console.error("Support AI request failed", error);
       const fallback = "Ainda não consegui responder com segurança. Posso encaminhar você para um humano pelo WhatsApp para receber atendimento. 👇";
       const nextMessages = [...withUser, { id: crypto.randomUUID(), type: "bot" as const, text: fallback, source: "error" as const }];
       setMessages(nextMessages);
-      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
+      void persistConversation(nextMessages, false, operationContext.userId).catch((error) => console.error("Support conversation persistence failed", error));
     } finally {
-      setIsTyping(false);
+      if (isCurrentOperation()) setIsTyping(false);
     }
   };
 
   const handleWhatsApp = async () => {
     if (!whatsappNumber || isHandoffPending) return;
+    const operationContext = { ...authContextRef.current };
     setIsHandoffPending(true);
     setHandoffError(null);
     try {
-      // Persist the handoff before leaving the app so the browser cannot interrupt the write.
-      const persisted = await persistConversation(messages, true);
+      // Persist the handoff only for the identity that initiated it.
+      const persisted = await persistConversation(messages, true, operationContext.userId);
+      if (operationContext.generation !== authContextRef.current.generation || operationContext.userId !== authContextRef.current.userId) return;
       const message = persisted
         ? "Olá! Preciso de ajuda com o Hub Eagles."
         : "Olá! Preciso de ajuda com o Hub Eagles. Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI.";
       const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
       window.location.assign(whatsappUrl);
     } catch (error) {
+      if (operationContext.generation !== authContextRef.current.generation || operationContext.userId !== authContextRef.current.userId) return;
       console.error("Support WhatsApp handoff could not be persisted", error);
       setHandoffError("Não foi possível registrar seu encaminhamento agora. Tente novamente ou continue pelo atendimento aqui.");
       setIsHandoffPending(false);
