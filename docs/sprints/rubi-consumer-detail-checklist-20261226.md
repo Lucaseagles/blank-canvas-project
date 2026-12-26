@@ -572,3 +572,13 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - No novo SHA, os três checks foram disparados e estão queued: `qa`, `authenticated-local` e `Install, build, TypeScript and lint`. A correção ainda não está aprovada até todos terminarem com sucesso.
 - O E2E Four Profiles anterior no SHA `e8e914a1` passou, mas não substitui a reexecução same-head. PR #513 permanece Draft e não integrada; Pilar 07 permanece [~].
 - A branch `main` permanece no SHA `33f9003448cf560b4672e782d3f5171065628297`; nenhuma integração foi feita neste ciclo.
+
+
+## Revalidação de dependências e estado do CI — Feed e histórico (26/12/2026)
+- #513 HEAD `76ad708576414151455e8fc5416218b3ffa7f72e`: os checks `qa`, `authenticated-local` e `Install, build, TypeScript and lint` foram vistos em `in_progress` na consulta mais recente. Não há conclusão same-head ainda.
+- #514 permanece Draft, HEAD `e85711184c4140dd9c715ef569c7f4de1bc7d63d`, base main `33f9003448cf560b4672e782d3f5171065628297`. O coordinator de identidade/versão continua sendo a implementação que deve ser preservada no Feed.
+- Comparação direta #514 HEAD vs #515 HEAD `d9a2d8b4bdd0dffbc830cbb77a3f399d9e46cb4d` retornou `diverged`, `ahead_by=21`, `behind_by=9`, merge-base `1e20566e6640ae1414dd06139ecc5df35b892fc1`. Portanto #515 não pode ser simplesmente retargeted/mesclada sobre #514: requer composição explícita dos cinco arquivos alterados e preservação do coordinator em `feed.tsx`.
+- #515 continua Draft e não mergeable; seus checks antigos não validam a composição. Próximo passo seguro é criar uma branch de integração a partir do HEAD atual #514, aplicar apenas as mudanças sem conflito semântico de #515 (tratamento de erro/vazio e degradação de metadados), reaplicar UI de Feed sobre o coordinator e rodar toda a suíte no novo SHA. Não foi criada branch nem alterada PR neste ciclo.
+- #518 permanece Draft; E2E anterior falhou em jornadas preexistentes além do fluxo de login, então não será atribuído o conjunto de falhas à mudança de login sem triagem por teste/causa.
+- #519 permanece Draft; seus quatro checks e E2E 18/18 foram verdes no HEAD registrado, mas ainda faltam review independente, teste montado de Navbar e homologação visual/acessível. Não integrar por inferência.
+- #503 permanece Draft e continua sendo o registro central; nenhuma das PRs acima foi integrada à main nesta execução.
