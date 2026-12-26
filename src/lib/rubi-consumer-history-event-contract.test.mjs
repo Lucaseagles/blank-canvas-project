@@ -149,3 +149,12 @@ test("ContinueBrowsing cache and hide actions stay scoped to the current authent
   assert.match(source, /invalidateQueries\(\{ queryKey: \['recently-viewed', userId\] \}\)/);
   assert.doesNotMatch(source, /queryKey: \['recently-viewed', limit\]/);
 });
+
+test("ContinueBrowsing discards delayed history reads after the authenticated identity changes", () => {
+  const source = read("../components/product/ContinueBrowsing.tsx");
+  assert.match(source, /async function isCurrentHistoryUser\(expectedUserId: string\)/);
+  assert.match(source, /supabase\.auth\.getSession\(\)/);
+  assert.match(source, /if \(!\(await isCurrentHistoryUser\(expectedUserId\)\)\) return \[\]/);
+  assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
+  assert.match(source, /never refresh a stale query after an account switch/);
+});
