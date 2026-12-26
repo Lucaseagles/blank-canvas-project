@@ -592,12 +592,12 @@ for (const viewport of viewports) {
   test.describe(`RUBI consumer navigation — ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
 
-    test("consumer can reach Store, Search and History without seeing Master controls", async ({ page }) => {
+    test("consumer can reach all 14 destinations including Comprar without seeing Master controls", async ({ page }) => {
       await signIn(page, "CONSUMER", "/feed");
       await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
       const menu = page.getByRole("dialog");
       await expect(menu).toBeVisible();
-      for (const label of [/Feed/, /Achadinhos/, /RUBI Store/, /Buscar/, /Categorias/, /Ofertas/, /Seu interesse/, /Vídeos/, /Alertas/, /Favoritos/, /Histórico/, /Meus Cupons/, /Meu perfil/]) {
+      for (const label of [/Comprar/, /Feed/, /Achadinhos/, /RUBI Store/, /Buscar/, /Categorias/, /Ofertas/, /Seu interesse/, /Vídeos/, /Alertas/, /Favoritos/, /Histórico/, /Meus Cupons/, /Meu perfil/]) {
         await expect(menu.getByRole("link", { name: label })).toBeVisible();
       }
       await expect(menu.getByText("Centro de Comando")).toHaveCount(0);
