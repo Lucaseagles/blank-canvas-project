@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const fixture = readFileSync(new URL("../../scripts/rubi-local-marketplace-feed-fixture.mjs", import.meta.url), "utf8");
 const smoke = readFileSync(new URL("../../scripts/rubi-local-marketplace-feed-audit-smoke.sql", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../../.github/workflows/rubi-local-authenticated-e2e.yml", import.meta.url), "utf8");
+const e2e = readFileSync(new URL("../../scripts/rubi-local-authenticated.e2e.spec.mjs", import.meta.url), "utf8");
 
 test("Marketplace Feed fixture is local-only and creates products through the audited Owner RPC", () => {
   assert.match(fixture, /\["127\.0\.0\.1", "localhost", "::1"\]/);
@@ -36,4 +37,6 @@ test("authenticated local workflow seeds, proves and always cleans the Marketpla
   assert.match(workflow, /rubi-local-marketplace-feed-fixture\.mjs seed/);
   assert.match(workflow, /rubi-local-marketplace-feed-audit-smoke\.sql/);
   assert.match(workflow, /if: always\(\)[\s\S]*?rubi-local-marketplace-feed-fixture\.mjs cleanup/);
+  assert.match(e2e, /consumer Feed preserves current cards through a transient failure and recovers on retry/);
+  assert.match(e2e, /supabase\.auth\.refreshSession\(\)/);
 });
