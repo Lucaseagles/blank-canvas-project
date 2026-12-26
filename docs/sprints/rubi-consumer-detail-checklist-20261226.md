@@ -1,0 +1,334 @@
+# RUBI Eagles — checklist operacional de fechamento do consumidor final
+**Data de abertura:** 26/12/2026  
+**PR central:** #503 — branch `sprint/consumer-100-closeout-20261224`  
+**Regra:** este documento é o índice único de trabalho. Fechar um item significa apresentar evidência verificável; não basta existir componente, PR aberta ou workflow verde isolado.
+
+## Como usar (sempre igual)
+Cada linha recebe um destes estados:
+- [ ] **Pendente** — ainda não auditado ou não implementado.
+- [~] **Parcial** — existe uma parte, mas falta requisito, teste, revisão ou integração.
+- [x] **Fechado** — implementação + teste adequado + revisão independente quando aplicável + integração na `main` + revalidação no SHA integrado.
+- **N/A** só com justificativa e aprovação registrada na PR #503.
+
+Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo, conferir o código canônico e os dados/RLS, corrigir a lacuna na PR filha apropriada, testar, revisar e atualizar este checklist. Não marcar [x] por CI verde de branch. Guardar para cada fechamento: PR, SHA, teste/execução, revisão e SHA da main. Itens dependentes ficam bloqueados até o pai fechar.
+
+**Limites permanentes**
+- Escopo imediato: consumidor final. Lojista, parceiros e Shadow Master não bloqueiam, salvo integridade compartilhada.
+- Sem merge na main sem autorização explícita da usuária; sem escrita em produção.
+- Sem duplicar rota, componente, tabela, RPC, editor, importador ou catálogo. Estender o canônico quando possível.
+- `products` (Marketplace/Achadinhos) e `hub_products` (RUBI Store) são catálogos distintos; não inferir correspondência por UUID/título.
+- Kairos é checkout externo. Clique, redirect, UTM ou intenção não provam venda/pagamento. Importação CSV manual e evidência externa devem permanecer explícitas.
+- Demonstrações devem ser identificadas como demonstração; nunca inventar vendas, estoque, avaliações, descontos, frete, cupom ou prova social.
+- ChatGPT atua nesta conversa como operador editorial manual; não presumir API paga, integração automática nem envio de dados privados.
+- Nunca compartilhar PII, credenciais/tokens, dados privados de pedido/consumidor ou custo/preço de fornecedor.
+
+## Painel de execução
+| Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
+|---|---:|---|---|---|---|
+| 01 Início e navegação | Principal | [~] | #513 | 3 workflows verdes no SHA consultado | Review independente, visual e jornada completa |
+| 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
+| 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
+| 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
+| 05 Marketplace e Achadinhos | Principal | [ ] | A mapear | Importador canônico existente | Catálogo, origem, links, vídeo, filtros e segurança |
+| 06 RUBI Eagles Store | Principal | [ ] | A mapear | Importador canônico `hub_products` | Catálogo, vitrine, produto, preço/estoque confiáveis e pré-checkout |
+| 07 Favoritos e histórico | Principal | [ ] | #505/#506 a reconciliar | — | Persistência, isolamento, idempotência e UX |
+| 08 Compras e acompanhamento | Principal | [~] | #517 | 4 workflows verdes no SHA consultado | Provar estados sem confundir intenção com pagamento |
+| 09 Cupons, benefícios e campanhas | Principal | [ ] | A mapear | — | Regras, validade, elegibilidade, transparência e não duplicação |
+| 10 Notificações e alertas | Principal | [~] | #507–#510/#512 | PRs existentes a reconciliar | Preferências, preço-alvo, persistência, leitura, concorrência |
+| 11 RUBI Connect, mensagens e suporte | Principal | [~] | #511 + lacuna a abrir | Suporte global e persistência existentes | Conversa comprador-vendedor contextual, identidade e handoff |
+| 12 Perfil, identidade e selos | Principal | [~] | A mapear | Perfil e preferências existentes | Selos reais, identidade do vendedor, privacidade e edição |
+| 13 Ativação e progresso do consumidor | Principal | [~] | A mapear | XP/missões/indicação existentes | Regras, antifraude, candidatura, aprovação e histórico |
+| 14 Personalização e continuidade | Principal | [~] | #514/#515 | Coordenador de sessão e personalização existentes | Preferências, anti-repetição, falhas e troca de conta |
+| 15 Privacidade, segurança e acessibilidade | Principal | [~] | #516 | 4 workflows verdes no SHA consultado | Review, RLS ponta a ponta, consentimentos, teclado/leitor |
+| 16 Autenticação e sessão | Gate transversal | [~] | #514/#515 | Coordenador de identidade em #514 | Teste integrado same-user, A→B, logout, unmount |
+| 17 Confiança, segurança e moderação | Gate transversal | [ ] | A mapear | — | Denúncia, bloqueio, revisão, abuso, conteúdo e seller trust |
+| 18 Entrega, pós-venda e direitos | Gate transversal | [ ] | A mapear | — | Status de entrega, devolução, cancelamento, suporte e limites externos |
+| 19 Compartilhamento e aquisição | Gate transversal | [~] | A mapear | Share Studio encontrado | Schema, templates, configuração, histórico e links seguros |
+| 20 Desempenho e resiliência | Gate transversal | [~] | #513–#515 | Workflows de integração/E2E em branches | Métricas, rede lenta, retry, concorrência e dispositivos |
+| 21 Localização, moeda e regras regionais | Gate transversal | [ ] | A mapear | — | BRL, locale, endereço/CEP quando aplicável, regras regionais |
+| 22 Governança e observabilidade | Gate transversal | [~] | #503/#516/#517 | Auditorias e workflows existentes | Logs seguros, rastreabilidade, rollback e alertas |
+| 23 Crescimento e relacionamento | Gate transversal | [~] | A mapear | Convite/indicação existente | Preferências, frequência, opt-out, retenção e transparência |
+| 24 Direitos autorais, licenças e mídia | Gate transversal | [ ] | A mapear | — | Origem, licença, consentimento, remoção e prova de autorização |
+| 25 Voz do consumidor, avaliações e qualidade percebida | Gate transversal | [~] | #516 | Privacidade/prova social em branch | Avaliações verificadas, denúncia, moderação e transparência |
+
+## Checklist detalhado por pilar
+
+### 01 — Início e navegação
+- [ ] Home abre corretamente para consumidor autenticado e visitante permitido.
+- [ ] Onboarding termina na Home/Feed; não solicita login repetidamente.
+- [ ] Navegação para Feed, Vídeos, RUBI Store, Achadinhos, Busca, Categorias, Favoritos, Histórico, Perfil e suporte.
+- [ ] Estado ativo, voltar, deep link, refresh e rota inexistente funcionam.
+- [ ] Retomar navegação/continue browsing usa a implementação canônica.
+- [ ] Conteúdo demonstrativo é rotulado; nenhuma métrica fictícia é apresentada como real.
+- [ ] Mobile, tablet e desktop sem sobreposição, corte ou rolagem horizontal indevida.
+- [ ] Teclado, foco, leitor de tela, contraste e reduced-motion verificados.
+
+### 02 — Feed e descoberta
+- [ ] Feed carrega produtos elegíveis do catálogo correto (`products`).
+- [ ] Cards mostram título, imagem, preço/origem e CTA com dados verdadeiros.
+- [ ] Estado loading, vazio legítimo, erro e retry são distintos.
+- [ ] Falha de sinais auxiliares não esconde catálogo elegível.
+- [ ] Falha de fonte essencial não é apresentada como Feed vazio.
+- [ ] Personalização respeita preferências e consentimentos.
+- [ ] Anti-repetição/reapresentação respeita histórico e limites.
+- [ ] Prova social/afinidade só aparece com lastro e política aprovada.
+- [ ] Troca de usuário, refresh de token, logout e resposta obsoleta não vazam dados.
+- [ ] Feed preserva cards em TOKEN_REFRESHED da mesma identidade.
+- [ ] Teste real do componente montado com resposta A→B atrasada.
+- [ ] Cards, carrosséis, imagens e CTAs homologados em mobile/desktop.
+
+### 03 — Busca e categorias
+- [ ] Busca por nome, termo, marca e categoria com normalização.
+- [ ] Filtros, ordenação e paginação/scroll coerentes.
+- [ ] Sugestões, recentes e limpar histórico conforme privacidade.
+- [ ] Estado sem resultados, erro, retry e loading.
+- [ ] Categorias/subcategorias sem duplicação ou rotas concorrentes.
+- [ ] Marketplace e RUBI Store mantêm catálogo e origem separados.
+- [ ] Links e parâmetros são validados; nenhum destino malicioso.
+- [ ] Acessibilidade e responsividade testadas.
+
+### 04 — Vídeos e Stories
+- [ ] Feed/lista de vídeos carrega conteúdo autorizado e ativo.
+- [ ] Stories têm criação/revisão/publicação e expiração conforme regra definida.
+- [ ] Associação vídeo↔produto preserva ID e tipo de catálogo.
+- [ ] CTA leva ao produto correto e informa origem/plataforma.
+- [ ] Upload/link externo valida HTTPS, domínio, formato e disponibilidade.
+- [ ] Direitos autorais, licença, autorização de imagem/voz e remoção documentados.
+- [ ] Moderação, denúncia e conteúdo indisponível tratados.
+- [ ] Reprodução acessível, legendas quando disponíveis, pausa e reduced-motion.
+- [ ] Conteúdo demonstrativo identificado e sem falsa prova de venda.
+
+### 05 — Marketplace e Achadinhos
+- [ ] Produtos externos exibem marketplace/origem claramente.
+- [ ] Link de afiliado/externo validado e direcionado ao destino esperado.
+- [ ] Não promete checkout RUBI quando a compra ocorre fora.
+- [ ] Importador canônico `products` reaproveitado; sem terceiro importador.
+- [ ] CSV valida cabeçalhos, limite, categoria, marketplace, preço, URL e duplicatas.
+- [ ] Importação cria rascunho; não publica automaticamente.
+- [ ] IDs/origem/UTM e associação de mídia preservados.
+- [ ] Estoque, frete, cupom, desconto e avaliações não são inventados.
+- [ ] Segurança contra CSV malformado, fórmula, HTML/script e URL maliciosa.
+- [ ] Filtros, categorias, busca, vídeo e favoritos funcionam.
+
+### 06 — RUBI Eagles Store
+- [ ] Catálogo `hub_products` permanece separado de `products`.
+- [ ] Vitrine, banners, campanhas e categorias mostram apenas conteúdo aprovado.
+- [ ] Página de produto mostra detalhes, preço, disponibilidade e condições verificadas.
+- [ ] Importador canônico de fornecedor cria rascunho inativo/não verificado/sem checkout.
+- [ ] Custo, atacado, margem e dados de fornecedor nunca vazam ao consumidor ou ao ChatGPT.
+- [ ] Alteração de preço/estoque exige permissão, validação e auditoria.
+- [ ] Pré-checkout respeita produto, Owner, elegibilidade e permissões.
+- [ ] Bump/cross-sell/down-sell só aparecem quando aprovados e válidos.
+- [ ] Preview de página e CTA mobile/desktop homologados.
+
+### 07 — Favoritos e histórico
+- [ ] Favoritar/desfavoritar idempotente e com feedback.
+- [ ] Persistência vinculada ao usuário e protegida por RLS.
+- [ ] Marketplace e Store guardam tipo/ID sem colisão.
+- [ ] Visitados/histórico respeitam consentimento e retenção.
+- [ ] Remover item, limpar histórico e estados vazios.
+- [ ] Sincronização entre dispositivos e sessão.
+- [ ] Falha/retry/offline sem duplicação.
+- [ ] Testes de concorrência, isolamento A/B e acessibilidade.
+
+### 08 — Compras e acompanhamento
+- [ ] Diferenciar clique, intenção, pré-checkout, declaração, confirmação externa e pagamento.
+- [ ] Nunca tratar redirect, UTM ou abertura de checkout como venda.
+- [ ] Kairos permanece externo; RUBI não afirma controlar pagamento após redirecionamento.
+- [ ] Popup de confirmação é declaração do consumidor, não prova bancária.
+- [ ] Importação manual de CSV Kairos tem origem, data, deduplicação e auditoria.
+- [ ] Estados aguardando evidência, confirmado, cancelado/estornado conforme fonte confiável.
+- [ ] Histórico e detalhes sem expor dados privados a terceiros.
+- [ ] Acesso/alteração protegido por Owner e permissões adequadas.
+- [ ] Testes para duplicidade, CSV inválido, rollback e auditoria atômica.
+
+### 09 — Cupons, benefícios e campanhas
+- [ ] Cupom tem origem, validade, regras e condições verificáveis.
+- [ ] Elegibilidade e limites aplicados no servidor.
+- [ ] Cupom expirado/inválido/indisponível tem mensagem clara.
+- [ ] Campanhas sazonais têm período, público e aprovação.
+- [ ] Não inventar frete grátis, desconto, escassez ou estoque.
+- [ ] Benefícios não conflitam entre marketplace externo e Store.
+- [ ] Histórico/auditoria de alterações e rollback.
+- [ ] Preview responsivo antes da publicação.
+
+### 10 — Notificações e alertas
+- [ ] Preferências por tipo/canal/frequência e consentimento.
+- [ ] Alertas de preço só com preço-alvo e fonte válida.
+- [ ] Persistência, lido/não lido, exclusão e histórico.
+- [ ] Deduplicação, idempotência, retry e concorrência.
+- [ ] Não enviar notificações após opt-out.
+- [ ] Deep link leva ao produto certo e valida catálogo.
+- [ ] Estados de permissão do navegador/dispositivo.
+- [ ] Acessibilidade e testes entre sessões/dispositivos.
+
+### 11 — RUBI Connect, mensagens e suporte
+- [ ] Manter uma única bolha global de suporte RUBI.
+- [ ] Separar suporte/FAQ/IA/WhatsApp de mensagens comprador↔vendedor.
+- [ ] “Falar com vendedor” na página do produto e contexto da compra.
+- [ ] Conversa identifica vendedor e tipo: afiliado, parceiro, influenciador, expert ou admin RUBI.
+- [ ] Perguntas sobre produto, quantidade, personalização, disponibilidade e pedido.
+- [ ] Transferência/encaminhamento autorizado, com histórico e responsável visível.
+- [ ] Isolamento de conversas por usuário e autorização no servidor/RLS.
+- [ ] Troca de conta/logout/unmount invalida respostas assíncronas.
+- [ ] Falha, retry, bloqueio, denúncia e encerramento tratados.
+- [ ] Notificações de mensagem com preferências e estado lido.
+- [ ] Mobile/desktop, teclado, foco e leitor de tela.
+
+### 12 — Perfil, identidade e selos
+- [ ] Nome, foto, dados editáveis e validação.
+- [ ] Preferências, privacidade, consentimento e exclusão conforme política.
+- [ ] Selos refletem critérios reais e auditáveis.
+- [ ] Diferenciar comprador, afiliado, parceiro, influenciador, expert e vendedor admin.
+- [ ] Não atribuir selo/autoridade sem aprovação.
+- [ ] Vitrine pública controla o que é exibido.
+- [ ] Sessão e dados pessoais isolados entre contas.
+- [ ] Estados de conta e suporte claros.
+
+### 13 — Ativação e progresso do consumidor
+- [ ] XP/pontos têm eventos elegíveis, limites e idempotência.
+- [ ] Missões, metas, níveis e badges têm critérios transparentes.
+- [ ] Não premiar evento duplicado, fraudulento ou não confirmado.
+- [ ] Indicação/referral preserva atribuição e regras aprovadas.
+- [ ] Convite para parceiro/afiliado é candidatura, não aprovação automática.
+- [ ] Estados candidatura: rascunho, enviada, em análise, aprovada, recusada, suspensa.
+- [ ] Histórico, recurso e comunicação de decisão.
+- [ ] Ranking respeita privacidade, opt-out e critérios verificáveis.
+
+### 14 — Personalização e continuidade
+- [ ] Preferências explícitas e sinais comportamentais com finalidade definida.
+- [ ] Opt-out interrompe o uso de sinal correspondente.
+- [ ] Recomendações explicáveis e sem atributos sensíveis.
+- [ ] Anti-repetição e fallback sem degradar catálogo.
+- [ ] Persistência e isolamento por usuário.
+- [ ] Troca de identidade não carrega estado anterior.
+- [ ] Falhas auxiliares degradam com segurança; essenciais são visíveis.
+- [ ] Limites e desempenho sob volume e rede lenta.
+
+### 15 — Privacidade, segurança e acessibilidade
+- [ ] Inventário de dados, finalidade, retenção e consentimento.
+- [ ] RLS, grants e RPCs revisados; SECURITY DEFINER auditada.
+- [ ] Nenhuma credencial/token em cliente, log ou pacote editorial.
+- [ ] Dados mínimos em analytics e eventos.
+- [ ] Exclusão/retificação/exportação conforme escopo e política.
+- [ ] Teclado, foco visível, nomes acessíveis, contraste e leitor de tela.
+- [ ] Zoom, texto ampliado, alvos de toque e orientação.
+- [ ] Reduced-motion e ausência de animação repetitiva obrigatória.
+- [ ] Testes mobile/desktop e navegação sem mouse.
+
+### 16 — Autenticação e sessão (gate)
+- [ ] Onboarding, confirmação de e-mail e retorno ao destino original.
+- [ ] Sessão persistente sem login repetido.
+- [ ] Refresh de token não apaga estado da mesma conta.
+- [ ] Troca A→B limpa dados privados de A.
+- [ ] Logout e expiração limpam estado.
+- [ ] Respostas antigas não atualizam UI nem persistem para outra conta.
+- [ ] Quatro perfis e permissões testados em mobile/desktop.
+- [ ] Rota protegida e deep link testados.
+
+### 17 — Confiança, segurança e moderação (gate)
+- [ ] Denunciar produto, vídeo, Story, perfil, mensagem e avaliação.
+- [ ] Bloqueio/ocultação e revisão com trilha de auditoria.
+- [ ] Prevenção de spam, abuso, fraude e manipulação de avaliações.
+- [ ] Critérios de vendedor/conteúdo confiável transparentes.
+- [ ] Remoção, contestação e reincidência tratados.
+- [ ] Não publicar alegações sem fonte.
+
+### 18 — Entrega, pós-venda e direitos (gate)
+- [ ] Identificar quem vende e quem entrega.
+- [ ] Status de envio/rastreio só com fonte confiável.
+- [ ] Cancelamento, devolução, troca e reembolso com orientação clara.
+- [ ] Não prometer prazo/garantia não comprovados.
+- [ ] Atendimento contextual e histórico.
+- [ ] Diferenciar marketplace externo de operação RUBI Store.
+- [ ] Limites de controle pós-checkout explícitos.
+
+### 19 — Compartilhamento e aquisição (gate)
+- [ ] Reutilizar Share Studio e estruturas canônicas.
+- [ ] Verificar schema de `share_templates`, `share_card_config` e `share_history`.
+- [ ] Links, UTMs e atribuição com origem preservada.
+- [ ] Preview e personalização aprovados pelo Owner.
+- [ ] Compartilhamento acessível e sem dados pessoais indevidos.
+- [ ] Auditoria, versionamento e rollback.
+- [ ] Não criar segundo editor/gerador/tabela sem prova de lacuna.
+
+### 20 — Desempenho e resiliência (gate)
+- [ ] Orçamento de carregamento e imagens responsivas.
+- [ ] Rede lenta/offline, timeout, retry e cancelamento.
+- [ ] Concorrência e respostas fora de ordem.
+- [ ] Paginação/limites sem consultas excessivas.
+- [ ] Falhas parciais com fallback seguro.
+- [ ] E2E mobile/desktop e quatro perfis.
+- [ ] Logs e métricas sem PII.
+- [ ] Teste de regressão no SHA integrado.
+
+### 21 — Localização, moeda e regras regionais (gate)
+- [ ] Português brasileiro consistente.
+- [ ] BRL, separadores, arredondamento e exibição de preço.
+- [ ] Datas, horários e fusos sem ambiguidade.
+- [ ] CEP/endereço somente quando necessário e autorizado.
+- [ ] Regras regionais de disponibilidade, entrega e campanha.
+- [ ] Links externos e termos localizados.
+
+### 22 — Governança e observabilidade (gate)
+- [ ] Eventos auditáveis para operações sensíveis.
+- [ ] Logs sem segredos/PII e com correlação útil.
+- [ ] Alertas para falhas relevantes.
+- [ ] Rollback testado em ambiente descartável.
+- [ ] Replay de migrations e schema snapshot.
+- [ ] RLS/grants e SECURITY DEFINER verificados.
+- [ ] Read-only na produção; sem migrações ou DML de auditoria.
+- [ ] Evidência ligada a SHA, execução e ambiente.
+
+### 23 — Crescimento e relacionamento (gate)
+- [ ] Preferências e frequência de comunicação.
+- [ ] Opt-out respeitado em todos os canais.
+- [ ] Indicação sem promessa de comissão não aprovada.
+- [ ] Conteúdo e campanhas segmentados por finalidade válida.
+- [ ] Retenção e reativação sem assédio.
+- [ ] Métricas não fabricadas e atribuição auditável.
+
+### 24 — Direitos autorais, licenças e mídia (gate)
+- [ ] Origem de imagem/vídeo/texto registrada.
+- [ ] Licença, autorização e prazo de uso conhecidos.
+- [ ] Consentimento para imagem/voz quando aplicável.
+- [ ] Música e material de terceiros liberados.
+- [ ] Procedimento de denúncia, retirada e substituição.
+- [ ] Metadados de licença preservados em importação/exportação.
+- [ ] ChatGPT não inventa autorização nem remove marca d'água.
+
+### 25 — Voz do consumidor, avaliações e qualidade (gate)
+- [ ] Avaliação vinculada a compra/experiência verificável quando declarada como verificada.
+- [ ] Identificar avaliação não verificada sem sugerir compra confirmada.
+- [ ] Moderação, denúncia e resposta.
+- [ ] Prevenir duplicidade, incentivo indevido e manipulação.
+- [ ] Média/contagem calculada de fonte válida.
+- [ ] Opt-out/remoção e política de retenção.
+- [ ] Pesquisa de satisfação e feedback acessíveis.
+- [ ] Prova social não se confunde com avaliação.
+
+## Registro obrigatório de fechamento (copiar para cada subitem)
+| Campo | Valor |
+|---|---|
+| Pilar/subitem | |
+| Implementação canônica / caminho | |
+| PR e branch | |
+| SHA testado | |
+| Testes (nome + execução + resultado) | |
+| Revisão independente | |
+| SHA integrado na main | |
+| Revalidação na main | |
+| Resultado | Pendente / Parcial / Fechado |
+| Risco residual / rollback | |
+
+## Regras de pontuação
+1. Os 15 pilares principais recebem a pontuação oficial definida na matriz central; os 10 gates transversais são critérios obrigatórios de liberação e não recebem peso duplicado.
+2. Subitem [x] só conta como fechado depois de integração e revalidação na `main`.
+3. Um pilar só fecha quando todos os subitens aplicáveis estiverem [x] ou N/A justificado e aprovado.
+4. A nota global só é calculada quando todos os subitens estiverem inventariados e reconciliados com a matriz oficial; mostrar separadamente implementação em branch, validação e integração.
+5. Nenhuma aprovação automática: autorização da usuária continua necessária para merge.
+
+## Histórico de rodadas
+| Data | Pilar trabalhado | Itens fechados nesta rodada | Evidência/PR/SHA | Próximo passo |
+|---|---|---:|---|---|
+| 26/12/2026 | Estrutura inicial do checklist | 0 | PR #503 | Iniciar pilar 01 e seguir sequencialmente |
