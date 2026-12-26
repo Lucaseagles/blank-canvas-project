@@ -640,6 +640,11 @@ for (const viewport of viewports) {
       await expect(page).toHaveURL((url) => url.pathname === "/profile");
       await page.goForward();
       await expect(page).toHaveURL((url) => url.pathname === "/history");
+
+      await page.goto("/comprar");
+      await page.waitForLoadState("networkidle");
+      await expect(page).toHaveURL((url) => url.pathname === "/comprar");
+      await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
     });
   });
 }
