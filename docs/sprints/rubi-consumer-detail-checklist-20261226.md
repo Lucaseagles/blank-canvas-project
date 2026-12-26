@@ -451,3 +451,9 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Histórico visível no menu não prova autorização: continua condicionado ao Pilar 07 e à confirmação RLS.
 - No momento desta atualização, não havia workflow associado ao HEAD final `c82b038f60431a9d04d3d59e8dc0fa2d005cd711` e não havia review registrada; PR #519 permanece Draft. A tentativa de executar teste local por download falhou por indisponibilidade de DNS; não declarar teste executado localmente.
 - Aceite pendente: CI same-head, revisão independente, teste comportamental montado com promises A→B/logout/unmount, validação de menus/links em mobile/desktop, teclado/foco/leitor/contraste e reduced-motion.
+
+
+### Atualização de CI — PR #519
+- Nova consulta em 26/12/2026 para HEAD `c82b038f60431a9d04d3d59e8dc0fa2d005cd711`: Four Profiles E2E pending; Consumer Demo Homologation in_progress; Hub V1 integration QA in_progress; Sprint 33 QA in_progress.
+- Ainda não há conclusões same-head; aguardar todos terminarem e investigar qualquer falha. Reviews continuam vazias no momento da consulta.
+- A tentativa de execução local não pôde baixar arquivos do GitHub por falha DNS; isso não é falha do teste, mas significa que nenhum resultado local independente foi obtido nesta sessão.
