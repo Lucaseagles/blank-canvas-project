@@ -130,3 +130,33 @@ test("Feed retry reuses the auth lifecycle instead of recreating its identity co
  assert.match(feed,/\}, \[fetchFeed\]\);/);
  assert.doesNotMatch(feed,/\}, \[fetchFeed, retryCount\]\);/);
 });
+
+test("Personalized feed distinguishes catalog failures from auxiliary degradation",()=>{
+ const fn=read("./personalization.functions.ts");
+ assert.match(fn,/error: preferencesError[\s\S]*?using non-personalized discovery/);
+ assert.match(fn,/error: shownError[\s\S]*?anti-repeat is temporarily degraded/);
+ assert.match(fn,/const \{ data, error \} = await query;[\s\S]*?if \(error\) throw error/);
+ assert.match(fn,/error: historyWriteError[\s\S]*?anti-repeat is temporarily degraded/);
+ assert.match(fn,/error: affinityError[\s\S]*?products will render without affinity labels/);
+ assert.match(fn,/affinityThreshold = Number\(proofConfig\?\.content_affinity_threshold \?\? 70\)/);
+ assert.match(fn,/Unable to load personalized consumer feed:[\s\S]*?throw error/);
+ assert.doesNotMatch(fn,/return \[\];/);
+});
+test("Consumer home distinguishes feed loading, failure, empty and populated states",()=>{
+ const home=read("../routes/index.tsx");
+ assert.match(home,/productsPending/);
+ assert.match(home,/productsFailed/);
+ assert.match(home,/retryProducts/);
+ assert.match(home,/Novas descobertas estarão disponíveis em breve/);
+});
+test("Feed fallback excludes recently shown products before intentional recycle",()=>{
+ const fn=read("./personalization.functions.ts");
+ const fallbackStart=fn.indexOf("// Search the full active catalog for unseen products first.");
+ const recycleStart=fn.indexOf("// Only recycle a previously shown item",fallbackStart);
+ assert.ok(fallbackStart>=0 && recycleStart>fallbackStart);
+ const unseenPass=fn.slice(fallbackStart,recycleStart);
+ assert.match(unseenPass,/fallbackQuery = fallbackQuery\.not\("id", "in"/);
+ assert.match(unseenPass,/fallbackQuery\.limit\(limit\)/);
+ assert.match(unseenPass,/if \(!used\.has\(product\.id\)\)/);
+ assert.match(unseenPass,/used\.add\(product\.id\)/);
+});
