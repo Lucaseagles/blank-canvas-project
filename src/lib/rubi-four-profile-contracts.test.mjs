@@ -55,6 +55,7 @@ test("Personalized feed distinguishes catalog failures from auxiliary degradatio
  assert.match(fn,/const \{ data, error \} = await query;[\s\S]*?if \(error\) throw error/);
  assert.match(fn,/error: historyWriteError[\s\S]*?anti-repeat is temporarily degraded/);
  assert.match(fn,/error: affinityError[\s\S]*?products will render without affinity labels/);
+ assert.match(fn,/affinityThreshold = Number\(proofConfig\?\.content_affinity_threshold \?\? 70\)/);
  assert.match(fn,/Unable to load personalized consumer feed:[\s\S]*?throw error/);
  assert.doesNotMatch(fn,/return \[\];/);
 });
