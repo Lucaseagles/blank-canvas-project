@@ -31,7 +31,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
 | 05 Marketplace e Achadinhos | Principal | [ ] | A mapear | Importador canônico existente | Catálogo, origem, links, vídeo, filtros e segurança |
 | 06 RUBI Eagles Store | Principal | [ ] | A mapear | Importador canônico `hub_products` | Catálogo, vitrine, produto, preço/estoque confiáveis e pré-checkout |
-| 07 Favoritos e histórico | Principal | [~] | #505/#506 + #513 | Main tem policy SELECT `auth.uid() = user_id`, policy Owner preservada e smoke PostgreSQL; cache ContinueBrowsing inclui userId e observa auth state; #513 HEAD `f156290` adiciona teste A→B dentro da mesma SPA/QueryClient (QA queued) | Aguardar E2E/build same-head da nova prova, confirmar query B sem item A e retorno de A no mesmo QueryClient; logout/unmount, favoritos/histórico ponta a ponta, persistência, idempotência e UX |
+| 07 Favoritos e histórico | Principal | [~] | #505/#506 + #513 | Main tem policy SELECT `auth.uid() = user_id`, policy Owner preservada e smoke PostgreSQL; cache ContinueBrowsing inclui userId e observa auth state; #513 HEAD `fa20590d` corrige parsing do teste A→B→A na mesma SPA/QueryClient; CI reexecutando (3 workflows in progress) | Aguardar E2E/build same-head da nova prova, confirmar query B sem item A e retorno de A no mesmo QueryClient; logout/unmount, favoritos/histórico ponta a ponta, persistência, idempotência e UX |
 | 08 Compras e acompanhamento | Principal | [~] | #517 | 4 workflows verdes no SHA consultado | Provar estados sem confundir intenção com pagamento |
 | 09 Cupons, benefícios e campanhas | Principal | [ ] | A mapear | — | Regras, validade, elegibilidade, transparência e não duplicação |
 | 10 Notificações e alertas | Principal | [~] | #507–#510/#512 | PRs existentes a reconciliar | Preferências, preço-alvo, persistência, leitura, concorrência |
@@ -556,3 +556,9 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Dependência correta: primeiro revisar e estabilizar #514; depois rebase/sincronizar #515 sobre HEAD atual de #514 e rodar todos os checks no novo SHA, preservando ambas as mudanças. Não integrar branches divergentes nem considerar #515 pronto.
 - Lacunas comuns ainda abertas: teste de componente montado para eventos INITIAL_SESSION/TOKEN_REFRESHED/A→B/logout, resposta atrasada de A após B, retry e unmount; teste de UI distinguindo erro de backend, vazio real e falha auxiliar; mobile/tablet/desktop, teclado, leitor de tela e reduced-motion; review independente.
 - Ambas as PRs Draft, sem reviews independentes e sem merge. Feed permanece [~].
+
+## Correção de parsing e reexecução same-head — PR #513 (26/12/2026)
+- O SHA `f156290c` falhou em ESLint e no E2E porque a asserção de URL na linha 315 do `scripts/rubi-local-authenticated.e2e.spec.mjs` continha uma expressão regular inválida (`Invalid regular expression flag`). O erro impediu o Playwright de executar a suíte; não constitui evidência de falha funcional do cache.
+- Correção registrada em `fa20590d4330d8ec916cc719703ecdffb3ff1277`: comparação explícita `new URL(url).pathname === "/"`.
+- CI do SHA corrigido foi disparado: `RUBI Local Authenticated E2E — Four Profiles` run `51990455879`; `Sprint 33 QA` run `51990455899`; `Hub V1 integration QA` run `51990455887`. Na última consulta, os três estavam em execução. Resultados antigos não são reaproveitados.
+- A PR continua Draft, sem review independente e sem merge. O teste só será considerado comprovado após o E2E same-head passar e o artefato confirmar A→B→A sem reload, com o mesmo QueryClient.
