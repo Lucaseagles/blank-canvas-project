@@ -4,7 +4,7 @@ select set_config('rubi.qa.master_id', :'master_id', true);
 select set_config('rubi.qa.non_owner_id', :'non_owner_id', true);
 select set_config('rubi.qa.category_id', :'category_id', true);
 select set_config('rubi.qa.marketplace_id', :'marketplace_id', true);
-create temporary table rubi_qa_created_product(id uuid primary key);
+create temporary table rubi_qa_temp_schema_bootstrap(id integer);
 create function pg_temp.rubi_qa_reject_product_audit() returns trigger
 language plpgsql as $fn$
 begin
@@ -27,8 +27,7 @@ begin
 end
 $grants$;
 
-insert into rubi_qa_created_product
-select (public.rubi_manage_catalog_product_audited(
+select set_config('rubi.qa.created_product_id', (public.rubi_manage_catalog_product_audited(
   'save', null,
   jsonb_build_object(
     'title','RUBI QA transaction success fixture',
@@ -41,13 +40,13 @@ select (public.rubi_manage_catalog_product_audited(
     'marketplace_id',current_setting('rubi.qa.marketplace_id')
   ),
   current_setting('rubi.qa.master_id')::uuid
-)->>'id')::uuid;
+)->>'id'), true);
 
 do $owner_audit$
 declare
   v_id uuid;
 begin
-  select id into v_id from rubi_qa_created_product;
+  v_id:=current_setting('rubi.qa.created_product_id')::uuid;
   if not exists(select 1 from public.products where id=v_id and status='active') then
     raise exception 'Owner RPC did not create the expected active Marketplace product';
   end if;
