@@ -69,8 +69,7 @@ export function createSupportConversationPersister(
       const user = await dependencies.getUser();
       // Never attach work started by one identity to whichever account is current later.
       if (!expectedUserId || !user || user.id !== expectedUserId) {
-        conversationId = null;
-        conversationOwnerId = null;
+        // A stale operation must not mutate the shared conversation pointer for a newer session.
         return false;
       }
       if (conversationOwnerId !== user.id) {
