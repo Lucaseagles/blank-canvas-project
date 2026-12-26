@@ -69,7 +69,7 @@ test("referral Social Proof requires both participants to allow sharing", () => 
 
 test("aggregated counters use a server-only RPC that applies the Social Proof opt-out", () => {
   const api = read("./social-proof.functions.ts");
-  const sql = read("../../supabase/migrations/20261226120000_rubi_social_proof_aggregate_optout.sql");
+  const sql = read("../../supabase/migrations/20261226123000_rubi_social_proof_aggregate_optout.sql");
   const aggregator = api.slice(api.indexOf("export const getAggregatedSocialProof"));
   assert.match(aggregator, /rpc\("rubi_get_aggregated_social_proof_counts"/);
   assert.doesNotMatch(aggregator, /from\("analytics_events"\)/);
