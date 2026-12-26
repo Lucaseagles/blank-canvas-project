@@ -425,3 +425,9 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Confirmado: textos não consumer-first em Navbar: rótulo autenticado “Operador” e “Perfil Neural”; em `auth.tsx`, cabeçalho “Verificação de Identidade”, “Acesse o motor de descoberta” e placeholder `operator@system.io`. Ajustar microcopy para linguagem de consumidor sem alterar nomes internos de roles, audience ou permissões. Revisar também mensagens/toasts de login.
 - A Navbar atual carrega favoritos/notificações por intervalo de 30 segundos; falta testar erro, sessão expirada, loading, troca de usuário, unmount e prevenção de resultados atrasados. Não declarar contadores confiáveis sem confirmar isolamento e estados.
 - Estado do Pilar 01 permanece [~]. Inspeção de código não substitui teste montado, navegação por teclado/leitor, inspeção visual responsiva e validação de deep link/refresh/back.
+
+
+## Pilar 01 — destinos canônicos confirmados
+- Busca: rota existente `/search` (arquivo `src/routes/search.tsx`); Vídeos: `/videos`; Histórico: `/history` (`src/routes/history.tsx`); RUBI Store: `/hub-shop` (`src/routes/hub-shop.tsx`). Logo, o problema identificado na Navbar é de descoberta/visibilidade, não ausência dessas rotas. Não criar aliases nem rotas paralelas.
+- A Home já aponta para `/hub-shop` e `/search`; revisar consistência de rótulos e links no menu desktop/mobile e manter destino canônico.
+- Histórico segue com risco de autorização/RLS separado no Pilar 07; tornar o link visível não significa que o conteúdo esteja autorizado ou funcional para consumidor comum. Validar policy e estados de erro antes de promover o destino.
