@@ -127,6 +127,7 @@ function RecentInterestPage() {
         <p className="max-w-2xl border-l-2 border-primary/20 pl-5 text-base leading-7 text-muted-foreground">
           Retome produtos com que você interagiu nas últimas 72 horas. Esta lista é pessoal e não representa um ranking global ou uma afirmação de popularidade.
         </p>
+        <Link to="/history" className="inline-flex text-sm font-semibold text-primary hover:underline">Ver linha do tempo completa no Histórico</Link>
       </header>
 
       {!authReady ? (
