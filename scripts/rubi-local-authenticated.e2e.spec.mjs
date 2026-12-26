@@ -280,7 +280,35 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
     const historyCard = historyLink.locator("xpath=..");
     await expect(historyCard).toBeVisible({ timeout: 20000 });
-    await historyCard.getByRole("button", { name: `Remover ${title} do histórico` }).click();
+
+    // The Home shelf must never reuse account A's cached history after a profile switch.
+    await consumerPage.goto("/");
+    const consumerRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(consumerRecentShelf.getByText(title, { exact: true })).toBeVisible({ timeout: 20000 });
+
+    await consumerPage.evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (key.endsWith("-auth-token")) localStorage.removeItem(key);
+      }
+    });
+    await signIn(consumerPage, "MERCHANT", "/wholesale");
+    await consumerPage.goto("/");
+    const merchantRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(merchantRecentShelf.getByText(title, { exact: true })).toHaveCount(0);
+
+    // Return to account A and prove its own history remains independently available.
+    await consumerPage.evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        if (key.endsWith("-auth-token")) localStorage.removeItem(key);
+      }
+    });
+    await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
+    await consumerPage.goto("/history");
+    const historyLinkAfterSwitch = consumerPage.getByRole("link", { name: new RegExp(title) });
+    const historyCardAfterSwitch = historyLinkAfterSwitch.locator("xpath=..");
+    await expect(historyCardAfterSwitch).toBeVisible({ timeout: 20000 });
+
+    await historyCardAfterSwitch.getByRole("button", { name: `Remover ${title} do histórico` }).click();
     await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
     await consumerPage.reload();
     await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
