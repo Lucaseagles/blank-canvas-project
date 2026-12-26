@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getPublicBrandIdentity } from "@/lib/brand-identity.functions";
@@ -69,7 +69,8 @@ function ConsumerHome() {
     queryFn: () => getPublicBrandIdentity(),
     staleTime: 60_000,
   });
-  const { data: products } = useSuspenseQuery({
+  const { data: products = [], isPending: productsPending, isError: productsFailed, refetch: retryProducts } = useQuery({
+    enabled: identity !== null,
     queryKey: ["personalizedFeed", identity?.userId ?? null, 8],
     queryFn: () => getPersonalizedFeed({
       data: {
@@ -171,7 +172,7 @@ function ConsumerHome() {
               <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-primary">Seleção externa para descobrir</p><h2 id="rubi-featured-products" className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Oportunidades em destaque</h2><p className="mt-1 text-sm text-muted-foreground">Compare as informações disponíveis antes de seguir para o vendedor.</p></div>
               <Link to="/feed" className="inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">Ver todas <ArrowRight className="h-4 w-4" /></Link>
             </header>
-            {products?.length ? <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{products.map((product: any) => <ProductCard key={product.id} id={product.id} slug={product.slug} categoryId={product.categoryId} title={product.title} price={product.price} previousPrice={product.previousPrice} discount={product.discount} image={product.image} marketplace={product.marketplace} rating={product.rating} reviewCount={product.reviewCount} affiliateUrl={product.affiliateUrl ?? null} hasVideo={product.hasVideo} isBestOffer={product.isBestOffer} affinityScore={product.affinityScore} />)}</div> : <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Novas descobertas estarão disponíveis em breve.</div>}
+            {identity === null || productsPending ? <div role="status" aria-label="Carregando oportunidades" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{[...Array(4)].map((_, index) => <div key={index} className="overflow-hidden rounded-2xl border bg-card"><div className="aspect-[4/4.5] animate-pulse bg-muted" /><div className="space-y-3 p-4"><div className="h-4 w-4/5 animate-pulse rounded bg-muted" /><div className="h-4 w-2/5 animate-pulse rounded bg-muted" /></div></div>)}</div> : productsFailed ? <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center"><h3 className="font-bold">Não foi possível carregar as oportunidades.</h3><p className="mt-1 text-sm text-muted-foreground">Sua experiência continua disponível. Tente carregar esta seleção novamente.</p><Button type="button" onClick={() => void retryProducts()} className="mt-4 rounded-xl bg-[#1769c2] font-bold text-white hover:bg-[#0f55a4]">Tentar novamente</Button></div> : products.length ? <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{products.map((product: any) => <ProductCard key={product.id} id={product.id} slug={product.slug} categoryId={product.categoryId} title={product.title} price={product.price} previousPrice={product.previousPrice} discount={product.discount} image={product.image} marketplace={product.marketplace} rating={product.rating} reviewCount={product.reviewCount} affiliateUrl={product.affiliateUrl ?? null} hasVideo={product.hasVideo} isBestOffer={product.isBestOffer} affinityScore={product.affinityScore} />)}</div> : <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Novas descobertas estarão disponíveis em breve.</div>}
           </section>
         </div>
         <div className="space-y-6" aria-label="Catálogo oficial RUBI Store">
