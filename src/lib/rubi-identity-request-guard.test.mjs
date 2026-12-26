@@ -44,3 +44,26 @@ test("canonical Navbar protects identity-bound permissions and exposes consumer 
   assert.match(navbar, /label: "Meu perfil"/);
   assert.doesNotMatch(navbar, /Perfil Neural|Operador|Desconectar/);
 });
+
+
+test("every destination exposed by the canonical consumer Navbar has a matching route definition", () => {
+  const destinations = {
+    "/feed": "feed.tsx",
+    "/products": "products.tsx",
+    "/hub-shop": "hub-shop.tsx",
+    "/search": "search.tsx",
+    "/categories": "categories.tsx",
+    "/deals": "deals.tsx",
+    "/trending": "trending.tsx",
+    "/videos": "videos.tsx",
+    "/alerts": "alerts.tsx",
+    "/favorites": "favorites.tsx",
+    "/history": "history.tsx",
+    "/my-coupons": "my-coupons.tsx",
+    "/profile": "profile.tsx",
+  };
+  for (const [route, file] of Object.entries(destinations)) {
+    const source = readFileSync(new URL(`../routes/${file}`, import.meta.url), "utf8");
+    assert.ok(source.includes(`createFileRoute("${route}")`) || source.includes(`createFileRoute('${route}')`), `missing route definition for ${route}`);
+  }
+});
