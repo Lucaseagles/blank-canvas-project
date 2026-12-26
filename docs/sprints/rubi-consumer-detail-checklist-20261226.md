@@ -40,18 +40,15 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 | 13 Ativação e progresso do consumidor | Principal | [~] | A mapear | XP/missões/indicação existentes | Regras, antifraude, candidatura, aprovação e histórico |
 | 14 Personalização e continuidade | Principal | [~] | #514/#515 | Coordenador de sessão e personalização existentes | Preferências, anti-repetição, falhas e troca de conta |
 | 15 Privacidade, segurança e acessibilidade | Principal | [~] | #516 | 4 workflows verdes no SHA consultado | Review, RLS ponta a ponta, consentimentos, teclado/leitor |
-| 16 Autenticação e sessão | Gate transversal | [~] | #514/#515 | Coordenador de identidade em #514 | Teste integrado same-user, A→B, logout, unmount |
-| 17 Confiança, segurança e moderação | Gate transversal | [ ] | A mapear | — | Denúncia, bloqueio, revisão, abuso, conteúdo e seller trust |
-| 18 Entrega, pós-venda e direitos | Gate transversal | [ ] | A mapear | — | Status de entrega, devolução, cancelamento, suporte e limites externos |
-| 19 Compartilhamento e aquisição | Gate transversal | [~] | A mapear | Share Studio encontrado | Schema, templates, configuração, histórico e links seguros |
-| 20 Desempenho e resiliência | Gate transversal | [~] | #513–#515 | Workflows de integração/E2E em branches | Métricas, rede lenta, retry, concorrência e dispositivos |
-| 21 Localização, moeda e regras regionais | Gate transversal | [ ] | A mapear | — | BRL, locale, endereço/CEP quando aplicável, regras regionais |
-| 22 Governança e observabilidade | Gate transversal | [~] | #503/#516/#517 | Auditorias e workflows existentes | Logs seguros, rastreabilidade, rollback e alertas |
-| 23 Crescimento e relacionamento | Gate transversal | [~] | A mapear | Convite/indicação existente | Preferências, frequência, opt-out, retenção e transparência |
-| 24 Direitos autorais, licenças e mídia | Gate transversal | [ ] | A mapear | — | Origem, licença, consentimento, remoção e prova de autorização |
-| 25 Voz do consumidor, avaliações e qualidade percebida | Gate transversal | [~] | #516 | Privacidade/prova social em branch | Avaliações verificadas, denúncia, moderação e transparência |
+| T1 Identidade, sessão, privacidade, segurança e acessibilidade | Gate transversal | [~] | #513–#515, #516, #519 | Guardas de sessão, políticas e controles existentes | A→B/logout/unmount, consentimentos por finalidade, RLS, teclado/leitor e revisão independente |
+| T2 Confiança, moderação e direitos de mídia | Gate transversal | [~] | A mapear | Denúncia/moderação e mídia existentes a auditar | Bloqueio, revisão, abuso, seller trust, origem/licença/consentimento/retirada |
+| T3 Pós-venda, entrega, direitos do consumidor e localização | Gate transversal | [ ] | A mapear | Fluxos e limites externos existentes | Status confiável, devolução/cancelamento, suporte, Kairos, BRL/locale/fuso/regras regionais |
+| T4 Compartilhamento, aquisição, crescimento e relacionamento | Gate transversal | [~] | A mapear | Share Studio e convite/indicação existentes | Schema/templates, links/UTM, consentimento, frequência, opt-out, retenção e atribuição |
+| T5 Desempenho, resiliência, governança, observabilidade e voz do consumidor | Gate transversal | [~] | #503–#517 | Workflows/auditorias e estruturas de feedback existentes | Rede lenta/retry/concorrência, logs seguros, rollback, evidência same-SHA, avaliações verificadas e qualidade |
 
 ## Checklist detalhado por pilar
+
+**Estrutura oficial:** 15 pilares principais (01–15) + 5 melhorias/gates transversais (T1–T5). Os dez blocos detalhados abaixo são subcritérios agrupados nesses cinco gates; não são pilares adicionais e não recebem pontuação duplicada.
 
 ### 01 — Início e navegação
 - [ ] Home abre corretamente para consumidor autenticado e visitante permitido.
@@ -216,7 +213,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Reduced-motion e ausência de animação repetitiva obrigatória.
 - [ ] Testes mobile/desktop e navegação sem mouse.
 
-### 16 — Autenticação e sessão (gate)
+#### T1.1 — Identidade e sessão
 - [ ] Onboarding, confirmação de e-mail e retorno ao destino original.
 - [ ] Sessão persistente sem login repetido.
 - [ ] Refresh de token não apaga estado da mesma conta.
@@ -226,7 +223,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Quatro perfis e permissões testados em mobile/desktop.
 - [ ] Rota protegida e deep link testados.
 
-### 17 — Confiança, segurança e moderação (gate)
+#### T2.1 — Confiança, segurança e moderação
 - [ ] Denunciar produto, vídeo, Story, perfil, mensagem e avaliação.
 - [ ] Bloqueio/ocultação e revisão com trilha de auditoria.
 - [ ] Prevenção de spam, abuso, fraude e manipulação de avaliações.
@@ -234,7 +231,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Remoção, contestação e reincidência tratados.
 - [ ] Não publicar alegações sem fonte.
 
-### 18 — Entrega, pós-venda e direitos (gate)
+#### T3.1 — Entrega, pós-venda e direitos do consumidor
 - [ ] Identificar quem vende e quem entrega.
 - [ ] Status de envio/rastreio só com fonte confiável.
 - [ ] Cancelamento, devolução, troca e reembolso com orientação clara.
@@ -243,7 +240,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Diferenciar marketplace externo de operação RUBI Store.
 - [ ] Limites de controle pós-checkout explícitos.
 
-### 19 — Compartilhamento e aquisição (gate)
+#### T4.1 — Compartilhamento e aquisição
 - [ ] Reutilizar Share Studio e estruturas canônicas.
 - [ ] Verificar schema de `share_templates`, `share_card_config` e `share_history`.
 - [ ] Links, UTMs e atribuição com origem preservada.
@@ -252,7 +249,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Auditoria, versionamento e rollback.
 - [ ] Não criar segundo editor/gerador/tabela sem prova de lacuna.
 
-### 20 — Desempenho e resiliência (gate)
+#### T5.1 — Desempenho e resiliência
 - [ ] Orçamento de carregamento e imagens responsivas.
 - [ ] Rede lenta/offline, timeout, retry e cancelamento.
 - [ ] Concorrência e respostas fora de ordem.
@@ -262,7 +259,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Logs e métricas sem PII.
 - [ ] Teste de regressão no SHA integrado.
 
-### 21 — Localização, moeda e regras regionais (gate)
+#### T3.2 — Localização, moeda e regras regionais
 - [ ] Português brasileiro consistente.
 - [ ] BRL, separadores, arredondamento e exibição de preço.
 - [ ] Datas, horários e fusos sem ambiguidade.
@@ -270,7 +267,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Regras regionais de disponibilidade, entrega e campanha.
 - [ ] Links externos e termos localizados.
 
-### 22 — Governança e observabilidade (gate)
+#### T5.2 — Governança e observabilidade
 - [ ] Eventos auditáveis para operações sensíveis.
 - [ ] Logs sem segredos/PII e com correlação útil.
 - [ ] Alertas para falhas relevantes.
@@ -280,7 +277,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Read-only na produção; sem migrações ou DML de auditoria.
 - [ ] Evidência ligada a SHA, execução e ambiente.
 
-### 23 — Crescimento e relacionamento (gate)
+#### T4.2 — Crescimento e relacionamento
 - [ ] Preferências e frequência de comunicação.
 - [ ] Opt-out respeitado em todos os canais.
 - [ ] Indicação sem promessa de comissão não aprovada.
@@ -288,7 +285,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Retenção e reativação sem assédio.
 - [ ] Métricas não fabricadas e atribuição auditável.
 
-### 24 — Direitos autorais, licenças e mídia (gate)
+#### T2.2 — Direitos autorais, licenças e mídia
 - [ ] Origem de imagem/vídeo/texto registrada.
 - [ ] Licença, autorização e prazo de uso conhecidos.
 - [ ] Consentimento para imagem/voz quando aplicável.
@@ -297,7 +294,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - [ ] Metadados de licença preservados em importação/exportação.
 - [ ] ChatGPT não inventa autorização nem remove marca d'água.
 
-### 25 — Voz do consumidor, avaliações e qualidade (gate)
+#### T5.3 — Voz do consumidor, avaliações e qualidade
 - [ ] Avaliação vinculada a compra/experiência verificável quando declarada como verificada.
 - [ ] Identificar avaliação não verificada sem sugerir compra confirmada.
 - [ ] Moderação, denúncia e resposta.
@@ -618,3 +615,34 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Os contratos de #515 incluem regex estáticos; devem ser complementados com testes comportamentais para erro real de catálogo, falha auxiliar, catálogo vazio, fallback de não vistos e troca de sessão durante resposta atrasada. Contrato textual isolado não prova comportamento.
 - Não foi criada branch composta nesta rodada: o inventário confirmou os pontos de composição, mas a aplicação cega do patch sobre `feed.tsx` seria insegura. A integração segue bloqueada até implementação explícita e suíte completa same-HEAD.
 - Meta desta rodada: diferenças semânticas entre as duas PRs mapeadas em quatro arquivos e regra de composição documentada. Estado: trabalho de preparação concluído; implementação composta ainda pendente.
+
+
+## Atualização de validação — fechamento dos Pilares 01–03 (26/12/2026)
+
+### Correção da estrutura oficial da matriz
+- Corrigida a classificação deste checklist para **15 pilares principais + 5 melhorias/gates transversais**.
+- Os dez temas complementares detalhados foram preservados como subcritérios dos cinco gates T1–T5; não são pilares independentes nem geram pontuação duplicada.
+- Agrupamento: T1 identidade/sessão/privacidade/segurança/acessibilidade; T2 confiança/moderação/direitos de mídia; T3 pós-venda/entrega/direitos do consumidor/localização; T4 compartilhamento/aquisição/crescimento/relacionamento; T5 desempenho/resiliência/governança/observabilidade/voz do consumidor.
+
+### Pilar 01 — Início e navegação
+- #513 HEAD `76ad708576414151455e8fc5416218b3ffa7f72e`: Sprint 33 QA, Hub V1 integration QA e Four Profiles E2E success no mesmo SHA; artefato sanitizado inspecionado com 18 expected, 0 unexpected, 0 skipped e 0 flaky. Evidência cobre continuidade Home/Feed e cenários autenticados mobile/desktop.
+- #519 HEAD `1abbcafa9e110507d062c47c53ce2050d19d9e83`: quatro workflows success no mesmo SHA, incluindo E2E Four Profiles (18 expected, 0 unexpected/skipped/flaky) e Consumer Demo Homologation. A implementação protege respostas de identidade fora de ordem e expõe destinos de navegação existentes.
+- Pendências obrigatórias: revisão independente; teste do componente Navbar montado (não apenas helper/contrato); homologação manual PM1 mobile/tablet/desktop; teclado/leitor de tela/reduced motion; deep-link/refresh/back/forward e autorização do Centro de Comando. #518 permanece com E2E anteriormente falho e requer triagem isolada antes de qualquer alegação de login fechado.
+- Estado do Pilar 01: **PARCIAL**; CI de branch não equivale a integração nem a aceite visual/acessível.
+
+### Pilar 02 — Feed e descoberta
+- #514 HEAD `e85711184c4140dd9c715ef569c7f4de1bc7d63d` permanece como base de coordenação de requests por identidade/versão; #515 foi composto explicitamente sobre essa base, preservando o coordinator em `feed.tsx`.
+- #515 HEAD atual `d049ab962fd60f5515ca24b4c5d54a08dd531b55`: Hub V1 integration QA success; Four Profiles E2E ainda in_progress na última consulta. Não reutilizar checks do SHA anterior.
+- A composição distingue falha essencial do catálogo, vazio legítimo e degradação de metadados auxiliares; acrescenta retry e fallback de itens não vistos. Falta concluir E2E same-HEAD e inspecionar o artefato, revisão independente e testes comportamentais explícitos para erro/vazio/falha auxiliar/troca de identidade/resposta atrasada/retry.
+- Estado do Pilar 02: **PARCIAL** até CI same-HEAD, review e homologação visual/acessível.
+
+### Pilar 03 — Busca e categorias
+- #504 HEAD atual `ec61d27a5606e9f4c9c7120daad840e5fd473e9f`: Sprint 33 QA e Hub V1 integration QA success; Four Profiles E2E ainda in_progress na última consulta.
+- Busca mantém `products` e `hub_products` em seções separadas e reutiliza `search_history`; não foi criada tabela/migration nova.
+- Corrigida a categoria “Em alta” que usava limiar arbitrário `product_count > 500`: agora é “Mais produtos”, ordenada por contagem real e nome como desempate. Teste de contrato e inclusão no Sprint 33 QA foram adicionados.
+- Auditoria read-only confirmou ausência de campo de marca e de estoque/disponibilidade numérica em ambos os catálogos. Não simular esses filtros. Decisão de modelo + atualização dos importadores/editores canônicos + migration versionada + RLS/grants e testes em ambiente descartável são pré-requisitos antes de expor filtros reais.
+- Ainda precisam ser provados filtros/ordenação completos, paginação, combinações, vazio/erro/retry, teclado, acessibilidade e homologação PM1 em mobile/tablet/desktop; revisão independente pendente.
+- Estado do Pilar 03: **PARCIAL**.
+
+### Limite de integração
+Nenhuma PR dos Pilares 01–03 foi integrada à `main` nesta atualização. Nenhum merge foi executado e nenhuma escrita/migration em Supabase de produção foi realizada. O fechamento só pode ser declarado após implementação, CI same-HEAD, revisão independente, homologação visual/acessível, regressão e revalidação no SHA integrado. A integração na `main` continua sujeita à autorização explícita da usuária.
