@@ -352,3 +352,38 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 | Data | Pilar trabalhado | Itens fechados nesta rodada | Evidência/PR/SHA | Próximo passo |
 |---|---|---:|---|---|
 | 26/12/2026 | Estrutura inicial do checklist | 0 | PR #503, commit `fe80e4fd21cd96282acefe9ed86ef1d1a8f968eb` | Pilar 01: completar navegação e jornada; Pilar 07: confirmar RLS do histórico |
+
+
+## Registro de auditoria detalhada — Pilar 01 (26/12/2026)
+
+**Base inspecionada:** `main` conforme conteúdo recuperado nesta rodada; Home `src/routes/index.tsx`, shell `src/routes/__root.tsx`, rotas geradas `src/routeTree.gen.ts`, `Navbar.tsx`, `BottomNav.tsx`, `auth.tsx`, `register.tsx`, `onboarding.tsx` e `feed.tsx`. Esta inspeção de código não substitui execução visual ou testes E2E.
+
+### Evidências confirmadas
+- [x] Existe uma única rota raiz de Home em `/`; o shell global usa `Outlet`, Navbar, Footer, BottomNav, popups e bolha de suporte existentes.
+- [x] Home possui CTA explícito para Feed e RUBI Store, busca, vídeos, alertas, perfil, categorias, Achadinhos e Store.
+- [x] Home permite exploração sem cadastro e apresenta CTA opcional de autenticação/cadastro; visitante não é bloqueado só por não estar logado.
+- [x] Home aplica identidade da sessão via `getSession` e `onAuthStateChange`, com limpeza do listener no unmount.
+- [x] Login/cadastro preservam `audience` e `returnTo` em caminhos de e-mail/OAuth; para consumidor com perfil existente, o destino padrão é `/feed`; consumidor sem perfil segue para onboarding e, ao concluir, vai para Feed (ou retorno interno permitido).
+- [x] Onboarding de consumidor aceita categorias opcionais e permite concluir sem selecioná-las (`answers = {}`).
+- [x] Rotas de Feed, Vídeos, Categorias, Busca, Favoritos, Histórico, Perfil e demais áreas consumidoras constam no route tree gerado; existência de rota não prova seu comportamento.
+- [x] BottomNav mobile tem cinco destinos (Início, Feed, Vídeos, Favoritos, Perfil), foco visível e alvos com mínimo declarado de 44 px.
+- [x] Home diferencia explicitamente Marketplace/Achadinhos externos de RUBI Store e informa que preço, estoque, frete e condições finais devem ser conferidos no destino externo.
+
+### Lacunas e riscos encontrados — permanecem abertos
+- [ ] **Navegação consumer-first inconsistente:** Navbar usa termos internos como “Operador”, “Perfil Neural” e “Desconectar”; cadastro/login usam “Novo Operador”, “Alias” e “Protocolo”. Revisar microcopy para linguagem de consumidor sem alterar papéis/permissões.
+- [ ] **Cobertura de destinos desigual:** menu desktop/mobile e BottomNav não expõem todos os destinos do consumidor com a mesma clareza. Histórico e RUBI Store, por exemplo, não aparecem como entradas primárias no menu observado; definir hierarquia sem sobrecarregar mobile e sem duplicar menus/rotas.
+- [ ] **Busca no Navbar:** Enter usa `window.location.href` em vez de navegação do router; validar perda de estado, query encoding, teclado e comportamento em mobile. Preferir navegação SPA se o teste confirmar impacto.
+- [ ] **Estado de sessão na Navbar:** `applySession` faz chamada assíncrona a `has_role` sem token de geração/identidade antes de aplicar `isOwner`; resposta atrasada da conta A pode chegar após troca para B. Exigir teste A→B/logout e alinhar com o coordenador canônico de identidade já desenvolvido em #514, sem reintroduzir listener/estado concorrente.
+- [ ] **Dados de Navbar:** notificações/favoritos são carregados em efeito separado e polling de 30 s; validar cancelamento/isolamento quando usuário troca de conta durante a requisição e comportamento de falha/empty state.
+- [ ] **Home e Feed:** ambos exibem superfícies de descoberta e cards personalizados; confirmar se a repetição de produtos é intencional e se a retomada/continue browsing está ligada à Home/Feed no ponto certo. Não remover nem duplicar prateleira sem teste de jornada e confirmação de produto.
+- [ ] **Home e navegação:** o hero usa imagem sazonal natalina; verificar comportamento após período sazonal, fallback de campanha e consistência com tema ativo administrável. Não assumir que a página já está conectada a agendamento/rollback global.
+- [ ] **Rodapé da Home:** contém atalho de onboarding de comerciante; validar se a chamada não confunde o consumidor e se permanece discreta, respeitando a prioridade consumidor-final.
+- [ ] **Acessibilidade/visual:** código contém labels/aria e alguns estados de foco/reduced-motion, mas não há evidência nesta inspeção de teste real por teclado/leitor de tela, zoom, contraste, tablet, mobile estreito e desktop. Permanecem pendentes screenshots e homologação manual.
+- [ ] **Jornada:** falta evidência E2E atual no mesmo SHA para visitante → cadastro consumidor → confirmação de e-mail/OAuth → onboarding → Feed; consumidor existente → login → Feed; deep link protegido → login → retorno; refresh/back/forward; logout e troca de conta.
+- [ ] **Estados de erro:** Root tem error/not-found premium; ainda validar falha de sessão, falha de brand/feed, rede lenta/offline, retry e recuperação sem tela vazia ou conteúdo incorreto.
+
+### Não duplicação e decisão técnica
+- Reutilizar Home `/`, Feed `/feed`, Navbar, BottomNav, onboarding, autenticação e shell existentes.
+- A próxima correção provável é concentrar-se em comportamento de sessão/menu e microcopy, preferencialmente usando o coordenador canônico da #514. Não criar uma segunda camada global de sessão.
+- Nenhum arquivo de aplicação foi alterado nesta auditoria; nenhum merge, migration ou escrita em Supabase foi executado.
+- Status do Pilar 01 permanece **[~] parcial**. Os checks acima confirmam existência de implementação, não homologação completa; os itens de evidência não equivalem ao fechamento dos subcritérios do painel principal.
