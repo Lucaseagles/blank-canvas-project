@@ -154,16 +154,24 @@ test("support bubble clears restored messages and invalidates stale resumes on a
 });
 
 
-test("does not persist a response under a different account than the one that initiated it", async () => {
-  let currentUser = { id: "user-b" };
-  const writes = [];
+test("does not persist stale work under another account or reset that account's active conversation", async () => {
+  const currentUser = { id: "user-b" };
+  const operations = [];
   const persister = createSupportConversationPersister({
     getUser: async () => currentUser,
-    loadLatest: async (userId) => ({ id: `conversation-${userId}`, messages: [] }),
-    insert: async (input) => { writes.push({ kind: "insert", input }); return "new-conversation"; },
-    update: async (input) => { writes.push({ kind: "update", input }); },
+    loadLatest: async (userId) => {
+      operations.push({ kind: "load", userId });
+      return { id: `conversation-${userId}`, messages: [] };
+    },
+    insert: async (input) => { operations.push({ kind: "insert", input }); return "new-conversation"; },
+    update: async (input) => { operations.push({ kind: "update", input }); },
   });
 
+  await persister.resume();
   assert.equal(await persister.persist([message("started-by-a")], false, "user-a"), false);
-  assert.equal(writes.length, 0, "stale work must not be written under the newly active account");
+  assert.equal(operations.length, 1, "stale work must not be written under the newly active account");
+  assert.equal(await persister.persist([message("message-user-b")], false, "user-b"), true);
+  assert.deepEqual(operations.map((item) => item.kind), ["load", "update"]);
+  assert.equal(operations[1].input.conversationId, "conversation-user-b", "stale work must not clear the active owner's conversation pointer");
+  assert.equal(operations[1].input.userId, "user-b");
 });
