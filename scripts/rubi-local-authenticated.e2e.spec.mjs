@@ -309,7 +309,8 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
       const url = new URL(response.url());
       return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${merchantUserId}`;
     }, { timeout: 20000 });
-    await switchProfileInPlace(consumerPage, "MERCHANT");
+    const switchedMerchantUserId = await switchProfileInPlace(consumerPage, "MERCHANT");
+    expect(switchedMerchantUserId).toBe(merchantUserId);
     await merchantHistoryResponse;
     await expect(consumerPage).toHaveURL(/\\/$/);
     const merchantRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
@@ -322,8 +323,11 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
       const url = new URL(response.url());
       return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${consumerUserId}`;
     }, { timeout: 20000 });
-    await switchProfileInPlace(consumerPage, "CONSUMER");
+    const switchedConsumerUserId = await switchProfileInPlace(consumerPage, "CONSUMER");
+    expect(switchedConsumerUserId).toBe(consumerUserId);
     await consumerHistoryResponse;
+    const restoredConsumerRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(restoredConsumerRecentShelf.getByText(title, { exact: true })).toBeVisible({ timeout: 20000 });
     await consumerPage.goto("/history");
     const historyLinkAfterSwitch = consumerPage.getByRole("link", { name: new RegExp(title) });
     const historyCardAfterSwitch = historyLinkAfterSwitch.locator("xpath=..");
