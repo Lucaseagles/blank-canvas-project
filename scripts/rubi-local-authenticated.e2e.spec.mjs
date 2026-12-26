@@ -103,6 +103,14 @@ for (const viewport of viewports) {
         await signIn(page, profile.key, profile.path);
         if (profile.heading) await expect(page.getByRole("heading", { name: profile.heading }).first()).toBeVisible();
         if (profile.proof === "consumer") {
+          await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
+          await expect(page.getByRole("button", { name: /RUBI Store/ })).toBeVisible();
+          await expect(page.getByRole("button", { name: /Buscar/ })).toBeVisible();
+          await expect(page.getByRole("button", { name: /Histórico/ })).toBeVisible();
+          await expect(page.getByText("Centro de Comando")).toHaveCount(0);
+          await page.getByRole("button", { name: /Buscar/ }).click();
+          await expect(page).toHaveURL((url) => url.pathname === "/search");
+          await page.goto("/feed");
           // The video tab must remain useful with either published clips or an
           // explicitly labeled editorial preview; a backend error is never a valid empty state.
           await page.goto("/videos");
@@ -578,20 +586,3 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   }
 });
 
-
-for (const viewport of viewports) {
-  test.describe(`RUBI consumer navigation — ${viewport.name}`, () => {
-    test.use({ viewport: { width: viewport.width, height: viewport.height } });
-
-    test("consumer can reach Store, Search and History without seeing Master controls", async ({ page }) => {
-      await signIn(page, "CONSUMER", "/feed");
-      await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
-      await expect(page.getByRole("button", { name: /RUBI Store/ })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Buscar/ })).toBeVisible();
-      await expect(page.getByRole("button", { name: /Histórico/ })).toBeVisible();
-      await expect(page.getByText("Centro de Comando")).toHaveCount(0);
-      await page.getByRole("button", { name: /Buscar/ }).click();
-      await expect(page).toHaveURL((url) => url.pathname === "/search");
-    });
-  });
-}
