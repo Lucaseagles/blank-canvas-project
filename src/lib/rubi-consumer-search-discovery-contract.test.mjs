@@ -13,7 +13,7 @@ test("consumer search keeps catalogs separate and reports the combined successfu
 
 test("consumer search exposes only evidence-backed sorting and an independent Store retry state", () => {
   assert.doesNotMatch(search, /value="newest">Mais recentes/);
-  assert.match(search, /Date\.parse\(b\.created_at/);
+  assert.doesNotMatch(search, /Date\.parse\(b\.created_at/);
   assert.doesNotMatch(search, /value="popular">Popularidade/);
   assert.match(search, /hubProductsError \? <div role="alert"/);
   assert.match(search, /refetchHubProducts\(\)/);
