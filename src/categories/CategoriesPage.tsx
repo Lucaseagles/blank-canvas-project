@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Grid3X3, Search, Sparkles, TrendingUp, X } from "lucide-react";
+import { ArrowDownWideNarrow, Grid3X3, Search, Sparkles, X } from "lucide-react";
 import { CategoryCard } from "./CategoryCard";
 import { CategorySkeleton } from "./CategorySkeleton";
 import { getMainCategories, type Category } from "@/lib/supabase/categories";
@@ -36,7 +36,7 @@ export function CategoriesPage() {
           <label className="flex h-12 w-full max-w-md items-center gap-3 rounded-2xl border border-border/70 bg-background/70 px-4 shadow-sm transition-all focus-within:border-primary/50 focus-within:ring-4 focus-within:ring-primary/10"><Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar categoria..." aria-label="Buscar categoria" className="w-full bg-transparent text-sm outline-none" />{search && <button type="button" onClick={() => setSearch("")} aria-label="Limpar busca" className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>}</label>
         </div>
         <div className="relative mt-6 flex flex-wrap items-center gap-2 border-t border-border/60 pt-5">
-          <button type="button" aria-pressed={mostProductsFirst} onClick={() => setMostProductsFirst((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition-all ${mostProductsFirst ? "border-primary/50 bg-primary/10 text-primary shadow-sm" : "border-border/70 bg-background/50 text-muted-foreground hover:bg-muted/60 hover:text-foreground"}`}><TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Mais produtos</button>
+          <button type="button" aria-pressed={mostProductsFirst} onClick={() => setMostProductsFirst((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition-all ${mostProductsFirst ? "border-primary/50 bg-primary/10 text-primary shadow-sm" : "border-border/70 bg-background/50 text-muted-foreground hover:bg-muted/60 hover:text-foreground"}`}><ArrowDownWideNarrow className="h-3.5 w-3.5" aria-hidden="true" /> Mais produtos</button>
           <button type="button" aria-pressed={withProductsOnly} onClick={() => setWithProductsOnly((value) => !value)} className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-bold transition-all ${withProductsOnly ? "border-primary/50 bg-primary/10 text-primary shadow-sm" : "border-border/70 bg-background/50 text-muted-foreground hover:bg-muted/60 hover:text-foreground"}`}><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Com produtos</button>
           <span className="ml-auto text-xs tabular-nums text-muted-foreground">{filtered.length.toLocaleString("pt-BR")} de {categories.length.toLocaleString("pt-BR")} categorias</span>
         </div>
