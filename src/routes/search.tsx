@@ -51,10 +51,11 @@ function SearchPage() {
         ? db.from('search_history').select('query').eq('user_id', userId).ilike('query', q + '%').order('created_at', { ascending: false }).limit(5)
         : Promise.resolve({ data: [] as any[] });
       const catalogPromise = supabase.from('products').select('title').not('status', 'in', '(inactive,archived,deleted)').ilike('title', '%' + q + '%').limit(8);
-      const [{ data: history, error: historyError }, { data: catalog, error: catalogError }] = await Promise.all([historyPromise, catalogPromise]);
+      const hubCatalogPromise = getHubCatalog().catch(() => []);
+      const [{ data: history, error: historyError }, { data: catalog, error: catalogError }, hubCatalog] = await Promise.all([historyPromise, catalogPromise, hubCatalogPromise]);
       if (historyError) throw historyError;
       if (catalogError) throw catalogError;
-      return Array.from(new Set([...(history || []).map((x: any) => x.query), ...(catalog || []).map((x: any) => x.title).filter(Boolean)])).slice(0, 8);
+      return Array.from(new Set([...(history || []).map((x: any) => x.query), ...(catalog || []).map((x: any) => x.title).filter(Boolean), ...(hubCatalog || []).map((x: any) => x.title).filter(Boolean)])).slice(0, 8);
     },
     enabled: authReady && query.trim().length >= 2,
     staleTime: 30_000,
