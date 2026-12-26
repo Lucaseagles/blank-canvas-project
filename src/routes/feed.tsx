@@ -9,7 +9,7 @@ import { RubiConversionGuide } from "@/components/growth/RubiConversionGuide";
 import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMovementShelf";
 import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniInvite";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRubiFeedRequestCoordinator } from "@/lib/rubi-feed-request-coordinator.mjs";
 
 export const Route = createFileRoute("/feed")({
@@ -24,6 +24,7 @@ function FeedPage() {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
+  const retryFeedRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     let mounted = true;
     const coordinator = createRubiFeedRequestCoordinator();
@@ -61,16 +62,33 @@ function FeedPage() {
       }
     };
 
+    retryFeedRef.current = () => {
+      setIsLoading(true);
+      setFeedError(null);
+      void supabase.auth.getSession().then(({ data }) => {
+        void load(data.session as { user: { id: string }; access_token: string } | null);
+      }).catch((err) => {
+        console.error("Feed retry session error:", err);
+        setFeedError("Não foi possível validar sua sessão. Tente novamente.");
+        setIsLoading(false);
+      });
+    };
+
     const { data: authSubscription } = supabase.auth.onAuthStateChange((_event, session) => {
       void load(session as { user: { id: string }; access_token: string } | null);
     });
 
     return () => {
       mounted = false;
+      retryFeedRef.current = null;
       coordinator.invalidate();
       authSubscription.subscription.unsubscribe();
     };
-  }, [fetchFeed, retryCount]);
+  }, [fetchFeed]);
+
+  useEffect(() => {
+    if (retryCount > 0) retryFeedRef.current?.();
+  }, [retryCount]);
   return (<><main className="container mx-auto max-w-7xl space-y-8 px-4 pb-16 pt-20 sm:space-y-10 sm:px-6 sm:pt-24 lg:px-8">
     <RubiConsumerExperienceHero />
     <RubiStorefrontEntry audience="consumer" />
