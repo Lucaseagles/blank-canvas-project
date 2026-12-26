@@ -577,3 +577,32 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
   }
 });
+
+
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer search origin filter — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer can filter search by catalog origin without merging results", async ({ page }) => {
+      await signIn(page, "CONSUMER", "/search");
+      await expect(page.getByLabel("Filtrar por origem do catálogo")).toBeVisible();
+      await expect(page.getByLabel("Filtrar por categoria")).toBeVisible();
+      await expect(page.getByPlaceholder("Preço mínimo")).toBeVisible();
+      await expect(page.getByPlaceholder("Preço máximo")).toBeVisible();
+
+      await page.getByPlaceholder("Buscar produtos e ofertas...").fill("rubi-no-match-20261226-qa");
+      await page.getByRole("button", { name: "Buscar" }).click();
+
+      const origin = page.getByLabel("Filtrar por origem do catálogo");
+      await origin.selectOption("marketplace");
+      await expect(page.getByText(/Nenhum resultado no Marketplace/)).toBeVisible();
+
+      await origin.selectOption("rubi_store");
+      await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toBeVisible();
+      await expect(page.getByText(/Nenhuma oferta encontrada na RUBI Store/)).toBeVisible();
+
+      await page.getByRole("button", { name: /Limpar/ }).click();
+      await expect(origin).toHaveValue("all");
+    });
+  });
+}
