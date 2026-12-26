@@ -25,13 +25,13 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 ## Painel de execução
 | Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
 |---|---:|---|---|---|---|
-| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `1abbcafa`: Consumer Demo, QA (inclui teste do guard), build/TS/ESLint verdes; somente Four Profiles E2E ainda em execução | Aguardar E2E same-head, review independente, teste montado da Navbar, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
+| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `1abbcafa`: 4/4 checks verdes; Four Profiles E2E 18 records, 0 unexpected/skipped/flaky; rota `/hub-shop` e teste do guard passaram | Review independente, teste React montado da Navbar, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
 | 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
 | 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
 | 05 Marketplace e Achadinhos | Principal | [ ] | A mapear | Importador canônico existente | Catálogo, origem, links, vídeo, filtros e segurança |
 | 06 RUBI Eagles Store | Principal | [ ] | A mapear | Importador canônico `hub_products` | Catálogo, vitrine, produto, preço/estoque confiáveis e pré-checkout |
-| 07 Favoritos e histórico | Principal | [~] | #505/#506 + #513 | Main tem policy SELECT `auth.uid() = user_id`, policy Owner preservada e smoke PostgreSQL de isolamento/grants; ContinueBrowsing tinha cache sem userId, corrigido em #513 HEAD `61a3136` (QA queued) | Validar CI same-head, teste montado A→B/logout, favoritos/histórico ponta a ponta, persistência, idempotência e UX |
+| 07 Favoritos e histórico | Principal | [~] | #505/#506 + #513 | Main tem policy SELECT `auth.uid() = user_id`, policy Owner preservada e smoke PostgreSQL; ContinueBrowsing corrigido em #513 HEAD `096b9aa` com E2E A→B incluído; CI novo SHA em andamento | Aguardar CI/E2E same-head, validar A→B/logout na Home, favoritos/histórico ponta a ponta, persistência, idempotência e UX |
 | 08 Compras e acompanhamento | Principal | [~] | #517 | 4 workflows verdes no SHA consultado | Provar estados sem confundir intenção com pagamento |
 | 09 Cupons, benefícios e campanhas | Principal | [ ] | A mapear | — | Regras, validade, elegibilidade, transparência e não duplicação |
 | 10 Notificações e alertas | Principal | [~] | #507–#510/#512 | PRs existentes a reconciliar | Preferências, preço-alvo, persistência, leitura, concorrência |
@@ -528,3 +528,13 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - O único check restante na última consulta era `authenticated-local` / Four Profiles E2E, ainda `in_progress`. Não anunciar 4/4 até conclusão.
 - PR #519 continua Draft e sem review independente. O teste aprovado é guard/helper + contrato estático; não equivale a teste React montado da Navbar nem homologação visual/acessível.
 - PR #513 HEAD `61a3136680090e66089f6fc3b4504d495089aaff`: workflows `qa` e `Install, build, TypeScript and lint` foram disparados; `Install dependencies` ainda estava `in_progress` e os testes de histórico ainda não tinham começado na última consulta. Não declarar correção do cache aprovada.
+
+## Atualização de execução — #519 totalmente verde e E2E ampliado de #513 (26/12/2026)
+- PR #519 HEAD `1abbcafa9e110507d062c47c53ce2050d19d9e83`: quatro checks concluídos success (`consumer-demo`, `Install, build, TypeScript and lint`, `authenticated-local`, `qa`).
+- E2E Four Profiles de #519 aceito: 18 test records, 0 unexpected, 0 skipped e 0 flaky; evidência sanitizada enviada e Supabase local descartável encerrado. Inclui perfis consumidor/lojista/parceiro/Master em mobile e desktop, onboarding/confirmação/segundo login, CRUD de catálogo, Story→oferta e limites de acesso.
+- Teste `test:rubi-navbar-identity` foi efetivamente executado e passou; asserção pós-geração para `hub-shop` passou. Mesmo assim, não é teste React montado da Navbar.
+- PR #519 permanece Draft, sem review independente e sem merge. Pilar 01 continua [~] parcial; faltam teste montado A→B/logout/unmount, revisão independente, homologação visual/acessível manual e revalidação na main após autorização.
+- PR #513 HEAD atual `096b9aa9a3bb943a33388552c627d9a5cfb09f09`: foi ampliado o E2E de catálogo/histórico para provar a troca real de conta no mesmo browser/QueryClient: consumidor A abre produto e vê a prateleira; sessão é limpa; lojista B autentica e não pode ver o item de A na Home; consumidor A autentica novamente e recupera o próprio histórico antes da remoção.
+- No novo SHA #513, `Sprint 33 QA` e `Hub V1 integration QA` estavam `in_progress`; `RUBI Local Authenticated E2E — Four Profiles` estava `pending`; `Install, build, TypeScript and lint` estava em progresso. O teste ampliado ainda não passou; aguardar CI same-head.
+- PR #513 continua Draft. A policy RLS de analytics e a policy de itens ocultos já foram confirmadas na main, mas o Pilar 07 só fecha após CI/E2E, revisão e revalidação integrada autorizada.
+- Nenhuma PR integrada à main; nenhuma migration, escrita em produção ou escrita em Supabase foi executada.
