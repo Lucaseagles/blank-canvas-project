@@ -110,16 +110,19 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
 
       const missing = limit - (relevantProducts.length + relatedProducts.length + discoveryProducts.length);
       if (missing > 0) {
-        const fallbackUsed = new Set<string>([...relevantProducts, ...relatedProducts, ...discoveryProducts].map(p => p.id));
-        const { data: fallback, error: fallbackError } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(limit));
+        // Search for unseen products first. The used set includes recent history and
+        // products already selected in this response, so the fill pass cannot repeat them.
+        const { data: fallback, error: fallbackError } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(Math.min(limit + used.size, 200)));
         if (fallbackError) throw fallbackError;
         for (const product of fallback || []) {
-          if (!fallbackUsed.has(product.id)) {
+          if (!used.has(product.id)) {
             discoveryProducts.push(product);
-            fallbackUsed.add(product.id);
+            used.add(product.id);
           }
           if (discoveryProducts.length >= discoveryCount + missing) break;
         }
+        // Only recycle a previously shown item after the unseen-candidate pass
+        // has been exhausted and the feed still cannot fill its requested limit.
         if (discoveryProducts.length < discoveryCount + missing && recentlyShownIds.length) {
           const { data: recycle, error: recycleError } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(limit));
           if (recycleError) throw recycleError;
