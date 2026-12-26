@@ -110,9 +110,15 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
 
       const missing = limit - (relevantProducts.length + relatedProducts.length + discoveryProducts.length);
       if (missing > 0) {
-        // Search for unseen products first. The used set includes recent history and
-        // products already selected in this response, so the fill pass cannot repeat them.
-        const { data: fallback, error: fallbackError } = await active(supabaseAdmin.from("products").select(select).order("offer_score", { ascending: false, nullsFirst: false }).order("rating", { ascending: false, nullsFirst: false }).limit(Math.min(limit + used.size, 200)));
+        // Search the full active catalog for unseen products first. The exclusion set
+        // includes recent history and products already selected in this response.
+        let fallbackQuery = supabaseAdmin.from("products").select(select)
+          .order("offer_score", { ascending: false, nullsFirst: false })
+          .order("rating", { ascending: false, nullsFirst: false });
+        if (used.size) {
+          fallbackQuery = fallbackQuery.not("id", "in", `(${Array.from(used).join(",")})`);
+        }
+        const { data: fallback, error: fallbackError } = await active(fallbackQuery.limit(limit));
         if (fallbackError) throw fallbackError;
         for (const product of fallback || []) {
           if (!used.has(product.id)) {
