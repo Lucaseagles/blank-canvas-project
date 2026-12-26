@@ -31,7 +31,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
 | 05 Marketplace e Achadinhos | Principal | [ ] | A mapear | Importador canônico existente | Catálogo, origem, links, vídeo, filtros e segurança |
 | 06 RUBI Eagles Store | Principal | [ ] | A mapear | Importador canônico `hub_products` | Catálogo, vitrine, produto, preço/estoque confiáveis e pré-checkout |
-| 07 Favoritos e histórico | Principal | [~] | #505/#506 + #513 | Main tem policy SELECT `auth.uid() = user_id`, policy Owner preservada e smoke PostgreSQL; ContinueBrowsing corrigido em #513 HEAD `096b9aa` com E2E A→B incluído; CI novo SHA em andamento | Aguardar CI/E2E same-head, validar A→B/logout na Home, favoritos/histórico ponta a ponta, persistência, idempotência e UX |
+| 07 Favoritos e histórico | Principal | [~] | #505/#506 + #513 | Main tem policy SELECT `auth.uid() = user_id`, policy Owner preservada e smoke PostgreSQL; cache ContinueBrowsing inclui userId e observa auth state; #513 HEAD `f156290` adiciona teste A→B dentro da mesma SPA/QueryClient (QA queued) | Aguardar E2E/build same-head da nova prova, confirmar query B sem item A e retorno de A no mesmo QueryClient; logout/unmount, favoritos/histórico ponta a ponta, persistência, idempotência e UX |
 | 08 Compras e acompanhamento | Principal | [~] | #517 | 4 workflows verdes no SHA consultado | Provar estados sem confundir intenção com pagamento |
 | 09 Cupons, benefícios e campanhas | Principal | [ ] | A mapear | — | Regras, validade, elegibilidade, transparência e não duplicação |
 | 10 Notificações e alertas | Principal | [~] | #507–#510/#512 | PRs existentes a reconciliar | Preferências, preço-alvo, persistência, leitura, concorrência |
@@ -538,3 +538,12 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - No novo SHA #513, `Sprint 33 QA` e `Hub V1 integration QA` estavam `in_progress`; `RUBI Local Authenticated E2E — Four Profiles` estava `pending`; `Install, build, TypeScript and lint` estava em progresso. O teste ampliado ainda não passou; aguardar CI same-head.
 - PR #513 continua Draft. A policy RLS de analytics e a policy de itens ocultos já foram confirmadas na main, mas o Pilar 07 só fecha após CI/E2E, revisão e revalidação integrada autorizada.
 - Nenhuma PR integrada à main; nenhuma migration, escrita em produção ou escrita em Supabase foi executada.
+
+## Revisão crítica do artefato E2E e correção para troca de identidade na mesma SPA (26/12/2026)
+- O HEAD anterior #513 `096b9aa9a3bb943a33388552c627d9a5cfb09f09` passou 3/3 checks e 18/18 test records, 0 unexpected/skipped/flaky. O artefato sanitizado foi baixado e inspecionado, não apenas o selo verde.
+- A inspeção confirmou que o cenário de histórico estava dentro do spec `MASTER creates, publishes, edits and unpublishes a product visible in the consumer store`, porém o switch anterior limpava localStorage e usava `signIn`/`page.goto`; isso recarregava o documento e recriava o QueryClient. Assim, o E2E anterior não comprovava isolamento de cache React Query dentro da mesma SPA.
+- Corrigido o teste na PR #513: `switchProfileInPlace` importa o singleton `supabase` já usado pela aplicação e executa `auth.signOut()` + `signInWithPassword()` no próprio contexto da página, sem `page.goto`/reload durante a troca.
+- A prova aguarda resposta `analytics_events` filtrada pelo ID do perfil lojista B, exige que a prateleira não mostre o produto visto por A; em seguida troca de volta para A, aguarda a consulta de A e exige que a prateleira volte a exibir o próprio item. Os IDs autenticados são comparados com os fixtures locais esperados.
+- Novo HEAD #513 `f156290c6329f4e3a5acb00e096283228f596e42`. No momento do registro, `qa` estava queued; ainda não havia evidência de execução do novo teste. Aguardar `authenticated-local`, build, TypeScript, ESLint e QA no mesmo SHA.
+- O E2E 18/18 anterior permanece evidência do SHA antigo, não pode ser reutilizado para declarar aprovada a nova prova same-SPA. Pilar 07 permanece [~].
+- PR #513 permanece Draft; nenhum merge, migration ou escrita em produção.
