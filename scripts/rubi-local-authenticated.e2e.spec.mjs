@@ -619,3 +619,24 @@ for (const viewport of viewports) {
     });
   });
 }
+
+
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer recent interest privacy — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer recent interest stays personal and does not expose global trends", async ({ page }) => {
+      await page.goto("/trending");
+      await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Entre para acompanhar seu interesse" })).toBeVisible();
+
+      await signIn(page, "CONSUMER", "/trending");
+      await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible();
+      const personalProducts = page.getByRole("region", { name: "Produtos com que você interagiu recentemente" });
+      const emptyState = page.getByRole("heading", { name: "Ainda não há interações recentes" });
+      await expect(personalProducts.or(emptyState)).toBeVisible();
+      await expect(page.getByText(/não representa um ranking global/)).toBeVisible();
+      await expect(page.getByText(/Produtos Mais Buscados|interações globais/)).toHaveCount(0);
+    });
+  });
+}
