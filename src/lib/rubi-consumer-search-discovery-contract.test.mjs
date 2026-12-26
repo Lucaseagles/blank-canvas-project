@@ -10,6 +10,10 @@ test("consumer search keeps catalogs separate and reports the combined successfu
   assert.match(search, /Marketplace: \{products\.length\}/);
   assert.match(search, /Nenhum resultado no Marketplace/);
   assert.match(search, /placeholder="Buscar produtos e ofertas/);
+  assert.match(search, /aria-label="Buscar produtos e ofertas"/);
+  assert.match(search, /aria-label="Preço mínimo"/);
+  assert.match(search, /aria-label="Preço máximo"/);
+  assert.match(search, /aria-label="Ordenar resultados"/);
   assert.doesNotMatch(search, /placeholder="Buscar produtos, marcas/);
 });
 
