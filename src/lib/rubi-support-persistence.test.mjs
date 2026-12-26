@@ -25,8 +25,8 @@ test("serializes concurrent first insert and following update for one conversati
     },
   });
 
-  const first = persister.persist([message("first")]);
-  const second = persister.persist([message("second")], true);
+  const first = persister.persist([message("first")], false, "user-1");
+  const second = persister.persist([message("second")], true, "user-1");
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(insertCount, 1, "only one initial insert may start");
@@ -56,8 +56,8 @@ test("a failed first insert does not poison the queue and the next attempt can r
     update: async (input) => { updates.push(input); },
   });
 
-  await assert.rejects(persister.persist([message("failed")]), /temporary database failure/);
-  assert.equal(await persister.persist([message("recovered")]), true);
+  await assert.rejects(persister.persist([message("failed")], false, "user-2"), /temporary database failure/);
+  assert.equal(await persister.persist([message("recovered")], false, "user-2"), true);
   assert.equal(insertCount, 2);
   assert.equal(updates.length, 0, "failed insert must not leave a stale conversation id");
 });
@@ -70,7 +70,7 @@ test("anonymous sessions do not write a conversation", async () => {
     update: async () => { writes += 1; },
   });
 
-  assert.equal(await persister.persist([message("anonymous")], true), false);
+  assert.equal(await persister.persist([message("anonymous")], true, null), false);
   assert.equal(writes, 0);
 });
 
@@ -91,7 +91,7 @@ test("resumes the latest unresolved conversation and appends future messages to 
   });
 
   assert.deepEqual(await persister.resume(), [message("saved", "Mensagem anterior")]);
-  assert.equal(await persister.persist([message("saved"), message("new")]), true);
+  assert.equal(await persister.persist([message("saved"), message("new")], false, "user-resume"), true);
   assert.deepEqual(operations.map((item) => item.kind), ["load", "update"]);
   assert.equal(operations[1].input.conversationId, "conversation-existing");
   assert.equal(operations[1].input.userId, "user-resume");
@@ -107,7 +107,7 @@ test("resume does not expose or load another user's conversation for an anonymou
   });
 
   assert.equal(await persister.resume(), null);
-  assert.equal(await persister.persist([message("anonymous")]), false);
+  assert.equal(await persister.persist([message("anonymous")], false, null), false);
   assert.equal(loads, 0);
 });
 
@@ -126,7 +126,7 @@ test("account switching never updates the previous owner's resumed support conve
 
   assert.deepEqual(await persister.resume(), [message("saved-user-a")]);
   currentUser = { id: "user-b" };
-  assert.equal(await persister.persist([message("message-user-b")]), true);
+  assert.equal(await persister.persist([message("message-user-b")], false, "user-b"), true);
 
   assert.deepEqual(operations.map((item) => item.kind === "load" ? `load:${item.userId}` : `update:${item.input.conversationId}`), [
     "load:user-a",
@@ -138,7 +138,7 @@ test("account switching never updates the previous owner's resumed support conve
   currentUser = null;
   assert.equal(await persister.resume(), null);
   currentUser = { id: "user-a" };
-  assert.equal(await persister.persist([message("message-user-a")]), true);
+  assert.equal(await persister.persist([message("message-user-a")], false, "user-a"), true);
   assert.equal(operations.at(-1).input.conversationId, "conversation-user-a");
   assert.equal(operations.at(-1).input.userId, "user-a");
 });
@@ -147,6 +147,23 @@ test("support bubble clears restored messages and invalidates stale resumes on a
   const source = readFileSync(new URL("../components/support/SupportFloatingBubble.tsx", import.meta.url), "utf8");
   assert.match(source, /supabase\.auth\.onAuthStateChange/);
   assert.match(source, /setMessages\(\[\{ id: "welcome"/);
-  assert.match(source, /generation === resumeGeneration/);
+  assert.match(source, /generation === authContextRef\.current\.generation/);
+  assert.match(source, /isCurrentOperation\(\)/);
+  assert.match(source, /operationContext\.userId/);
   assert.match(source, /subscription\.unsubscribe\(\)/);
+});
+
+
+test("does not persist a response under a different account than the one that initiated it", async () => {
+  let currentUser = { id: "user-b" };
+  const writes = [];
+  const persister = createSupportConversationPersister({
+    getUser: async () => currentUser,
+    loadLatest: async (userId) => ({ id: `conversation-${userId}`, messages: [] }),
+    insert: async (input) => { writes.push({ kind: "insert", input }); return "new-conversation"; },
+    update: async (input) => { writes.push({ kind: "update", input }); },
+  });
+
+  assert.equal(await persister.persist([message("started-by-a")], false, "user-a"), false);
+  assert.equal(writes.length, 0, "stale work must not be written under the newly active account");
 });
