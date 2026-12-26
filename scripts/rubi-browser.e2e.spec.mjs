@@ -53,7 +53,7 @@ for(const viewport of viewports){
       await expect(page.getByRole("button",{name:/Mais produtos/})).toBeVisible();
       await expect(page.getByRole("button",{name:/Com produtos/})).toBeVisible();
       // Wait for the async category query to render before interacting; this also avoids typing into the pre-hydration shell.
-      await expect(page.getByText(/\\d+ de \\d+ categorias/)).toBeVisible();
+      await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
       await search.fill("categoria-inexistente-qa");
       await expect(search).toHaveValue("categoria-inexistente-qa");
       await expect(page.getByRole("heading",{name:"Nenhuma categoria encontrada"})).toBeVisible();
@@ -66,7 +66,7 @@ for(const viewport of viewports){
     test("Acessibilidade por teclado — controles de Categorias recebem foco e ativação",async({page})=>{
       await page.goto(RUBI_BROWSER_PATHS.categories,{waitUntil:"domcontentloaded"});
       await expect(page.getByRole("heading",{name:"Categorias",exact:true})).toBeVisible();
-      await expect(page.getByText(/\\d+ de \\d+ categorias/)).toBeVisible();
+      await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
       const search=page.getByRole("textbox",{name:"Buscar categoria"});
       await search.focus();
       await page.keyboard.press("Tab");
