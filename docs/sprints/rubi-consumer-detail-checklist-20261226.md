@@ -600,3 +600,11 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Artifact sanitizado `rubi-local-e2e-sanitized-evidence` (`17930586038`) inspecionado: 18 expected, 0 unexpected, 0 skipped, 0 flaky. Inclui jornadas mobile/desktop dos quatro perfis, novo consumidor com confirmação/onboarding e retorno ao Feed, Master CRUD e bloqueio de não-Owner, Story aprovado→produto→limite HTTPS autorizado e Story com revisão obsoleta oculto.
 - O cenário A→B→A no mesmo SPA está dentro do teste Master CRUD; a inspeção do spec confirma troca via cliente Supabase singleton sem reload, consulta do histórico de B sem reutilizar item de A e retorno a A com o item de A novamente disponível. A cobertura não é um teste separado no relatório sanitizado.
 - Status: evidência técnica de CI/E2E concluída para o SHA acima. PR #513 permanece Draft e Pilar 07 [~] até revisão independente, teste determinístico de resposta atrasada/logout/unmount e validação final após integração. Não declarar 100% nem integrar automaticamente.
+
+
+## Meta desta rodada — navegação e descoberta de rotas (26/12/2026)
+- Auditoria recursiva da árvore de arquivos na branch #519 confirmou arquivos de rota para todos os destinos consumidores do menu: `/`, `/feed`, `/products`, `/categories`, `/deals`, `/trending`, `/videos`, `/alerts`, `/favorites`, `/my-coupons`, `/profile`, `/hub-shop`, `/search` e `/history`.
+- Nenhuma rota ausente foi encontrada nesse inventário. Isso confirma presença de arquivo, não garante renderização, permissão, refresh/deep-link, conteúdo correto nem experiência responsiva; esses itens seguem como critérios de teste.
+- A árvore também confirma rotas adicionais de produto, categoria, coleção, bundle, creator/store e autenticação; não adicionar aliases/rotas duplicadas sem identificar lacuna real.
+- Próximos testes da navegação: clicar cada destino como consumidor autenticado; verificar URL e conteúdo; abrir URL diretamente; atualizar a página; voltar/avançar; testar viewport mobile/tablet/desktop; confirmar que Centro de Comando continua invisível/inacessível para não-Owner; confirmar logout limpa estado privado.
+- Evidência #513: 18/18 E2E no SHA `76ad708576414151455e8fc5416218b3ffa7f72e`, zero inesperados/skipped/flaky; PR permanece Draft até revisão independente e cobertura determinística adicional. Nenhuma mudança foi integrada à main.
