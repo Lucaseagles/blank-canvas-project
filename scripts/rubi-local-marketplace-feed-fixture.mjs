@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 const url = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const masterId = process.env.RUBI_QA_MASTER_USER_ID;
+const consumerId = process.env.RUBI_QA_CONSUMER_USER_ID;
 const envFile = process.env.GITHUB_ENV;
 const mode = process.argv[2];
 if (mode === "cleanup" && !process.env.RUBI_QA_FEED_PRODUCT_ID && !process.env.RUBI_QA_FEED_CATEGORY_ID) {
@@ -33,7 +34,7 @@ async function rpc(name, args) {
 }
 
 if (mode === "seed") {
-  if (!masterId || !envFile) throw new Error("Disposable Master and GITHUB_ENV are required.");
+  if (!masterId || !consumerId || !envFile) throw new Error("Disposable Master, consumer and GITHUB_ENV are required.");
   const { data: marketplaces, error: marketplaceError } = await db
     .from("marketplaces").select("id,slug,status").eq("status", "active").order("slug").limit(1);
   if (marketplaceError) throw new Error(`Could not inspect active local marketplaces: ${marketplaceError.message}`);
@@ -48,6 +49,15 @@ if (mode === "seed") {
   await setEnv("RUBI_QA_FEED_CATEGORY_ID", category.id);
   await setEnv("RUBI_QA_FEED_CATEGORY_SLUG", categorySlug);
   await setEnv("RUBI_QA_FEED_MARKETPLACE_ID", marketplace.id);
+
+  await setEnv("RUBI_QA_FEED_CONSUMER_ID", consumerId);
+  const { data: existingPreferences, error: preferencesReadError } = await db.from("user_preferences")
+    .select("user_id").eq("user_id", consumerId).maybeSingle();
+  if (preferencesReadError) throw new Error(`Could not inspect disposable consumer preferences: ${preferencesReadError.message}`);
+  if (existingPreferences) throw new Error("Disposable consumer unexpectedly already has preferences; refusing to overwrite them.");
+  const { error: preferencesInsertError } = await db.from("user_preferences")
+    .insert({ user_id: consumerId, preferred_categories: [category.id] });
+  if (preferencesInsertError) throw new Error(`Could not scope the disposable consumer to the Feed fixture category: ${preferencesInsertError.message}`);
 
   const payload = {
     title: productTitle,
@@ -97,6 +107,18 @@ if (mode === "seed") {
         }
         const { error } = await db.from("products").delete().eq("id", productId).eq("title", productTitle);
         if (error) throw new Error(`Could not remove disposable Feed product: ${error.message}`);
+      }
+    }
+    const cleanupConsumerId = process.env.RUBI_QA_FEED_CONSUMER_ID;
+    if (cleanupConsumerId && categoryId) {
+      const { data: preferences, error: preferencesReadError } = await db.from("user_preferences")
+        .select("preferred_categories").eq("user_id", cleanupConsumerId).maybeSingle();
+      if (preferencesReadError) throw new Error(`Could not inspect disposable consumer preferences during cleanup: ${preferencesReadError.message}`);
+      if (preferences?.preferred_categories?.includes(categoryId)) {
+        const remaining = preferences.preferred_categories.filter((id) => id !== categoryId);
+        const { error } = await db.from("user_preferences")
+          .update({ preferred_categories: remaining }).eq("user_id", cleanupConsumerId);
+        if (error) throw new Error(`Could not remove the Feed fixture preference: ${error.message}`);
       }
     }
     if (categoryId) {
