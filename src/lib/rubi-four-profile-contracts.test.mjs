@@ -16,12 +16,12 @@ test("Consumer feed sends session token to authenticated server function via POS
 });
 test("Consumer feed invalidates stale responses and clears only when identity changes",()=>{
  const feed=read("../routes/feed.tsx");
- assert.match(feed,/supabase\\.auth\\.onAuthStateChange/);
+ assert.match(feed,/supabase\.auth\.onAuthStateChange/);
  assert.match(feed,/createRubiFeedRequestCoordinator/);
- assert.match(feed,/coordinator\\.isCurrent\\(ticket\\.version\\)/);
- assert.match(feed,/ticket\\.identityChanged/);
- assert.match(feed,/setProducts\\(\\[\\]\\)/);
- assert.match(feed,/authSubscription\\.subscription\\.unsubscribe\\(\\)/);
+ assert.match(feed,/coordinator\.isCurrent\(ticket\.version\)/);
+ assert.match(feed,/ticket\.identityChanged/);
+ assert.match(feed,/setProducts\(\[\]\)/);
+ assert.match(feed,/authSubscription\.subscription\.unsubscribe\(\)/);
 });
 
 test("Feed request coordinator rejects stale account responses and preserves same-user refreshes",async()=>{
