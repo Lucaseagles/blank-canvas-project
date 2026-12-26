@@ -119,4 +119,4 @@ end
 $atomic_rollback$;
 
 rollback;
-\\echo 'PASS: audited product RPC grants, Owner success, non-Owner denial, invalid payload denial and product/audit atomic rollback on disposable PostgreSQL.'
+\echo 'PASS: audited product RPC grants, Owner success, non-Owner denial, invalid payload denial and product/audit atomic rollback on disposable PostgreSQL.'
