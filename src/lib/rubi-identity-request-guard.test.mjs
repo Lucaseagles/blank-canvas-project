@@ -31,3 +31,16 @@ test("a newer request for the same identity also supersedes an older request", (
   assert.equal(firstRefresh(), false);
   assert.equal(secondRefresh(), true);
 });
+
+import { readFileSync } from "node:fs";
+
+test("canonical Navbar protects identity-bound permissions and exposes consumer destinations", () => {
+  const navbar = readFileSync(new URL("../components/layout/Navbar.tsx", import.meta.url), "utf8");
+  assert.match(navbar, /createIdentityRequestGuard/);
+  assert.match(navbar, /currentUserIdRef\.current !== nextUserId/);
+  assert.match(navbar, /authEventSeen/);
+  assert.match(navbar, /Promise\.all\(\[getNotifsFn\(\), getFavsFn/);
+  for (const destination of ['"/hub-shop"', '"/history"', '"/search"']) assert.ok(navbar.includes(destination));
+  assert.match(navbar, /label: "Meu perfil"/);
+  assert.doesNotMatch(navbar, /Perfil Neural|Operador|Desconectar/);
+});
