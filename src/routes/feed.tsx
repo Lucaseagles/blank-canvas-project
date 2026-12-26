@@ -9,7 +9,7 @@ import { RubiConversionGuide } from "@/components/growth/RubiConversionGuide";
 import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMovementShelf";
 import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniInvite";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRubiFeedRequestCoordinator } from "@/lib/rubi-feed-request-coordinator.mjs";
 
 export const Route = createFileRoute("/feed")({
@@ -24,9 +24,11 @@ function FeedPage() {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
+  const coordinatorRef = useRef<ReturnType<typeof createRubiFeedRequestCoordinator> | null>(null);
+  if (!coordinatorRef.current) coordinatorRef.current = createRubiFeedRequestCoordinator();
   useEffect(() => {
     let mounted = true;
-    const coordinator = createRubiFeedRequestCoordinator();
+    const coordinator = coordinatorRef.current!;
 
     const load = async (session: { user: { id: string }; access_token: string } | null) => {
       const nextUserId = session?.user.id ?? null;
