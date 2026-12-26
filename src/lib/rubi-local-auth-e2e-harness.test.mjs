@@ -63,4 +63,6 @@ test("four authenticated profiles are covered on mobile and desktop, including n
   assert.ok(config.includes("rubi-local-(?:authenticated|story-offer)"), "Playwright config must include both authenticated and Story-offer browser specs");
   assert.match(spec, /width: 390, height: 844/);
   assert.match(spec, /width: 1366, height: 768/);
+  assert.match(spec, /consumer can filter search by catalog origin without merging results/);
+  assert.match(workflow, /consumer can filter search by catalog origin without merging results/);
 });
