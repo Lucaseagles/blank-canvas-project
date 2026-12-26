@@ -629,6 +629,17 @@ for (const viewport of viewports) {
           await expect(page.getByRole("link", { name: /Feed/ })).toBeVisible();
         }
       }
+
+      // Deep-link, refresh and browser back/forward must preserve the consumer route.
+      await page.goto("/history");
+      await page.waitForLoadState("networkidle");
+      await expect(page).toHaveURL((url) => url.pathname === "/history");
+      await page.reload();
+      await expect(page).toHaveURL((url) => url.pathname === "/history");
+      await page.goBack();
+      await expect(page).toHaveURL((url) => url.pathname === "/profile");
+      await page.goForward();
+      await expect(page).toHaveURL((url) => url.pathname === "/history");
     });
   });
 }
