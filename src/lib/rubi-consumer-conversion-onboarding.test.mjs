@@ -38,6 +38,8 @@ test("signup and login retain the product return journey and partner acquisition
  assert.match(auth,/bindMyPartnerCustomerAcquisition/);
  assert.match(auth,/search\.audience/);
  assert.match(auth,/safeReturn/);
+ assert.match(auth,/search\.audience === "consumer" \|\| !search\.audience/);
+ assert.match(auth,/navigate\(\{ to: safeReturn \?\? "\/feed", replace: true \}\)/);
 });
 
 
@@ -86,4 +88,12 @@ test("search suggestions isolate private history by authenticated user and refre
  assert.match(search, /setUserId\(session\?\.user\.id \?\? null\)/);
  assert.match(search, /eq\('user_id', userId\)/);
  assert.doesNotMatch(search, /queryKey: \['search-suggestions', query\]/);
+});
+
+test("generic login keeps protected merchant, partner and Master deep links behind their existing route guards", () => {
+ const auth=read("../routes/auth.tsx");
+ assert.match(auth,/isProtectedWorkspaceReturn/);
+ assert.match(auth,/protected workspace deep link/);
+ assert.match(auth,/admin\|wholesale\|partner/);
+ assert.match(auth,/if \(!search\.audience && isProtectedWorkspaceReturn\)/);
 });

@@ -577,3 +577,24 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
   }
 });
+
+
+for (const viewport of viewports) {
+  test.describe(`RUBI generic consumer login without return target — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("existing consumer without audience or returnTo goes directly to Feed", async ({ page }) => {
+      const email = process.env.RUBI_QA_CONSUMER_EMAIL;
+      const password = process.env.RUBI_QA_CONSUMER_PASSWORD;
+      if (!email || !password) throw new Error("Missing disposable consumer credentials.");
+      await page.goto("/auth");
+      await page.waitForLoadState("networkidle");
+      await page.getByPlaceholder("operator@system.io").fill(email);
+      await page.locator('input[type="password"]').fill(password);
+      await page.getByRole("button", { name: "Engajar Sistema" }).click();
+      await page.waitForURL((url) => url.pathname === "/feed", { timeout: 30000 });
+      await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
+      await expect(page).not.toHaveURL(/onboarding/);
+    });
+  });
+}
