@@ -646,3 +646,10 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 
 ### Limite de integração
 Nenhuma PR dos Pilares 01–03 foi integrada à `main` nesta atualização. Nenhum merge foi executado e nenhuma escrita/migration em Supabase de produção foi realizada. O fechamento só pode ser declarado após implementação, CI same-HEAD, revisão independente, homologação visual/acessível, regressão e revalidação no SHA integrado. A integração na `main` continua sujeita à autorização explícita da usuária.
+
+
+### Polling adicional same-HEAD — Pilares 02 e 03 (26/12/2026)
+- #515 HEAD `d049ab962fd60f5515ca24b4c5d54a08dd531b55`: Hub V1 integration QA success; job `Install, build, TypeScript and lint` success (build, TypeScript e ESLint); Four Profiles E2E success. Artefato sanitizado `17930644794`: 18 expected, 0 unexpected, 0 skipped, 0 flaky. Continua Draft e depende de #514; evidência ampla de jornada não substitui testes específicos de erro/vazio/falha auxiliar/retry/troca de identidade, revisão independente e homologação visual/acessível.
+- #504 HEAD foi atualizado depois da homologação anterior para `d40f365207ab7ca318b8e904878440185ea8d326`. O SHA anterior `ec61d27` tinha 3/3 checks e artefato E2E 18/18, mas isso **não valida** os novos commits. O novo HEAD adiciona contagem combinada dos catálogos, vazio específico do Marketplace, erro/retry da RUBI Store, ordenação por mais recentes e remoção da ordenação por popularidade não homologada; contratos adicionados ao Sprint 33 QA. CI do novo SHA estava queued/pending na última consulta.
+- #504 permanece aberta, sem review independente ou merge. O schema continua sem marca/estoque nos dois catálogos; filtros correspondentes continuam bloqueados por decisão de modelo e implementação de dados reais.
+- O commit documental `dbd1507a9c317c00c61f1d0cc6b2b220ad3cdd1e` corrige a matriz para 15 pilares + 5 gates transversais, mantendo os dez temas como subcritérios agrupados.
