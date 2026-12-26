@@ -25,7 +25,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 ## Painel de execução
 | Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
 |---|---:|---|---|---|---|
-| 01 Início e navegação | Principal | [~] | #513 | 3 workflows verdes no SHA consultado | Review independente, visual e jornada completa |
+| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `c82b038f`: 4/4 workflows same-head verdes; pedido de review independente registrado | Review independente, teste comportamental montado, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
 | 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
 | 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
@@ -457,3 +457,14 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Nova consulta em 26/12/2026 para HEAD `c82b038f60431a9d04d3d59e8dc0fa2d005cd711`: Four Profiles E2E pending; Consumer Demo Homologation in_progress; Hub V1 integration QA in_progress; Sprint 33 QA in_progress.
 - Ainda não há conclusões same-head; aguardar todos terminarem e investigar qualquer falha. Reviews continuam vazias no momento da consulta.
 - A tentativa de execução local não pôde baixar arquivos do GitHub por falha DNS; isso não é falha do teste, mas significa que nenhum resultado local independente foi obtido nesta sessão.
+
+
+## Atualização de execução — PR #519 CI concluída (26/12/2026)
+- Consulta atual da PR #519 confirma HEAD `c82b038f60431a9d04d3d59e8dc0fa2d005cd711`, base `main` `33f9003448cf560b4672e782d3f5171065628297`, PR aberta, Draft e mergeable.
+- Os quatro workflows associados ao mesmo HEAD concluíram com sucesso: Sprint 33 QA; RUBI Consumer Demo Homologation; Hub V1 integration QA; RUBI Local Authenticated E2E — Four Profiles.
+- Foi publicado comentário solicitando revisão independente do diff, com foco em sincronização `getSession`/ `onAuthStateChange`, invalidação A→B/logout/unmount, carregamento de favoritos/notificações e destinos de navegação. Até a consulta, nenhuma review independente registrada.
+- A execução local dos testes não foi validada nesta rodada; a tentativa anterior falhou antes de executar por indisponibilidade DNS no download. Não apresentar isso como teste local aprovado.
+- Decisão: Pilar 01 continua [~] parcial; #519 não está integrado. CI verde é evidência necessária, mas não substitui revisão independente, teste comportamental montado, inspeção visual mobile/tablet/desktop, teclado/leitor de tela/contraste/reduced-motion, nem revalidação no SHA integrado.
+- Dependência cruzada: link `/history` foi exposto no menu, mas seu acesso continua condicionado à auditoria RLS do Pilar 07. Não ampliar policy sem provar isolamento `auth.uid() = user_id`.
+- PR #518 permanece separada: não atribuir a ela as falhas anteriores do E2E sem trace/asserção diagnóstica. A suíte de quatro perfis de #519 passou no SHA informado, mas isso não resolve automaticamente os cenários diagnósticos de #518.
+- Nenhum merge, alteração de produção, migration ou escrita no Supabase foi executado.
