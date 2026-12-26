@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createRubiFeedRequestCoordinator} from "./rubi-feed-request-coordinator.mjs";
 const read=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("Consumer feed sends session token to authenticated server function via POST",()=>{
  const feed=read("../routes/feed.tsx");
@@ -13,14 +14,42 @@ test("Consumer feed sends session token to authenticated server function via POS
  assert.match(server,/data\?\.claims\?\.sub !== userId/);
  assert.match(server,/client\.auth\.getClaims\(token\)/);
 });
-test("Consumer feed invalidates stale responses and reloads on account changes",()=>{
+test("Consumer feed invalidates stale responses and clears only when identity changes",()=>{
  const feed=read("../routes/feed.tsx");
  assert.match(feed,/supabase\.auth\.onAuthStateChange/);
- assert.match(feed,/let requestVersion = 0/);
- assert.match(feed,/version !== requestVersion/);
+ assert.match(feed,/createRubiFeedRequestCoordinator/);
+ assert.match(feed,/coordinator\.isCurrent\(ticket\.version\)/);
+ assert.match(feed,/ticket\.identityChanged/);
  assert.match(feed,/setProducts\(\[\]\)/);
  assert.match(feed,/authSubscription\.subscription\.unsubscribe\(\)/);
 });
+
+test("Feed request coordinator rejects stale account responses and preserves same-user refreshes",async()=>{
+ const coordinator=createRubiFeedRequestCoordinator();
+ let displayed=null;
+ let resolveA;
+ let resolveB;
+ const responseA=new Promise(resolve=>{resolveA=resolve;});
+ const responseB=new Promise(resolve=>{resolveB=resolve;});
+ const ticketA=coordinator.begin("consumer-a");
+ const applyA=responseA.then(value=>{if(coordinator.isCurrent(ticketA.version))displayed=value;});
+ const ticketB=coordinator.begin("consumer-b");
+ const applyB=responseB.then(value=>{if(coordinator.isCurrent(ticketB.version))displayed=value;});
+ assert.equal(ticketA.identityChanged,true);
+ assert.equal(ticketB.identityChanged,true);
+ resolveB("feed-b");
+ await applyB;
+ resolveA("feed-a");
+ await applyA;
+ assert.equal(displayed,"feed-b");
+ const refresh=coordinator.begin("consumer-b");
+ assert.equal(refresh.identityChanged,false);
+ assert.equal(coordinator.isCurrent(refresh.version),true);
+ const signedOut=coordinator.begin(null);
+ assert.equal(signedOut.identityChanged,true);
+ assert.equal(coordinator.isCurrent(refresh.version),false);
+});
+
 test("Merchant wholesale prices require verified token and approved merchant profile",()=>{
  const fn=read("./hub-catalog.functions.ts");
  assert.match(fn,/getMerchantHubCatalog[\s\S]*?supabaseAdmin\.auth\.getUser\(data\.accessToken\)/);
@@ -47,6 +76,49 @@ test("Master is authorized server-side by verified database role, not by email",
  assert.match(sidebar,/_role:"owner"/);
 });
 
+test("Feed same-user refresh preserves visible products and discards older concurrent response",async()=>{
+ const coordinator=createRubiFeedRequestCoordinator();
+ let displayed="feed-a";
+ const staleTicket=coordinator.begin("consumer-a");
+ let resolveStale;
+ const staleResponse=new Promise(resolve=>{resolveStale=resolve;});
+ const applyStale=staleResponse.then(value=>{if(coordinator.isCurrent(staleTicket.version))displayed=value;});
+ const refreshTicket=coordinator.begin("consumer-a");
+ assert.equal(refreshTicket.identityChanged,false);
+ assert.equal(displayed,"feed-a");
+ let resolveRefresh;
+ const refreshResponse=new Promise(resolve=>{resolveRefresh=resolve;});
+ const applyRefresh=refreshResponse.then(value=>{if(coordinator.isCurrent(refreshTicket.version))displayed=value;});
+ resolveStale("stale-feed-a");
+ await applyStale;
+ assert.equal(displayed,"feed-a");
+ resolveRefresh("fresh-feed-a");
+ await applyRefresh;
+ assert.equal(displayed,"fresh-feed-a");
+});
+
+test("Feed invalidates anonymous-to-account, account-to-logout and pending work on unmount",async()=>{
+ const coordinator=createRubiFeedRequestCoordinator();
+ const anonymous=coordinator.begin(null);
+ const signedIn=coordinator.begin("consumer-a");
+ assert.equal(anonymous.identityChanged,true);
+ assert.equal(signedIn.identityChanged,true);
+ const signedOut=coordinator.begin(null);
+ assert.equal(signedOut.identityChanged,true);
+ assert.equal(coordinator.isCurrent(signedIn.version),false);
+ const pending=coordinator.begin(null);
+ let mounted=true;
+ let displayed="current-feed";
+ let resolvePending;
+ const response=new Promise(resolve=>{resolvePending=resolve;});
+ const apply=response.then(value=>{if(mounted&&coordinator.isCurrent(pending.version))displayed=value;});
+ mounted=false;
+ coordinator.invalidate();
+ resolvePending("late-feed");
+ await apply;
+ assert.equal(displayed,"current-feed");
+ assert.equal(coordinator.isCurrent(pending.version),false);
+});
 
 test("Personalized feed distinguishes catalog failures from auxiliary degradation",()=>{
  const fn=read("./personalization.functions.ts");
