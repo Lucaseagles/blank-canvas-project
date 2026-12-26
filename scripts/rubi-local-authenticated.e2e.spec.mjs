@@ -94,6 +94,21 @@ async function signIn(page, key, path, expectedPath = path) {
   }
 }
 
+
+async function switchProfileInPlace(page, key) {
+  const email = process.env[`RUBI_QA_${key}_EMAIL`];
+  const password = process.env[`RUBI_QA_${key}_PASSWORD`];
+  if (!email || !password) throw new Error(`Missing ephemeral credentials for in-place ${key} switch.`);
+  return page.evaluate(async ({ email, password }) => {
+    const { supabase } = await import("/src/integrations/supabase/client.ts");
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) throw new Error("Could not end the previous isolated test session.");
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user) throw new Error("Could not authenticate the next isolated test profile.");
+    return data.user.id;
+  }, { email, password });
+}
+
 for (const viewport of viewports) {
   test.describe(`RUBI authenticated profiles — ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
@@ -286,23 +301,29 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     const consumerRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
     await expect(consumerRecentShelf.getByText(title, { exact: true })).toBeVisible({ timeout: 20000 });
 
-    await consumerPage.evaluate(() => {
-      for (const key of Object.keys(localStorage)) {
-        if (key.endsWith("-auth-token")) localStorage.removeItem(key);
-      }
-    });
-    await signIn(consumerPage, "MERCHANT", "/wholesale");
-    await consumerPage.goto("/");
+    // Change identities through the same Supabase singleton without a document reload.
+    // This preserves the mounted React tree and QueryClient, exercising the real cache boundary.
+    const merchantUserId = process.env.RUBI_QA_MERCHANT_USER_ID;
+    if (!merchantUserId) throw new Error("Missing isolated merchant user id for history cache isolation.");
+    const merchantHistoryResponse = consumerPage.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${merchantUserId}`;
+    }, { timeout: 20000 });
+    await switchProfileInPlace(consumerPage, "MERCHANT");
+    await merchantHistoryResponse;
+    await expect(consumerPage).toHaveURL(/\\/$/);
     const merchantRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
     await expect(merchantRecentShelf.getByText(title, { exact: true })).toHaveCount(0);
 
-    // Return to account A and prove its own history remains independently available.
-    await consumerPage.evaluate(() => {
-      for (const key of Object.keys(localStorage)) {
-        if (key.endsWith("-auth-token")) localStorage.removeItem(key);
-      }
-    });
-    await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
+    // Return to account A in the same SPA and prove its own history remains independently available.
+    const consumerUserId = process.env.RUBI_QA_CONSUMER_USER_ID;
+    if (!consumerUserId) throw new Error("Missing isolated consumer user id for history cache isolation.");
+    const consumerHistoryResponse = consumerPage.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${consumerUserId}`;
+    }, { timeout: 20000 });
+    await switchProfileInPlace(consumerPage, "CONSUMER");
+    await consumerHistoryResponse;
     await consumerPage.goto("/history");
     const historyLinkAfterSwitch = consumerPage.getByRole("link", { name: new RegExp(title) });
     const historyCardAfterSwitch = historyLinkAfterSwitch.locator("xpath=..");
