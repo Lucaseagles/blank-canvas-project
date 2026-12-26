@@ -25,7 +25,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 ## Painel de execução
 | Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
 |---|---:|---|---|---|---|
-| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `c82b038f`: 4/4 workflows same-head verdes; pedido de review independente registrado | Review independente, teste comportamental montado, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
+| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `0846ea0`: 4/4 workflows same-head verdes; build/TypeScript passaram; bundles `hub-shop` client/SSR gerados | Review independente, teste montado da Navbar, checagem explícita pós-geração para `/hub-shop`, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
 | 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
 | 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
@@ -478,3 +478,16 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Checks no novo SHA estão em execução: `authenticated-local` in_progress; `consumer-demo`, `qa` e `Install, build, TypeScript and lint` queued na última consulta. Não declarar CI verde nem teste local executado.
 - A PR permanece sem review independente. O teste novo é contrato estático de existência de rota; não substitui teste montado da Navbar, validação real de navegação, sessão assíncrona, nem homologação visual/acessível.
 - Nenhuma integração em main, alteração de produção ou escrita no Supabase foi executada.
+
+
+## Atualização de execução — PR #519 CI concluída e rota RUBI Store (26/12/2026, revisão posterior)
+- HEAD confirmado da PR #519: `0846ea0187f50b3d3f16675035bb2c7a1dfd7c5d`; PR aberta, Draft, base `main` em `33f9003448cf560b4672e782d3f5171065628297`, mergeable. Reviews continuam vazias.
+- Os quatro workflows associados ao mesmo SHA concluíram com sucesso: `RUBI Consumer Demo Homologation`, `Hub V1 integration QA`, `Sprint 33 QA` e `RUBI Local Authenticated E2E — Four Profiles`.
+- Check-runs também confirmam sucesso para `authenticated-local`, `consumer-demo`, `qa` e `Install, build, TypeScript and lint`.
+- O job de build gerou bundles `hub-shop-*.js` para cliente e SSR; TypeScript passou. Isso mostra que o módulo da RUBI Store entrou no build. Corrige-se a suspeita inicial: a ausência de `/hub-shop` no `src/routeTree.gen.ts` versionado não bloqueou o build, pois a geração ocorre no processo. Porém o step de verificação explícita do workflow procura `consumer-homologation`, não `/hub-shop`; portanto falta uma asserção automatizada dedicada para confirmar o registro de `/hub-shop` na árvore gerada. Não editar manualmente arquivo gerado.
+- ESLint concluiu com 0 erros e 892 avisos; os avisos não foram tratados como erros, mas ficam registrados como dívida de qualidade, sem ampliar escopo indiscriminadamente nesta PR.
+- A suíte Four Profiles E2E passou no SHA; o job semeou perfis isolados e executou o gate autenticado em mobile e desktop, com evidência sanitizada publicada. Isso não substitui o teste montado específico da Navbar para respostas atrasadas A→B/logout/unmount e carregamento de favoritos/notificações.
+- Comentário atualizado na #519 registrou a correção da observação sobre o build, os limites da verificação de rota e os gates ainda pendentes.
+- **Estado do Pilar 01 permanece [~] parcial**: sem review independente; sem teste comportamental montado dedicado; sem homologação visual manual mobile/tablet/desktop, teclado, foco, leitor de tela, contraste e reduced-motion; sem revalidação após integração autorizada. A rota `/history` segue condicionada ao RLS do Pilar 07.
+- PR #518 segue independente e ainda requer diagnóstico de seu artifact E2E; não atribuir falhas anteriores à correção de login sem trace/asserção.
+- Nenhuma PR foi integrada à `main`; nenhuma migration, escrita em produção ou escrita em Supabase foi executada.
