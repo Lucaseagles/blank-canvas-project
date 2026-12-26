@@ -9,7 +9,8 @@ import { RubiConversionGuide } from "@/components/growth/RubiConversionGuide";
 import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMovementShelf";
 import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniInvite";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createRubiFeedRequestCoordinator } from "@/lib/rubi-feed-request-coordinator.mjs";
 
 export const Route = createFileRoute("/feed")({
   head: () => ({ meta: [{ title: "Descubra — RUBI Eagles" }, { name: "description", content: "Descubra produtos, histórias e oportunidades selecionadas para você na RUBI Eagles." }] }),
@@ -23,7 +24,70 @@ function FeedPage() {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
-  useEffect(() => { let mounted = true; const load = async () => { setIsLoading(true); setFeedError(null); try { const { data: { session } } = await supabase.auth.getSession(); const data = await fetchFeed({ data: { userId: session?.user.id ?? null, accessToken: session?.access_token ?? null, limit: 12 } }); if (mounted) { setUserId(session?.user.id ?? null); setProducts(data || []); setIsLoading(false); } } catch (err) { console.error("Feed load error:", err); if (mounted) { setFeedError("Não foi possível carregar suas descobertas. Verifique sua conexão e tente novamente."); setIsLoading(false); } } }; void load(); return () => { mounted = false; }; }, [fetchFeed, retryCount]);
+  const retryFeedRef = useRef<(() => void) | null>(null);
+  const currentSessionRef = useRef<{ user: { id: string }; access_token: string } | null>(null);
+  const hasFeedProductsRef = useRef(false);
+  useEffect(() => {
+    let mounted = true;
+    const coordinator = createRubiFeedRequestCoordinator();
+
+    const load = async (session: { user: { id: string }; access_token: string } | null) => {
+      currentSessionRef.current = session;
+      const nextUserId = session?.user.id ?? null;
+      const ticket = coordinator.begin(nextUserId);
+      setUserId(nextUserId);
+
+      // Clear consumer data only when the authenticated identity changes.
+      // Token refreshes and same-user updates refetch without flashing an empty Feed.
+      if (ticket.identityChanged) {
+        hasFeedProductsRef.current = false;
+        setProducts([]);
+        setIsLoading(true);
+        setFeedError(null);
+      }
+
+      try {
+        const data = await fetchFeed({
+          data: {
+            userId: nextUserId,
+            accessToken: session?.access_token ?? null,
+            limit: 12,
+          },
+        });
+        if (!mounted || !coordinator.isCurrent(ticket.version)) return;
+        hasFeedProductsRef.current = Boolean(data?.length);
+        setProducts(data || []);
+        setFeedError(null);
+        setIsLoading(false);
+      } catch (err) {
+        console.error("Feed load error:", err);
+        if (!mounted || !coordinator.isCurrent(ticket.version)) return;
+        setFeedError("Não foi possível carregar suas descobertas. Verifique sua conexão e tente novamente.");
+        setIsLoading(false);
+      }
+    };
+
+    retryFeedRef.current = () => {
+      setIsLoading(!hasFeedProductsRef.current);
+      setFeedError(null);
+      void load(currentSessionRef.current);
+    };
+
+    const { data: authSubscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      void load(session as { user: { id: string }; access_token: string } | null);
+    });
+
+    return () => {
+      mounted = false;
+      retryFeedRef.current = null;
+      coordinator.invalidate();
+      authSubscription.subscription.unsubscribe();
+    };
+  }, [fetchFeed]);
+
+  useEffect(() => {
+    if (retryCount > 0) retryFeedRef.current?.();
+  }, [retryCount]);
   return (<><main className="container mx-auto max-w-7xl space-y-8 px-4 pb-16 pt-20 sm:space-y-10 sm:px-6 sm:pt-24 lg:px-8">
     <RubiConsumerExperienceHero />
     <RubiStorefrontEntry audience="consumer" />
