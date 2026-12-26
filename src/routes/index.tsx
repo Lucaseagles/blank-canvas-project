@@ -37,7 +37,7 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-function ConsumerHome() {
+export function ConsumerHome() {
   const [identity, setIdentity] = useState<{ userId: string | null; accessToken: string | null } | null>(null);
 
   useEffect(() => {
