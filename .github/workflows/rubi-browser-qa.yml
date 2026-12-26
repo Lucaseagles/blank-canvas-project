@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies and Playwright runner
         run: |
           npm ci
-          npm install --no-save --package-lock=false @playwright/test
+          npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test
           npx playwright install --with-deps chromium
       - name: Validate source and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
