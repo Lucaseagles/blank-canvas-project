@@ -6,6 +6,11 @@ const url = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const masterId = process.env.RUBI_QA_MASTER_USER_ID;
 const envFile = process.env.GITHUB_ENV;
+const mode = process.argv[2];
+if (mode === "cleanup" && !process.env.RUBI_QA_FEED_PRODUCT_ID && !process.env.RUBI_QA_FEED_CATEGORY_ID) {
+  process.stdout.write("No Marketplace Feed fixture identifiers were registered; cleanup is a no-op.\\n");
+  process.exit(0);
+}
 if (!url || !serviceKey) throw new Error("Local Supabase URL and service key are required.");
 if (!["127.0.0.1", "localhost", "::1"].includes(new URL(url).hostname)) {
   throw new Error("Refusing Marketplace Feed fixtures outside local Supabase.");
@@ -27,7 +32,6 @@ async function rpc(name, args) {
   return data;
 }
 
-const mode = process.argv[2];
 if (mode === "seed") {
   if (!masterId || !envFile) throw new Error("Disposable Master and GITHUB_ENV are required.");
   const { data: marketplaces, error: marketplaceError } = await db
