@@ -590,6 +590,14 @@ for (const viewport of viewports) {
       await expect(page.getByPlaceholder("Preço mínimo")).toBeVisible();
       await expect(page.getByPlaceholder("Preço máximo")).toBeVisible();
 
+      const categoryFilter = page.getByLabel("Filtrar por categoria");
+      if (await categoryFilter.locator("option").count() > 1) {
+        await categoryFilter.selectOption({ index: 1 });
+      }
+      await page.getByLabel("Preço mínimo").fill("10");
+      await page.getByLabel("Preço máximo").fill("500");
+      await page.getByLabel("Ordenar resultados").selectOption("price_asc");
+
       const noMatchQuery = "rubi-no-match-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
       await page.getByPlaceholder("Buscar produtos e ofertas...").fill(noMatchQuery);
       await page.getByRole("button", { name: "Buscar" }).click();
@@ -604,6 +612,10 @@ for (const viewport of viewports) {
 
       await page.getByRole("button", { name: /Limpar/ }).click();
       await expect(origin).toHaveValue("all");
+      await expect(categoryFilter).toHaveValue("");
+      await expect(page.getByLabel("Preço mínimo")).toHaveValue("");
+      await expect(page.getByLabel("Preço máximo")).toHaveValue("");
+      await expect(page.getByLabel("Ordenar resultados")).toHaveValue("relevance");
     });
   });
 }
