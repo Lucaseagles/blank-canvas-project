@@ -614,7 +614,7 @@ for (const viewport of viewports) {
       await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toBeVisible();
       await expect(page.getByText(/Nenhuma oferta encontrada na RUBI Store/)).toBeVisible();
 
-      await page.getByRole("button", { name: /Limpar/ }).click();
+      await page.getByRole("button", { name: "Limpar", exact: true }).click();
       await expect(origin).toHaveValue("all");
       await expect(categoryFilter).toHaveValue("");
       await expect(page.getByLabel("Preço mínimo")).toHaveValue("");
