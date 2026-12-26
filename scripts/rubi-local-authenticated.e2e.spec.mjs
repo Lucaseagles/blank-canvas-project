@@ -601,8 +601,31 @@ for (const viewport of viewports) {
         await expect(menu.getByRole("link", { name: label })).toBeVisible();
       }
       await expect(menu.getByText("Centro de Comando")).toHaveCount(0);
-      await menu.getByRole("link", { name: /Buscar/ }).click();
-      await expect(page).toHaveURL((url) => url.pathname === "/search");
+      const destinations = [
+        { label: /Feed/, path: "/feed" },
+        { label: /Achadinhos/, path: "/products" },
+        { label: /RUBI Store/, path: "/hub-shop" },
+        { label: /Buscar/, path: "/search" },
+        { label: /Categorias/, path: "/categories" },
+        { label: /Ofertas/, path: "/deals" },
+        { label: /Seu interesse/, path: "/trending" },
+        { label: /Vídeos/, path: "/videos" },
+        { label: /Alertas/, path: "/alerts" },
+        { label: /Favoritos/, path: "/favorites" },
+        { label: /Histórico/, path: "/history" },
+        { label: /Meus Cupons/, path: "/my-coupons" },
+        { label: /Meu perfil/, path: "/profile" },
+      ];
+      for (let index = 0; index < destinations.length; index += 1) {
+        const destination = destinations[index];
+        await menu.getByRole("link", { name: destination.label }).click();
+        await expect(page).toHaveURL((url) => url.pathname === destination.path);
+        if (index < destinations.length - 1) {
+          await page.goto("/feed");
+          await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
+          await expect(menu).toBeVisible();
+        }
+      }
     });
   });
 }
