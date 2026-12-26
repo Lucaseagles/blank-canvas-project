@@ -595,11 +595,13 @@ for (const viewport of viewports) {
     test("consumer can reach Store, Search and History without seeing Master controls", async ({ page }) => {
       await signIn(page, "CONSUMER", "/feed");
       await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
-      await expect(page.getByRole("link", { name: /RUBI Store/ })).toBeVisible();
-      await expect(page.getByRole("link", { name: /Buscar/ })).toBeVisible();
-      await expect(page.getByRole("link", { name: /Histórico/ })).toBeVisible();
-      await expect(page.getByText("Centro de Comando")).toHaveCount(0);
-      await page.getByRole("link", { name: /Buscar/ }).click();
+      const menu = page.getByRole("dialog");
+      await expect(menu).toBeVisible();
+      for (const label of [/Feed/, /Achadinhos/, /RUBI Store/, /Buscar/, /Categorias/, /Ofertas/, /Seu interesse/, /Vídeos/, /Alertas/, /Favoritos/, /Histórico/, /Meus Cupons/, /Meu perfil/]) {
+        await expect(menu.getByRole("link", { name: label })).toBeVisible();
+      }
+      await expect(menu.getByText("Centro de Comando")).toHaveCount(0);
+      await menu.getByRole("link", { name: /Buscar/ }).click();
       await expect(page).toHaveURL((url) => url.pathname === "/search");
     });
   });
