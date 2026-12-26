@@ -9,6 +9,8 @@ test("category discovery ranks by catalog count instead of claiming trending fro
   assert.match(source, /mostProductsFirst/);
   assert.match(source, /\(b\.product_count \?\? 0\) - \(a\.product_count \?\? 0\)/);
   assert.match(source, /Mais produtos/);
+  assert.match(source, /ArrowDownWideNarrow/);
+  assert.doesNotMatch(source, /TrendingUp/);
   assert.doesNotMatch(source, /product_count \?\? 0\) > 500/);
   assert.match(source, /categoriesWithProductsCount/);
   assert.doesNotMatch(card, /productCount > 500|Em alta|isTrending/);
