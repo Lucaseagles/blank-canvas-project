@@ -50,6 +50,8 @@ jobs:
         run: |
           grep -q 'consumer-homologation' src/routeTree.gen.ts
           echo "Consumer homologation route registered."
+          grep -q 'hub-shop' src/routeTree.gen.ts
+          echo "RUBI Store route registered."
       - name: TypeScript
         run: npx tsc --noEmit
       - name: ESLint
