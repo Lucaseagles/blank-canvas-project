@@ -674,3 +674,10 @@ Nenhuma PR dos Pilares 01–03 foi integrada à `main` nesta atualização. Nenh
 - Nova inspeção encontrou o selo “Em alta” também em `CategoryCard`, baseado em `product_count > 500`. Removido no branch #504 junto com a lógica; o teste de contrato agora cobre a página e o card e impede a volta do limiar/selo sem métrica real.
 - `get_categories_with_counts` agrega somente `products` com status active. A UI agora identifica os totais como produtos do Marketplace, sem sugerir que a contagem inclua `hub_products`. Os catálogos continuam separados.
 - #504 HEAD atual `745dc7d46aa5444a8cf7831c532552aeb8a8bf27`; os workflows para esse SHA ainda não haviam aparecido na consulta imediatamente após o push. Os checks dos SHAs anteriores não aprovam estes commits.
+
+
+### Polling de workflows — Pilares 01 e 03 (26/12/2026)
+- #504 HEAD `745dc7d46aa5444a8cf7831c532552aeb8a3bf27`: Hub V1 integration QA success (build/TypeScript/ESLint) e Sprint 33 QA success; os contratos de histórico, ranking de categoria e erro/resultado da busca passaram, assim como TypeScript, ESLint e build final. Four Profiles E2E ainda in_progress; não contar como fechado até artefato same-HEAD ser inspecionado.
+- #518 HEAD `40426416cb93214a8875f3caa5aaef100371e643`: Auth return flow QA, Sprint 33 QA e Hub V1 integration QA success; Four Profiles E2E ainda in_progress após correção dos destinos protegidos.
+- #519 HEAD `e227e8a26881ad3d4dc8bb222a22337924c9bc49`: Sprint 33 QA, Hub V1 integration QA e Consumer Demo Homologation success; Four Profiles E2E ainda in_progress com o novo teste montado do menu mobile/desktop.
+- O documento de closeout e o corpo da PR #503 foram alinhados para 15 pilares + cinco gates transversais; dez temas detalhados permanecem como subcritérios agrupados.
