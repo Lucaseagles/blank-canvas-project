@@ -10,6 +10,7 @@ import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMoveme
 import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniInvite";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
+import { createRubiFeedRequestCoordinator } from "@/lib/rubi-feed-request-coordinator.mjs";
 
 export const Route = createFileRoute("/feed")({
   head: () => ({ meta: [{ title: "Descubra — RUBI Eagles" }, { name: "description", content: "Descubra produtos, histórias e oportunidades selecionadas para você na RUBI Eagles." }] }),
@@ -25,15 +26,20 @@ function FeedPage() {
   const [userId, setUserId] = useState<string | null>(null);
   useEffect(() => {
     let mounted = true;
-    let requestVersion = 0;
+    const coordinator = createRubiFeedRequestCoordinator();
 
     const load = async (session: { user: { id: string }; access_token: string } | null) => {
-      const version = ++requestVersion;
       const nextUserId = session?.user.id ?? null;
+      const ticket = coordinator.begin(nextUserId);
       setUserId(nextUserId);
-      setProducts([]);
-      setIsLoading(true);
-      setFeedError(null);
+
+      // Clear consumer data only when the authenticated identity changes.
+      // Token refreshes and same-user updates refetch without flashing an empty Feed.
+      if (ticket.identityChanged) {
+        setProducts([]);
+        setIsLoading(true);
+        setFeedError(null);
+      }
 
       try {
         const data = await fetchFeed({
@@ -43,12 +49,13 @@ function FeedPage() {
             limit: 12,
           },
         });
-        if (!mounted || version !== requestVersion) return;
+        if (!mounted || !coordinator.isCurrent(ticket.version)) return;
         setProducts(data || []);
+        setFeedError(null);
         setIsLoading(false);
       } catch (err) {
         console.error("Feed load error:", err);
-        if (!mounted || version !== requestVersion) return;
+        if (!mounted || !coordinator.isCurrent(ticket.version)) return;
         setFeedError("Não foi possível carregar suas descobertas. Verifique sua conexão e tente novamente.");
         setIsLoading(false);
       }
@@ -60,7 +67,7 @@ function FeedPage() {
 
     return () => {
       mounted = false;
-      requestVersion += 1;
+      coordinator.invalidate();
       authSubscription.subscription.unsubscribe();
     };
   }, [fetchFeed, retryCount]);
