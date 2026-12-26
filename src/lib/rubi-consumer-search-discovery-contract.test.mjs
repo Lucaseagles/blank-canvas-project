@@ -29,4 +29,6 @@ test("consumer can filter catalog origin without merging Marketplace and RUBI St
   assert.match(search, /if \(source === 'rubi_store'\) return \[\]/);
   assert.match(search, /setSource\('all'\)/);
   assert.match(search, /source !== 'rubi_store'/);
+  assert.match(search, /source === 'rubi_store'/);
+  assert.match(search, /Nenhuma oferta encontrada na RUBI Store/);
 });
