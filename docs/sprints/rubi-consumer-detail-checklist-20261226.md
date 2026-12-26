@@ -26,7 +26,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 | Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
 |---|---:|---|---|---|---|
 | 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `1abbcafa`: 4/4 checks verdes; Four Profiles E2E 18 records, 0 unexpected/skipped/flaky; rota `/hub-shop` e teste do guard passaram | Review independente, teste React montado da Navbar, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
-| 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
+| 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 cobre requests por identidade e descarte de resposta antiga; #515 separa erro de catálogo vazio e degradações auxiliares, mas baseia-se em SHA antigo de #514 | Rebase #515 sobre HEAD atual de #514, validar CI same-head e adicionar E2E React/browser para A→B, TOKEN_REFRESHED, resposta atrasada e retry; review independente e visual/a11y |
 | 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
 | 05 Marketplace e Achadinhos | Principal | [ ] | A mapear | Importador canônico existente | Catálogo, origem, links, vídeo, filtros e segurança |
@@ -547,3 +547,12 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Novo HEAD #513 `f156290c6329f4e3a5acb00e096283228f596e42`. No momento do registro, `qa` estava queued; ainda não havia evidência de execução do novo teste. Aguardar `authenticated-local`, build, TypeScript, ESLint e QA no mesmo SHA.
 - O E2E 18/18 anterior permanece evidência do SHA antigo, não pode ser reutilizado para declarar aprovada a nova prova same-SPA. Pilar 07 permanece [~].
 - PR #513 permanece Draft; nenhum merge, migration ou escrita em produção.
+
+## Auditoria de dependência — Feed (#514/#515) (26/12/2026)
+- PR #514 `fix/consumer-feed-auth-session-race-20261225`, HEAD `e85711184c4140dd9c715ef569c7f4de1bc7d63d`, base `main` `33f9003448cf560b4672e782d3f5171065628297`; checks `qa`, `Install/build/TypeScript/lint` e `authenticated-local` concluíram success. Sem review independente.
+- #514 adiciona coordinator de versão/identidade e invalida respostas atrasadas, preserva produtos em refresh same-user e limpa no A→B/logout/unmount. Testes existentes exercitam o coordinator puro e contratos estáticos; não montam `FeedPage` nem forçam resposta real atrasada em browser.
+- PR #515 `fix/consumer-feed-error-semantics-20261225`, HEAD `d9a2d8b4bdd0dffbc830cbb77a3f399d9e46cb4d`, base branch `fix/consumer-feed-auth-session-race-20261225` no SHA antigo `1e20566e6640ae1414dd06139ecc5df35b892fc1`; GitHub reporta mergeable=false e branch de base está atrás do HEAD atual de #514 `e85711184c4140dd9c715ef569c7f4de1bc7d63d`.
+- #515 modifica `personalization.functions.ts`, `feed.tsx`, Home `index.tsx` e contratos. Checks do seu SHA antigo `authenticated-local` e `Install/build/TypeScript/lint` estão verdes; workflow `qa` não foi encontrado nesse SHA. Esses resultados não validam combinação atual com #514.
+- Dependência correta: primeiro revisar e estabilizar #514; depois rebase/sincronizar #515 sobre HEAD atual de #514 e rodar todos os checks no novo SHA, preservando ambas as mudanças. Não integrar branches divergentes nem considerar #515 pronto.
+- Lacunas comuns ainda abertas: teste de componente montado para eventos INITIAL_SESSION/TOKEN_REFRESHED/A→B/logout, resposta atrasada de A após B, retry e unmount; teste de UI distinguindo erro de backend, vazio real e falha auxiliar; mobile/tablet/desktop, teclado, leitor de tela e reduced-motion; review independente.
+- Ambas as PRs Draft, sem reviews independentes e sem merge. Feed permanece [~].
