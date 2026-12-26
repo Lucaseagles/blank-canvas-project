@@ -75,3 +75,47 @@ test("Master is authorized server-side by verified database role, not by email",
  assert.match(layout,/_role: "owner"/);
  assert.match(sidebar,/_role:"owner"/);
 });
+
+test("Feed same-user refresh preserves visible products and discards older concurrent response",async()=>{
+ const coordinator=createRubiFeedRequestCoordinator();
+ let displayed="feed-a";
+ const staleTicket=coordinator.begin("consumer-a");
+ let resolveStale;
+ const staleResponse=new Promise(resolve=>{resolveStale=resolve;});
+ const applyStale=staleResponse.then(value=>{if(coordinator.isCurrent(staleTicket.version))displayed=value;});
+ const refreshTicket=coordinator.begin("consumer-a");
+ assert.equal(refreshTicket.identityChanged,false);
+ assert.equal(displayed,"feed-a");
+ let resolveRefresh;
+ const refreshResponse=new Promise(resolve=>{resolveRefresh=resolve;});
+ const applyRefresh=refreshResponse.then(value=>{if(coordinator.isCurrent(refreshTicket.version))displayed=value;});
+ resolveStale("stale-feed-a");
+ await applyStale;
+ assert.equal(displayed,"feed-a");
+ resolveRefresh("fresh-feed-a");
+ await applyRefresh;
+ assert.equal(displayed,"fresh-feed-a");
+});
+
+test("Feed invalidates anonymous-to-account, account-to-logout and pending work on unmount",async()=>{
+ const coordinator=createRubiFeedRequestCoordinator();
+ const anonymous=coordinator.begin(null);
+ const signedIn=coordinator.begin("consumer-a");
+ assert.equal(anonymous.identityChanged,true);
+ assert.equal(signedIn.identityChanged,true);
+ const signedOut=coordinator.begin(null);
+ assert.equal(signedOut.identityChanged,true);
+ assert.equal(coordinator.isCurrent(signedIn.version),false);
+ const pending=coordinator.begin(null);
+ let mounted=true;
+ let displayed="current-feed";
+ let resolvePending;
+ const response=new Promise(resolve=>{resolvePending=resolve;});
+ const apply=response.then(value=>{if(mounted&&coordinator.isCurrent(pending.version))displayed=value;});
+ mounted=false;
+ coordinator.invalidate();
+ resolvePending("late-feed");
+ await apply;
+ assert.equal(displayed,"current-feed");
+ assert.equal(coordinator.isCurrent(pending.version),false);
+});
