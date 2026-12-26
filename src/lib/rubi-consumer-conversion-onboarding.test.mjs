@@ -89,3 +89,11 @@ test("search suggestions isolate private history by authenticated user and refre
  assert.match(search, /eq\('user_id', userId\)/);
  assert.doesNotMatch(search, /queryKey: \['search-suggestions', query\]/);
 });
+
+test("generic login keeps protected merchant, partner and Master deep links behind their existing route guards", () => {
+ const auth=read("../routes/auth.tsx");
+ assert.match(auth,/isProtectedWorkspaceReturn/);
+ assert.match(auth,/protected workspace deep link/);
+ assert.match(auth,/\^\\\\\/(?:admin\|wholesale\|partner/);
+ assert.match(auth,/if \(!search\.audience && isProtectedWorkspaceReturn\)/);
+});
