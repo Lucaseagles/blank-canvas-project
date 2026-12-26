@@ -1371,12 +1371,12 @@ A Sprint permanece aberta enquanto existir qualquer critério obrigatório sem e
 - Commits de trabalho: `df99fe57a182c12c4d9313ed84ae9fa35836ce82`, `afb043db88fc0358ce2f5bc69d583b952f28571c`, `4c1a6c442e956c1d449edca2d9f762738569d07c`, `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`.
 - Estado no momento do registro: novo SHA `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`; workflows ainda aguardando publicação/início. Não considerar #511 aprovada até build/TypeScript/lint, QA e E2E relevantes passarem no SHA final, incluindo teste de isolamento.
 
-# Extensão do inventário — pilares complementares 16 a 23 (25/12/2026)
+# Extensão transversal — cinco gates T1–T5 (25/12/2026)
 
 ## Por que esta extensão existe
 Os 15 pilares originais permanecem como a matriz principal e obrigatória de aceite do Consumidor Final. Esta extensão não substitui pilares, não cria uma segunda pontuação e não autoriza duplicar rotas, tabelas, componentes, serviços ou políticas. Ela explicita domínios transversais que precisam ser mapeados para os pilares existentes e comprovados ponta a ponta. Se já houver implementação, reutilizar e homologar; se não houver, abrir lacuna objetiva com dependência e dono.
 
-## Pilar 16 — Conta, autenticação e ciclo de vida da sessão
+### T1.1 — Conta, autenticação e ciclo de vida da sessão
 - Cadastro e classificação inicial inequívoca como consumidor final; não mostrar seletor confuso de três portais no primeiro acesso.
 - Confirmação de e-mail, login, logout, recuperação de senha, troca de e-mail quando suportada, expiração/renovação de sessão e erros recuperáveis.
 - Retorno seguro ao destino pretendido após login (Feed, produto, vídeo, Story ou pré-checkout), sem open redirect e sem perder contexto permitido.
@@ -1384,7 +1384,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Troca A→B, logout e login em outro perfil limpam cache local sensível, conversas, alertas e estados privados; nunca misturar dados entre contas.
 - Testes: anônimo, consumidor novo, consumidor existente, sessão expirada, conta alternada, link expirado/reutilizado, e-mail não confirmado e deep link malformado.
 
-## Pilar 17 — Confiança, segurança comercial, denúncia e moderação
+### T2.1 — Confiança, segurança comercial, denúncia e moderação
 - Denunciar produto, vendedor, oferta, vídeo, Story, comentário, mensagem, perfil ou conteúdo inadequado conforme superfícies realmente existentes.
 - Motivos estruturados, evidência mínima, confirmação de recebimento, status de análise, resultado permitido e canal de contestação quando aplicável.
 - Bloqueio/ocultação e moderação com papéis autorizados, separação de funções e trilha auditável; usuário denunciado não acessa identidade/dados privados do denunciante.
@@ -1392,7 +1392,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Verificação de vendedor/parceiro/especialista não pode ser autoatribuída; selos não substituem autorização nem garantem produto.
 - Testes negativos de autorização, abuso, duplicidade de denúncia, remoção, restauração e retenção mínima de evidências.
 
-## Pilar 18 — Entrega, pós-venda e direitos do consumidor
+### T3.1 — Entrega, pós-venda e direitos do consumidor
 - Distinguir claramente compra externa, pedido RUBI Store, redirecionamento, declaração do consumidor e confirmação por fonte autorizada.
 - Exibir origem, vendedor, canal, condições, preço/frete/prazo/estoque apenas quando fornecidos por fonte válida e com data/estado.
 - Acompanhamento de entrega, comprovantes, cancelamento, devolução, garantia e reembolso somente quando existir integração/processo real e autorizado.
@@ -1400,7 +1400,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Histórico de alterações de status com origem e timestamp; não sobrescrever confirmação com evento mais fraco.
 - Testes para pedido externo, pedido Store, pagamento pendente, falha de confirmação, divergência CSV, devolução e suporte.
 
-## Pilar 19 — Compartilhamento, indicação e aquisição orgânica
+### T4.1 — Compartilhamento, indicação e aquisição orgânica
 - Compartilhar produto, coleção, vídeo, Story e oferta por canais nativos/links quando suportados, com preview correto e fallback.
 - Links HTTPS, allowlist/validação de destinos, proteção contra open redirect, parâmetros limpos e ausência de tokens/PII.
 - Registrar eventos diferentes (share intent, share completed quando observável, click, redirect, return); nunca inferir compra a partir de compartilhamento.
@@ -1408,7 +1408,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Convites/referrals com prevenção de autoindicação, spam, fraude e duplicidade; benefícios só quando regra, elegibilidade e fonte financeira existirem.
 - Testes mobile/desktop, apps sem handler, link expirado, preview, deep link, UTM e remoção de parâmetros sensíveis.
 
-## Pilar 20 — Confiabilidade, desempenho, resiliência e compatibilidade
+### T5.1 — Confiabilidade, desempenho, resiliência e compatibilidade
 - Orçamento de desempenho para carregamento inicial, Feed, busca, detalhe, imagem, vídeo e navegação; medir em dispositivos e rede realista.
 - Paginação/infinite scroll sem perda de posição, duplicidade ou lacuna; cache com invalidação por conta e atualização de preço/disponibilidade.
 - Skeleton, vazio, erro, retry, offline, timeout, fallback de mídia e estados de ação em andamento/sucesso/falha.
@@ -1416,7 +1416,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Compatibilidade Android/iOS suportados, navegadores desktop/mobile, tamanhos de tela, teclado e leitores de tela.
 - Testes de rede lenta/intermitente, retorno do background, reload, concorrência, sessão expirada, asset quebrado e falha de serviço.
 
-## Pilar 21 — Localização, moeda e regras regionais
+### T3.2 — Localização, moeda e regras regionais
 - Idioma e formatos de data/hora, fuso horário, moeda e separadores coerentes com a região e com a origem da oferta.
 - Preço em BRL não pode ser assumido para oferta externa em outra moeda; indicar moeda e conversão/data quando houver.
 - Endereço, CEP, cobertura de entrega, disponibilidade e restrições regionais só quando fonte permitir.
@@ -1424,7 +1424,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Conteúdo e acessibilidade textual em português brasileiro; internacionalização futura sem duplicar conteúdo ou quebrar layout.
 - Testes de virada de dia, horário de verão/offset, expiração, moeda, localização indisponível e região sem cobertura.
 
-## Pilar 22 — Governança de dados, observabilidade e resposta a incidentes
+### T5.2 — Governança de dados, observabilidade e resposta a incidentes
 - Inventário de tabelas, views, RPCs, Edge Functions, jobs, eventos, logs, destinos e leitores/escritores por finalidade.
 - Consentimento explícito quando necessário, revogação que interrompe futuras coletas, minimização, retenção, exportação, correção e exclusão/anônimização conforme política.
 - Eventos com esquema versionado, origem, timestamp, idempotency key e taxonomia; evitar payload com PII, tokens, mensagens privadas ou segredo.
@@ -1432,7 +1432,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - RPCs devem ter assinatura, grants e validação compatíveis com o chamador; não conceder permissões amplas para silenciar erros. Configuração pública deve expor somente campos públicos mínimos.
 - Testes de consentimento/revogação, RLS, SECURITY DEFINER, grants, anonimização, retenção, falha de telemetria e incidente sem exposição de dados.
 
-## Pilar 23 — Crescimento e relacionamento de longo prazo
+### T4.2 — Crescimento e relacionamento de longo prazo
 - Compartilhamento, convite, retorno ao app, campanhas e recomendações com frequência controlada e preferência do consumidor.
 - Missões, XP, marcos, benefícios e badges com regras explícitas; separar engajamento, qualificação, aprovação comercial, venda confirmada e valor financeiro.
 - Campanhas segmentadas com finalidade, elegibilidade, frequência, período, canal, prioridade, exclusão e rollback; não usar segmentação sensível.
@@ -1440,25 +1440,25 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Medir retenção, retorno, conversão e satisfação com definições e denominadores claros; não apresentar métricas estimadas como resultado real.
 - Testes de opt-out, frequência, atribuição, autoindicação, campanha expirada, duplicidade e usuário sem consentimento.
 
-## Matriz de rastreabilidade dos pilares complementares
+## Matriz de rastreabilidade dos cinco gates transversais
 | Complemento | Pilares principais relacionados | Evidência mínima |
 |---|---|---|
-| 16. Conta/sessão | 1, 11, 13, 14, 15 | E2E de cadastro, confirmação, retorno, troca de conta e isolamento A/B |
-| 17. Confiança/moderação | 4, 5, 10, 11, 14, 15 | Fluxo de denúncia/moderação, autorização negativa e auditoria |
-| 18. Pós-venda/direitos | 5, 7, 8, 10, 14, 15 | Estados de pedido sustentados por fonte e teste de limites externos |
-| 19. Compartilhamento/aquisição | 2, 3, 4, 5, 6, 12, 13 | Deep links/preview, segurança, consentimento e atribuição |
-| 20. Resiliência/desempenho | 1–15 | Medições e testes em rede/dispositivos, retry e recuperação |
-| 21. Localização/região | 3, 5, 7, 8, 9, 14 | Casos de timezone, moeda, validade e cobertura regional |
-| 22. Governança/observabilidade | 9, 10, 13, 14, 15 | Inventário de dados, RLS/grants, finalidade, retenção e telemetria |
-| 23. Crescimento/relacionamento | 2, 8, 9, 11, 12, 13 | Métricas reais, opt-out, campanhas e elegibilidade auditável |\n| 24. Direitos autorais/governança de mídia | 4, 5, 12, 15, 17 | Licença/escopo/validade, revogação propagada e takedown |\n| 25. Voz do consumidor/avaliações | 5, 7, 10, 14, 15, 17 | Compra verificada baseada em evidência, moderação e contestação |
+| T1.1 Conta/sessão | 1, 11, 13, 14, 15 | E2E de cadastro, confirmação, retorno, troca de conta e isolamento A/B |
+| T2.1 Confiança/moderação | 4, 5, 10, 11, 14, 15 | Fluxo de denúncia/moderação, autorização negativa e auditoria |
+| T3.1 Pós-venda/direitos | 5, 7, 8, 10, 14, 15 | Estados de pedido sustentados por fonte e teste de limites externos |
+| T4.1 Compartilhamento/aquisição | 2, 3, 4, 5, 6, 12, 13 | Deep links/preview, segurança, consentimento e atribuição |
+| T5.1 Resiliência/desempenho | 1–15 | Medições e testes em rede/dispositivos, retry e recuperação |
+| T3.2 Localização/região | 3, 5, 7, 8, 9, 14 | Casos de timezone, moeda, validade e cobertura regional |
+| T5.2 Governança/observabilidade | 9, 10, 13, 14, 15 | Inventário de dados, RLS/grants, finalidade, retenção e telemetria |
+| T4.2 Crescimento/relacionamento | 2, 8, 9, 11, 12, 13 | Métricas reais, opt-out, campanhas e elegibilidade auditável |\n| T2.2 Direitos autorais/governança de mídia | 4, 5, 12, 15, 17 | Licença/escopo/validade, revogação propagada e takedown |\n| T5.3 Voz do consumidor/avaliações | 5, 7, 10, 14, 15, 17 | Compra verificada baseada em evidência, moderação e contestação |
 
-## Regras de aceite e pontuação para a extensão
-- Os 25 pilares devem ser cobertos na matriz final, mas a pontuação oficial continua sendo 100 pontos distribuídos uma única vez pelos 15 pilares principais. Os complementares são critérios transversais vinculantes: se um falhar, bloqueia o pilar principal relacionado; não cria pontos extras nem permite compensar falha de privacidade com nota visual.
+## Regras de aceite e pontuação para os gates transversais
+- A estrutura oficial é **15 pilares principais + 5 gates transversais T1–T5**. Os dez temas detalhados (T1.1–T5.3) são subcritérios desses cinco gates, não pilares independentes. A pontuação oficial continua sendo 100 pontos distribuídos uma única vez pelos 15 pilares principais; falha em gate transversal bloqueia os pilares relacionados, sem criar pontos extras nem permitir compensar privacidade com nota visual.
 - Para cada requisito, registrar: estado (implementado, parcial, ausente, bloqueado, não aplicável justificado), rota/tela, componente, origem de dados, escritor/leitor, política/RPC, teste, evidência, PR e SHA.
 - Não aplicável exige justificativa e confirmação de que a ausência não quebra direito, segurança ou jornada.
 - Critério sem teste/evidência integrada permanece pendente. Teste verde em branch não é aceite final até retarget e revalidação na main.
 - Não adicionar nova tabela, coluna, RPC, rota ou componente antes de pesquisar a implementação canônica e justificar tecnicamente a necessidade.
-- A revisão complementar deve procurar explicitamente lacunas não listadas (p.ex. acessibilidade cognitiva, proteção contra fraude, recuperação de conta, compatibilidade, contingência, governança de mídia e direitos autorais). Novas lacunas entram nesta extensão com mapeamento, não como duplicatas.
+- A revisão transversal deve procurar lacunas adicionais (p.ex. acessibilidade cognitiva, fraude, recuperação de conta, compatibilidade, contingência, mídia e direitos autorais). Novas lacunas entram em T1–T5 com mapeamento, não como duplicatas.
 
 ## Registro da rodada — 25/12/2026
 - PR #511 segue em estado de validação: no último snapshot, build/TypeScript/lint e QA estavam `in_progress` no SHA `1daf7f6328eff6c51c2c82c7f99e3ca85385212f`. Não marcar aprovada até conclusão.
@@ -1471,9 +1471,9 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Atualização feita em `src/lib/support-whatsapp-handoff.test.mjs`, commit `073b86905bb5bf9d7373fb25ddbc39f7467d8022`, para validar o contrato reforçado (limpeza de ambos os IDs antes de retornar null).
 - A nova execução ainda não apareceu no check-runs no momento da consulta. #511 continua pendente até QA e build/lint concluírem com sucesso no SHA atualizado.
 
-## Pilares complementares adicionais — 24 e 25 (25/12/2026)
+## Subcritérios adicionais dos gates T2 e T5 (25/12/2026)
 
-### Pilar 24 — Direitos autorais, licenças e governança de mídia
+### T2.2 — Direitos autorais, licenças e governança de mídia
 - Para cada foto, vídeo, áudio, música, depoimento, marca, imagem de produto e conteúdo de parceiro, registrar origem, titular/responsável, autorização/licença, escopo de uso, canais, território, prazo e atribuição exigida.
 - Impedir publicação sem evidência de direito de uso; submissão de parceiro permanece pendente até aprovação e verificação.
 - Expiração, revogação, reclamação de titular ou takedown devem propagar para Feed, busca, Stories, vídeos, vitrine, cache, preview e links compartilhados.
@@ -1481,7 +1481,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Testes: mídia sem licença, licença expirada, uso fora do escopo, denúncia do titular, takedown e restauração após regularização.
 - Relaciona-se especialmente aos pilares 4, 5, 12, 15 e 17.
 
-### Pilar 25 — Voz do consumidor, avaliações e qualidade percebida
+### T5.3 — Voz do consumidor, avaliações e qualidade percebida
 - Distinguir avaliação verificada de compra, opinião não verificada, comentário, reação, reclamação, sugestão e pesquisa de satisfação.
 - Só exibir selo de compra verificada quando houver evidência de pedido/pagamento válida; clique, redirect ou declaração do consumidor não bastam.
 - Regras transparentes para nota, média, contagem, ordenação, moderação, denúncia, contestação, edição e remoção; não fabricar avaliações nem ocultar críticas legítimas.
@@ -1491,13 +1491,13 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Relaciona-se especialmente aos pilares 5, 7, 10, 14, 15 e 17.
 
 ### Consolidação da extensão
-- O inventário de cobertura passa a conter 25 pilares: 15 pilares principais + 10 complementares (16–25).
-- A pontuação permanece única em 100 pontos nos 15 pilares principais. Os pilares 16–25 são gates transversais obrigatórios; qualquer falha bloqueia os critérios principais relacionados.
+- O inventário oficial contém 15 pilares principais + 5 gates transversais T1–T5; os dez temas complementares foram preservados como subcritérios desses gates.
+- A pontuação permanece única em 100 pontos nos 15 pilares principais. Os gates T1–T5 são transversais e obrigatórios; qualquer falha bloqueia os critérios principais relacionados.
 - A matriz de rastreabilidade deve evitar dupla contagem e vincular cada requisito a uma evidência canônica.
 
 
 ## Atualização de execução — 25/12/2026 (snapshot posterior)
-- Corrigida a inconsistência editorial da matriz: o inventário é de **25 pilares**, não 23; a tabela transversal agora inclui explicitamente os pilares 24 (direitos autorais/governança de mídia) e 25 (voz do consumidor/avaliações).
+- Corrigida a estrutura editorial da matriz: o inventário é de **15 pilares principais + 5 gates transversais**. Direitos autorais/mídia e voz do consumidor/avaliações permanecem detalhados como subcritérios de T2 e T5, sem criar pilares extras.
 - PR #511 HEAD atual: `073b86905bb5bf9d7373fb25ddbc39f7467d8022`. Sprint 33 QA run `51835147439`, Hub V1 integration QA run `51835147440` e RUBI Local Authenticated E2E — Four Profiles run `51835147452`: **todos success no mesmo SHA**. A implementação também inclui isolamento A→B→logout→A e invalidação de restauração assíncrona obsoleta.
 - PR #511 continua **sem review independente**; checks verdes não equivalem a aprovação ou integração.
 - PR #512 HEAD `fa239319c4d3c9c5452f1df92c6766de3d2f9781`: Hub V1 integration QA e E2E autenticado concluídos com success; dependência #510 e cadeia #507→#508→#509→#510→#512 permanecem obrigatórias; sem review registrada.
@@ -1506,7 +1506,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 - Total de PRs abertas no snapshot: **10 (#503–#512)**, sendo #503 sprint-mãe e nove PRs filhas.
 
 
-## Padrão visual premium global — PM1 (aceite obrigatório para os 25 pilares)
+## Padrão visual premium global — PM1 (aceite obrigatório para os 15 pilares e 5 gates transversais)
 
 **Natureza:** contrato visual e matriz de homologação. Este texto não afirma que as telas abaixo já estejam visualmente concluídas. A implementação deve ser comparada com os componentes existentes na `main`, reutilizando tokens, variantes e padrões já presentes; qualquer lacuna vira correção pontual em PR própria.
 
@@ -1538,7 +1538,7 @@ Os 15 pilares originais permanecem como a matriz principal e obrigatória de ace
 | 14. Privacidade, segurança e acessibilidade | Diálogos de consentimento, permissões, configurações, alertas e controles acessíveis | Foco visível, teclado, leitor de tela, contraste, zoom, reduced motion, confirmação e erro compreensível |
 | 15. Qualidade e operações | Estados globais, skeletons, feedback, erros, banners de sistema e consistência de componentes | Testes de regressão visual, screenshot por viewport, rede lenta, offline, falha parcial e recuperação |
 
-### Critérios visuais transversais dos pilares 16–25
+### Critérios visuais transversais dos gates T1–T5
 - **16 Conta/sessão:** formulários de cadastro/login, validação, recuperação, confirmação, loading e mensagens de erro; preservar contraste, rótulos e retorno ao destino sem confusão de portas.
 - **17 Confiança/moderação:** denúncia, confirmação, revisão, bloqueio e contestação com linguagem neutra, sem expor denunciante ou transformar selo decorativo em permissão.
 - **18 Pós-venda/direitos:** status e avisos distinguem claramente informação confirmada, declaração do consumidor e dado indisponível; não usar verde/ícone de sucesso para compra não confirmada.
