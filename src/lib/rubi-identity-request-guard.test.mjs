@@ -43,8 +43,9 @@ test("canonical Navbar protects identity-bound permissions and exposes consumer 
   for (const destination of ['"/hub-shop"', '"/history"', '"/search"']) assert.ok(navbar.includes(destination));
   assert.match(navbar, /label: "Meu perfil"/);
   assert.match(navbar, /to: "\/trending", label: "Seu interesse", icon: Heart/);
-  for (const label of ["Feed", "Achadinhos", "RUBI Store", "Buscar", "Categorias", "Ofertas", "Seu interesse", "Vídeos", "Favoritos", "Histórico", "Meus Cupons", "Meu perfil"]) assert.ok(navbar.includes(`label: "${label}"`), `missing consumer navigation item: ${label}`);
+  for (const label of ["Feed", "Achadinhos", "RUBI Store", "Buscar", "Categorias", "Ofertas", "Seu interesse", "Vídeos", "Histórico", "Meus Cupons", "Meu perfil"]) assert.ok(navbar.includes(`label: "${label}"`), `missing consumer navigation item: ${label}`);
   assert.match(navbar, /label: `Alertas\$\{/);
+  assert.match(navbar, /label: `Favoritos\$\{/);
   assert.doesNotMatch(navbar, /label: "Em Alta"/);
   assert.equal((navbar.match(/placeholder="Buscar produtos e ofertas\.\.\."/g) || []).length, 2);
   assert.doesNotMatch(navbar, /placeholder="[^"]*marcas/i);
