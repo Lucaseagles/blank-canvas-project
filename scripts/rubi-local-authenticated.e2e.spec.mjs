@@ -602,6 +602,7 @@ for (const viewport of viewports) {
       }
       await expect(menu.getByText("Centro de Comando")).toHaveCount(0);
       const destinations = [
+        { label: /Comprar/, path: "/comprar" },
         { label: /Feed/, path: "/feed" },
         { label: /Achadinhos/, path: "/products" },
         { label: /RUBI Store/, path: "/hub-shop" },
