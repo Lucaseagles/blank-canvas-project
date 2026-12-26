@@ -189,7 +189,15 @@ function LoginPage() {
           .eq("user_id", data.user.id)
           .eq("audience", "consumer")
           .maybeSingle();
-        if (!profileError && consumerProfile) {
+        const isProtectedWorkspaceReturn = Boolean(
+          safeReturn && /^\\/(?:admin|wholesale|partner\\/portal)(?:\\/|$)/.test(safeReturn),
+        );
+        // A generic login is consumer-first, but must not hijack an existing
+        // protected workspace deep link. The destination keeps its own server
+        // authorization guard; this branch grants no role or permission.
+        if (!search.audience && isProtectedWorkspaceReturn) {
+          await navigate({ to: safeReturn!, replace: true });
+        } else if (!profileError && consumerProfile) {
           await navigate({ to: safeReturn ?? "/feed", replace: true });
         } else {
           await navigate({ to: "/onboarding", search: { audience: "consumer", returnTo: safeReturn ?? undefined }, replace: true });
