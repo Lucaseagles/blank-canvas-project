@@ -64,5 +64,7 @@ test("four authenticated profiles are covered on mobile and desktop, including n
   assert.match(spec, /width: 390, height: 844/);
   assert.match(spec, /width: 1366, height: 768/);
   assert.match(spec, /consumer can filter search by catalog origin without merging results/);
+  assert.match(spec, /consumer recent interest stays personal and does not expose global trends/);
+  assert.match(workflow, /consumer recent interest stays personal and does not expose global trends/);
   assert.match(workflow, /consumer can filter search by catalog origin without merging results/);
 });
