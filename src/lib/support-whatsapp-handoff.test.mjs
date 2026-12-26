@@ -7,8 +7,8 @@ const component = readFileSync(new URL("../components/support/SupportFloatingBub
 test("WhatsApp handoff is persisted before navigating away", () => {
   const handler = component.match(/const handleWhatsApp = async \(\) => \{([\s\S]*?)\n  \};/)?.[1];
   assert.ok(handler, "WhatsApp handoff handler exists");
-  assert.ok(handler.includes("await persistConversation(messages, true)"));
-  assert.ok(handler.indexOf("await persistConversation(messages, true)") < handler.indexOf("window.location.assign(whatsappUrl)"));
+  assert.match(handler, /await persistConversation\(messages, true, operationContext\.userId\)/);
+  assert.ok(handler.indexOf("await persistConversation(messages, true, operationContext.userId)") < handler.indexOf("window.location.assign(whatsappUrl)"));
   assert.match(handler, /catch \(error\)/);
 });
 
@@ -31,14 +31,14 @@ test("support conversation writes surface Supabase errors instead of silently lo
 test("anonymous users can still reach human support without implying that the chat history was saved", () => {
   assert.match(component, /getUser: async \(\) => \{/);
   assert.match(component, /return user \? \{ id: user\.id \} : null/);
-  assert.match(component, /const persisted = await persistConversation\(messages, true\)/);
+  assert.match(component, /const persisted = await persistConversation\(messages, true, operationContext\.userId\)/);
   assert.match(component, /const message = persisted/);
   assert.match(component, /Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI/);
 });
 
 test("support component delegates conversation writes to the serialized persistence helper", () => {
   assert.match(component, /createSupportConversationPersister/);
-  assert.match(component, /conversationPersister\.persist\(nextMessages, handoff\)/);
+  assert.match(component, /conversationPersister\.persist\(nextMessages, handoff, expectedUserId\)/);
   assert.match(component, /\.eq\("user_id", userId\)/);
   assert.match(component, /whatsapp_handoff: handoff/);
 });
@@ -109,4 +109,13 @@ test("FAQ and WhatsApp configuration failures are isolated so one successful sou
   assert.match(component, /configResult\.status === "fulfilled" && !configResult\.value\.error/);
   assert.match(component, /keeping built-in FAQ/);
   assert.match(component, /using environment fallback/);
+});
+
+
+test("WhatsApp handoff discards a completion after the initiating account changes", () => {
+  const handler = component.match(/const handleWhatsApp = async \(\) => \{([\s\S]*?)\n  \};/)?.[1];
+  assert.ok(handler);
+  assert.match(handler, /const operationContext = \{ \.\.\.authContextRef\.current \}/);
+  assert.match(handler, /operationContext\.generation !== authContextRef\.current\.generation/);
+  assert.match(handler, /operationContext\.userId !== authContextRef\.current\.userId/);
 });
