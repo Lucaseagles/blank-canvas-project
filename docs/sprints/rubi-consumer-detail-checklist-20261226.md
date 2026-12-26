@@ -681,3 +681,9 @@ Nenhuma PR dos Pilares 01–03 foi integrada à `main` nesta atualização. Nenh
 - #518 HEAD `40426416cb93214a8875f3caa5aaef100371e643`: Auth return flow QA, Sprint 33 QA e Hub V1 integration QA success; Four Profiles E2E ainda in_progress após correção dos destinos protegidos.
 - #519 HEAD `e227e8a26881ad3d4dc8bb222a22337924c9bc49`: Sprint 33 QA, Hub V1 integration QA e Consumer Demo Homologation success; Four Profiles E2E ainda in_progress com o novo teste montado do menu mobile/desktop.
 - O documento de closeout e o corpo da PR #503 foram alinhados para 15 pilares + cinco gates transversais; dez temas detalhados permanecem como subcritérios agrupados.
+
+
+### Descoberta de allowlist E2E e filtro de origem — 26/12/2026
+- #518: o artefato 18/18 do HEAD anterior `ad5b639` passou os cenários previamente selecionados, mas não incluía o teste recém-adicionado de login genérico sem `audience`/`returnTo`, porque o workflow E2E aplica `--grep` com allowlist explícita. A allowlist e o harness foram corrigidos para selecionar e exigir o teste. HEAD `faf6a9d`; a nova rodada precisa provar o caso adicional.
+- #519: a mesma inspeção identificou que o cenário de navegação montada do Navbar não estava na allowlist E2E. Workflow e harness agora exigem `consumer can reach Store, Search and History without seeing Master controls`. Também foram corrigidos os dois placeholders do Navbar para não prometer pesquisa por marca. HEAD `7ba94a6`; nova rodada pendente.
+- #504: adicionado filtro de origem Todas / Marketplace / RUBI Store sem mesclar catálogos, desativando a consulta da origem não selecionada; estado vazio específico para Store-only; “Limpar” restaura Todas. Teste de contrato atualizado. HEAD `cd2e472`; aguardar nova CI e E2E same-HEAD.
