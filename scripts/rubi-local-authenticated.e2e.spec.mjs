@@ -585,6 +585,10 @@ for (const viewport of viewports) {
 
     test("consumer can filter search by catalog origin without merging results", async ({ page }) => {
       await signIn(page, "CONSUMER", "/search");
+      const clearHistory = page.getByRole("button", { name: "Limpar histórico de buscas" });
+      await expect(clearHistory).toBeVisible();
+      await clearHistory.click();
+      await expect(page.getByRole("status").filter({ hasText: "Histórico de buscas limpo" })).toBeVisible();
       await expect(page.getByLabel("Filtrar por origem do catálogo")).toBeVisible();
       await expect(page.getByLabel("Filtrar por categoria")).toBeVisible();
       await expect(page.getByPlaceholder("Preço mínimo")).toBeVisible();
