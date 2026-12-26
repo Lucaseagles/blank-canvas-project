@@ -687,3 +687,8 @@ Nenhuma PR dos Pilares 01–03 foi integrada à `main` nesta atualização. Nenh
 - #518: o artefato 18/18 do HEAD anterior `ad5b639` passou os cenários previamente selecionados, mas não incluía o teste recém-adicionado de login genérico sem `audience`/`returnTo`, porque o workflow E2E aplica `--grep` com allowlist explícita. A allowlist e o harness foram corrigidos para selecionar e exigir o teste. HEAD `faf6a9d`; a nova rodada precisa provar o caso adicional.
 - #519: a mesma inspeção identificou que o cenário de navegação montada do Navbar não estava na allowlist E2E. Workflow e harness agora exigem `consumer can reach Store, Search and History without seeing Master controls`. Também foram corrigidos os dois placeholders do Navbar para não prometer pesquisa por marca. HEAD `7ba94a6`; nova rodada pendente.
 - #504: adicionado filtro de origem Todas / Marketplace / RUBI Store sem mesclar catálogos, desativando a consulta da origem não selecionada; estado vazio específico para Store-only; “Limpar” restaura Todas. Teste de contrato atualizado. HEAD `cd2e472`; aguardar nova CI e E2E same-HEAD.
+
+
+### E2E funcional dos filtros de busca — Pilar 03 (26/12/2026)
+- #504 acrescentou Playwright mobile/desktop para login de consumidor, validação de filtros de categoria/preço/origem, pesquisa sem resultados, alternância Marketplace → RUBI Store, estado vazio próprio e reset para Todas as origens. O nome do teste foi adicionado à allowlist `--grep` e ao harness que verifica seleção pelo workflow.
+- HEAD #504 `1b579997917e09ce5d0096c450b94495784dbb84`; checks same-HEAD aguardando. A execução anterior falhou no build por sintaxe JSX no bloco Store, corrigida em `6500f71`; não usar resultados antigos como aceite.
