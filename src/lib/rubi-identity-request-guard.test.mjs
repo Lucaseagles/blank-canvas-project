@@ -55,6 +55,7 @@ test("canonical Navbar protects identity-bound permissions and exposes consumer 
 
 test("every destination exposed by the canonical consumer Navbar has a matching route definition", () => {
   const destinations = {
+    "/comprar": "comprar.tsx",
     "/feed": "feed.tsx",
     "/products": "products.tsx",
     "/hub-shop": "hub-shop.tsx",
@@ -73,4 +74,13 @@ test("every destination exposed by the canonical consumer Navbar has a matching 
     const source = readFileSync(new URL(`../routes/${file}`, import.meta.url), "utf8");
     assert.ok(source.includes(`createFileRoute("${route}")`) || source.includes(`createFileRoute('${route}')`), `missing route definition for ${route}`);
   }
+});
+
+
+test("consumer Comprar entry reuses the existing Home implementation without duplicating its page", () => {
+  const home = readFileSync(new URL("../routes/index.tsx", import.meta.url), "utf8");
+  const comprar = readFileSync(new URL("../routes/comprar.tsx", import.meta.url), "utf8");
+  assert.match(home, /export function ConsumerHome\(\)/);
+  assert.match(comprar, /import \{ ConsumerHome \} from "\.\/index"/);
+  assert.match(comprar, /createFileRoute\("\/comprar"\)/);
 });
