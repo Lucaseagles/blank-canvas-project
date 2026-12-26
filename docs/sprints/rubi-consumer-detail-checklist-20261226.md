@@ -31,7 +31,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
 | 05 Marketplace e Achadinhos | Principal | [ ] | A mapear | Importador canônico existente | Catálogo, origem, links, vídeo, filtros e segurança |
 | 06 RUBI Eagles Store | Principal | [ ] | A mapear | Importador canônico `hub_products` | Catálogo, vitrine, produto, preço/estoque confiáveis e pré-checkout |
-| 07 Favoritos e histórico | Principal | [ ] | #505/#506 a reconciliar | — | Persistência, isolamento, idempotência e UX |
+| 07 Favoritos e histórico | Principal | [~] | #505/#506 a reconciliar | Componentes de histórico encontrados; documento de reconciliação anterior aponta possível bloqueio SELECT em analytics_events para consumidor comum | Confirmar policy/RLS na main atual, depois validar persistência, isolamento, idempotência e UX |
 | 08 Compras e acompanhamento | Principal | [~] | #517 | 4 workflows verdes no SHA consultado | Provar estados sem confundir intenção com pagamento |
 | 09 Cupons, benefícios e campanhas | Principal | [ ] | A mapear | — | Regras, validade, elegibilidade, transparência e não duplicação |
 | 10 Notificações e alertas | Principal | [~] | #507–#510/#512 | PRs existentes a reconciliar | Preferências, preço-alvo, persistência, leitura, concorrência |
@@ -332,3 +332,23 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 | Data | Pilar trabalhado | Itens fechados nesta rodada | Evidência/PR/SHA | Próximo passo |
 |---|---|---:|---|---|
 | 26/12/2026 | Estrutura inicial do checklist | 0 | PR #503 | Iniciar pilar 01 e seguir sequencialmente |
+
+
+## Primeira inspeção sequencial — pilares 01 e 07 (26/12/2026)
+
+### Pilar 01 — Início e navegação: estado parcial, nenhum subitem fechado
+- Evidência de código na `main`: `src/routes/index.tsx` contém Home de consumidor, loader com fallback de erro, identidade sincronizada por `getSession` + `onAuthStateChange`, hero natalino PM1, CTA para Feed e RUBI Store, e áreas de continuidade/descoberta.
+- Evidência complementar: PR #513 reconecta o componente canônico `ContinueBrowsing`; três workflows estavam verdes no SHA consultado, mas falta review independente e homologação visual/acessível completa.
+- Pendências: confirmar todas as rotas e destinos; fluxo de onboarding e retorno pós-login; comportamento para visitante/autenticado; deep links/refresh/voltar; erro/loading/vazio; teste real mobile/tablet/desktop; teclado/leitor de tela/reduced-motion.
+- Decisão: [~] Parcial. Não marcar nenhum subitem [x] antes de teste e revalidação na main.
+
+### Pilar 07 — Favoritos e histórico: risco de autorização a confirmar
+- Componentes canônicos encontrados: `src/components/product/ContinueBrowsing.tsx` e `src/routes/history.tsx`. Eles consultam `analytics_events` filtrando `user_id` do usuário autenticado, distinguem `products`, `hub_products` e vídeos por metadados, e usam `hidden_from_recently_viewed` para ocultação individual.
+- Alerta de auditoria herdado: `docs/coverage/sprint-309-v1-48-row-reconciliation.md` relata que a policy SELECT efetiva de `analytics_events` permitia Owner apenas, o que poderia impedir consumidores comuns de ler o próprio histórico. É evidência histórica, não confirmação do estado atual.
+- Próximo passo obrigatório: inspecionar migrations/policies e snapshot atual da main em ambiente read-only; provar consumidor A lê apenas eventos próprios, B não lê A, e usuário comum consegue carregar histórico sem Owner. Não abrir policy ampla: qualquer ajuste deve limitar `auth.uid() = user_id`, revisar grants/RPCs e evitar exposição de analytics.
+- Também validar ocultar/remover item, histórico de vídeos, catálogo separado, falha/retry e troca de sessão.
+- Decisão: [~] Parcial até resolver ou descartar formalmente o alerta com evidência atual.
+
+| Data | Pilar trabalhado | Itens fechados nesta rodada | Evidência/PR/SHA | Próximo passo |
+|---|---|---:|---|---|
+| 26/12/2026 | Estrutura inicial do checklist | 0 | PR #503, commit `fe80e4fd21cd96282acefe9ed86ef1d1a8f968eb` | Pilar 01: completar navegação e jornada; Pilar 07: confirmar RLS do histórico |
