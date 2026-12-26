@@ -53,6 +53,8 @@ jobs:
         run: npm run test:rubi-consumer-journey-contract
       - name: Consumer search history result-count regression
         run: node --test src/lib/rubi-consumer-search-history.test.mjs
+      - name: Consumer search history owner-only clear regression
+        run: node --test src/lib/rubi-consumer-search-history-clear.test.mjs
 
       - name: Consumer category discovery ranking regression
         run: node --test src/lib/rubi-category-discovery-contract.test.mjs
