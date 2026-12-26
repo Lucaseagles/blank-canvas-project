@@ -38,6 +38,8 @@ test("signup and login retain the product return journey and partner acquisition
  assert.match(auth,/bindMyPartnerCustomerAcquisition/);
  assert.match(auth,/search\.audience/);
  assert.match(auth,/safeReturn/);
+ assert.match(auth,/search\.audience === "consumer" \|\| !search\.audience/);
+ assert.match(auth,/navigate\(\{ to: safeReturn \?\? "\\/feed", replace: true \}\)/);
 });
 
 
