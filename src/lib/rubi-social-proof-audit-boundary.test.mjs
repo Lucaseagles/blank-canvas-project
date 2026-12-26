@@ -66,3 +66,16 @@ test("referral Social Proof requires both participants to allow sharing", () => 
   assert.match(sql, /COALESCE\(referrer_preference\.show_in_social_proof, true\)/);
   assert.match(sql, /re\.invited_user_id IS NOT NULL/);
 });
+
+test("aggregated counters use a server-only RPC that applies the Social Proof opt-out", () => {
+  const api = read("./social-proof.functions.ts");
+  const sql = read("../../supabase/migrations/20261226120000_rubi_social_proof_aggregate_optout.sql");
+  const aggregator = api.slice(api.indexOf("export const getAggregatedSocialProof"));
+  assert.match(aggregator, /rpc\("rubi_get_aggregated_social_proof_counts"/);
+  assert.doesNotMatch(aggregator, /from\("analytics_events"\)/);
+  assert.match(sql, /SECURITY DEFINER/i);
+  assert.match(sql, /e\.user_id IS NOT NULL/i);
+  assert.match(sql, /COALESCE\(preference\.show_in_social_proof, true\)/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.rubi_get_aggregated_social_proof_counts/i);
+  assert.match(sql, /TO service_role/i);
+});

@@ -37,4 +37,15 @@ export const updateSocialProofConfig = createServerFn({ method: "POST" }).middle
  return {success:true};
 });
 export const updateSocialProofOptOut = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data: unknown)=>z.object({enabled:z.boolean()}).parse(data)).handler(async ({data,context})=>{ const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {error}=await (supabaseAdmin as any).from("user_preferences").upsert({user_id:context.userId,show_in_social_proof:data.enabled},{onConflict:"user_id"}); if(error) throw error; return {success:true}; });
-export const getAggregatedSocialProof = createServerFn({ method: "GET" }).inputValidator((data: unknown)=>z.object({productId:z.string().uuid()}).parse(data)).handler(async ({data})=>{ const {supabaseAdmin}=await import("@/integrations/supabase/client.server"); const {data:config,error:configError}=await supabaseAdmin.from("social_proof_config").select("is_enabled,show_aggregated_counters,min_events_for_counter,counter_window_hours").single(); if(configError||!config||!config.is_enabled||!config.show_aggregated_counters)return null; const start=new Date(Date.now()-(config.counter_window_hours||24)*3600000).toISOString(); const min=config.min_events_for_counter||1; const [views,favorites]=await Promise.all([supabaseAdmin.from("analytics_events").select("id",{count:"exact",head:true}).eq("event_type","PRODUCT_VIEW").eq("product_id",data.productId).gte("created_at",start),supabaseAdmin.from("analytics_events").select("id",{count:"exact",head:true}).eq("event_type","ADD_FAVORITE").eq("product_id",data.productId).gte("created_at",start)]); if(views.error)throw views.error;if(favorites.error)throw favorites.error; return {views:(views.count||0)>=min?views.count||0:0,favorites:(favorites.count||0)>=min?favorites.count||0:0,windowHours:config.counter_window_hours||24}; });
+export const getAggregatedSocialProof = createServerFn({ method: "GET" }).inputValidator((data: unknown)=>z.object({productId:z.string().uuid()}).parse(data)).handler(async ({data})=>{
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+ const {data:config,error:configError}=await supabaseAdmin.from("social_proof_config").select("is_enabled,show_aggregated_counters,min_events_for_counter,counter_window_hours").single();
+ if(configError||!config||!config.is_enabled||!config.show_aggregated_counters)return null;
+ const start=new Date(Date.now()-(config.counter_window_hours||24)*3600000).toISOString();
+ const min=config.min_events_for_counter||1;
+ const {data:rows,error}=await (supabaseAdmin as any).rpc("rubi_get_aggregated_social_proof_counts",{p_product_id:data.productId,p_since:start});
+ if(error)throw error;
+ const counts=Array.isArray(rows)?rows[0]:rows;
+ const views=Number(counts?.views||0),favorites=Number(counts?.favorites||0);
+ return {views:views>=min?views:0,favorites:favorites>=min?favorites:0,windowHours:config.counter_window_hours||24};
+});
