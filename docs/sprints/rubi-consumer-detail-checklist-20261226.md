@@ -404,3 +404,13 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - Não cria rota, componente, tabela, migration ou RPC; sem escrita de produção.
 - HEAD mais recente do código após correção do teste: `fe78c0484dbd1ae3ea7beb755971efc702403bbb`. Workflows consultados para esse SHA: Sprint 33 QA **queued**; Hub V1 integration QA **in_progress**; E2E Four Profiles **in_progress**; Auth return flow QA **in_progress**. Não há resultado verde ainda.
 - Gates pendentes: CI no mesmo HEAD, revisão independente, E2E consumidor existente → login simples → Feed, novo consumidor → onboarding → Feed, retorno seguro a produto, preservação OAuth/confirmação de e-mail. Não integrar sem aprovação.
+
+
+## Continuidade — PR #518 e retorno do login (26/12/2026)
+- PR #518 permanece aberta e em Draft; HEAD consultado: `fe78c0484dbd1ae3ea7beb755971efc702403bbb`; base `main` consultada: `33f9003448cf560b4672e782d3f5171065628297`.
+- Escopo observado no diff: `src/routes/auth.tsx` passa a tratar login sem `audience` como jornada consumer-first, consultando `commercial_profiles`; teste contratual em `src/lib/rubi-consumer-conversion-onboarding.test.mjs`. Nenhuma rota/tabela/RPC/migration nova.
+- Workflows no mesmo HEAD: Auth return flow QA success; Sprint 33 QA success; Hub V1 integration QA success; RUBI Local Authenticated E2E — Four Profiles failure (run 51968821838, job authenticated-local, etapa 67: “Run authenticated E2E gate for all four profiles on mobile and desktop”).
+- Evidência sanitizada foi publicada como artifact; logs detalhados não foram recuperados nesta inspeção. Causa raiz do E2E permanece **não determinada**; não atribuir a falha à mudança de login sem evidência.
+- Revisões da PR #518: nenhuma revisão registrada no momento da consulta. PR segue Draft e não aprovada.
+- Aceite pendente: obter relatório/trace sanitizado e localizar cenário/asserção exata; corrigir somente a causa comprovada; repetir os quatro workflows no mesmo SHA; adicionar E2E explícito para consumidor existente (login simples → Feed), consumidor novo (login simples → onboarding → Feed), retorno interno seguro a produto, e preservação de OAuth/e-mail; revisão independente.
+- Regra: não integrar #518 nem marcar Pilar 01 como fechado enquanto E2E falhar, revisão faltar e jornada não estiver revalidada na `main`. Nenhuma escrita em produção.
