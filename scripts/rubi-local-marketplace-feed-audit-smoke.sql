@@ -5,16 +5,6 @@ select set_config('rubi.qa.non_owner_id', :'non_owner_id', true);
 select set_config('rubi.qa.category_id', :'category_id', true);
 select set_config('rubi.qa.marketplace_id', :'marketplace_id', true);
 create temporary table rubi_qa_temp_schema_bootstrap(id integer);
-create function pg_temp.rubi_qa_reject_product_audit() returns trigger
-language plpgsql as $fn$
-begin
-  raise exception 'RUBI_QA_FORCED_AUDIT_FAILURE';
-end
-$fn$;
-create trigger rubi_qa_force_product_audit_failure
-before insert on public.admin_audit_log
-for each row execute function pg_temp.rubi_qa_reject_product_audit();
-
 set local role service_role;
 
 do $grants$
@@ -92,6 +82,19 @@ begin
   end;
 end
 $invalid_payload$;
+
+reset role;
+create function pg_temp.rubi_qa_reject_product_audit() returns trigger
+language plpgsql as $fn$
+begin
+  raise exception 'RUBI_QA_FORCED_AUDIT_FAILURE';
+end
+$fn$;
+create trigger rubi_qa_force_product_audit_failure
+before insert on public.admin_audit_log
+for each row execute function pg_temp.rubi_qa_reject_product_audit();
+
+set local role service_role;
 
 do $atomic_rollback$
 declare
