@@ -692,3 +692,9 @@ Nenhuma PR dos Pilares 01–03 foi integrada à `main` nesta atualização. Nenh
 ### E2E funcional dos filtros de busca — Pilar 03 (26/12/2026)
 - #504 acrescentou Playwright mobile/desktop para login de consumidor, validação de filtros de categoria/preço/origem, pesquisa sem resultados, alternância Marketplace → RUBI Store, estado vazio próprio e reset para Todas as origens. O nome do teste foi adicionado à allowlist `--grep` e ao harness que verifica seleção pelo workflow.
 - HEAD #504 `1b579997917e09ce5d0096c450b94495784dbb84`; checks same-HEAD aguardando. A execução anterior falhou no build por sintaxe JSX no bloco Store, corrigida em `6500f71`; não usar resultados antigos como aceite.
+
+
+### Verificação de allowlist — correção final de seleção de E2E (26/12/2026)
+- #519: o teste de navegação montada foi reintroduzido no spec do branch após identificar que havia sido perdido numa atualização concorrente. HEAD `6f2bfea`; a allowlist e o harness já exigem o teste. Aguardando quatro gates.
+- #518: a allowlist e o harness agora selecionam o teste de login genérico existente sem `audience`/`returnTo`. HEAD `faf6a9d`; Auth return flow, Sprint 33 e Hub V1 success; E2E aguardando execução/artefato do caso adicional.
+- #504: filtro de origem com teste Playwright mobile/desktop selecionado explicitamente no `--grep`, mais contrato no harness. HEAD `1b57999`; Sprint 33 e Hub V1 em execução, E2E pending. O build falho do SHA anterior foi corrigido antes deste HEAD.
