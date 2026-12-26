@@ -312,7 +312,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     const switchedMerchantUserId = await switchProfileInPlace(consumerPage, "MERCHANT");
     expect(switchedMerchantUserId).toBe(merchantUserId);
     await merchantHistoryResponse;
-    await expect(consumerPage).toHaveURL(/\\/$/);
+    await expect(consumerPage).toHaveURL(url => new URL(url).pathname === "/");
     const merchantRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
     await expect(merchantRecentShelf.getByText(title, { exact: true })).toHaveCount(0);
 
