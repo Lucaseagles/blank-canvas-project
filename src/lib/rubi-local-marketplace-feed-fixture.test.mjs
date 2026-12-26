@@ -18,7 +18,7 @@ test("Marketplace Feed fixture cleanup is run-scoped and deletes product before 
   const cleanup = fixture.slice(fixture.indexOf('mode === "cleanup"'));
   assert.match(cleanup, /product\.title !== productTitle/);
   assert.match(cleanup, /product\.category_id !== categoryId/);
-  assert.ok(cleanup.indexOf('db.from("products").delete()') < cleanup.indexOf('db.from("categories")'));
+  assert.ok(cleanup.indexOf('db.from("products").delete()') < cleanup.indexOf('db.from("categories").delete()'));
   assert.match(cleanup, /count !== 0/);
   assert.match(cleanup, /\.eq\("slug", categorySlug\)\.eq\("name", categoryName\)/);
 });
