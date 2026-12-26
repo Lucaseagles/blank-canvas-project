@@ -8,7 +8,7 @@ const masterId = process.env.RUBI_QA_MASTER_USER_ID;
 const envFile = process.env.GITHUB_ENV;
 const mode = process.argv[2];
 if (mode === "cleanup" && !process.env.RUBI_QA_FEED_PRODUCT_ID && !process.env.RUBI_QA_FEED_CATEGORY_ID) {
-  process.stdout.write("No Marketplace Feed fixture identifiers were registered; cleanup is a no-op.\\n");
+  process.stdout.write("No Marketplace Feed fixture identifiers were registered; cleanup is a no-op.\n");
   process.exit(0);
 }
 if (!url || !serviceKey) throw new Error("Local Supabase URL and service key are required.");
