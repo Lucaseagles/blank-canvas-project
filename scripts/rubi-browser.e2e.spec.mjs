@@ -78,8 +78,8 @@ for(const viewport of viewports){
     test.use({viewport:{width:viewport.width,height:viewport.height}});
     test("vitrine HTTPS renderiza e permite descobrir produtos sem pagamento",async({page})=>{
       await page.goto(RUBI_BROWSER_PATHS.store,{waitUntil:"domcontentloaded"});
-      await expect(page.getByRole("heading",{name:/Sua próxima descoberta/i})).toBeVisible();
-      await expect(page.getByRole("heading",{name:/Explore a coleção/i})).toBeVisible();
+      await expect(page.getByRole("heading",{name:"Sua próxima descoberta começa aqui."})).toBeVisible();
+      await expect(page.getByRole("heading",{name:"Explore a coleção"})).toBeVisible();
       await expect(page.getByRole("link",{name:/Explorar vídeos/i}).first()).toBeVisible();
       expect(sameOriginNavigation(origin,page.url())).toBe(true);
       await page.screenshot({path:`artifacts/rubi-store-${viewport.name}.png`,fullPage:true});
@@ -88,7 +88,7 @@ for(const viewport of viewports){
       await page.goto(RUBI_BROWSER_PATHS.videos,{waitUntil:"domcontentloaded"});
       await expect(page.getByRole("link",{name:"Abrir loja oficial RUBI Eagles"})).toBeVisible();
       await page.getByRole("link",{name:"Abrir loja oficial RUBI Eagles"}).click();
-      await expect(page.getByRole("heading",{name:/Sua próxima descoberta/i})).toBeVisible();
+      await expect(page.getByRole("heading",{name:"Sua próxima descoberta começa aqui."})).toBeVisible();
     });
   });
 }
