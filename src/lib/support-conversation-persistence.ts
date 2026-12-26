@@ -63,10 +63,12 @@ export function createSupportConversationPersister(
   const persist = (
     messages: SupportConversationMessage[],
     handoff = false,
+    expectedUserId: string | null = null,
   ): Promise<boolean> => {
     const task = queue.then(async () => {
       const user = await dependencies.getUser();
-      if (!user) {
+      // Never attach work started by one identity to whichever account is current later.
+      if (!expectedUserId || !user || user.id !== expectedUserId) {
         conversationId = null;
         conversationOwnerId = null;
         return false;
