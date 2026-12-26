@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const search = readFileSync(new URL("../routes/search.tsx", import.meta.url), "utf8");
+
+test("consumer search keeps catalogs separate and reports the combined successful result count", () => {
+  assert.match(search, /aria-label="Resultados da RUBI Store"/);
+  assert.match(search, /products\.length \+ hubProducts\.length/);
+  assert.match(search, /Marketplace: \{products\.length\}/);
+  assert.match(search, /Nenhum resultado no Marketplace/);
+});
+
+test("consumer search exposes only evidence-backed sorting and an independent Store retry state", () => {
+  assert.match(search, /value="newest">Mais recentes/);
+  assert.match(search, /Date\.parse\(b\.created_at/);
+  assert.doesNotMatch(search, /value="popular">Popularidade/);
+  assert.match(search, /hubProductsError \? <div role="alert"/);
+  assert.match(search, /refetchHubProducts\(\)/);
+});
