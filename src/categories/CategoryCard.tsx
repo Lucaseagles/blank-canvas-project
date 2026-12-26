@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, FolderOpen, Sparkles, TrendingUp } from "lucide-react";
+import { ChevronRight, FolderOpen, Sparkles } from "lucide-react";
 import type { CSSProperties } from "react";
 import * as Icons from "lucide-react";
 import type { Category } from "@/lib/supabase/categories";
@@ -23,7 +23,6 @@ export function CategoryCard({ category, index = 0 }: CategoryCardProps) {
   } as CSSProperties;
   const Icon = resolveIcon(category.icon);
   const productCount = category.product_count ?? 0;
-  const isTrending = productCount > 500;
   const isNew = !!category.created_at && Date.now() - new Date(category.created_at).getTime() < 7 * 24 * 60 * 60 * 1000;
 
   return (
@@ -48,11 +47,6 @@ export function CategoryCard({ category, index = 0 }: CategoryCardProps) {
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-1.5">
-            {isTrending && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/20 bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-500">
-                <TrendingUp className="h-3 w-3" aria-hidden="true" /> Em alta
-              </span>
-            )}
             {isNew && (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-500">
                 <Sparkles className="h-3 w-3" aria-hidden="true" /> Nova
@@ -70,7 +64,7 @@ export function CategoryCard({ category, index = 0 }: CategoryCardProps) {
           </div>
           <div className="mt-2 flex items-center justify-between gap-3">
             <span className="text-xs tabular-nums text-muted-foreground">
-              {productCount.toLocaleString("pt-BR")} {productCount === 1 ? "produto" : "produtos"}
+              {productCount.toLocaleString("pt-BR")} {productCount === 1 ? "produto do Marketplace" : "produtos do Marketplace"}
             </span>
             {category.has_children && <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Subcategorias</span>}
           </div>

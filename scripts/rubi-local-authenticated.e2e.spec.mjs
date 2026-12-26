@@ -630,3 +630,70 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     throw new Error("The fresh consumer identity is not confirmed or does not match the signup email.");
   }
 });
+
+
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer search origin filter — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer can filter search by catalog origin without merging results", async ({ page }) => {
+      await signIn(page, "CONSUMER", "/search");
+      const clearHistory = page.getByRole("button", { name: "Limpar histórico de buscas" });
+      await expect(clearHistory).toBeVisible();
+      await clearHistory.click();
+      await expect(page.getByRole("status").filter({ hasText: "Histórico de buscas limpo" })).toBeVisible();
+      await expect(page.getByLabel("Filtrar por origem do catálogo")).toBeVisible();
+      await expect(page.getByLabel("Filtrar por categoria")).toBeVisible();
+      await expect(page.getByPlaceholder("Preço mínimo")).toBeVisible();
+      await expect(page.getByPlaceholder("Preço máximo")).toBeVisible();
+
+      const categoryFilter = page.getByLabel("Filtrar por categoria");
+      if (await categoryFilter.locator("option").count() > 1) {
+        await categoryFilter.selectOption({ index: 1 });
+      }
+      await page.getByLabel("Preço mínimo").fill("10");
+      await page.getByLabel("Preço máximo").fill("500");
+      await page.getByLabel("Ordenar resultados").selectOption("price_asc");
+
+      const noMatchQuery = "rubi-no-match-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
+      await page.getByPlaceholder("Buscar produtos e ofertas...").fill(noMatchQuery);
+      await page.getByRole("button", { name: "Buscar" }).click();
+
+      const origin = page.getByLabel("Filtrar por origem do catálogo");
+      await origin.selectOption("marketplace");
+      await expect(page.getByText(/Nenhum resultado no Marketplace/)).toBeVisible();
+
+      await origin.selectOption("rubi_store");
+      await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toBeVisible();
+      await expect(page.getByText(/Nenhuma oferta encontrada na RUBI Store/)).toBeVisible();
+
+      await page.getByRole("button", { name: "Limpar", exact: true }).click();
+      await expect(origin).toHaveValue("all");
+      await expect(categoryFilter).toHaveValue("");
+      await expect(page.getByLabel("Preço mínimo")).toHaveValue("");
+      await expect(page.getByLabel("Preço máximo")).toHaveValue("");
+      await expect(page.getByLabel("Ordenar resultados")).toHaveValue("relevance");
+    });
+  });
+}
+
+
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer recent interest privacy — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer recent interest stays personal and does not expose global trends", async ({ page }) => {
+      await page.goto("/trending");
+      await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Entre para acompanhar seu interesse" })).toBeVisible();
+
+      await signIn(page, "CONSUMER", "/trending");
+      await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible();
+      const personalProducts = page.getByRole("region", { name: "Produtos com que você interagiu recentemente" });
+      const emptyState = page.getByRole("heading", { name: "Ainda não há interações recentes" });
+      await expect(personalProducts.or(emptyState)).toBeVisible();
+      await expect(page.getByText(/não representa um ranking global/)).toBeVisible();
+      await expect(page.getByText(/Produtos Mais Buscados|interações globais/)).toHaveCount(0);
+    });
+  });
+}

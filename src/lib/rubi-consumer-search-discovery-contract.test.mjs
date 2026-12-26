@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const search = readFileSync(new URL("../routes/search.tsx", import.meta.url), "utf8");
+const recentInterest = readFileSync(new URL("../routes/trending.tsx", import.meta.url), "utf8");
+
+test("consumer search keeps catalogs separate and reports the combined successful result count", () => {
+  assert.match(search, /aria-label="Resultados da RUBI Store"/);
+  assert.match(search, /products\.length \+ hubProducts\.length/);
+  assert.match(search, /Marketplace: \{products\.length\}/);
+  assert.match(search, /Nenhum resultado no Marketplace/);
+  assert.match(search, /placeholder="Buscar produtos e ofertas/);
+  assert.match(search, /aria-label="Buscar produtos e ofertas"/);
+  assert.match(search, /aria-label="Preço mínimo"/);
+  assert.match(search, /aria-label="Preço máximo"/);
+  assert.match(search, /aria-label="Ordenar resultados"/);
+  assert.match(search, /const hubCatalogPromise = getHubCatalog\(\)\.catch\(\(\) => \[\]\)/);
+  assert.match(search, /hubCatalog \|\| \[\]/);
+  assert.doesNotMatch(search, /placeholder="Buscar produtos, marcas/);
+});
+
+test("consumer search exposes only evidence-backed sorting and an independent Store retry state", () => {
+  assert.doesNotMatch(search, /value="newest">Mais recentes/);
+  assert.doesNotMatch(search, /Date\.parse\(b\.created_at/);
+  assert.doesNotMatch(search, /value="popular">Popularidade/);
+  assert.match(search, /hubProductsError \? <div role="alert"/);
+  assert.match(search, /refetchHubProducts\(\)/);
+});
+
+test("consumer can filter catalog origin without merging Marketplace and RUBI Store", () => {
+  assert.match(search, /aria-label="Filtrar por origem do catálogo"/);
+  assert.match(search, /option value="marketplace">Marketplace/);
+  assert.match(search, /option value="rubi_store">RUBI Store/);
+  assert.match(search, /if \(source === 'marketplace'\) return \[\]/);
+  assert.match(search, /if \(source === 'rubi_store'\) return \[\]/);
+  assert.match(search, /visibleProducts = products\.slice\(0, visibleResultLimit\)/);
+  assert.match(search, /visibleHubProducts = hubProducts\.slice\(0, visibleResultLimit\)/);
+  assert.match(search, /Mostrar mais produtos do Marketplace/);
+  assert.match(search, /Mostrar mais ofertas da RUBI Store/);
+  assert.match(search, /setVisibleResultLimit\(20\)/);
+  assert.match(search, /setSource\('all'\)/);
+  assert.match(search, /source !== 'rubi_store'/);
+  assert.match(search, /source === 'rubi_store'/);
+  assert.match(search, /Nenhuma oferta encontrada na RUBI Store/);
+});
+
+test("recent interest is private to the signed-in consumer and never falls back to fake global trends", () => {
+  assert.match(recentInterest, /Seu interesse recente/);
+  assert.match(recentInterest, /\.eq\("user_id", userId\)/);
+  assert.match(recentInterest, /\.select\("product_id"\)/);
+  assert.match(recentInterest, /PRODUCT_VIEW.*PRODUCT_CLICK.*ADD_FAVORITE/);
+  assert.match(recentInterest, /72 \* 60 \* 60 \* 1000/);
+  assert.match(recentInterest, /Entre para acompanhar seu interesse/);
+  assert.match(recentInterest, /Ainda não há interações recentes/);
+  assert.match(recentInterest, /Não foi possível carregar seu histórico recente/);
+  assert.match(recentInterest, /topIds\.flatMap/);
+  assert.doesNotMatch(recentInterest, /order\("rating"/);
+  assert.match(recentInterest, /não representa um ranking global/);
+  assert.match(recentInterest, /Ver linha do tempo completa no Histórico/);
+  assert.match(recentInterest, /to="\/history"/);
+  assert.doesNotMatch(recentInterest, /Produtos Mais Buscados|interações globais/);
+});
