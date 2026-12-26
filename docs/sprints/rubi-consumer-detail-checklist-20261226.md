@@ -582,3 +582,13 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - #518 permanece Draft; E2E anterior falhou em jornadas preexistentes além do fluxo de login, então não será atribuído o conjunto de falhas à mudança de login sem triagem por teste/causa.
 - #519 permanece Draft; seus quatro checks e E2E 18/18 foram verdes no HEAD registrado, mas ainda faltam review independente, teste montado de Navbar e homologação visual/acessível. Não integrar por inferência.
 - #503 permanece Draft e continua sendo o registro central; nenhuma das PRs acima foi integrada à main nesta execução.
+
+
+## Inventário do menu consumidor e auditoria de navegação — referência visual recebida (26/12/2026)
+- Opções vistas no preview: Feed de Descoberta, Produtos, Categorias, Ofertas, Em Alta, Video Commerce, Alertas, Favoritos, Meus Cupons, Perfil Neural, Centro de Comando e Desconectar.
+- No código de Navbar da PR #519, destinos consumidores correspondentes existem no array de navegação: `/feed`, `/products`, `/categories`, `/deals`, `/trending`, `/videos`, `/alerts`, `/favorites`, `/my-coupons`, `/profile`; RUBI Store `/hub-shop`, Busca `/search` e Histórico `/history` também foram adicionados como destinos complementares.
+- A opção `Centro de Comando` aparece condicionalmente quando `isOwner` é verdadeiro; não deve ser exposta a consumidor comum. `Desconectar` executa signOut e retorna para `/auth`.
+- Ponto de homologação pendente: confirmar com teste de componente montado e revisão visual se o rótulo/experiência `Perfil Neural` deve continuar sendo apresentado como `Meu perfil` ou se há uma área neural distinta já prevista. Não criar nova rota sem auditoria de implementação existente.
+- No PR #519, a proteção de respostas antigas usa `createIdentityRequestGuard`, com contratos para troca de conta, logout, unmount e supersessão de refresh. A cobertura atual é de helper + contrato estático; ainda falta teste do componente Navbar montado com auth/requests controlados.
+- No PR #513, SHA `76ad708576414151455e8fc5416218b3ffa7f72e`: Sprint 33 QA e Hub V1 integration QA passaram; build/TypeScript/lint passou. O job `authenticated-local` ainda estava em andamento na última consulta; não declarar a PR aprovada até terminar e inspecionar o relatório sanitizado.
+- Nenhuma alteração foi integrada à `main`; PR #503 segue como sprint mãe Draft.
