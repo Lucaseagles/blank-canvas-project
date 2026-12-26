@@ -42,7 +42,7 @@ test("canonical Navbar protects identity-bound permissions and exposes consumer 
   assert.match(navbar, /Promise\.all\(\[getNotifsFn\(\), getFavsFn/);
   for (const destination of ['"/hub-shop"', '"/history"', '"/search"']) assert.ok(navbar.includes(destination));
   assert.match(navbar, /label: "Meu perfil"/);
-  assert.equal((navbar.match(/placeholder="Buscar produtos e ofertas\.\.\."/g) || []).length, 3);
+  assert.equal((navbar.match(/placeholder="Buscar produtos e ofertas\.\.\."/g) || []).length, 2);
   assert.doesNotMatch(navbar, /placeholder="[^"]*marcas/i);
   assert.doesNotMatch(navbar, /Perfil Neural|Operador|Desconectar/);
 });
