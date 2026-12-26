@@ -15,6 +15,8 @@ test("consumer search keeps catalogs separate and reports the combined successfu
   assert.match(search, /aria-label="Preço mínimo"/);
   assert.match(search, /aria-label="Preço máximo"/);
   assert.match(search, /aria-label="Ordenar resultados"/);
+  assert.match(search, /const hubCatalogPromise = getHubCatalog\(\)\.catch\(\(\) => \[\]\)/);
+  assert.match(search, /hubCatalog \|\| \[\]/);
   assert.doesNotMatch(search, /placeholder="Buscar produtos, marcas/);
 });
 
