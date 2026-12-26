@@ -25,11 +25,14 @@ function FeedPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
   const retryFeedRef = useRef<(() => void) | null>(null);
+  const currentSessionRef = useRef<{ user: { id: string }; access_token: string } | null>(null);
+  const hasFeedProductsRef = useRef(false);
   useEffect(() => {
     let mounted = true;
     const coordinator = createRubiFeedRequestCoordinator();
 
     const load = async (session: { user: { id: string }; access_token: string } | null) => {
+      currentSessionRef.current = session;
       const nextUserId = session?.user.id ?? null;
       const ticket = coordinator.begin(nextUserId);
       setUserId(nextUserId);
@@ -37,6 +40,7 @@ function FeedPage() {
       // Clear consumer data only when the authenticated identity changes.
       // Token refreshes and same-user updates refetch without flashing an empty Feed.
       if (ticket.identityChanged) {
+        hasFeedProductsRef.current = false;
         setProducts([]);
         setIsLoading(true);
         setFeedError(null);
@@ -51,6 +55,7 @@ function FeedPage() {
           },
         });
         if (!mounted || !coordinator.isCurrent(ticket.version)) return;
+        hasFeedProductsRef.current = Boolean(data?.length);
         setProducts(data || []);
         setFeedError(null);
         setIsLoading(false);
@@ -63,15 +68,9 @@ function FeedPage() {
     };
 
     retryFeedRef.current = () => {
-      setIsLoading(true);
+      setIsLoading(!hasFeedProductsRef.current);
       setFeedError(null);
-      void supabase.auth.getSession().then(({ data }) => {
-        void load(data.session as { user: { id: string }; access_token: string } | null);
-      }).catch((err) => {
-        console.error("Feed retry session error:", err);
-        setFeedError("Não foi possível validar sua sessão. Tente novamente.");
-        setIsLoading(false);
-      });
+      void load(currentSessionRef.current);
     };
 
     const { data: authSubscription } = supabase.auth.onAuthStateChange((_event, session) => {
