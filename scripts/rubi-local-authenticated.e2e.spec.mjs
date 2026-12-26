@@ -596,7 +596,7 @@ for (const viewport of viewports) {
       await signIn(page, "CONSUMER", "/feed");
       await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
       const menu = page.getByRole("dialog");
-      await expect(menu.getByRole("link", { name: /Feed/ })).toBeVisible();
+      await expect(menu).toBeVisible();
       for (const label of [/Feed/, /Achadinhos/, /RUBI Store/, /Buscar/, /Categorias/, /Ofertas/, /Seu interesse/, /Vídeos/, /Alertas/, /Favoritos/, /Histórico/, /Meus Cupons/, /Meu perfil/]) {
         await expect(menu.getByRole("link", { name: label })).toBeVisible();
       }
@@ -623,7 +623,7 @@ for (const viewport of viewports) {
         if (index < destinations.length - 1) {
           await page.goto("/feed");
           await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
-          await expect(menu).toBeVisible();
+          await expect(page.getByRole("link", { name: /Feed/ })).toBeVisible();
         }
       }
     });
