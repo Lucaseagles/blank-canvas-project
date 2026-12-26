@@ -104,11 +104,11 @@ for (const viewport of viewports) {
         if (profile.heading) await expect(page.getByRole("heading", { name: profile.heading }).first()).toBeVisible();
         if (profile.proof === "consumer") {
           await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
-          await expect(page.getByRole("button", { name: /RUBI Store/ })).toBeVisible();
-          await expect(page.getByRole("button", { name: /Buscar/ })).toBeVisible();
-          await expect(page.getByRole("button", { name: /Histórico/ })).toBeVisible();
+          await expect(page.getByRole("link", { name: /RUBI Store/ })).toBeVisible();
+          await expect(page.getByRole("link", { name: /Buscar/ })).toBeVisible();
+          await expect(page.getByRole("link", { name: /Histórico/ })).toBeVisible();
           await expect(page.getByText("Centro de Comando")).toHaveCount(0);
-          await page.getByRole("button", { name: /Buscar/ }).click();
+          await page.getByRole("link", { name: /Buscar/ }).click();
           await expect(page).toHaveURL((url) => url.pathname === "/search");
           await page.goto("/feed");
           // The video tab must remain useful with either published clips or an
