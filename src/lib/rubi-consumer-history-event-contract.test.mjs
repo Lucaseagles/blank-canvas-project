@@ -156,5 +156,5 @@ test("ContinueBrowsing discards delayed history reads after the authenticated id
   assert.match(source, /supabase\.auth\.getSession\(\)/);
   assert.match(source, /if \(!\(await isCurrentHistoryUser\(expectedUserId\)\)\) return \[\]/);
   assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
-  assert.match(source, /never refresh a stale query after an account switch/);
+  assert.match(source, /never refresh a stale\s+query after an account switch/);
 });
