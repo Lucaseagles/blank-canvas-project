@@ -37,7 +37,7 @@ import { readFileSync } from "node:fs";
 test("canonical Navbar protects identity-bound permissions and exposes consumer destinations", () => {
   const navbar = readFileSync(new URL("../components/layout/Navbar.tsx", import.meta.url), "utf8");
   assert.match(navbar, /createIdentityRequestGuard/);
-  assert.match(navbar, /<Link to="\\/comprar"/);
+  assert.match(navbar, /<Link to="\/comprar"/);
   assert.match(navbar, /currentUserIdRef\.current !== nextUserId/);
   assert.match(navbar, /authEventSeen/);
   assert.match(navbar, /Promise\.all\(\[getNotifsFn\(\), getFavsFn/);
