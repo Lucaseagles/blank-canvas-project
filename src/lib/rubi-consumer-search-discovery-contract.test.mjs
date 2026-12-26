@@ -50,5 +50,7 @@ test("recent interest is private to the signed-in consumer and never falls back 
   assert.match(recentInterest, /topIds\.flatMap/);
   assert.doesNotMatch(recentInterest, /order\("rating"/);
   assert.match(recentInterest, /não representa um ranking global/);
+  assert.match(recentInterest, /Ver linha do tempo completa no Histórico/);
+  assert.match(recentInterest, /to="\/history"/);
   assert.doesNotMatch(recentInterest, /Produtos Mais Buscados|interações globais/);
 });
