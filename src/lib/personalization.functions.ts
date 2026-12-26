@@ -151,9 +151,12 @@ export const getPersonalizedFeed = createServerFn({ method: "POST" })
         if (affinityError || proofConfigError) console.warn("Consumer affinity metadata unavailable; products will render without affinity labels:", affinityError ?? proofConfigError);
 
         if (!affinityError && !proofConfigError) {
+          affinityThreshold = Number(proofConfig?.content_affinity_threshold ?? 70);
           for (const row of affinityRows || []) {
-          if (!affinityByProduct.has(row.content_id)) affinityByProduct.set(row.content_id, Number(row.affinity_score));
-        }
+            if (!affinityByProduct.has(row.content_id)) {
+              affinityByProduct.set(row.content_id, Number(row.affinity_score));
+            }
+          }
         }
       }
 
