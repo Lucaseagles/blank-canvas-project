@@ -4,6 +4,7 @@ select set_config('rubi.qa.master_id', :'master_id', true);
 select set_config('rubi.qa.non_owner_id', :'non_owner_id', true);
 select set_config('rubi.qa.category_id', :'category_id', true);
 select set_config('rubi.qa.marketplace_id', :'marketplace_id', true);
+create temporary table rubi_qa_created_product(id uuid primary key);
 create function pg_temp.rubi_qa_reject_product_audit() returns trigger
 language plpgsql as $fn$
 begin
@@ -26,7 +27,6 @@ begin
 end
 $grants$;
 
-create temporary table rubi_qa_created_product(id uuid primary key);
 insert into rubi_qa_created_product
 select (public.rubi_manage_catalog_product_audited(
   'save', null,
