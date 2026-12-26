@@ -25,7 +25,7 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 ## Painel de execução
 | Pilar | Peso / gate | Estado | PR/branch/SHA | Evidência | Próxima lacuna |
 |---|---:|---|---|---|---|
-| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `1abbcafa`: Consumer Demo e build/TS/lint verdes; QA e Four Profiles E2E ainda em execução; workflow agora exige `/hub-shop` gerado e executa teste do guard | Aguardar QA/E2E same-head, review independente, teste montado da Navbar, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
+| 01 Início e navegação | Principal | [~] | #513, #518, #519 | #519 HEAD `1abbcafa`: Consumer Demo, QA (inclui teste do guard), build/TS/ESLint verdes; somente Four Profiles E2E ainda em execução | Aguardar E2E same-head, review independente, teste montado da Navbar, homologação visual/acessível e revalidação integrada; #518 E2E ainda exige diagnóstico |
 | 02 Feed e descoberta | Principal | [~] | #514, #515 | #514 3 verdes; #515 2 workflows consultados | Teste Feed montado, integração da dependência e CI completa |
 | 03 Busca e categorias | Principal | [ ] | A mapear | — | Inventário e aceite |
 | 04 Vídeos e Stories | Principal | [ ] | A mapear | Editor de Stories identificado | Jornada completa, licença, moderação e associação |
@@ -520,3 +520,11 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Novo HEAD `1abbcafa9e110507d062c47c53ce2050d19d9e83`: na última consulta, `consumer-demo` e `Install, build, TypeScript and lint` estavam concluídos com sucesso; `qa` e `authenticated-local` ainda em execução. Aguardar os dois restantes no mesmo SHA.
 - A suíte E2E Four Profiles não substitui teste montado da Navbar; o script puro do guard só passa a ter cobertura CI após a inclusão do step em Sprint 33 QA.
 - PR permanece Draft, sem review independente; Pilar 01 permanece [~].
+
+## Atualização de execução — #519 QA ampliada passou; E2E pendente (26/12/2026)
+- No HEAD `1abbcafa9e110507d062c47c53ce2050d19d9e83`, check `qa` concluiu success e o step novo `Consumer Navbar identity and route contract regression` foi executado com success.
+- `consumer-demo` concluiu success; a asserção específica `grep -q 'hub-shop' src/routeTree.gen.ts` passou após geração da árvore. TypeScript e ESLint do workflow também passaram.
+- `Install, build, TypeScript and lint` concluiu success; no Sprint 33 QA, TypeScript, ESLint e Production build passaram.
+- O único check restante na última consulta era `authenticated-local` / Four Profiles E2E, ainda `in_progress`. Não anunciar 4/4 até conclusão.
+- PR #519 continua Draft e sem review independente. O teste aprovado é guard/helper + contrato estático; não equivale a teste React montado da Navbar nem homologação visual/acessível.
+- PR #513 HEAD `61a3136680090e66089f6fc3b4504d495089aaff`: workflows `qa` e `Install, build, TypeScript and lint` foram disparados; `Install dependencies` ainda estava `in_progress` e os testes de histórico ainda não tinham começado na última consulta. Não declarar correção do cache aprovada.
