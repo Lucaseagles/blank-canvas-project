@@ -123,6 +123,8 @@ test("Feed invalidates anonymous-to-account, account-to-logout and pending work 
 test("Feed retry reuses the auth lifecycle instead of recreating its identity coordinator",()=>{
  const feed=read("../routes/feed.tsx");
  assert.match(feed,/const retryFeedRef = useRef/);
+ assert.match(feed,/const currentSessionRef = useRef/);
+ assert.match(feed,/const hasFeedProductsRef = useRef/);
  assert.match(feed,/retryFeedRef.current = \(\) =>/);
  assert.match(feed,/if \(retryCount > 0\) retryFeedRef.current/);
  assert.match(feed,/\}, \[fetchFeed\]\);/);
