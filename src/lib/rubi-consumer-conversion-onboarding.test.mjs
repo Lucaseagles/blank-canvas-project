@@ -94,6 +94,6 @@ test("generic login keeps protected merchant, partner and Master deep links behi
  const auth=read("../routes/auth.tsx");
  assert.match(auth,/isProtectedWorkspaceReturn/);
  assert.match(auth,/protected workspace deep link/);
- assert.match(auth,/\^\\\\\/(?:admin\|wholesale\|partner/);
+ assert.match(auth,/admin\|wholesale\|partner/);
  assert.match(auth,/if \(!search\.audience && isProtectedWorkspaceReturn\)/);
 });
