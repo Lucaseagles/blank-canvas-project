@@ -591,7 +591,7 @@ for (const viewport of viewports) {
       await expect(page.getByRole("button", { name: /Histórico/ })).toBeVisible();
       await expect(page.getByText("Centro de Comando")).toHaveCount(0);
       await page.getByRole("button", { name: /Buscar/ }).click();
-      await expect(page).toHaveURL(/\\/search(?:\\?.*)?$/);
+      await expect(page).toHaveURL((url) => url.pathname === "/search");
     });
   });
 }
