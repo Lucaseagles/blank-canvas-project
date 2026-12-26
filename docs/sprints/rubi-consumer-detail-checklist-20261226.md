@@ -608,3 +608,13 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - A árvore também confirma rotas adicionais de produto, categoria, coleção, bundle, creator/store e autenticação; não adicionar aliases/rotas duplicadas sem identificar lacuna real.
 - Próximos testes da navegação: clicar cada destino como consumidor autenticado; verificar URL e conteúdo; abrir URL diretamente; atualizar a página; voltar/avançar; testar viewport mobile/tablet/desktop; confirmar que Centro de Comando continua invisível/inacessível para não-Owner; confirmar logout limpa estado privado.
 - Evidência #513: 18/18 E2E no SHA `76ad708576414151455e8fc5416218b3ffa7f72e`, zero inesperados/skipped/flaky; PR permanece Draft até revisão independente e cobertura determinística adicional. Nenhuma mudança foi integrada à main.
+
+
+## Meta de arquitetura do Feed — composição #514 + #515 (26/12/2026)
+- Comparação dos diffs confirmou que #514 introduz `createRubiFeedRequestCoordinator` e integra o coordinator ao ciclo de autenticação em `src/routes/feed.tsx`; isso deve ser preservado integralmente para impedir que respostas antigas de outra conta atualizem a tela.
+- #515 altera `src/lib/personalization.functions.ts` para degradar falhas auxiliares (mix config, preferências, recently shown, affinity) sem transformar falha de catálogo em lista vazia; falha de consulta do catálogo continua explícita. Também adiciona fallback de itens não vistos antes de reciclar itens vistos.
+- #515 altera `src/routes/index.tsx` para distinguir carregamento, falha, vazio e retry da vitrine da Home. Essa melhoria pode ser incorporada sem substituir o coordinator do Feed.
+- #515 altera `src/routes/feed.tsx` apenas na semântica da tela vazia/erro, mas o arquivo diverge da implementação coordenada de #514. A composição deverá reaplicar a apresentação de erro/vazio sobre a versão coordenada, preservando `begin(userId)`, `isCurrent(ticket.version)`, `identityChanged`, limpeza apenas em troca real de identidade, retry e unsubscribe.
+- Os contratos de #515 incluem regex estáticos; devem ser complementados com testes comportamentais para erro real de catálogo, falha auxiliar, catálogo vazio, fallback de não vistos e troca de sessão durante resposta atrasada. Contrato textual isolado não prova comportamento.
+- Não foi criada branch composta nesta rodada: o inventário confirmou os pontos de composição, mas a aplicação cega do patch sobre `feed.tsx` seria insegura. A integração segue bloqueada até implementação explícita e suíte completa same-HEAD.
+- Meta desta rodada: diferenças semânticas entre as duas PRs mapeadas em quatro arquivos e regra de composição documentada. Estado: trabalho de preparação concluído; implementação composta ainda pendente.
