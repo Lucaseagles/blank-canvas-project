@@ -147,6 +147,70 @@ for (const viewport of viewports) {
       });
     }
 
+    test("consumer Feed preserves current cards through a transient failure and recovers on retry", async ({ page }) => {
+      const productTitle = process.env.RUBI_QA_FEED_PRODUCT_TITLE;
+      if (!productTitle) throw new Error("Missing isolated Marketplace Feed product title.");
+      let failNextFeedRequest = false;
+      let feedRequestCount = 0;
+      let injectedFailures = 0;
+      const isFeedRequest = (request) => {
+        const body = request.postData() ?? "";
+        return request.method() === "POST" && body.includes('"userId"') && /"limit"\s*:\s*12/.test(body);
+      };
+
+      // Observe all traffic but only intercept the authenticated Feed server-function
+      // POST with the exact userId + limit contract; auth, assets and other RPCs pass through.
+      await page.route("**/*", async (route) => {
+        const request = route.request();
+        if (isFeedRequest(request)) {
+          feedRequestCount += 1;
+          if (failNextFeedRequest) {
+            failNextFeedRequest = false;
+            injectedFailures += 1;
+            await route.fulfill({
+              status: 503,
+              contentType: "application/json",
+              body: JSON.stringify({ message: "RUBI QA injected transient Feed failure" }),
+            });
+            return;
+          }
+        }
+        await route.continue();
+      });
+
+      await signIn(page, "CONSUMER", "/feed");
+      const fixtureProduct = page.getByText(productTitle, { exact: true });
+      await expect(fixtureProduct).toBeVisible({ timeout: 30000 });
+      expect(feedRequestCount).toBeGreaterThan(0);
+
+      failNextFeedRequest = true;
+      const failedResponse = page.waitForResponse(
+        (response) => isFeedRequest(response.request()) && response.status() === 503,
+        { timeout: 20000 },
+      );
+      await page.evaluate(async () => {
+        const { supabase } = await import("/src/integrations/supabase/client.ts");
+        const { data, error } = await supabase.auth.refreshSession();
+        if (error || !data.session) throw new Error("Could not refresh the disposable consumer session for Feed retry QA.");
+      });
+      await failedResponse;
+
+      await expect(page.getByText(/Não foi possível carregar suas descobertas/)).toBeVisible();
+      // A same-user TOKEN_REFRESHED event must not clear cards that were already rendered.
+      await expect(fixtureProduct).toBeVisible();
+
+      const recoveredResponse = page.waitForResponse(
+        (response) => isFeedRequest(response.request()) && response.status() === 200,
+        { timeout: 20000 },
+      );
+      await page.getByRole("button", { name: "Tentar novamente" }).click();
+      await recoveredResponse;
+      await expect(fixtureProduct).toBeVisible();
+      await expect(page.getByText(/Não foi possível carregar suas descobertas/)).toHaveCount(0);
+      expect(injectedFailures).toBe(1);
+      expect(feedRequestCount).toBeGreaterThanOrEqual(3);
+    });
+
     test("MASTER sees the premium evidence state and accessible editorial progress", async ({ page }) => {
       const runtimeErrors = [];
       page.on("pageerror", (error) => runtimeErrors.push(error.message));
