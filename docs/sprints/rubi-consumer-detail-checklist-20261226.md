@@ -387,3 +387,11 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - A próxima correção provável é concentrar-se em comportamento de sessão/menu e microcopy, preferencialmente usando o coordenador canônico da #514. Não criar uma segunda camada global de sessão.
 - Nenhum arquivo de aplicação foi alterado nesta auditoria; nenhum merge, migration ou escrita em Supabase foi executado.
 - Status do Pilar 01 permanece **[~] parcial**. Os checks acima confirmam existência de implementação, não homologação completa; os itens de evidência não equivalem ao fechamento dos subcritérios do painel principal.
+
+
+### Reconciliação das PRs relacionadas ao Pilar 01 (26/12/2026)
+- #513 altera a Home para importar e renderizar `ContinueBrowsing`; a versão consultada da `main` ainda não contém essa prateleira. É melhoria em branch, não funcionalidade integrada. O aceite depende de validar o componente, política de histórico, navegação para produto/vídeo e responsividade antes de integração.
+- #514 adiciona `createRubiFeedRequestCoordinator` à rota Feed. O helper incrementa versão, descarta respostas obsoletas e preserva cards em refresh da mesma identidade; os testes atuais exercitam o coordenador isoladamente e contratos estáticos da rota. Isso não cobre ainda o comportamento montado da Navbar, nem prova que `has_role`, favoritos e notificações não atualizem estado após troca de conta.
+- O coordenador #514 está conectado ao Feed, mas não é ainda um coordenador global compartilhado pela Navbar. Não duplicar listeners nem introduzir segunda camada de sessão; decidir se o helper pode ser extraído/reutilizado após teste de comportamento, ou se Navbar deve ter guarda local de geração alinhada ao mesmo contrato.
+- **Dependência de aceite:** teste determinístico A inicia `has_role`/favoritos/notificações → troca para B ou logout → resposta atrasada de A resolve → nenhuma informação ou permissão de A permanece visível para B. Cobrir também duas chamadas concorrentes de `has_role` para a mesma identidade e unmount.
+- Workflows de #514 no HEAD consultado anteriormente não substituem este teste comportamental nem homologação manual. PR #513 e #514 permanecem Draft e não integradas à `main`; sem autorização para merge.
