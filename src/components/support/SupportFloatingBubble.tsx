@@ -37,6 +37,18 @@ export function SupportFloatingBubble() {
       const { data: { user } } = await supabase.auth.getUser();
       return user ? { id: user.id } : null;
     },
+    loadLatest: async (userId) => {
+      const { data, error } = await (supabase as any)
+        .from("support_conversations")
+        .select("id,messages")
+        .eq("user_id", userId)
+        .eq("resolved", false)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? { id: data.id, messages: Array.isArray(data.messages) ? data.messages : [] } : null;
+    },
     insert: async ({ userId, messages: nextMessages, handoff }) => {
       const { data, error } = await (supabase as any)
         .from("support_conversations")
@@ -47,37 +59,94 @@ export function SupportFloatingBubble() {
       return data?.id ?? null;
     },
     update: async ({ conversationId, userId, messages: nextMessages, handoff }) => {
-      const { error } = await (supabase as any)
+      const { data, error } = await (supabase as any)
         .from("support_conversations")
         .update({ messages: nextMessages, whatsapp_handoff: handoff })
         .eq("id", conversationId)
-        .eq("user_id", userId);
+        .eq("user_id", userId)
+        .select("id")
+        .maybeSingle();
       if (error) throw error;
+      if (!data?.id) throw new Error("Support conversation was not updated or access was denied");
     },
   }), []);
   const persistConversation = React.useCallback(
-    (nextMessages: SupportMessage[], handoff = false) => conversationPersister.persist(nextMessages, handoff),
+    (nextMessages: SupportMessage[], handoff = false, expectedUserId: string | null = authContextRef.current.userId) => conversationPersister.persist(nextMessages, handoff, expectedUserId),
     [conversationPersister],
   );
   const [isHandoffPending, setIsHandoffPending] = React.useState(false);
   const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
+  const authContextRef = React.useRef<{ userId: string | null; generation: number }>({ userId: null, generation: 0 });
 
   React.useEffect(() => {
     let cancelled = false;
+
+    const syncConversationForCurrentUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const nextUserId = user?.id ?? null;
+      if (nextUserId !== authContextRef.current.userId) {
+        authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+        setIsTyping(false);
+        setIsHandoffPending(false);
+        setHandoffError(null);
+      }
+      const generation = authContextRef.current.generation;
+      if (!nextUserId) return;
+
+      const savedMessages = await conversationPersister.resume();
+      if (!cancelled && generation === authContextRef.current.generation && authContextRef.current.userId === nextUserId && savedMessages?.length) {
+        setMessages(savedMessages);
+      }
+    };
+
+    void syncConversationForCurrentUser().catch((error) => console.error("Support conversation resume failed", error));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+      if (nextUserId !== authContextRef.current.userId) {
+        authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+        setIsTyping(false);
+        setIsHandoffPending(false);
+        setHandoffError(null);
+      }
+      // Defer the session read until Supabase finishes its auth-state callback.
+      void Promise.resolve().then(() => syncConversationForCurrentUser()).catch((error) => {
+        console.error("Support conversation resume after auth change failed", error);
+      });
+    });
+
     const loadSupportConfig = async () => {
-      const [{ data: faqData }, { data: configData }] = await Promise.all([
+      const [faqResult, configResult] = await Promise.allSettled([
         (supabase as any).from("support_faq").select("question, answer, keywords, priority").eq("is_active", true).order("priority", { ascending: false }),
         (supabase as any).from("whatsapp_config").select("public_phone_number, is_active").eq("is_active", true).limit(1).maybeSingle(),
       ]);
       if (cancelled) return;
-      if (Array.isArray(faqData) && faqData.length > 0) setFaqs(faqData as FAQ[]);
-      if (configData?.public_phone_number) setWhatsappNumber(String(configData.public_phone_number).replace(/\\D/g, ""));
-      else if (import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]) setWhatsappNumber(String(import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"]).replace(/\\D/g, ""));
+
+      if (faqResult.status === "fulfilled" && !faqResult.value.error) {
+        const faqData = faqResult.value.data;
+        if (Array.isArray(faqData) && faqData.length > 0) setFaqs(faqData as FAQ[]);
+      } else {
+        console.error("Support FAQ load failed; keeping built-in FAQ", faqResult.status === "rejected" ? faqResult.reason : faqResult.value.error);
+      }
+
+      const configuredNumber = configResult.status === "fulfilled" && !configResult.value.error
+        ? configResult.value.data?.public_phone_number
+        : null;
+      if (configResult.status === "rejected" || (configResult.status === "fulfilled" && configResult.value.error)) {
+        console.error("Support WhatsApp configuration load failed; using environment fallback", configResult.status === "rejected" ? configResult.reason : configResult.value.error);
+      }
+      const number = configuredNumber ?? import.meta.env["VITE_SUPPORT_WHATSAPP_NUMBER"];
+      if (number) setWhatsappNumber(String(number).replace(/\D/g, ""));
     };
     void loadSupportConfig();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      authContextRef.current = { ...authContextRef.current, generation: authContextRef.current.generation + 1 };
+      subscription.unsubscribe();
+    };
   }, []);
 
   React.useEffect(() => {
@@ -95,43 +164,50 @@ export function SupportFloatingBubble() {
   const handleSendMessage = async (suggestedQuestion?: string) => {
     const question = (suggestedQuestion ?? input).trim();
     if (!question || isTyping) return;
+    const operationContext = { ...authContextRef.current };
+    const isCurrentOperation = () => operationContext.generation === authContextRef.current.generation && operationContext.userId === authContextRef.current.userId;
     const userMessage: SupportMessage = { id: crypto.randomUUID(), type: "user", text: question };
     const withUser = [...messages, userMessage];
     setMessages(withUser);
     setInput("");
     setIsTyping(true);
-    void persistConversation(withUser).catch((error) => console.error("Support conversation persistence failed", error));
+    void persistConversation(withUser, false, operationContext.userId).catch((error) => console.error("Support conversation persistence failed", error));
 
     try {
       const result = await callSupportAI(question);
+      if (!isCurrentOperation()) return;
       const botMessage: SupportMessage = { id: crypto.randomUUID(), type: "bot", text: result.answer, source: result.source };
       const nextMessages = [...withUser, botMessage];
       setMessages(nextMessages);
-      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
+      void persistConversation(nextMessages, false, operationContext.userId).catch((error) => console.error("Support conversation persistence failed", error));
     } catch (error) {
+      if (!isCurrentOperation()) return;
       console.error("Support AI request failed", error);
       const fallback = "Ainda não consegui responder com segurança. Posso encaminhar você para um humano pelo WhatsApp para receber atendimento. 👇";
       const nextMessages = [...withUser, { id: crypto.randomUUID(), type: "bot" as const, text: fallback, source: "error" as const }];
       setMessages(nextMessages);
-      void persistConversation(nextMessages).catch((error) => console.error("Support conversation persistence failed", error));
+      void persistConversation(nextMessages, false, operationContext.userId).catch((error) => console.error("Support conversation persistence failed", error));
     } finally {
-      setIsTyping(false);
+      if (isCurrentOperation()) setIsTyping(false);
     }
   };
 
   const handleWhatsApp = async () => {
     if (!whatsappNumber || isHandoffPending) return;
+    const operationContext = { ...authContextRef.current };
     setIsHandoffPending(true);
     setHandoffError(null);
     try {
-      // Persist the handoff before leaving the app so the browser cannot interrupt the write.
-      const persisted = await persistConversation(messages, true);
+      // Persist the handoff only for the identity that initiated it.
+      const persisted = await persistConversation(messages, true, operationContext.userId);
+      if (operationContext.generation !== authContextRef.current.generation || operationContext.userId !== authContextRef.current.userId) return;
       const message = persisted
         ? "Olá! Preciso de ajuda com o Hub Eagles."
         : "Olá! Preciso de ajuda com o Hub Eagles. Estou acessando sem login e meu histórico de conversa não foi salvo no RUBI.";
       const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
       window.location.assign(whatsappUrl);
     } catch (error) {
+      if (operationContext.generation !== authContextRef.current.generation || operationContext.userId !== authContextRef.current.userId) return;
       console.error("Support WhatsApp handoff could not be persisted", error);
       setHandoffError("Não foi possível registrar seu encaminhamento agora. Tente novamente ou continue pelo atendimento aqui.");
       setIsHandoffPending(false);
