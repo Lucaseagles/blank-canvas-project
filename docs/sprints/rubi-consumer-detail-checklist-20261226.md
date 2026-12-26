@@ -431,3 +431,23 @@ Referência de código consultada: `main` em 26/12/2026; `Navbar.tsx` blob `d045
 - Busca: rota existente `/search` (arquivo `src/routes/search.tsx`); Vídeos: `/videos`; Histórico: `/history` (`src/routes/history.tsx`); RUBI Store: `/hub-shop` (`src/routes/hub-shop.tsx`). Logo, o problema identificado na Navbar é de descoberta/visibilidade, não ausência dessas rotas. Não criar aliases nem rotas paralelas.
 - A Home já aponta para `/hub-shop` e `/search`; revisar consistência de rótulos e links no menu desktop/mobile e manter destino canônico.
 - Histórico segue com risco de autorização/RLS separado no Pilar 07; tornar o link visível não significa que o conteúdo esteja autorizado ou funcional para consumidor comum. Validar policy e estados de erro antes de promover o destino.
+
+
+## Continuidade — E2E #518 e correção Navbar #519 (26/12/2026)
+### PR #518 — evidência sanitizada da suíte autenticada
+- HEAD ainda consultado: `fe78c0484dbd1ae3ea7beb755971efc702403bbb`; PR permanece Draft.
+- Artifact `rubi-local-e2e-sanitized-evidence` (run `51968821838`) recuperado e inspecionado. Estatísticas: 5 esperados, 13 inesperados, 0 skipped, 0 flaky.
+- Cenários consumidor novo (confirma e-mail, onboarding e retorno ao Feed) passou; consumidor autenticado passou em mobile e desktop; bloqueio de não-Owner no dashboard Master passou em mobile e desktop.
+- Falharam cenários de criar/publicar/editar/despublicar produto como Master, jornadas protegidas de lojista/parceiro/Master em mobile e desktop, estado editorial Master, Story→produto→limite de checkout HTTPS autorizado (mobile/desktop) e ocultação de Story com revisão obsoleta (mobile/desktop).
+- Relatório sanitizado não contém stack trace, locator ou mensagem de asserção; portanto, causa raiz ainda não identificada. Falhas parecem mais amplas que o novo fluxo consumer, mas não atribuir causa sem trace. Pedir trace/log sanitizado e isolar o primeiro erro por cenário.
+- E2E geral continua bloqueado. Não reduzir perfis/cenários nem aceitar apenas o teste consumer para declarar a suíte aprovada.
+
+### PR #519 — correção canônica da Navbar
+- Aberta Draft a partir de `main`, PR #519, branch `fix/consumer-navbar-identity-and-discovery-20261226`; HEAD atual consultado: `c82b038f60431a9d04d3d59e8dc0fa2d005cd711`.
+- Arquivos: `src/components/layout/Navbar.tsx`, novo helper `src/lib/rubi-identity-request-guard.ts`, teste `src/lib/rubi-identity-request-guard.test.mjs`, e script npm dedicado.
+- Protege respostas atrasadas de `has_role(owner)` após troca de identidade, logout, requisição mais nova ou unmount; consulta inicial não sobrescreve evento auth posterior; role lookup falhando mantém menu administrativo fechado.
+- Notificações/favoritos carregam em conjunto e só atualizam se a sessão e identidade ainda corresponderem; erro limpa contadores em vez de preservar dado potencialmente antigo.
+- Menu expõe destinos existentes `/hub-shop`, `/search`, `/history`; microcopy muda para “Minha conta”, “Visitante”, “Meu perfil” e “Sair da conta”. Não adiciona rotas nem altera grants/RLS.
+- Histórico visível no menu não prova autorização: continua condicionado ao Pilar 07 e à confirmação RLS.
+- No momento desta atualização, não havia workflow associado ao HEAD final `c82b038f60431a9d04d3d59e8dc0fa2d005cd711` e não havia review registrada; PR #519 permanece Draft. A tentativa de executar teste local por download falhou por indisponibilidade de DNS; não declarar teste executado localmente.
+- Aceite pendente: CI same-head, revisão independente, teste comportamental montado com promises A→B/logout/unmount, validação de menus/links em mobile/desktop, teclado/foco/leitor/contraste e reduced-motion.
