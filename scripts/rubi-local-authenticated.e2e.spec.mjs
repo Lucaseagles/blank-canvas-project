@@ -590,7 +590,8 @@ for (const viewport of viewports) {
       await expect(page.getByPlaceholder("Preço mínimo")).toBeVisible();
       await expect(page.getByPlaceholder("Preço máximo")).toBeVisible();
 
-      await page.getByPlaceholder("Buscar produtos e ofertas...").fill("rubi-no-match-20261226-qa");
+      const noMatchQuery = "rubi-no-match-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
+      await page.getByPlaceholder("Buscar produtos e ofertas...").fill(noMatchQuery);
       await page.getByRole("button", { name: "Buscar" }).click();
 
       const origin = page.getByLabel("Filtrar por origem do catálogo");
