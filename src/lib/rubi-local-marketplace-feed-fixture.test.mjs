@@ -43,6 +43,7 @@ test("Feed coordinator survives retry effect restarts and the browser test holds
   assert.match(e2e, /supabase\.auth\.refreshSession\(\)/);
   assert.match(e2e, /recoveryIntercepted/);
   assert.match(e2e, /same-user retry is still in flight/);
+  assert.match(workflow, /consumer Feed preserves current cards through a transient failure and recovers on retry/);
 });
 
 test("authenticated local workflow seeds, proves and always cleans the Marketplace Feed fixture", () => {
