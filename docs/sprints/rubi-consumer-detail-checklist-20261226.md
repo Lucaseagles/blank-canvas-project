@@ -395,3 +395,12 @@ Em cada rodada: escolher **um pilar**, percorrer suas linhas de cima para baixo,
 - O coordenador #514 está conectado ao Feed, mas não é ainda um coordenador global compartilhado pela Navbar. Não duplicar listeners nem introduzir segunda camada de sessão; decidir se o helper pode ser extraído/reutilizado após teste de comportamento, ou se Navbar deve ter guarda local de geração alinhada ao mesmo contrato.
 - **Dependência de aceite:** teste determinístico A inicia `has_role`/favoritos/notificações → troca para B ou logout → resposta atrasada de A resolve → nenhuma informação ou permissão de A permanece visível para B. Cobrir também duas chamadas concorrentes de `has_role` para a mesma identidade e unmount.
 - Workflows de #514 no HEAD consultado anteriormente não substituem este teste comportamental nem homologação manual. PR #513 e #514 permanecem Draft e não integradas à `main`; sem autorização para merge.
+
+
+### Bloqueador de login consumer-first — PR #518 (26/12/2026)
+- Auditoria do CTA Home `/auth` encontrou que login por senha sem query `audience` e sem `returnTo` encaminhava sempre para `/onboarding`, mesmo quando o usuário já possuía perfil `commercial_profiles.audience = consumer`.
+- Aberta PR draft #518 a partir da base auditada da `main` (`33f9003448cf560b4672e782d3f5171065628297`). Mudança restrita a `src/routes/auth.tsx` e ao teste contratual `src/lib/rubi-consumer-conversion-onboarding.test.mjs`.
+- Correção: ausência de `audience` passa a ser tratada como entrada consumer-first; perfil consumidor existente retorna a `returnTo` interno seguro ou `/feed`; sem perfil, onboarding consumidor continua obrigatório. Merchant/partner explícitos preservados.
+- Não cria rota, componente, tabela, migration ou RPC; sem escrita de produção.
+- HEAD mais recente do código após correção do teste: `fe78c0484dbd1ae3ea7beb755971efc702403bbb`. Workflows consultados para esse SHA: Sprint 33 QA **queued**; Hub V1 integration QA **in_progress**; E2E Four Profiles **in_progress**; Auth return flow QA **in_progress**. Não há resultado verde ainda.
+- Gates pendentes: CI no mesmo HEAD, revisão independente, E2E consumidor existente → login simples → Feed, novo consumidor → onboarding → Feed, retorno seguro a produto, preservação OAuth/confirmação de e-mail. Não integrar sem aprovação.
