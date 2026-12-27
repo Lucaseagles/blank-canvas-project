@@ -1,13 +1,12 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, X, SlidersHorizontal } from "lucide-react";
+import { Search, X, SlidersHorizontal, Grid3X3, Play, ShoppingBag, Sparkles, ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getRetailHubCatalog } from "@/lib/hub-catalog.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/analytics";
 import { ProductCard } from "@/components/product/ProductCard";
-import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -432,7 +431,46 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
               </section>
 
               {term.length < 2 ? (
-                <div className="flex min-h-40 items-center justify-center text-center text-sm text-muted-foreground">Digite pelo menos 2 caracteres para encontrar produtos e ofertas.</div>
+                <section className="space-y-6" aria-label="Explore a RUBI Eagles">
+                  <div className="rounded-3xl border border-primary/15 bg-gradient-to-br from-primary/[.10] via-card to-card p-5 sm:p-7">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <Badge variant="outline" className="mb-2 border-primary/30 bg-primary/5 text-primary"><Sparkles className="mr-1 h-3 w-3" /> DESCOBERTA RUBI</Badge>
+                        <h3 className="text-xl font-black sm:text-2xl">Explore e descubra</h3>
+                        <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">Ainda não sabe o que procurar? Navegue por categorias, ofertas, vídeos e produtos da RUBI Store.</p>
+                      </div>
+                      <Link to="/categories" onClick={() => setOpen(false)} className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-primary hover:underline">Ver todas as categorias <ArrowRight className="h-4 w-4" /></Link>
+                    </div>
+                    <div className="mt-5">
+                      <p className="mb-3 text-xs font-black uppercase tracking-[.16em] text-muted-foreground">Explore por categoria</p>
+                      {categories.length > 0 ? (
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                          {categories.slice(0, 8).map((item) => (
+                            <button key={item.id} type="button" onClick={() => { setCategory(item.id); submitSearch(item.name); }} className="flex min-h-14 items-center gap-2 rounded-2xl border bg-background/85 px-3 py-3 text-left text-sm font-bold transition-colors hover:border-primary/40 hover:bg-primary/5">
+                              <Grid3X3 className="h-4 w-4 shrink-0 text-primary" /><span className="line-clamp-2">{item.name}</span><ArrowRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">As categorias publicadas aparecerão aqui assim que estiverem disponíveis.</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Link to="/deals" onClick={() => setOpen(false)} className="group flex min-h-28 items-center gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/[.04]">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><ShoppingBag className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1"><strong className="block text-sm">Ofertas e achadinhos</strong><span className="mt-1 block text-xs text-muted-foreground">Descubra oportunidades disponíveis.</span></span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                    </Link>
+                    <Link to="/videos" onClick={() => setOpen(false)} className="group flex min-h-28 items-center gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/[.04]">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Play className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1"><strong className="block text-sm">Vídeos de descobertas</strong><span className="mt-1 block text-xs text-muted-foreground">Veja produtos em contexto.</span></span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                    </Link>
+                    <Link to="/hub-shop" onClick={() => setOpen(false)} className="group flex min-h-28 items-center gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/[.04]">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1"><strong className="block text-sm">RUBI Store</strong><span className="mt-1 block text-xs text-muted-foreground">Conheça a loja e suas coleções.</span></span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                    </Link>
+                  </div>
+                </section>
               ) : loading ? (
                 <div role="status" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {Array.from({ length: 8 }, (_, index) => <div key={index} className="space-y-3"><Skeleton className="aspect-[4/5] w-full rounded-2xl" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-2/5" /></div>)}
@@ -480,7 +518,6 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
               ) : (
                 <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhum produto encontrado para “{term}”. Experimente outro termo ou ajuste os filtros.</div>
               )}
-              <div className="mt-8"><ConsumerDemoShelf area="search" /></div>
             </div>
           </div>
         </DialogContent>
