@@ -21,6 +21,23 @@ const marketplaceProductForVideo = (video: any) =>
 const hubProductForVideo = (video: any) =>
   video.video_products?.find((entry: any) => entry.source_kind === "hub_product")?.hub_products ?? null;
 
+const videoSourceLabel = (video: any): string => {
+  if (video.content_source === "bridge") {
+    const labels: Record<string, string> = {
+      shopee: "Shopee",
+      tiktok: "TikTok",
+      instagram: "Instagram",
+      kwai: "Kwai",
+      shein: "SHEIN",
+      mercado_livre: "Mercado Livre",
+    };
+    return `Origem externa · ${labels[video.source_platform] ?? "plataforma externa"}`;
+  }
+  return video.external_url && !video.storage_path
+    ? "Link externo cadastrado pela RUBI"
+    : "Publicado pela RUBI";
+};
+
 let publicVideoMemoryCache: { videos: any[]; savedAt: number } | null = null;
 const PUBLIC_VIDEO_CACHE_TTL_MS = 30_000;
 
@@ -175,7 +192,10 @@ function VideoFeedPage() {
       ? await db.from("rubi_saved_videos").delete().eq("user_id", userId).eq("video_id", videoId)
       : await db.from("rubi_saved_videos").insert({ user_id: userId, video_id: videoId });
     if (result.error) {
-      toast.error("Não foi possível atualizar seus vídeos salvos.");
+      const unavailable = /rubi_saved_videos|schema cache|does not exist/i.test(result.error.message ?? "");
+      toast.error(unavailable
+        ? "A biblioteca de vídeos salvos ainda não está disponível neste ambiente."
+        : "Não foi possível atualizar seus vídeos salvos.");
     } else {
       setSavedVideoIds((current) => {
         const next = new Set(current);
@@ -206,13 +226,13 @@ function VideoFeedPage() {
       {index > 0 && index % 5 === 0 && <div className="absolute top-[max(5rem,env(safe-area-inset-top)+4rem)] left-0 right-0 z-40 pointer-events-none"><div className="pointer-events-auto"><VideoSocialMilestone /></div></div>}
       <div className="absolute right-4 bottom-[calc(8rem+env(safe-area-inset-bottom))] z-40 flex flex-col gap-4 items-center">
         <Button size="icon" variant="ghost" aria-label={video.is_liked ? "Remover gostei deste vídeo" : "Gostei deste vídeo; ajuda a personalizar recomendações"} aria-pressed={Boolean(video.is_liked)} className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 hover:scale-110 transition-all", video.is_liked && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); handleVideoEvent(video.id, video.category_id, 'favorite'); }}><Heart className={cn("w-7 h-7", video.is_liked && "fill-current")} /></Button>
-        {isConsumer && <Button size="icon" variant="ghost" aria-label={savedVideoIds.has(video.id) ? "Remover vídeo dos salvos" : "Salvar vídeo na biblioteca"} aria-pressed={savedVideoIds.has(video.id)} disabled={savingVideoId === video.id} className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 transition-all", savedVideoIds.has(video.id) && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); void handleSaveVideo(video.id); }}><Bookmark className={cn("w-7 h-7", savedVideoIds.has(video.id) && "fill-current")} /></Button>}
+        {isConsumer && video.content_source !== "bridge" && <Button size="icon" variant="ghost" aria-label={savedVideoIds.has(video.id) ? "Remover vídeo dos salvos" : "Salvar vídeo na biblioteca"} aria-pressed={savedVideoIds.has(video.id)} disabled={savingVideoId === video.id} className={cn("w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 transition-all", savedVideoIds.has(video.id) && "text-primary border-primary/50 bg-primary/10")} onClick={(e) => { e.stopPropagation(); void handleSaveVideo(video.id); }}><Bookmark className={cn("w-7 h-7", savedVideoIds.has(video.id) && "fill-current")} /></Button>}
         <Button size="icon" variant="ghost" aria-label="Compartilhar vídeo" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-black/20 backdrop-blur-xl border border-white/10 text-white hover:bg-black/40 transition-all" onClick={() => handleShare(video)}><Share2 className="w-7 h-7" /></Button>
         {marketplaceProductForVideo(video)?.slug && <Link to="/product/$slug" params={{ slug: marketplaceProductForVideo(video).slug }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: marketplaceProductForVideo(video).id, destination: "video_product" }); }} aria-label="Ver produto"><Button size="icon" variant="ghost" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-primary text-white shadow-2xl shadow-primary/30 hover:scale-110 transition-all"><ShoppingBag className="w-7 h-7" /></Button></Link>}
         {hubProductForVideo(video)?.id && <Link to="/hub-product/$productId" params={{ productId: hubProductForVideo(video).id }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: hubProductForVideo(video).id, destination: "video_hub_product" }); }} aria-label="Ver oferta da RUBI Store"><Button size="icon" variant="ghost" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-primary text-white shadow-2xl shadow-primary/30 hover:scale-110 transition-all"><ShoppingBag className="w-7 h-7" /></Button></Link>}
       </div>
       <div className="absolute bottom-0 left-0 right-0 p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 bg-gradient-to-t from-black/90 via-black/50 to-transparent"><div className="max-w-xl space-y-4 pr-2">
-        <div className="flex items-center gap-3 flex-wrap"><Badge className="bg-primary/20 text-primary border-primary/30 font-black uppercase tracking-widest text-[10px]"><Sparkles className="mr-1 h-3 w-3" /> Seleção RUBI</Badge>{video.video_products?.length > 0 && <Badge variant="outline" className="text-white border-white/20 glass-surface uppercase text-[9px]">{video.video_products.length} Produtos</Badge>}{video.scheduled_for && new Date(video.scheduled_for) > new Date() && <Badge className="bg-amber-500 text-white border-none font-black uppercase tracking-widest text-[10px] animate-pulse">ESTREIA EM ANDAMENTO</Badge>}</div>
+        <div className="flex items-center gap-3 flex-wrap"><Badge className="bg-primary/20 text-primary border-primary/30 font-black uppercase tracking-widest text-[10px]">{videoSourceLabel(video)}</Badge>{video.video_products?.length > 0 && <Badge variant="outline" className="text-white border-white/20 glass-surface uppercase text-[9px]">{video.video_products.length} Produtos</Badge>}{video.scheduled_for && new Date(video.scheduled_for) > new Date() && <Badge className="bg-amber-500 text-white border-none font-black uppercase tracking-widest text-[10px] animate-pulse">ESTREIA EM ANDAMENTO</Badge>}</div>
         <h2 className="text-2xl font-black text-white leading-tight italic uppercase tracking-tighter">{video.title}</h2>
         {marketplaceProductForVideo(video)?.slug && <div className="p-4 rounded-2xl bg-white/5 backdrop-blur-2xl border border-white/10 flex items-center justify-between group cursor-pointer hover:bg-white/10 transition-all"><div className="flex items-center gap-4 min-w-0"><div className="w-12 h-12 rounded-xl bg-muted overflow-hidden shrink-0"><img src={marketplaceProductForVideo(video).images?.[0]} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /></div><div className="min-w-0"><p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Produto em Destaque</p><p className="text-sm font-black text-white truncate max-w-[150px]">{marketplaceProductForVideo(video).title}</p></div></div><div className="text-right shrink-0 ml-3"><p className="text-lg font-black text-primary italic leading-none">R$ {Number(marketplaceProductForVideo(video).current_price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p></div></div>}
         {hubProductForVideo(video)?.id && <Link to="/hub-product/$productId" params={{ productId: hubProductForVideo(video).id }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: hubProductForVideo(video).id, destination: "video_hub_product" }); }} className="block p-4 rounded-2xl bg-white/5 backdrop-blur-2xl border border-white/10 hover:bg-white/10 transition-all"><div className="flex items-center justify-between gap-4"><div className="flex items-center gap-4 min-w-0"><div className="w-12 h-12 rounded-xl bg-muted overflow-hidden shrink-0"><img src={hubProductForVideo(video).image_url || ""} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /></div><div className="min-w-0"><p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Oferta da RUBI Store</p><p className="text-sm font-black text-white truncate max-w-[150px]">{hubProductForVideo(video).title}</p></div></div><div className="text-right shrink-0 ml-3"><p className="text-lg font-black text-primary italic leading-none">R$ {Number(hubProductForVideo(video).retail_price || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p></div></div></Link>}
