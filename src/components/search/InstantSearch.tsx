@@ -469,6 +469,10 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
                       <span className="min-w-0 flex-1"><strong className="block text-sm">RUBI Store</strong><span className="mt-1 block text-xs text-muted-foreground">Conheça a loja e suas coleções.</span></span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
                     </Link>
+                    <Link to="/trending" onClick={() => setOpen(false)} className="group flex min-h-28 items-center gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/[.04]">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Sparkles className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1"><strong className="block text-sm">Em alta na RUBI</strong><span className="mt-1 block text-xs text-muted-foreground">Explore tendências e novidades.</span></span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                    </Link>
                   </div>
                 </section>
               ) : loading ? (
