@@ -28,3 +28,10 @@ test("Empty editorial inventory never displays fictional Story placeholders",()=
  const story=read("../components/store/RubiStorefrontStories.tsx");
  assert.match(story,/if\(!query\.data\?\.length\)return null/);
 });
+
+test("public Story movement validation uses columns available in the connected movement schema", () => {
+ const source=readFileSync(new URL("./rubi-storefront-stories.functions.ts",import.meta.url),"utf8");
+ assert.match(source,/\.in\("id",movementIds\)/);
+ assert.doesNotMatch(source,/archived_at/);
+ assert.match(source,/canServeVersionedRubiStory/);
+});
