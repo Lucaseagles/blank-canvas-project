@@ -196,3 +196,13 @@ test("featured offers use the existing products catalog media and discount colum
   assert.match(source, /p\.marketplaces\?\.name/);
   assert.doesNotMatch(source, /discount_percentage|image_url/);
 });
+
+test("Marketplace favorites remain readable when the connected schema lacks RUBI Store favorite columns", () => {
+  const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
+  const favorites = engagement.slice(engagement.indexOf("export const getFavorites"));
+  assert.match(favorites, /isMissingHubProductFavoriteColumn/);
+  assert.match(favorites, /select\("product_id,products\(\*, marketplaces\(name\)\)"\)/);
+  assert.match(favorites, /Older connected schemas can still serve Marketplace favorites/);
+  assert.match(favorites, /\.eq\("user_id", userId\)/);
+  assert.match(favorites, /if \(favoritesResult\.error\) throw favoritesResult\.error/);
+});
