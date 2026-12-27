@@ -96,7 +96,7 @@ test("navegação SPA do início para busca não recarrega o documento", async (
   await expect(page.locator("body")).toHaveAttribute("data-rubi-shell-hydrated", "true");
   const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
   await page.getByRole("link", { name: /Buscar produtos/i }).click();
-  await expect(page).toHaveURL(/\\/search(?:\\?|$)/);
+  await expect(page).toHaveURL(/\/search(?:\?|$)/);
   await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
   const finalNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
   expect(finalNavigationCount).toBe(initialNavigationCount);
