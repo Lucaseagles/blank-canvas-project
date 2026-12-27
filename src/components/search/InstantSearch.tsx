@@ -95,7 +95,7 @@ export function InstantSearch() {
   });
 
 
-  const { data: hubProducts = [] } = useQuery<Array<{ id: string; title: string; image_url: string | null; retail_price: number; category: string | null; description?: string | null }>>({
+  const { data: hubProducts = [], isFetching: isHubFetching } = useQuery<Array<{ id: string; title: string; image_url: string | null; retail_price: number; category: string | null; description?: string | null }>>({
     queryKey: ["instant-rubi-store-search", term],
     enabled: open && term.length >= 2,
     staleTime: 30_000,
@@ -177,11 +177,11 @@ export function InstantSearch() {
                 <div className="flex min-h-40 items-center justify-center text-center text-sm text-muted-foreground">
                   Comece digitando pelo menos 2 letras. As sugestões aparecerão aqui.
                 </div>
-              ) : isFetching ? (
+              ) : (isFetching || isHubFetching) ? (
                 <div role="status" className="py-10 text-center text-sm text-muted-foreground">Buscando produtos…</div>
               ) : isError ? (
                 <div role="alert" className="py-10 text-center text-sm text-destructive">Não foi possível buscar agora. Tente novamente.</div>
-              ) : products.length ? (
+              ) : (products.length > 0 || hubProducts.length > 0) ? (
                 <>
                   <p className="mb-4 text-sm text-muted-foreground">{products.length + hubProducts.length} resultado(s) encontrados</p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
