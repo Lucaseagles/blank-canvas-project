@@ -39,7 +39,7 @@ type SearchProductRow = {
 };
 
 type SearchProduct = SearchProductRow & {
-  price: number | undefined;
+  price: number | null;
   image: string;
   marketplace: string;
   affiliateUrl: string | null;
@@ -65,7 +65,7 @@ const normalizeSearch = (value: string) =>
 function mapSearchProduct(product: SearchProductRow): SearchProduct {
   return {
     ...product,
-    price: product.current_price ?? product.price ?? undefined,
+    price: product.current_price ?? product.price ?? null,
     image: product.images?.[0] || product.image || "",
     marketplace: product.marketplaces?.name || product.marketplace || "Marketplace",
     affiliateUrl: product.affiliate_url || null,
@@ -99,7 +99,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
   const [isClearingHistory, setIsClearingHistory] = React.useState(false);
   const [historyMessage, setHistoryMessage] = React.useState("");
   const [historyError, setHistoryError] = React.useState("");
-  const [pendingHistoryTerm, setPendingHistoryTerm] = React.useState<string | null>(null);
+  const [pendingHistoryTerm, setPendingHistoryTerm] = React.useState<{ term: string; submittedByUserId: string | null; submittedWhileAuthReady: boolean } | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -255,22 +255,22 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
     const nextTerm = value.trim();
     setInput(nextTerm);
     setTerm(nextTerm);
-    setPendingHistoryTerm(nextTerm || null);
+    setPendingHistoryTerm(nextTerm ? { term: nextTerm, submittedByUserId: authReady ? userId : null, submittedWhileAuthReady: authReady } : null);
     setHistoryMessage("");
     setHistoryError("");
     inputRef.current?.focus();
   };
 
   React.useEffect(() => {
-    if (!pendingHistoryTerm || pendingHistoryTerm !== term || loading || failed) return;
-    const submittedTerm = pendingHistoryTerm;
+    if (!pendingHistoryTerm || pendingHistoryTerm.term !== term || loading || failed) return;
+    const submittedTerm = pendingHistoryTerm.term;
     setPendingHistoryTerm(null);
     const resultCount = filteredMarketplace.length + filteredHub.length;
     void trackEvent("SEARCH", { term: submittedTerm, query: submittedTerm, result_count: resultCount });
-    if (authReady && userId) {
+    if (pendingHistoryTerm.submittedWhileAuthReady && pendingHistoryTerm.submittedByUserId) {
       const db = supabase as any;
       void db.from("search_history").insert({
-        user_id: userId,
+        user_id: pendingHistoryTerm.submittedByUserId,
         query: submittedTerm,
         result_count: resultCount,
       }).then(({ error }: { error: unknown }) => {
@@ -278,7 +278,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
         else void refetchSuggestions();
       });
     }
-  }, [pendingHistoryTerm, term, loading, failed, filteredMarketplace.length, filteredHub.length, authReady, userId, refetchSuggestions]);
+  }, [pendingHistoryTerm, term, loading, failed, filteredMarketplace.length, filteredHub.length, refetchSuggestions]);
 
   const clearSearchHistory = async () => {
     if (!userId || isClearingHistory) return;
