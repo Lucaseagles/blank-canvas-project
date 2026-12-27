@@ -68,18 +68,18 @@ function ConsumerHome() {
       <section aria-labelledby="rubi-home-title" className="relative isolate mx-auto mt-16 w-full max-w-[1440px] px-3 pt-3 sm:mt-20 sm:px-6 lg:px-8">
         <div className="rubi-consumer-hero relative min-h-[520px] overflow-hidden rounded-[2rem] border border-[#315b8d]/50 bg-[#071426] shadow-[0_28px_90px_-45px_rgba(0,12,30,.85)] sm:min-h-[560px] lg:min-h-[600px]">
           <img src="/rubi-consumer-hero.svg" alt="Ilustração natalina neutra com presentes em azul-marinho, azul, prata e detalhes dourados" fetchPriority="high" className="rubi-consumer-hero__image absolute inset-0 h-full w-full object-cover object-center" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#061326]/95 via-[#071a33]/88 to-[#071a33]/28 sm:via-[#071a33]/78" />
-          <div className="relative z-10 flex min-h-[520px] max-w-2xl flex-col justify-center px-6 py-12 sm:min-h-[560px] sm:px-10 lg:min-h-[600px] lg:px-16">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#061326]/98 via-[#071a33]/86 to-[#071a33]/38 sm:bg-gradient-to-r sm:from-[#061326]/95 sm:via-[#071a33]/78 sm:to-[#071a33]/28" />
+          <div className="relative z-10 flex min-h-[560px] max-w-2xl flex-col justify-end px-5 py-8 sm:min-h-[560px] sm:justify-center sm:px-10 sm:py-12 lg:min-h-[600px] lg:px-16">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#8db9ed]/35 bg-[#0c2340]/80 px-4 py-2 text-[10px] font-black uppercase tracking-[.2em] text-[#dcecff] shadow-sm backdrop-blur">
               <Sparkles className="h-4 w-4" /> {brand?.displayName ?? "RUBI Eagles"} · Descobertas inteligentes
             </span>
-            <h1 id="rubi-home-title" className="mt-7 max-w-xl text-4xl font-black leading-[1.02] tracking-[-.055em] text-white sm:text-5xl lg:text-7xl">
+            <h1 id="rubi-home-title" className="mt-5 max-w-xl text-3xl font-black leading-[1.04] tracking-[-.055em] text-white sm:mt-7 sm:text-5xl lg:text-7xl">
               O futuro das ofertas começa com uma descoberta melhor.
             </h1>
-            <p className="mt-5 max-w-lg text-sm leading-7 text-[#d3e1f2] sm:text-base sm:leading-8">
+            <p className="mt-4 max-w-lg text-[13px] leading-6 text-[#d3e1f2] sm:mt-5 sm:text-base sm:leading-8">
               Achadinhos, ofertas, vídeos e produtos reunidos em uma experiência de descoberta inteligente. Encontre oportunidades, compare informações disponíveis e decida com mais confiança.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-col gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:gap-3">
               <Button asChild size="lg" className="rubi-premium-button h-12 rounded-xl bg-[#1769c2] px-6 font-bold text-white shadow-lg shadow-[#1769c2]/30 hover:bg-[#0f55a4]">
                 <Link to="/feed">Explorar descobertas <ArrowRight className="ml-2 h-4 w-4" /></Link>
               </Button>
@@ -87,7 +87,7 @@ function ConsumerHome() {
                 <Link to="/hub-shop">Conhecer a RUBI Store</Link>
               </Button>
             </div>
-            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-[#d5e4f7]">
+            <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-[10px] font-semibold text-[#d5e4f7] sm:mt-8 sm:gap-x-5 sm:text-xs">
               <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4" /> Compare antes de comprar</span>
               <span className="inline-flex items-center gap-1.5"><Heart className="h-4 w-4" /> Salve seus favoritos</span>
               <span className="inline-flex items-center gap-1.5"><Video className="h-4 w-4" /> Descubra por vídeos</span>
