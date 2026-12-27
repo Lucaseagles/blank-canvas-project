@@ -81,7 +81,9 @@ test("product cards show savings only when the reference price is valid and neve
 test("search suggestions isolate private history by authenticated user and refresh on session changes", () => {
  const search = read("../routes/search.lazy.tsx");
  assert.match(search, /queryKey: \['search-suggestions', userId, query\]/);
- assert.match(search, /enabled: authReady && query\.trim\(\)\.length >= 2/);
+ assert.match(search, /enabled: suggestionQuery\.trim\(\)\.length >= 2/);
+ assert.match(search, /setTimeout\(\(\) => setSuggestionQuery\(query\), 250\)/);
+ assert.match(search, /authReady && userId/);
  assert.match(search, /onAuthStateChange/);
  assert.match(search, /setUserId\(session\?\.user\.id \?\? null\)/);
  assert.match(search, /eq\('user_id', userId\)/);
