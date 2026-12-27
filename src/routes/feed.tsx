@@ -39,14 +39,6 @@ function FeedPage() {
       const nextUserId = session?.user.id ?? null;
       const ticket = coordinator.begin(nextUserId);
       setUserId(nextUserId);
-      const cacheKey = nextUserId ?? "anonymous";
-      const cached = feedMemoryCache.get(cacheKey);
-      if (cached && Date.now() - cached.savedAt < FEED_CACHE_TTL_MS) {
-        hasFeedProductsRef.current = Boolean(cached.products.length);
-        setProducts(cached.products);
-        setIsLoading(false);
-        setFeedError(null);
-      }
 
       // Clear consumer data only when the authenticated identity changes.
       // Token refreshes and same-user updates refetch without flashing an empty Feed.
@@ -54,6 +46,15 @@ function FeedPage() {
         hasFeedProductsRef.current = false;
         setProducts([]);
         setIsLoading(true);
+        setFeedError(null);
+      }
+
+      const cacheKey = nextUserId ?? "anonymous";
+      const cached = feedMemoryCache.get(cacheKey);
+      if (cached && Date.now() - cached.savedAt < FEED_CACHE_TTL_MS) {
+        hasFeedProductsRef.current = Boolean(cached.products.length);
+        setProducts(cached.products);
+        setIsLoading(false);
         setFeedError(null);
       }
 
