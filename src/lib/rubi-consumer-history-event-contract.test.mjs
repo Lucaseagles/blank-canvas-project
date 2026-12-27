@@ -222,5 +222,5 @@ test("personal history and RUBI Store favorites keep their existing scoped migra
   assert.match(favoritesMigration, /ADD COLUMN IF NOT EXISTS hub_product_id uuid/);
   assert.match(favoritesMigration, /favorites_exactly_one_catalog_target/);
   assert.match(savedVideosMigration, /CREATE TABLE IF NOT EXISTS public\.rubi_saved_videos/);
-  assert.match(savedVideosMigration, /auth\.uid\(\) = user_id/);
+  assert.match(savedVideosMigration, /user_id = \(SELECT auth\.uid\(\)\)/);
 });
