@@ -1,7 +1,15 @@
 import {parseDeploymentOrigin} from "./rubi-live-storefront-smoke.mjs";
 
 export const RUBI_BROWSER_PATHS=Object.freeze({
- store:"/hub-shop",videos:"/videos",feed:"/feed",wholesale:"/wholesale",partner:"/partner/portal",master:"/admin"
+ home:"/",
+ store:"/hub-shop",
+ feed:"/feed",
+ search:"/search?q=",
+ categories:"/categories",
+ videos:"/videos",
+ wholesale:"/wholesale",
+ partner:"/partner/portal",
+ master:"/admin"
 });
 export function browserTarget(raw){
  return parseDeploymentOrigin(raw);

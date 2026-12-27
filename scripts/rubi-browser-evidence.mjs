@@ -2,11 +2,20 @@ import {readFile,writeFile,mkdir} from "node:fs/promises";
 import {resolve} from "node:path";
 
 export const RUBI_TEST_MATRIX=[
+ {id:"home_mobile",title:"Pilar 01 — Home carrega a entrada premium e os caminhos de descoberta",project:"mobile",area:"Pilar 01 · Home",kind:"browser_public"},
+ {id:"home_desktop",title:"Pilar 01 — Home carrega a entrada premium e os caminhos de descoberta",project:"desktop",area:"Pilar 01 · Home",kind:"browser_public"},
+ {id:"feed_mobile",title:"Pilar 02 — Feed abre sem login e oferece descoberta e acesso à loja",project:"mobile",area:"Pilar 02 · Feed",kind:"browser_public"},
+ {id:"feed_desktop",title:"Pilar 02 — Feed abre sem login e oferece descoberta e acesso à loja",project:"desktop",area:"Pilar 02 · Feed",kind:"browser_public"},
+ {id:"search_mobile",title:"Pilar 03 — Busca aceita consulta e apresenta seus controles",project:"mobile",area:"Pilar 03 · Busca",kind:"browser_public"},
+ {id:"search_desktop",title:"Pilar 03 — Busca aceita consulta e apresenta seus controles",project:"desktop",area:"Pilar 03 · Busca",kind:"browser_public"},
+ {id:"categories_mobile",title:"Pilar 03 — Categorias permite buscar, filtrar e limpar filtros",project:"mobile",area:"Pilar 03 · Categorias",kind:"browser_public"},
+ {id:"categories_desktop",title:"Pilar 03 — Categorias permite buscar, filtrar e limpar filtros",project:"desktop",area:"Pilar 03 · Categorias",kind:"browser_public"},
+ {id:"categories_keyboard_mobile",title:"Acessibilidade por teclado — controles de Categorias recebem foco e ativação",project:"mobile",area:"Acessibilidade · teclado mobile",kind:"keyboard"},
+ {id:"categories_keyboard_desktop",title:"Acessibilidade por teclado — controles de Categorias recebem foco e ativação",project:"desktop",area:"Acessibilidade · teclado desktop",kind:"keyboard"},
  {id:"store_mobile",title:"vitrine HTTPS renderiza e permite descobrir produtos sem pagamento",project:"mobile",area:"RUBI Store",kind:"browser_public"},
  {id:"store_desktop",title:"vitrine HTTPS renderiza e permite descobrir produtos sem pagamento",project:"desktop",area:"RUBI Store",kind:"browser_public"},
  {id:"video_mobile",title:"feed de vídeos pode ser aberto sem confirmar pedidos",project:"mobile",area:"RUBI Story",kind:"browser_public"},
  {id:"video_desktop",title:"feed de vídeos pode ser aberto sem confirmar pedidos",project:"desktop",area:"RUBI Story",kind:"browser_public"},
- {id:"guest_consumer",title:"feed público do consumidor mantém entrada da loja sem exigir login",project:null,area:"Eclipse consumidor",kind:"guest_public"},
  {id:"guest_master",title:"área Master não libera painel para sessão anônima",project:null,area:"Shadow Master",kind:"guest_guard"},
  {id:"guest_merchant",title:"atacado não mostra valores B2B sem login aprovado",project:null,area:"Business",kind:"guest_guard"},
  {id:"guest_partner",title:"portal de parceiros não mostra comissões sem autenticação",project:null,area:"Partners",kind:"guest_guard"}
@@ -37,7 +46,7 @@ export function summarizeRubiBrowserEvidence(report){
 export function rubiBrowserEvidenceMarkdown(matrix,origin){
  const header=["# RUBI Eagles — Evidências de homologação em navegador",
   `**Origem informada:** ${origin||"não configurada"}`,
-  "**Escopo:** navegação pública em mobile e desktop; restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais.",
+  "**Escopo:** Pilares 01, 02 e 03 em mobile/desktop; teclado básico; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais.",
   "| Área | Verificação | Resultado |","|---|---|---|"];
  const body=matrix.map(x=>`| ${x.area} | ${x.id} | ${x.state} |`);
  const footer=["","## Pendências que NÃO podem ser consideradas aprovadas",
@@ -46,6 +55,7 @@ export function rubiBrowserEvidenceMarkdown(matrix,origin){
  "- Parceiro aprovado: limites de grants e links próprios por sessão real",
  "- Shadow Master: sessão real exclusiva com papel owner",
  "- Checkout Kairos: destino oficial e teste autorizado de compra/repasse",
+ "- Acessibilidade manual completa: contraste, leitor de tela, ordem de foco em todas as telas e zoom/reflow exigem revisão humana",
  "- Domínio próprio e experiência visual: somente ficam homologados após execução do workflow no domínio real e revisão das evidências",
  "","**Critério:** resultado de teste somente após browser real. Um workflow criado ou build verde não constitui homologação do site."];
  return [...header,...body,...footer].join("\n")+"\n";
@@ -61,7 +71,8 @@ async function main(){
  const report={checked_at:new Date().toISOString(),origin,results:matrix,
   fully_run:matrix.every(x=>x.state!=="not_run"),
   passed:matrix.every(x=>x.state==="passed"),
-  authenticated_profiles_tested:false,checkout_kairos_tested:false};
+  authenticated_profiles_tested:false,checkout_kairos_tested:false,
+  manual_accessibility_reviewed:false};
  const md=rubiBrowserEvidenceMarkdown(matrix,origin);
  await writeFile(resolve(folder,"rubi-browser-evidence.json"),JSON.stringify(report,null,2)+"\n");
  await writeFile(resolve(folder,"rubi-browser-evidence.md"),md);

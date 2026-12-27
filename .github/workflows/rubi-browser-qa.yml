@@ -1,6 +1,13 @@
 name: RUBI Browser QA — Public + Guest Guards
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/rubi-browser.e2e.spec.mjs"
+      - "scripts/rubi-browser-e2e-config.mjs"
+      - "scripts/rubi-browser-evidence.mjs"
+      - ".github/workflows/rubi-browser-qa.yml"
 
 permissions:
   contents: read
@@ -10,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL }}
+      RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,7 +33,7 @@ jobs:
       - name: Install dependencies and Playwright runner
         run: |
           npm ci
-          npm install --no-save --package-lock=false @playwright/test
+          npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test
           npx playwright install --with-deps chromium
       - name: Validate source and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
