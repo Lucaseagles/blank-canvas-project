@@ -23,7 +23,7 @@ export const getRubiStorefrontStories=createServerFn({method:"GET"}).handler(asy
  if(!movementIds.length)return [] as RubiStoryDiscoveryItem[];
  const {data:movements,error:movementError}=await db.from("rubi_movements")
   .select("id,product_id,status,audience,revision")
-  .in("id",movementIds).is("archived_at",null);
+  .in("id",movementIds);
  if(movementError)throw movementError;
  const movementById=new Map<string,any>((movements??[]).map((movement:any)=>[movement.id,movement]));
  const candidates=mediaCandidates.filter((story:any)=>
