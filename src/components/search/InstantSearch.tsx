@@ -324,6 +324,21 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
     setOpen(true);
   };
 
+  // The standalone /search route contains only this dialog. Closing it must
+  // return consumers to a real page instead of leaving an empty route behind.
+  const closeSearch = () => {
+    setOpen(false);
+    if (initialOpen) void navigate({ to: "/", replace: true });
+  };
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      closeSearch();
+      return;
+    }
+    setOpen(true);
+  };
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     submitSearch();
@@ -359,7 +374,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
           </Button>
         </>
       )}
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="left-0 top-0 h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 overflow-hidden rounded-none border-0 p-0 sm:left-1/2 sm:top-[3vh] sm:h-[94vh] sm:max-w-6xl sm:-translate-x-1/2 sm:translate-y-0 sm:rounded-3xl sm:border">
           <div className="flex h-full min-h-0 flex-col">
             <DialogHeader className="shrink-0 border-b border-border/70 px-4 pb-3 pt-[max(env(safe-area-inset-top),1rem)] text-left sm:px-6 sm:pt-5">
@@ -369,7 +384,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
                   <DialogTitle className="text-xl font-black sm:text-2xl">Encontre seu próximo achado</DialogTitle>
                   <DialogDescription>Buscar produtos e ofertas sem sair da tela. Digite para ver sugestões e resultados instantaneamente.</DialogDescription>
                 </div>
-                <Button type="button" variant="ghost" size="icon" aria-label="Fechar busca" onClick={() => setOpen(false)}><X className="h-5 w-5" /></Button>
+                <Button type="button" variant="ghost" size="icon" aria-label={initialOpen ? "Voltar ao início" : "Fechar busca"} onClick={closeSearch}><X className="h-5 w-5" /></Button>
               </div>
               <form onSubmit={handleSubmit} className="relative mt-3 flex gap-2">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
