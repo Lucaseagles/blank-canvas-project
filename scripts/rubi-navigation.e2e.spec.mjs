@@ -28,7 +28,7 @@ for (const viewport of viewports) {
         await page.waitForTimeout(500);
         const metrics = await page.evaluate(() => {
           const resources = performance.getEntriesByType("resource");
-          const scripts = resources.filter((entry) => /\\.m?js(?:$|[?#])/.test(entry.name));
+          const scripts = resources.filter((entry) => /\.m?js(?:$|[?#])/.test(entry.name));
           return {
             scriptRequests: scripts.length,
             scriptTransferBytes: scripts.reduce((total, entry) => total + (entry.transferSize || 0), 0),
@@ -47,7 +47,7 @@ for (const viewport of viewports) {
       await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
       const search = page.getByRole("textbox", { name: "Buscar categoria" });
       const sort = page.getByRole("button", { name: /Mais produtos/ });
-      await expect(page.getByText(/\\d+ de \\d+ categorias/)).toBeVisible();
+      await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
       await sort.click();
       await expect(sort).toHaveAttribute("aria-pressed", "true");
       await search.fill("categoria-inexistente-qa");
