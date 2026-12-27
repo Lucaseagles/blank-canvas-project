@@ -165,7 +165,7 @@ jobs:
         run: npm run test:rubi-affiliate-growth
       - name: RUBI product story media tests
         run: npm run test:rubi-product-stories
-      - name: RUBI storefront Story discovery tests
+      - name: RUBI storefront Story discovery and approved movement revision tests
         run: npm run test:rubi-story-discovery
       - name: RUBI storefront editorial tests
         run: npm run test:rubi-editorial
