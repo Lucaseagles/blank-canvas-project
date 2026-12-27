@@ -2,6 +2,8 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { getRetailHubCatalog } from "@/lib/hub-catalog.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 import { Button } from "@/components/ui/button";
@@ -52,6 +54,7 @@ function mapSearchProduct(product: SearchProduct): SearchProduct {
 
 export function InstantSearch() {
   const navigate = useNavigate();
+  const getHubCatalog = useServerFn(getRetailHubCatalog);
   const [open, setOpen] = React.useState(false);
   const [input, setInput] = React.useState("");
   const [term, setTerm] = React.useState("");
@@ -88,6 +91,19 @@ export function InstantSearch() {
         rows = (fallback.data || []) as SearchProduct[];
       }
       return rows.slice(0, 12).map(mapSearchProduct);
+    },
+  });
+
+
+  const { data: hubProducts = [] } = useQuery<Array<{ id: string; title: string; image_url: string | null; retail_price: number; category: string | null; description?: string | null }>>({
+    queryKey: ["instant-rubi-store-search", term],
+    enabled: open && term.length >= 2,
+    staleTime: 30_000,
+    gcTime: 2 * 60_000,
+    queryFn: () => getHubCatalog(),
+    select: (items) => {
+      const normalized = term.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      return items.filter((item) => [item.title, item.description || "", item.category || ""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized)).slice(0, 8);
     },
   });
 
@@ -167,10 +183,21 @@ export function InstantSearch() {
                 <div role="alert" className="py-10 text-center text-sm text-destructive">Não foi possível buscar agora. Tente novamente.</div>
               ) : products.length ? (
                 <>
-                  <p className="mb-4 text-sm text-muted-foreground">{products.length} resultado(s) encontrados</p>
+                  <p className="mb-4 text-sm text-muted-foreground">{products.length + hubProducts.length} resultado(s) encontrados</p>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
                     {products.map((product) => <ProductCard key={product.id} {...product} />)}
                   </div>
+                  {hubProducts.length > 0 && (
+                    <section aria-label="Resultados da RUBI Store" className="mt-6">
+                      <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-primary">RUBI Store</h3>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
+                        {hubProducts.map((product) => <Link key={product.id} to="/hub-product/$productId" params={{ productId: product.id }} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.04] p-3 transition-colors hover:bg-primary/10">
+                          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">{product.image_url ? <img src={product.image_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-[10px] text-muted-foreground">RUBI</div>}</div>
+                          <div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-bold">{product.title}</p><p className="mt-1 text-xs text-muted-foreground">{product.category || "RUBI Store"}</p><p className="mt-1 text-sm font-black">R$ {Number(product.retail_price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
+                        </Link>)}
+                      </div>
+                    </section>
+                  )}
                 </>
               ) : (
                 <div className="py-10 text-center text-sm text-muted-foreground">Nenhum produto encontrado para “{term}”.</div>
