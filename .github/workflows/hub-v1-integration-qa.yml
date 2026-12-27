@@ -233,7 +233,7 @@ jobs:
         run: node --test src/lib/rubi-video-atomic-audit.test.mjs
       - name: RUBI video playback resolver regression
         run: node --test src/lib/rubi-video-playback.test.mjs
-      - name: RUBI unified video feed regression
+      - name: RUBI unified video feed, legacy schema compatibility and source attribution regression
         run: npm run test:rubi-unified-video-feed
       - name: RUBI private video upload and signed playback regression
         run: node --test src/lib/rubi-video-storage-sprint222.test.mjs
