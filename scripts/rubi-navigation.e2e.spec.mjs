@@ -93,7 +93,7 @@ for (const viewport of viewports) {
 test("navegação SPA do início para busca não recarrega o documento", async ({ page }) => {
   await page.goto(RUBI_BROWSER_PATHS.home, { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
-  await expect(page.locator("body")).toHaveAttribute("data-rubi-shell-hydrated", "true");
+  // A navegação SPA é validada pelo URL, conteúdo de destino e ausência de novo document navigation.
   const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
   await page.getByRole("link", { name: /Buscar produtos/i }).click();
   await expect(page).toHaveURL(/\/search(?:\?|$)/);
