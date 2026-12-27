@@ -52,19 +52,19 @@ export function BannerCarousel() {
       <Carousel className="w-full overflow-hidden rounded-[2.5rem] border border-glass-border shadow-2xl">
         <CarouselContent>{banners.map((banner) => (
           <CarouselItem key={banner.id}>
-            <div className="relative aspect-[16/9] overflow-hidden group sm:aspect-[21/9] md:aspect-[24/7]">
-              <img src={banner.image_url} alt={banner.title || "Banner de descoberta RUBI"} loading="lazy" decoding="async" sizes="(max-width: 768px) 100vw, 1200px" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.025]" />
-              <div className="absolute inset-0 bg-black/40 flex items-center p-8 md:p-16">
-                <div className="space-y-4 max-w-xl">
-                  <h2 className="text-4xl md:text-6xl font-black text-white uppercase italic tracking-tighter leading-none">{banner.title}</h2>
-                  {banner.link_url && ((banner.link_url.startsWith("/") && !banner.link_url.startsWith("//")) || /^https:\/\//i.test(banner.link_url)) && <Button asChild size="lg" className="rounded-xl px-8 font-black uppercase italic tracking-tighter shadow-2xl"><a href={banner.link_url} target={banner.link_url.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" onClick={() => { void trackDiscoveryEvent("promotion_click", { banner_id: banner.id, target_device: device }); }}>Ver seleção<ArrowRight className="ml-2 w-5 h-5" /></a></Button>}
+            <div className="group relative aspect-video overflow-hidden bg-[#071426] sm:aspect-[16/9] md:aspect-[24/7]">
+              <img src={banner.image_url} alt={banner.title || "Banner de descoberta RUBI"} loading="lazy" decoding="async" sizes="(max-width: 768px) 100vw, 1200px" className="h-full w-full object-contain sm:object-cover transition-transform duration-700 group-hover:scale-[1.025]" />
+              <div className="absolute inset-0 flex items-center bg-gradient-to-t from-black/75 via-black/25 to-black/10 p-5 sm:bg-black/40 sm:p-8 md:p-16">
+                <div className="max-w-xl space-y-3 sm:space-y-4">
+                  <h2 className="text-2xl font-black uppercase italic leading-tight tracking-tighter text-white sm:text-4xl md:text-6xl">{banner.title}</h2>
+                  {banner.link_url && ((banner.link_url.startsWith("/") && !banner.link_url.startsWith("//")) || /^https:\/\//i.test(banner.link_url)) && <Button asChild size="lg" className="rounded-xl px-5 font-black uppercase italic tracking-tighter shadow-2xl sm:px-8"><a href={banner.link_url} target={banner.link_url.startsWith("/") ? undefined : "_blank"} rel="noopener noreferrer" onClick={() => { void trackDiscoveryEvent("promotion_click", { banner_id: banner.id, target_device: device }); }}>Ver seleção<ArrowRight className="ml-2 w-5 h-5" /></a></Button>}
                 </div>
               </div>
             </div>
           </CarouselItem>
         ))}</CarouselContent>
-        <CarouselPrevious className="left-8 bg-black/20 border-white/10 text-white backdrop-blur-md" />
-        <CarouselNext className="right-8 bg-black/20 border-white/10 text-white backdrop-blur-md" />
+        <CarouselPrevious className="left-2 h-8 w-8 border-white/10 bg-black/25 text-white backdrop-blur-md sm:left-8 sm:h-10 sm:w-10" />
+        <CarouselNext className="right-2 h-8 w-8 border-white/10 bg-black/25 text-white backdrop-blur-md sm:right-8 sm:h-10 sm:w-10" />
       </Carousel>
     </section>
   );

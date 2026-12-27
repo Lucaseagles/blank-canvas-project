@@ -24,7 +24,14 @@ for (const viewport of viewports) {
       test(`abre ${route.id} e registra o custo de scripts`, async ({ page }) => {
         await page.goto(route.path, { waitUntil: "domcontentloaded" });
         await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
+        if (route.id === "search" || route.id === "categories") {
+          await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
+        }
         await expect(page.locator("body")).toBeVisible();
+        if (viewport.name === "mobile") {
+          const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+          expect(hasHorizontalOverflow, `${route.id} must not overflow horizontally on mobile`).toBe(false);
+        }
         await page.waitForTimeout(500);
         const metrics = await page.evaluate(() => {
           const resources = performance.getEntriesByType("resource");
@@ -34,6 +41,7 @@ for (const viewport of viewports) {
             scriptTransferBytes: scripts.reduce((total, entry) => total + (entry.transferSize || 0), 0),
             domContentLoadedMs: Math.round(performance.getEntriesByType("navigation")[0]?.domContentLoadedEventEnd || 0),
             firstContentfulPaintMs: Math.round(performance.getEntriesByName("first-contentful-paint")[0]?.startTime || 0),
+            routeHydrationMs: Number(document.querySelector("[data-rubi-hydration-ms]")?.getAttribute("data-rubi-hydration-ms") || 0),
           };
         });
         console.log(`[RUBI_NAV_PERF] ${viewport.name} ${route.id} ${JSON.stringify(metrics)}`);
@@ -45,6 +53,7 @@ for (const viewport of viewports) {
     test("Categorias responde ao clique e à busca depois da hidratação", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
+      await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
       const search = page.getByRole("textbox", { name: "Buscar categoria" });
       const sort = page.getByRole("button", { name: /Mais produtos/ });
       await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
@@ -60,6 +69,7 @@ for (const viewport of viewports) {
     test("Categorias mantém ativação acessível por teclado", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
+      await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
       const sort = page.getByRole("button", { name: /Mais produtos/ });
       await sort.focus();
       await expect(sort).toBeFocused();
@@ -70,6 +80,7 @@ for (const viewport of viewports) {
     test("Busca aceita consulta sem esperar personalização de sessão", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.search, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
+      await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
       const search = page.getByRole("textbox", { name: "Buscar produtos e ofertas" });
       await search.fill("produto para teste");
       await page.getByRole("button", { name: "Buscar", exact: true }).click();
