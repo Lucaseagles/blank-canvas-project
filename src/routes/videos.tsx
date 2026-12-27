@@ -48,6 +48,7 @@ function VideoFeedPage() {
 
   useEffect(() => {
     let mounted = true;
+    let publicVideosLoaded = false;
     const load = async () => {
       // Start session lookup alongside the public video request, but never make
       // the public feed wait for profile and saved-video personalization.
@@ -56,6 +57,7 @@ function VideoFeedPage() {
         const data = await fetchVideos({ data: { status: "published", limit: 20, includeScheduled: false } });
         if (!mounted) return;
         setVideos(data || []);
+        publicVideosLoaded = true;
         setLoadError(null);
         setIsLoading(false);
 
@@ -94,7 +96,7 @@ function VideoFeedPage() {
         console.error("Video feed load error:", error);
         if (!mounted) return;
         // A profile/saved-state failure must not erase videos already loaded.
-        if (videos.length === 0) {
+        if (!publicVideosLoaded) {
           setLoadError(error instanceof Error ? error.message : "Não foi possível carregar os vídeos.");
         } else {
           console.warn("Video personalization could not be loaded; public videos remain available.");
