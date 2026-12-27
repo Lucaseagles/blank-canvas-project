@@ -90,5 +90,5 @@ test("search suggestions isolate private history by authenticated user and refre
  assert.doesNotMatch(search, /queryKey: \["instant-search-suggestions", term\]/);
  assert.match(search, /queryKey: \["instant-consumer-search", term\]/);
  assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
- assert.match(search, /const marketplaceProducts = useMemo\(\(\) =>/);
+ assert.match(search, /const filteredMarketplace = React.useMemo\(\(\) =>/);
 });
