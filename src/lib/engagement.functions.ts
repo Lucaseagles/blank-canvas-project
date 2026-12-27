@@ -36,13 +36,31 @@ export const toggleHubFavorite = createServerFn({ method: "POST" })
       .select("id").eq("user_id", userId).eq("hub_product_id", hubProductId).maybeSingle();
     if (lookupError) throw lookupError;
     if (existing) {
-      const { error } = await supabase.from("favorites").delete().eq("id", existing.id).eq("user_id", userId);
+      const { data: deleted, error } = await supabase.from("favorites")
+        .delete().eq("id", existing.id).eq("user_id", userId).select("id").maybeSingle();
       if (error) throw error;
+      if (!deleted) throw new Error("Favorite not found or access denied.");
       return { favorited: false };
     }
     const { error } = await (supabase as any).from("favorites").insert({ user_id: userId, product_id: null, hub_product_id: hubProductId });
     if (error) throw error;
     return { favorited: true };
+  });
+
+export const removeHubFavorite = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { hubProductId: string }) => z.object({ hubProductId: z.string().uuid() }).parse(data))
+  .handler(async ({ data: { hubProductId }, context }) => {
+    const { supabase, userId } = context;
+    const { data: deleted, error } = await supabase.from("favorites")
+      .delete()
+      .eq("user_id", userId)
+      .eq("hub_product_id", hubProductId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!deleted) throw new Error("Favorite not found or access denied.");
+    return { success: true };
   });
 
 export const getFavorites = createServerFn({ method: "GET" })
