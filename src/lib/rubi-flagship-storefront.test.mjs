@@ -21,7 +21,7 @@ test("Product details keep existing official precheckout and approved campaign p
  assert.match(code,/retail_price/);
 });
 test("Retail entry exists in consumer, merchant, partner and video flows",()=>{
- for(const route of ["../routes/feed.tsx","../routes/wholesale.tsx","../routes/partner/portal.tsx"]){
+ for(const route of ["../routes/feed.lazy.tsx","../routes/wholesale.tsx","../routes/partner/portal.tsx"]){
   assert.match(source(route),/<RubiStorefrontEntry audience=/);
  }
  assert.ok(source("../routes/videos.tsx").includes('to="/hub-shop"'));
@@ -56,7 +56,7 @@ test("Unavailable partner referrals show a safe fallback without checkout",()=>{
 });
 
 test("Consumer feed discovers only published movement pages with current approvals",()=>{
- const feed=source("../routes/feed.tsx");
+ const feed=source("../routes/feed.lazy.tsx");
  const shelf=source("../components/store/RubiApprovedMovementShelf.tsx");
  const server=source("./rubi-movement-feed.functions.ts");
  assert.match(feed,/<RubiApprovedMovementShelf \/>/);
@@ -123,7 +123,7 @@ test("Countdown appears only for real active published editorial section deadlin
 
 test("Three login experiences include conversion guidance without fabricated urgency",()=>{
  const guide=source("../components/growth/RubiConversionGuide.tsx");
- const feed=source("../routes/feed.tsx");
+ const feed=source("../routes/feed.lazy.tsx");
  const wholesale=source("../routes/wholesale.tsx");
  const partner=source("../routes/partner/portal.tsx");
  assert.match(feed,/<RubiConversionGuide audience="consumer"/);
@@ -218,7 +218,7 @@ test("Creator recruitment teams are owner-only and cannot grant commissions or p
 
 test("Creator inbound page recruits transparently without bypassing approval",()=>{
  const landing=source("../routes/creators.tsx");
- const feed=source("../routes/feed.tsx");
+ const feed=source("../routes/feed.lazy.tsx");
  const partner=source("../routes/partner/portal.tsx");
  const onboarding=source("../routes/onboarding.tsx");
  assert.match(landing,/createFileRoute\("\/creators"\)/);

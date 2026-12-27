@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {createRubiFeedRequestCoordinator} from "./rubi-feed-request-coordinator.mjs";
 const read=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("Consumer feed sends session token to authenticated server function via POST",()=>{
- const feed=read("../routes/feed.tsx");
+ const feed=read("../routes/feed.lazy.tsx");
  const fn=read("./personalization.functions.ts");
  const server=read("./personalization.server.ts");
  assert.match(feed,/session\?\.access_token \?\? null/);
@@ -15,7 +15,7 @@ test("Consumer feed sends session token to authenticated server function via POS
  assert.match(server,/client\.auth\.getClaims\(token\)/);
 });
 test("Consumer feed invalidates stale responses and clears only when identity changes",()=>{
- const feed=read("../routes/feed.tsx");
+ const feed=read("../routes/feed.lazy.tsx");
  assert.match(feed,/supabase\.auth\.onAuthStateChange/);
  assert.match(feed,/createRubiFeedRequestCoordinator/);
  assert.match(feed,/coordinator\.isCurrent\(ticket\.version\)/);
@@ -121,7 +121,7 @@ test("Feed invalidates anonymous-to-account, account-to-logout and pending work 
 });
 
 test("Feed retry reuses the auth lifecycle instead of recreating its identity coordinator",()=>{
- const feed=read("../routes/feed.tsx");
+ const feed=read("../routes/feed.lazy.tsx");
  assert.match(feed,/const retryFeedRef = useRef/);
  assert.match(feed,/const currentSessionRef = useRef/);
  assert.match(feed,/const hasFeedProductsRef = useRef/);
@@ -143,7 +143,7 @@ test("Personalized feed distinguishes catalog failures from auxiliary degradatio
  assert.doesNotMatch(fn,/return \[\];/);
 });
 test("Consumer home distinguishes feed loading, failure, empty and populated states",()=>{
- const home=read("../routes/index.tsx");
+ const home=read("../routes/index.lazy.tsx");
  assert.match(home,/productsPending/);
  assert.match(home,/productsFailed/);
  assert.match(home,/retryProducts/);

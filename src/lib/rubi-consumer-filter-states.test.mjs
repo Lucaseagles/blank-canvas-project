@@ -26,7 +26,7 @@ test("consumer catalog surfaces query errors without hiding retry", () => {
 });
 
 test("consumer feed distinguishes empty results from load failure and offers retry", () => {
-  const feed = read("../routes/feed.tsx");
+  const feed = read("../routes/feed.lazy.tsx");
   assert.match(feed, /feedError, setFeedError/);
   assert.match(feed, /setFeedError\("Não foi possível carregar suas descobertas/);
   assert.match(feed, /setRetryCount\(\(count\) => count \+ 1\)/);
@@ -44,7 +44,7 @@ test("category detail distinguishes query failure from a missing category", () =
 
 
 test("search suggestion failures are not silently rendered as an empty suggestion list", () => {
-  const search = read("../routes/search.tsx");
+  const search = read("../routes/search.lazy.tsx");
   assert.match(search, /isError: suggestionsError, refetch: refetchSuggestions/);
   assert.match(search, /if \(historyError\) throw historyError/);
   assert.match(search, /if \(catalogError\) throw catalogError/);

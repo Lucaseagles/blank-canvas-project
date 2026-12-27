@@ -1,0 +1,90 @@
+import { test, expect } from "@playwright/test";
+import { browserTarget, RUBI_BROWSER_PATHS, sameOriginNavigation } from "./rubi-browser-e2e-config.mjs";
+
+const origin = browserTarget(process.env.RUBI_STOREFRONT_URL);
+test.use({ baseURL: origin, trace: "retain-on-failure" });
+const viewports = [
+  { name: "mobile", width: 390, height: 844 },
+  { name: "desktop", width: 1366, height: 768 },
+];
+
+const routes = [
+  { id: "home", path: RUBI_BROWSER_PATHS.home, heading: /O futuro das ofertas começa com uma descoberta melhor/i },
+  { id: "feed", path: RUBI_BROWSER_PATHS.feed, heading: /Produtos para descobrir/i },
+  { id: "search", path: RUBI_BROWSER_PATHS.search, heading: /Encontre seu próximo achado/i },
+  { id: "categories", path: RUBI_BROWSER_PATHS.categories, heading: /^Categorias$/i },
+  { id: "offers", path: RUBI_BROWSER_PATHS.deals, heading: /^Ofertas$/i },
+];
+
+for (const viewport of viewports) {
+  test.describe(`RUBI navegação do consumidor — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    for (const route of routes) {
+      test(`abre ${route.id} e registra o custo de scripts`, async ({ page }) => {
+        await page.goto(route.path, { waitUntil: "domcontentloaded" });
+        await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
+        await expect(page.locator("body")).toBeVisible();
+        await page.waitForTimeout(500);
+        const metrics = await page.evaluate(() => {
+          const resources = performance.getEntriesByType("resource");
+          const scripts = resources.filter((entry) => /\.m?js(?:$|[?#])/.test(entry.name));
+          return {
+            scriptRequests: scripts.length,
+            scriptTransferBytes: scripts.reduce((total, entry) => total + (entry.transferSize || 0), 0),
+            domContentLoadedMs: Math.round(performance.getEntriesByType("navigation")[0]?.domContentLoadedEventEnd || 0),
+            firstContentfulPaintMs: Math.round(performance.getEntriesByName("first-contentful-paint")[0]?.startTime || 0),
+          };
+        });
+        console.log(`[RUBI_NAV_PERF] ${viewport.name} ${route.id} ${JSON.stringify(metrics)}`);
+        expect(sameOriginNavigation(origin, page.url())).toBe(true);
+        await page.screenshot({ path: `artifacts/rubi-nav-${route.id}-${viewport.name}.png`, fullPage: true });
+      });
+    }
+
+    test("Categorias responde ao clique e à busca depois da hidratação", async ({ page }) => {
+      await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
+      const search = page.getByRole("textbox", { name: "Buscar categoria" });
+      const sort = page.getByRole("button", { name: /Mais produtos/ });
+      await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
+      await sort.click();
+      await expect(sort).toHaveAttribute("aria-pressed", "true");
+      await search.fill("categoria-inexistente-qa");
+      await expect(page.getByRole("heading", { name: "Nenhuma categoria encontrada" })).toBeVisible();
+      await page.getByRole("button", { name: "Limpar filtros" }).click();
+      await expect(search).toHaveValue("");
+    });
+
+
+    test("Categorias mantém ativação acessível por teclado", async ({ page }) => {
+      await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
+      const sort = page.getByRole("button", { name: /Mais produtos/ });
+      await sort.focus();
+      await expect(sort).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(sort).toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("Busca aceita consulta sem esperar personalização de sessão", async ({ page }) => {
+      await page.goto(RUBI_BROWSER_PATHS.search, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
+      const search = page.getByRole("textbox", { name: "Buscar produtos e ofertas" });
+      await search.fill("produto para teste");
+      await page.getByRole("button", { name: "Buscar", exact: true }).click();
+      await expect(search).toHaveValue("produto para teste");
+      await expect(page.getByRole("combobox", { name: "Ordenar resultados" })).toBeVisible();
+    });
+  });
+}
+
+test("navegação SPA do início para busca não recarrega o documento", async ({ page }) => {
+  await page.goto(RUBI_BROWSER_PATHS.home, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
+  const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+  await page.getByRole("link", { name: /Buscar produtos/i }).click();
+  await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
+  const finalNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+  expect(finalNavigationCount).toBe(initialNavigationCount);
+});

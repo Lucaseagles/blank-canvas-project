@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const search = readFileSync(new URL("../routes/search.tsx", import.meta.url), "utf8");
+const search = readFileSync(new URL("../routes/search.lazy.tsx", import.meta.url), "utf8");
 const recentInterest = readFileSync(new URL("../routes/trending.tsx", import.meta.url), "utf8");
 
 test("consumer search keeps catalogs separate and reports the combined successful result count", () => {

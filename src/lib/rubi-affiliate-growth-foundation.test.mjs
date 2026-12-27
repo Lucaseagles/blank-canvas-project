@@ -52,7 +52,7 @@ test("invitation is small, on profile, gated, and never automatically approves p
  assert.match(popup,/30\*86400000/);
  assert.match(popup,/partnerType:"affiliate"/);
  assert.match(profile,/<RubiAffiliateMiniInvite userId=\{userId\}\/>/);
- const feed=read("../routes/feed.tsx");
+ const feed=read("../routes/feed.lazy.tsx");
  const videos=read("../routes/videos.tsx");
  assert.match(feed,/<RubiAffiliateMiniInvite/);
  assert.match(videos,/<RubiAffiliateMiniInvite/);
