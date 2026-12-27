@@ -206,3 +206,9 @@ test("Marketplace favorites remain readable when the connected schema lacks RUBI
   assert.match(favorites, /\.eq\("user_id", userId\)/);
   assert.match(favorites, /if \(favoritesResult\.error\) throw favoritesResult\.error/);
 });
+
+test("featured offers do not expose raw database error messages to consumers", () => {
+  const source = readFileSync(new URL("../routes/offers.lazy.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /error instanceof Error \? error\.message/);
+  assert.match(source, /Tente novamente em instantes/);
+});
