@@ -24,7 +24,7 @@ test("product cards avoid continuous scan and pulse effects and use restrained t
 
 test("consumer home premium polish is subtle, interaction-led, and accessible", () => {
   const css = read("../styles.css");
-  const home = read("../routes/index.tsx");
+  const home = read("../routes/index.lazy.tsx");
   assert.ok(css.includes(".rubi-consumer-hero__image"));
   assert.ok(css.includes(".rubi-premium-button:hover"));
   assert.ok(css.includes(".rubi-discovery-tile:hover"));
@@ -56,7 +56,7 @@ test("consumer product cards and category tiles use polished, accessible visual 
 
 
 test("consumer home reconnects the existing continue-browsing history module", () => {
-  const home = read("../routes/index.tsx");
+  const home = read("../routes/index.lazy.tsx");
   const history = read("../components/product/ContinueBrowsing.tsx");
   assert.ok(home.includes('import { ContinueBrowsing } from "@/components/product/ContinueBrowsing";'));
   assert.match(home, /<ContinueBrowsing\s+compact\s+limit=\{8\}\s*\/>/);
