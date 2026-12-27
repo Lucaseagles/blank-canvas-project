@@ -228,7 +228,7 @@ export const saveVideo = createServerFn({ method: "POST" })
       subtitle_url: videoData.subtitle_url || null,
       subtitle_text: videoData.subtitle_text || null,
     };
-    const { data: result, error } = await supabaseAdmin.rpc("rubi_manage_video_multicatalog_audited", {
+    const { data: result, error } = await (supabaseAdmin as any).rpc("rubi_manage_video_multicatalog_audited", {
       p_action: "save",
       p_id: videoData.id ?? null,
       p_payload: payload,

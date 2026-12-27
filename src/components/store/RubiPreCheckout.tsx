@@ -225,7 +225,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
     setDeclarationSubmitting(true);
     setDeclarationError(null);
     try {
-      const { data, error } = await supabase.rpc("rubi_submit_consumer_purchase_declaration", {
+      const { data, error } = await (supabase as any).rpc("rubi_submit_consumer_purchase_declaration", {
         p_product_id: product.id,
         p_journey_attempt_id: returnAttempt.id,
         p_origin: returnAttempt.origin,
@@ -268,7 +268,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
       const organic = origin === "store" ? currentRubiOrganicAttribution(product.id) : null;
       let serverAttemptId: string | null = null;
       try {
-        const { data, error } = await supabase.rpc("rubi_record_checkout_intent", {
+        const { data, error } = await (supabase as any).rpc("rubi_record_checkout_intent", {
           p_product_id: product.id,
           p_origin: origin,
         });

@@ -59,7 +59,7 @@ export const saveBridgeVideo = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     assertPlatformLink(data.platform, data.link);
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const { data: result, error } = await supabaseAdmin.rpc('rubi_manage_bridge_video_audited', {
+    const { data: result, error } = await (supabaseAdmin as any).rpc('rubi_manage_bridge_video_audited', {
       p_action: 'save',
       p_id: data.id ?? null,
       p_payload: {

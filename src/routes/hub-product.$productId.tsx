@@ -54,7 +54,7 @@ function HubProductDetail() {
     void (async () => {
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) { if (active) setIsFavorited(false); return; }
-      const { data, error } = await supabase.from("favorites").select("id")
+      const { data, error } = await (supabase as any).from("favorites").select("id")
         .eq("user_id", auth.user.id).eq("hub_product_id", product.id).maybeSingle();
       if (active) setIsFavorited(!error && Boolean(data));
     })();

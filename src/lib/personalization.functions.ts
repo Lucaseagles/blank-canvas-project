@@ -23,7 +23,7 @@ export const updateInterestScore = createServerFn({ method: "POST" })
       const weights = await loadWeights();
       const configuredWeight = Number((weights as any)[action]);
       const weight = Number.isFinite(configuredWeight) ? configuredWeight : 0;
-      const { error: signalError } = await supabaseAdmin.rpc("record_consumer_interest_signal", {
+      const { error: signalError } = await (supabaseAdmin as any).rpc("record_consumer_interest_signal", {
         p_user_id: userId,
         p_category_id: categoryId,
         p_event_type: action,

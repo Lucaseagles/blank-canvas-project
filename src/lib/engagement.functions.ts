@@ -32,7 +32,7 @@ export const toggleHubFavorite = createServerFn({ method: "POST" })
   .validator((data: { hubProductId: string }) => z.object({ hubProductId: z.string().uuid() }).parse(data))
   .handler(async ({ data: { hubProductId }, context }) => {
     const { supabase, userId } = context;
-    const { data: existing, error: lookupError } = await supabase.from("favorites")
+    const { data: existing, error: lookupError } = await (supabase as any).from("favorites")
       .select("id").eq("user_id", userId).eq("hub_product_id", hubProductId).maybeSingle();
     if (lookupError) throw lookupError;
     if (existing) {
@@ -40,7 +40,7 @@ export const toggleHubFavorite = createServerFn({ method: "POST" })
       if (error) throw error;
       return { favorited: false };
     }
-    const { error } = await supabase.from("favorites").insert({ user_id: userId, product_id: null, hub_product_id: hubProductId });
+    const { error } = await (supabase as any).from("favorites").insert({ user_id: userId, product_id: null, hub_product_id: hubProductId });
     if (error) throw error;
     return { favorited: true };
   });
