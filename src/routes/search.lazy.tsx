@@ -37,30 +37,38 @@ function SearchPage() {
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
   const search = SearchRoute.useSearch(); const [query, setQuery] = useState(search.q); const [activeQuery, setActiveQuery] = useState(search.q); const [category, setCategory] = useState('');
+  const lastAppliedSearch = useRef(search.q);
   const [searchSubmission, setSearchSubmission] = useState<{ id: number; term: string; submittedByUserId: string | null; submittedWhileAuthReady: boolean } | null>(null); const [isClearingHistory, setIsClearingHistory] = useState(false); const [historyClearMessage, setHistoryClearMessage] = useState(''); const [historyClearError, setHistoryClearError] = useState('');
   const submissionSequence = useRef(0);
   const recordedSubmission = useRef(0); const [minPrice, setMinPrice] = useState(''); const [maxPrice, setMaxPrice] = useState(''); const [sort, setSort] = useState<'relevance' | 'price_asc' | 'price_desc'>('relevance'); const [source, setSource] = useState<'all' | 'marketplace' | 'rubi_store'>('all'); const [visibleResultLimit, setVisibleResultLimit] = useState(20);
-  useEffect(() => { setQuery(search.q); setActiveQuery(search.q); }, [search.q]);
+  useEffect(() => {
+    // Do not let the initial route-search sync overwrite text entered while the
+    // page is hydrating. Only apply a real URL search change after mount.
+    if (lastAppliedSearch.current === search.q) return;
+    lastAppliedSearch.current = search.q;
+    setQuery(search.q);
+    setActiveQuery(search.q);
+  }, [search.q]);
   useEffect(() => { setVisibleResultLimit(20); }, [activeQuery, category, minPrice, maxPrice, sort, source]);
   const { data: categories = [], isError: categoriesError, refetch: refetchCategories } = useQuery<{ id: string; name: string }[]>({ queryKey: ['search-active-categories'], queryFn: async () => { const { data, error } = await supabase.from('categories').select('id,name').eq('is_active', true).order('name'); if (error) throw error; return data || []; }, staleTime: 300_000 });
   const { data: suggestions = [], isError: suggestionsError, refetch: refetchSuggestions } = useQuery<string[]>({
-    queryKey: ['search-suggestions', userId, query],
+    queryKey: ['search-suggestions', authReady, userId, query],
     queryFn: async () => {
       const q = normalize(query);
       if (q.length < 2) return [];
       const db = supabase as any;
-      const historyPromise = userId
+      const historyPromise = authReady && userId
         ? db.from('search_history').select('query').eq('user_id', userId).ilike('query', q + '%').order('created_at', { ascending: false }).limit(5)
         : Promise.resolve({ data: [] as any[] });
       const catalogPromise = supabase.from('products').select('title').not('status', 'in', '(inactive,archived,deleted)').ilike('title', '%' + q + '%').limit(8);
-      const hubCatalogPromise = getHubCatalog().catch(() => []);
-      const [{ data: history, error: historyError }, { data: catalog, error: catalogError }, hubCatalog] = await Promise.all([historyPromise, catalogPromise, hubCatalogPromise]);
+      const [{ data: history, error: historyError }, { data: catalog, error: catalogError }] = await Promise.all([historyPromise, catalogPromise]);
       if (historyError) throw historyError;
       if (catalogError) throw catalogError;
-      return Array.from(new Set([...(history || []).map((x: any) => x.query), ...(catalog || []).map((x: any) => x.title).filter(Boolean), ...(hubCatalog || []).map((x: any) => x.title).filter(Boolean)])).slice(0, 8);
+      return Array.from(new Set([...(history || []).map((x: any) => x.query), ...(catalog || []).map((x: any) => x.title).filter(Boolean)])).slice(0, 8);
     },
-    enabled: authReady && query.trim().length >= 2,
+    enabled: query.trim().length >= 2,
     staleTime: 30_000,
+    gcTime: 2 * 60_000,
   });
   const { data: hubProducts = [], isLoading: isHubLoading, isFetching: isHubFetching, isError: hubProductsError, refetch: refetchHubProducts } = useQuery<any[]>({ queryKey: ['search-hub-catalog', activeQuery, category, minPrice, maxPrice, sort, source], queryFn: async () => { if (source === 'marketplace') return []; const catalog = await getHubCatalog(); const q = normalize(activeQuery); let items = (catalog || []).filter((p: any) => !q || normalize([p.title, p.description || '', p.category || ''].join(' ')).includes(q)); if (category) items = items.filter((p: any) => normalize(p.category || '') === normalize(categories.find(c => c.id === category)?.name || category)); if (minPrice) items = items.filter((p: any) => Number(p.retail_price) >= Number(minPrice)); if (maxPrice) items = items.filter((p: any) => Number(p.retail_price) <= Number(maxPrice)); if (sort === 'price_asc') items.sort((a: any,b: any) => Number(a.retail_price)-Number(b.retail_price)); if (sort === 'price_desc') items.sort((a: any,b: any) => Number(b.retail_price)-Number(a.retail_price)); return items; }, enabled: activeQuery.trim().length > 0, staleTime: 30_000 });
   const { data: products = [], isLoading, isFetching, isError: productsError, refetch: refetchProducts } = useQuery<Product[]>({ queryKey: ['search', activeQuery, category, minPrice, maxPrice, sort, source], queryFn: async () => { if (source === 'rubi_store') return []; const q = normalize(activeQuery); let result: any[] | null = null; if (q) { const rpc = await supabase.rpc('search_products_fuzzy', { search_query: q }); if (!rpc.error && rpc.data) result = rpc.data as any[]; } if (!result) { let request = supabase.from('products').select('*, marketplaces(name), video_products(id)').not('status', 'in', '(inactive,archived,deleted)'); if (q) request = request.ilike('title', `%${q}%`); const fallback = await request.limit(100); if (fallback.error) throw fallback.error; result = fallback.data || []; } let mapped = result.map((p: any) => ({ ...p, price: p.current_price ?? p.price, image: p.images?.[0] || p.image || '', marketplace: p.marketplaces?.name || 'External', affiliateUrl: p.affiliate_url || null, hasVideo: Boolean(p.video_products?.length) })); if (category) mapped = mapped.filter(p => p.category_id === category); if (minPrice) mapped = mapped.filter(p => Number(p.price) >= Number(minPrice)); if (maxPrice) mapped = mapped.filter(p => Number(p.price) <= Number(maxPrice)); if (sort === 'price_asc') mapped.sort((a,b) => Number(a.price)-Number(b.price)); if (sort === 'price_desc') mapped.sort((a,b) => Number(b.price)-Number(a.price)); return mapped; }, enabled: activeQuery.trim().length > 0, staleTime: 30_000, gcTime: 5 * 60_000 });
