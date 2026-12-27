@@ -38,6 +38,15 @@ function ProfilePage() {
   const { data: interests = [] } = useQuery({ queryKey: ["user-interests", userId], queryFn: async () => { const { data, error } = await supabase.from("user_interests").select("score, categories(name)").eq("user_id", userId!).order("score", { ascending: false }); if (error) throw error; return data || []; }, enabled: !!userId, staleTime: 30_000, gcTime: 5 * 60_000 });
   const { data: categories = [] } = useQuery({ queryKey: ["all-categories"], queryFn: async () => { const { data, error } = await supabase.from("categories").select("id,name").eq("is_active", true); if (error) throw error; return data || []; }, staleTime: 60_000, gcTime: 5 * 60_000 });
   const { data: marketplaces = [] } = useQuery({ queryKey: ["all-marketplaces"], queryFn: async () => { const { data, error } = await supabase.from("marketplaces").select("id,name").eq("status", "active"); if (error) throw error; return data || []; }, staleTime: 60_000, gcTime: 5 * 60_000 });
+  useEffect(() => {
+    if (profile) setDisplayName(profile.display_name || "");
+  }, [profile]);
+  useEffect(() => {
+    if (preferences) {
+      setSelectedCategories(preferences.preferred_categories || []);
+      setSelectedMarketplaces(preferences.preferred_marketplaces || []);
+    }
+  }, [preferences]);
   const getPurchaseFollowupFn = useServerFn(getConsumerPurchaseFollowup);
   const { data: purchaseDeclarations = [], isLoading: purchaseDeclarationsLoading, error: purchaseDeclarationsError } = useQuery({
     queryKey: ["consumer-purchase-declarations", userId],
