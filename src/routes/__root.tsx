@@ -56,8 +56,8 @@ function RootComponent() {
 
   React.useEffect(() => {
     // Expose a stable readiness signal for browser QA before testing SPA clicks.
-    document.body.dataset.rubiShellHydrated = "true";
-    return () => { delete document.body.dataset.rubiShellHydrated; };
+    document.body.dataset["rubiShellHydrated"] = "true";
+    return () => { delete document.body.dataset["rubiShellHydrated"]; };
   }, []);
 
   React.useEffect(() => {
