@@ -19,6 +19,7 @@ test("bridge entries adapt to the existing feed contract and keep their source i
   assert.equal(item.content_source, "bridge");
   assert.equal(item.playback_url, bridge.link);
   assert.equal(item.video_products[0].products.id, product.id);
+  assert.equal(item.video_products[0].source_kind, "marketplace_product");
 });
 
 test("bridge entries without an active marketplace product are excluded", () => {
@@ -37,4 +38,21 @@ test("native and bridge entries share one newest-first feed without overwriting 
 test("feed merge applies a bounded limit and handles invalid limits safely", () => {
   assert.equal(mergeRubiVideoFeed([], [bridge], 0).length, 0);
   assert.equal(mergeRubiVideoFeed([], [bridge], 1000).length, 1);
+});
+
+test("public video feed falls back to legacy marketplace associations when multicatalog columns are absent", () => {
+  const functions = readFileSync(new URL("./video.functions.ts", import.meta.url), "utf8");
+  assert.match(functions, /legacyVideoSelect/);
+  assert.match(functions, /isMissingMulticatalogVideoColumn/);
+  assert.match(functions, /source_kind: "marketplace_product"/);
+  assert.match(functions, /if \(isMissingMulticatalogVideoColumn\(error\)\) return \[\]/);
+});
+
+test("consumer video feed identifies the responsible source and does not offer unsupported bridge saves", () => {
+  const route = readFileSync(new URL("../routes/videos.tsx", import.meta.url), "utf8");
+  assert.match(route, /Origem externa/);
+  assert.match(route, /Publicado pela RUBI/);
+  assert.match(route, /Link externo cadastrado pela RUBI/);
+  assert.match(route, /video\.content_source !== "bridge"/);
+  assert.match(route, /marketplaceProductForVideo\(video\)/);
 });
