@@ -80,4 +80,8 @@ test("video catalog price formats valid numeric values without inventing a fallb
   assert.equal(formatVideoCatalogPrice("1250"), "R$ 1.250,00");
 });
 
-test("RUBI Store video card does not render a zero fallback for missing retail prices", () => {\n  const route = readFileSync(new URL("../routes/videos.tsx", import.meta.url), "utf8");\n  assert.match(route, /formatVideoCatalogPrice\\(hubProductForVideo\\(video\\)\\.retail_price\\)/);\n  assert.doesNotMatch(route, /Number\\(hubProductForVideo\\(video\\)\\.retail_price \\|\\| 0\\)/);\n});\n
+test("RUBI Store video card does not render a zero fallback for missing retail prices", () => {
+  const route = readFileSync(new URL("../routes/videos.tsx", import.meta.url), "utf8");
+  assert.match(route, /formatVideoCatalogPrice\(hubProductForVideo\(video\)\.retail_price\)/);
+  assert.doesNotMatch(route, /Number\(hubProductForVideo\(video\)\.retail_price \|\| 0\)/);
+});
