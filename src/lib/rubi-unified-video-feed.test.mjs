@@ -57,3 +57,9 @@ test("consumer video feed identifies the responsible source and does not offer u
   assert.match(route, /video\.content_source !== "bridge"/);
   assert.match(route, /marketplaceProductForVideo\(video\)/);
 });
+
+test("consumer video feed does not expose raw server or database errors", () => {
+  const route = readFileSync(new URL("../routes/videos.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(route, /setLoadError\(error instanceof Error \? error\.message/);
+  assert.match(route, /Não foi possível carregar os vídeos agora\. Tente novamente em instantes/);
+});
