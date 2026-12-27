@@ -12,7 +12,7 @@ test("Story discovery is restricted to approved rights and active validated prod
  assert.match(source,/canServeVersionedRubiStory/);
  assert.match(source,/approved_movement_revision/);
  assert.match(source,/from\("rubi_movements"\)/);
- assert.match(source,/is\("archived_at",null\)/);
+ assert.doesNotMatch(source,/archived_at/);
  assert.doesNotMatch(source,/supplier_cost|evidence_notes|checkout_url,retail_price/);
 });
 test("Homepage only uses validated public Stories and preserves catalog links",()=>{
