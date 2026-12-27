@@ -55,6 +55,38 @@ function RootComponent() {
   }, []);
 
   React.useEffect(() => {
+    // Warm the most-used consumer route chunks after the first paint. This is
+    // especially important on touch devices, where intent/hover preloading
+    // cannot reliably run before the first tap.
+    let idleHandle: number | undefined;
+    let timeoutHandle: number | undefined;
+    const preloadCoreRoutes = () => {
+      void Promise.allSettled([
+        import("./search.lazy"),
+        import("./feed.lazy"),
+        import("./offers.lazy"),
+        import("./deals.lazy"),
+      ]);
+    };
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+
+    if (idleWindow.requestIdleCallback) {
+      idleHandle = idleWindow.requestIdleCallback(preloadCoreRoutes, { timeout: 900 });
+    } else {
+      timeoutHandle = window.setTimeout(preloadCoreRoutes, 350);
+    }
+
+    return () => {
+      if (idleHandle !== undefined) idleWindow.cancelIdleCallback?.(idleHandle);
+      if (timeoutHandle !== undefined) window.clearTimeout(timeoutHandle);
+    };
+  }, []);
+
+  React.useEffect(() => {
     // Expose a stable readiness signal for browser QA before testing SPA clicks.
     document.body.dataset["rubiShellHydrated"] = "true";
     return () => { delete document.body.dataset["rubiShellHydrated"]; };
