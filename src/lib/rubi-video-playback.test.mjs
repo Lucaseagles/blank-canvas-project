@@ -53,3 +53,19 @@ test("feed uses the playback adapter and admin does not claim upload is active",
   assert.doesNotMatch(route, /<VideoPlayer/);
   assert.doesNotMatch(admin, /Direct upload functionality active/i);
 });
+
+
+test("native video controls pause competing videos, respect reduced motion and support fullscreen", () => {
+  const player = readFileSync(new URL("../components/video/VideoPlayer.tsx", import.meta.url), "utf8");
+  assert.match(player, /document\.querySelectorAll\("video"\)/);
+  assert.match(player, /prefers-reduced-motion: reduce/);
+  assert.match(player, /requestFullscreen\(\)/);
+  assert.match(player, /onClick=\{toggleFullscreen\}/);
+  assert.match(player, /aria-label=\{isFullscreen \? "Sair da tela cheia" : "Abrir tela cheia"\}/);
+});
+
+test("RUBI Storefront Stories use the shared accessible playback component", () => {
+  const stories = readFileSync(new URL("../components/store/RubiStorefrontStories.tsx", import.meta.url), "utf8");
+  assert.match(stories, /<VideoPlayback/);
+  assert.doesNotMatch(stories, /<video controls/);
+});
