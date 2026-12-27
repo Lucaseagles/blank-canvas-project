@@ -56,6 +56,17 @@ for (const viewport of viewports) {
       await expect(search).toHaveValue("");
     });
 
+
+    test("Categorias mantém ativação acessível por teclado", async ({ page }) => {
+      await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
+      const sort = page.getByRole("button", { name: /Mais produtos/ });
+      await sort.focus();
+      await expect(sort).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(sort).toHaveAttribute("aria-pressed", "true");
+    });
+
     test("Busca aceita consulta sem esperar personalização de sessão", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.search, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
