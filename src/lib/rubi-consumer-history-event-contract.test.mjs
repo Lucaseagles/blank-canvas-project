@@ -212,3 +212,15 @@ test("featured offers do not expose raw database error messages to consumers", (
   assert.doesNotMatch(source, /error instanceof Error \? error\.message/);
   assert.match(source, /Tente novamente em instantes/);
 });
+
+test("personal history and RUBI Store favorites keep their existing scoped migrations", () => {
+  const analyticsMigration = readFileSync(new URL("../../supabase/migrations/20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql", import.meta.url), "utf8");
+  const favoritesMigration = readFileSync(new URL("../../supabase/migrations/20261221131500_rubi_hub_favorites_support.sql", import.meta.url), "utf8");
+  const savedVideosMigration = readFileSync(new URL("../../supabase/migrations/20261221140000_rubi_consumer_saved_videos.sql", import.meta.url), "utf8");
+  assert.match(analyticsMigration, /CREATE POLICY "Users can view their own events"[\s\S]*?USING \(auth\.uid\(\) = user_id\)/);
+  assert.match(analyticsMigration, /GRANT SELECT, INSERT ON TABLE public\.analytics_events TO authenticated/);
+  assert.match(favoritesMigration, /ADD COLUMN IF NOT EXISTS hub_product_id uuid/);
+  assert.match(favoritesMigration, /favorites_exactly_one_catalog_target/);
+  assert.match(savedVideosMigration, /CREATE TABLE IF NOT EXISTS public\.rubi_saved_videos/);
+  assert.match(savedVideosMigration, /auth\.uid\(\) = user_id/);
+});
