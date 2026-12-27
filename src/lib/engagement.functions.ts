@@ -63,6 +63,14 @@ export const removeHubFavorite = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+function isMissingHubProductFavoriteColumn(error: unknown): boolean {
+  const message = error && typeof error === "object" && "message" in error
+    ? String((error as { message?: unknown }).message ?? "")
+    : String(error ?? "");
+  return /hub_product_id/i.test(message)
+    && /(?:column|schema cache|could not find|does not exist)/i.test(message);
+}
+
 export const getFavorites = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .validator((data: { limit?: number, offset?: number }) => z.object({
@@ -71,13 +79,22 @@ export const getFavorites = createServerFn({ method: "GET" })
   }).parse(data))
   .handler(async ({ data: { limit, offset }, context }) => {
     const { supabase, userId } = context;
-    const { data, error } = await supabase.from("favorites")
+    let favoritesResult: any = await (supabase as any).from("favorites")
       .select("product_id,hub_product_id,products(*, marketplaces(name))")
       .eq("user_id", userId).order("created_at", { ascending: false })
       .range(offset, offset + limit - 1);
-    if (error) throw error;
+    if (favoritesResult.error && isMissingHubProductFavoriteColumn(favoritesResult.error)) {
+      // Older connected schemas can still serve Marketplace favorites without pretending
+      // that RUBI Store favorites are available before their migration is applied.
+      favoritesResult = await (supabase as any).from("favorites")
+        .select("product_id,products(*, marketplaces(name))")
+        .eq("user_id", userId).order("created_at", { ascending: false })
+        .range(offset, offset + limit - 1);
+    }
+    const data: any[] = favoritesResult.data ?? [];
+    if (favoritesResult.error) throw favoritesResult.error;
 
-    const hubIds = (data || []).map((row: any) => row.hub_product_id).filter(Boolean);
+    const hubIds = data.map((row: any) => row.hub_product_id).filter(Boolean);
     let hubById = new Map<string, any>();
     if (hubIds.length) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
