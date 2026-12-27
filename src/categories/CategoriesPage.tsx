@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, Grid3X3, Search, Sparkles, X } from "lucide-react";
 import { CategoryCard } from "./CategoryCard";
 import { CategorySkeleton } from "./CategorySkeleton";
@@ -6,21 +7,17 @@ import { getMainCategories, type Category } from "@/lib/supabase/categories";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export function CategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { data: categories = [], isLoading: loading, error, refetch } = useQuery({
+    queryKey: ["main-categories"],
+    queryFn: getMainCategories,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+  });
+  const loadError = error instanceof Error ? error.message : error ? "Não foi possível carregar as categorias." : null;
   const [search, setSearch] = useState("");
   const [mostProductsFirst, setMostProductsFirst] = useState(false);
   const [withProductsOnly, setWithProductsOnly] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadCategories = async () => {
-    setLoading(true); setError(null);
-    try { setCategories(await getMainCategories()); }
-    catch (e) { setError(e instanceof Error ? e.message : "Não foi possível carregar as categorias."); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { void loadCategories(); }, []);
+  const loadCategories = () => { void refetch(); };
   const filtered = useMemo(() => { const term = search.trim().toLocaleLowerCase("pt-BR"); const matching = categories.filter((category) => (!term || category.name.toLocaleLowerCase("pt-BR").includes(term)) && (!withProductsOnly || (category.product_count ?? 0) > 0)); return mostProductsFirst ? [...matching].sort((a, b) => (b.product_count ?? 0) - (a.product_count ?? 0) || a.name.localeCompare(b.name, "pt-BR")) : matching; }, [categories, search, mostProductsFirst, withProductsOnly]);
   const totalProducts = categories.reduce((sum, category) => sum + (category.product_count ?? 0), 0);
   const categoriesWithProductsCount = categories.filter((category) => (category.product_count ?? 0) > 0).length;
@@ -41,7 +38,7 @@ export function CategoriesPage() {
           <span className="ml-auto text-xs tabular-nums text-muted-foreground">{filtered.length.toLocaleString("pt-BR")} de {categories.length.toLocaleString("pt-BR")} categorias</span>
         </div>
       </header>
-      {loading ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="Carregando categorias">{Array.from({ length: 8 }).map((_, i) => <CategorySkeleton key={i} />)}</div> : error ? <div className="rounded-3xl border border-destructive/20 bg-destructive/5 p-10 text-center"><p className="text-sm text-destructive">{error}</p><button type="button" onClick={() => void loadCategories()} className="mt-5 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Tentar novamente</button></div> : filtered.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{filtered.map((category, index) => <CategoryCard key={category.id} category={category} index={index} />)}</div> : <div className="rounded-3xl border border-dashed border-border p-16 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/60"><Search className="h-6 w-6 text-muted-foreground" /></div><h2 className="mt-5 font-black">Nenhuma categoria encontrada</h2><p className="mt-2 text-sm text-muted-foreground">Ajuste a busca ou remova os filtros ativos.</p>{hasFilters && <button type="button" onClick={clearFilters} className="mt-5 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Limpar filtros</button>}</div>}
+      {loading ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-busy="true" aria-label="Carregando categorias">{Array.from({ length: 8 }).map((_, i) => <CategorySkeleton key={i} />)}</div> : loadError ? <div className="rounded-3xl border border-destructive/20 bg-destructive/5 p-10 text-center"><p className="text-sm text-destructive">{loadError}</p><button type="button" onClick={() => void loadCategories()} className="mt-5 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Tentar novamente</button></div> : filtered.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{filtered.map((category, index) => <CategoryCard key={category.id} category={category} index={index} />)}</div> : <div className="rounded-3xl border border-dashed border-border p-16 text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/60"><Search className="h-6 w-6 text-muted-foreground" /></div><h2 className="mt-5 font-black">Nenhuma categoria encontrada</h2><p className="mt-2 text-sm text-muted-foreground">Ajuste a busca ou remova os filtros ativos.</p>{hasFilters && <button type="button" onClick={clearFilters} className="mt-5 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">Limpar filtros</button>}</div>}
       <footer className="mt-8 flex flex-col gap-2 rounded-2xl border border-border/50 bg-card/40 px-5 py-4 text-center text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:text-left"><span>{totalProducts.toLocaleString("pt-BR")} produtos do Marketplace</span><span>{categories.length.toLocaleString("pt-BR")} categorias · {categoriesWithProductsCount.toLocaleString("pt-BR")} com produtos</span></footer>
       <div className="mt-10"><ConsumerDemoShelf area="categories" /></div>
     </main>

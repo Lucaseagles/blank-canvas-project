@@ -17,8 +17,8 @@ import type { Category } from "@/lib/supabase/categories";
 export const Route=createFileRoute("/category/$slug")({head:({params})=>({meta:[{title:`${params.slug.replace(/-/g," ")} — Ofertas da Categoria`},{name:"description",content:"Ofertas verificadas por categoria."}]}),component:CategoryPage});
 function CategoryPage(){
  const {slug}=Route.useParams();const [showFilters,setShowFilters]=useState(false);
- const {data:category,isLoading:categoryLoading,isError:categoryError,refetch:retryCategory}=useQuery<Category|null>({queryKey:["category-info",slug],queryFn:async()=>{const {data,error}=await supabase.from("categories").select("id,name,slug,icon,image_url,color,parent_id,display_order,is_active,created_at").eq("slug",slug).eq("is_active",true).maybeSingle();if(error)throw error;return(data??null) as unknown as Category|null;}});
- const {data:subcategories=[]}=useQuery({queryKey:["category-subs",category?.id],queryFn:()=>getSubcategories(category!.id),enabled:!!category?.id});
+ const {data:category,isLoading:categoryLoading,isError:categoryError,refetch:retryCategory}=useQuery<Category|null>({queryKey:["category-info",slug],queryFn:async()=>{const {data,error}=await supabase.from("categories").select("id,name,slug,icon,image_url,color,parent_id,display_order,is_active,created_at").eq("slug",slug).eq("is_active",true).maybeSingle();if(error)throw error;return(data??null) as unknown as Category|null;},staleTime:60_000,gcTime:5*60_000});
+ const {data:subcategories=[]}=useQuery({queryKey:["category-subs",category?.id],queryFn:()=>getSubcategories(category!.id),enabled:!!category?.id,staleTime:60_000,gcTime:5*60_000});
  const {data:breadcrumb=[]}=useQuery({queryKey:["category-breadcrumb",category?.id],queryFn:()=>getCategoryBreadcrumb(category!.id),enabled:!!category?.id});
  const filters=useFilters("category",category?.id);
  if(categoryLoading)return <div className="container mx-auto px-4 py-24"><Skeleton className="h-16 w-1/2"/></div>;

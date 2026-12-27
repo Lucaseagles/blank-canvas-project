@@ -52,7 +52,7 @@ function Catalog(){
  const interests=useQuery({queryKey:["rubi-store-interests",identity?.userId??"anonymous"],
   queryFn:()=>loadInterests({data:{accessToken:identity!.accessToken}}),
   enabled:identity!==null,retry:false,staleTime:60000});
- const {data=[],isLoading,error,refetch}=useQuery({queryKey:["hub-catalog","retail"],queryFn:()=>load(),retry:false});
+ const {data=[],isLoading,error,refetch}=useQuery({queryKey:["hub-catalog","retail"],queryFn:()=>load(),retry:false,staleTime:30_000,gcTime:5*60_000});
  const products=data as Product[];
  const [search,setSearch]=useState("");
  const [category,setCategory]=useState("");

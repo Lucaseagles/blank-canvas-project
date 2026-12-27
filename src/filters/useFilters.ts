@@ -5,6 +5,9 @@ export interface FilterState { categories: string[]; minPrice: number; maxPrice:
 export interface FilterOption { id: string; name: string; count: number; checked: boolean; }
 const DEFAULT_MAX_PRICE = 1_000_000_000;
 const defaults: FilterState = { categories: [], minPrice: 0, maxPrice: DEFAULT_MAX_PRICE, minDiscount: 0, minRating: 0, marketplaces: [], freeShipping: false, bestOffer: false };
+const FILTER_CACHE_TTL_MS = 30_000;
+let filterOptionsCache: { categories: any[]; marketplaces: any[]; minPrice: number; maxPrice: number; savedAt: number } | null = null;
+const filterResultsCache = new Map<string, { results: any[]; totalResults: number; savedAt: number }>();
 
 function readUrl(): FilterState {
   if (typeof window === "undefined") return defaults;
@@ -39,6 +42,18 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
   }, [pageType]);
 
   const loadOptions = useCallback(async () => {
+    const cached = filterOptionsCache;
+    if (cached && Date.now() - cached.savedAt < FILTER_CACHE_TTL_MS) {
+      setAvailableFilters({
+        categories: cached.categories.map((c) => ({ id: c.id, name: c.name, count: 0, checked: filters.categories.includes(c.id) })),
+        marketplaces: cached.marketplaces.map((m) => ({ id: m.id, name: m.name, count: 0, checked: filters.marketplaces.includes(m.id) })),
+        minPrice: cached.minPrice,
+        maxPrice: cached.maxPrice,
+      });
+      setOptionsError(null);
+      setOptionsLoading(false);
+      return;
+    }
     setOptionsLoading(true);
     try {
       const [cats, mps, minPriceQuery, maxPriceQuery] = await Promise.all([
@@ -53,6 +68,13 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (maxPriceQuery.error) throw maxPriceQuery.error;
       const min = Number(minPriceQuery.data?.[0]?.current_price ?? 0);
       const max = Number(maxPriceQuery.data?.[0]?.current_price ?? DEFAULT_MAX_PRICE);
+      filterOptionsCache = {
+        categories: cats.data ?? [],
+        marketplaces: mps.data ?? [],
+        minPrice: Number.isFinite(min) ? Math.floor(min) : 0,
+        maxPrice: Number.isFinite(max) && max >= min ? Math.ceil(max) : DEFAULT_MAX_PRICE,
+        savedAt: Date.now(),
+      };
       setOptionsError(null);
       setAvailableFilters({
         categories: (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, count: 0, checked: filters.categories.includes(c.id) })),
@@ -69,6 +91,15 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
   }, [filters.categories, filters.marketplaces]);
 
   const applyFilters = useCallback(async () => {
+    const cacheKey = JSON.stringify([pageType, categoryId ?? null, filters]);
+    const cached = filterResultsCache.get(cacheKey);
+    if (cached && Date.now() - cached.savedAt < FILTER_CACHE_TTL_MS) {
+      setResults(cached.results);
+      setTotalResults(cached.totalResults);
+      setError(null);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       let q = supabase.from("products").select("*, marketplaces(name)", { count: "exact" }).eq("status", "active");
@@ -83,8 +114,15 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (filters.bestOffer) q = q.eq("is_best_offer", true);
       const { data, error, count } = await q.order("created_at", { ascending: false }).range(0, 49);
       if (error) throw error;
-      setResults((data ?? []) as any[]);
-      setTotalResults(count ?? 0);
+      const nextResults = (data ?? []) as any[];
+      const nextTotalResults = count ?? 0;
+      if (filterResultsCache.size >= 40 && !filterResultsCache.has(cacheKey)) {
+        const oldestKey = filterResultsCache.keys().next().value;
+        if (oldestKey) filterResultsCache.delete(oldestKey);
+      }
+      filterResultsCache.set(cacheKey, { results: nextResults, totalResults: nextTotalResults, savedAt: Date.now() });
+      setResults(nextResults);
+      setTotalResults(nextTotalResults);
       setError(null);
     } catch (error) {
       console.error("Filtered products load failed:", error);

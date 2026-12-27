@@ -46,6 +46,8 @@ function FavoritesPage() {
   const { data: favorites, isLoading, isError, refetch } = useQuery({
     queryKey: ["favorites", userId],
     queryFn: () => getFavsFn({ data: {} }),
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
     enabled: !!userId,
   });
 

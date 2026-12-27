@@ -12,6 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { createRubiFeedRequestCoordinator } from "@/lib/rubi-feed-request-coordinator.mjs";
 
+const feedMemoryCache = new Map<string, { products: any[]; savedAt: number }>();
+const FEED_CACHE_TTL_MS = 30_000;
+
 export const Route = createFileRoute("/feed")({
   head: () => ({ meta: [{ title: "Descubra — RUBI Eagles" }, { name: "description", content: "Descubra produtos, histórias e oportunidades selecionadas para você na RUBI Eagles." }] }),
   component: FeedPage,
@@ -36,6 +39,7 @@ function FeedPage() {
       const nextUserId = session?.user.id ?? null;
       const ticket = coordinator.begin(nextUserId);
       setUserId(nextUserId);
+      if (!nextUserId && ticket.identityChanged) feedMemoryCache.clear();
 
       // Clear consumer data only when the authenticated identity changes.
       // Token refreshes and same-user updates refetch without flashing an empty Feed.
@@ -43,6 +47,15 @@ function FeedPage() {
         hasFeedProductsRef.current = false;
         setProducts([]);
         setIsLoading(true);
+        setFeedError(null);
+      }
+
+      const cacheKey = nextUserId ?? "anonymous";
+      const cached = feedMemoryCache.get(cacheKey);
+      if (cached && Date.now() - cached.savedAt < FEED_CACHE_TTL_MS) {
+        hasFeedProductsRef.current = Boolean(cached.products.length);
+        setProducts(cached.products);
+        setIsLoading(false);
         setFeedError(null);
       }
 
@@ -56,7 +69,9 @@ function FeedPage() {
         });
         if (!mounted || !coordinator.isCurrent(ticket.version)) return;
         hasFeedProductsRef.current = Boolean(data?.length);
-        setProducts(data || []);
+        const nextProducts = data || [];
+        feedMemoryCache.set(cacheKey, { products: nextProducts, savedAt: Date.now() });
+        setProducts(nextProducts);
         setFeedError(null);
         setIsLoading(false);
       } catch (err) {

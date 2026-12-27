@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { ShoppingBag, Sparkles, Tag } from "lucide-react";
 import { ProductCard, type ProductCardProps } from "@/components/product/ProductCard";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,24 +19,23 @@ function OfferSection({ icon, title, products, trailing }: { icon: ReactNode; ti
 }
 
 function OffersPage() {
-  const [products, setProducts] = useState<ProductCardProps[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState<string | null>(null);
-  useEffect(() => { void loadOffers(); }, []);
-  async function loadOffers() {
-    setLoading(true); setError(null);
-    const client = supabase as any;
-    const { data: groups, error: groupsError } = await client.from("offer_groups").select("id, is_featured_on_hub, featured_priority, featured_starts_at, featured_ends_at").eq("is_featured_on_hub", true).order("featured_priority", { ascending: true });
-    if (groupsError) { setError(groupsError.message); setLoading(false); return; }
-    const now = Date.now();
-    const groupIds = ((groups as OfferGroup[]) ?? []).filter((g) => (!g.featured_starts_at || Date.parse(g.featured_starts_at) <= now) && (!g.featured_ends_at || Date.parse(g.featured_ends_at) >= now)).map((g) => g.id);
-    if (!groupIds.length) { setProducts([]); setLoading(false); return; }
-    const query = client.from("products").select("id, slug, title, current_price, previous_price, discount_percentage, image_url, marketplace_id, category_id, rating, review_count, offer_score").in("status", ["active", "published"]).in("offer_group_id", groupIds).limit(100);
-
-    const { data, error: productsError } = await query;
-    if (productsError) { setError(productsError.message); setLoading(false); return; }
-    setProducts((data as ProductRow[] ?? []).map((p) => mapProduct(p)));
-    setLoading(false);
-  }
+  const { data: products = [], isLoading: loading, error, refetch } = useQuery<ProductCardProps[]>({
+    queryKey: ["featured-offers"],
+    queryFn: async () => {
+      const client = supabase as any;
+      const { data: groups, error: groupsError } = await client.from("offer_groups").select("id, is_featured_on_hub, featured_priority, featured_starts_at, featured_ends_at").eq("is_featured_on_hub", true).order("featured_priority", { ascending: true });
+      if (groupsError) throw groupsError;
+      const now = Date.now();
+      const groupIds = ((groups as OfferGroup[]) ?? []).filter((g) => (!g.featured_starts_at || Date.parse(g.featured_starts_at) <= now) && (!g.featured_ends_at || Date.parse(g.featured_ends_at) >= now)).map((g) => g.id);
+      if (!groupIds.length) return [];
+      const { data, error: productsError } = await client.from("products").select("id, slug, title, current_price, previous_price, discount_percentage, image_url, marketplace_id, category_id, rating, review_count, offer_score").in("status", ["active", "published"]).in("offer_group_id", groupIds).limit(100);
+      if (productsError) throw productsError;
+      return ((data as ProductRow[]) ?? []).map((p) => mapProduct(p));
+    },
+    staleTime: 30_000,
+    gcTime: 5 * 60_000,
+  });
   if (loading) return <div className="container mx-auto flex min-h-[60vh] items-center justify-center"><p className="text-muted-foreground">Carregando ofertas...</p></div>;
-  if (error) return <div className="container mx-auto min-h-[60vh] py-16 text-center"><Tag className="mx-auto h-10 w-10 text-destructive" /><h1 className="mt-4 text-2xl font-black">Não foi possível carregar as ofertas</h1><p className="mt-2 text-sm text-muted-foreground">{error}</p></div>;
+  if (error) return <div className="container mx-auto min-h-[60vh] py-16 text-center"><Tag className="mx-auto h-10 w-10 text-destructive" /><h1 className="mt-4 text-2xl font-black">Não foi possível carregar as ofertas</h1><p className="mt-2 text-sm text-muted-foreground">{error instanceof Error ? error.message : "Tente novamente."}</p><button type="button" onClick={() => void refetch()} className="mt-4 font-bold text-primary underline">Tentar novamente</button></div>;
   return <main className="container mx-auto max-w-7xl space-y-10 px-4 py-10"><header><div className="flex items-center gap-3"><ShoppingBag className="h-7 w-7 text-primary" /><h1 className="text-4xl font-black uppercase italic">Ofertas</h1></div><p className="mt-2 text-muted-foreground">As melhores oportunidades selecionadas.</p></header>{products.length ? <OfferSection icon={<Sparkles className="h-6 w-6" />} title="Destaques" products={products} /> : <div className="rounded-3xl border border-dashed p-12 text-center"><Tag className="mx-auto h-10 w-10 text-muted-foreground" /><h2 className="mt-4 text-xl font-black">Nenhuma oferta disponível</h2></div>}</main>;
 }
