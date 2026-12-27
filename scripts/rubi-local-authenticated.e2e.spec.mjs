@@ -661,11 +661,14 @@ for (const viewport of viewports) {
 
       const origin = page.getByLabel("Filtrar por origem do catálogo");
       await origin.selectOption("marketplace");
-      await expect(page.getByText(/Nenhum resultado no Marketplace/)).toBeVisible();
+      await expect(page.getByText(/Nenhum produto encontrado para/)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Resultados do Marketplace" })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toHaveCount(0);
 
       await origin.selectOption("rubi_store");
-      await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toBeVisible();
-      await expect(page.getByText(/Nenhuma oferta encontrada na RUBI Store/)).toBeVisible();
+      await expect(page.getByText(/Nenhum produto encontrado para/)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Resultados do Marketplace" })).toHaveCount(0);
 
       await page.getByRole("button", { name: "Limpar", exact: true }).click();
       await expect(origin).toHaveValue("all");
