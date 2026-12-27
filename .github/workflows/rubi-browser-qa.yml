@@ -1,6 +1,14 @@
 name: RUBI Browser QA — Public + Guest Guards
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/routes/*.lazy.tsx"
+      - "src/routes/__root.tsx"
+      - "scripts/rubi-navigation.e2e.spec.mjs"
+      - "scripts/rubi-browser-e2e-config.mjs"
+      - "rubi-playwright.config.mjs"
 
 permissions:
   contents: read
