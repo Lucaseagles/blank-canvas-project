@@ -25,7 +25,6 @@ type SearchProductRow = {
   price?: number | null;
   previous_price?: number | null;
   images?: string[] | null;
-  image?: string | null;
   marketplaces?: { name?: string | null } | null;
   rating?: number | null;
   review_count?: number | null;
@@ -64,7 +63,7 @@ function mapSearchProduct(product: SearchProductRow): SearchResult {
     title: product.title,
     price: product.current_price ?? undefined,
     previousPrice: product.previous_price ?? undefined,
-    image: product.images?.[0] || product.image || "",
+    image: product.images?.[0] || "",
     marketplace: product.marketplaces?.name || "Marketplace",
     rating: product.rating ?? undefined,
     reviewCount: product.review_count ?? undefined,
@@ -103,7 +102,7 @@ export function InstantSearch() {
       if (!rows) {
         const fallback = await supabase
           .from("products")
-          .select("id,slug,category_id,title,current_price,previous_price,images,image,marketplaces(name),video_products(id),rating,review_count")
+          .select("id,slug,category_id,title,current_price,previous_price,images,marketplaces(name),video_products(id),rating,review_count")
           .not("status", "in", "(inactive,archived,deleted)")
           .ilike("title", `%${term}%`)
           .limit(12);
