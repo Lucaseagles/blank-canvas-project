@@ -35,7 +35,7 @@ test("legacy public user-interest and favorites policies are removed without bre
   assert.match(engagement, /user_id: userId, product_id: productId/);
   assert.match(personalization, /await verifyOptionalUser\(userId, accessToken\)/);
   assert.match(personalization, /accessToken: z\.string\(\)\.min\(20\)\.max\(8192\)/);
-  assert.match(read("../routes/index.tsx"), /accessToken: identity\?\.accessToken/);
+  assert.match(read("../routes/index.lazy.tsx"), /accessToken: identity\?\.accessToken/);
   assert.match(read("../hooks/useEngagement.tsx"), /accessToken: session\.access_token/);
   assert.match(read("../routes/videos.tsx"), /accessToken: session\.access_token/);
   const productRoute = read("../routes/product/$slug.tsx");
