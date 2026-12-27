@@ -52,8 +52,8 @@ export function BannerCarousel() {
       <Carousel className="w-full overflow-hidden rounded-[2.5rem] border border-glass-border shadow-2xl">
         <CarouselContent>{banners.map((banner) => (
           <CarouselItem key={banner.id}>
-            <div className="group relative aspect-[4/5] overflow-hidden sm:aspect-[16/9] md:aspect-[24/7]">
-              <img src={banner.image_url} alt={banner.title || "Banner de descoberta RUBI"} loading="lazy" decoding="async" sizes="(max-width: 768px) 100vw, 1200px" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.025]" />
+            <div className="group relative aspect-video overflow-hidden bg-[#071426] sm:aspect-[16/9] md:aspect-[24/7]">
+              <img src={banner.image_url} alt={banner.title || "Banner de descoberta RUBI"} loading="lazy" decoding="async" sizes="(max-width: 768px) 100vw, 1200px" className="h-full w-full object-contain sm:object-cover transition-transform duration-700 group-hover:scale-[1.025]" />
               <div className="absolute inset-0 flex items-center bg-gradient-to-t from-black/75 via-black/25 to-black/10 p-5 sm:bg-black/40 sm:p-8 md:p-16">
                 <div className="max-w-xl space-y-3 sm:space-y-4">
                   <h2 className="text-2xl font-black uppercase italic leading-tight tracking-tighter text-white sm:text-4xl md:text-6xl">{banner.title}</h2>
