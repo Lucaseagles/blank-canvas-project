@@ -14,11 +14,10 @@ function DealsPage() {
     queryKey: ['deals'],
     staleTime: 60_000,
     gcTime: 5 * 60_000,
-    gcTime: 5 * 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
-        .select('id,slug,title,current_price,previous_price,discount,images,marketplaces(name),video_products(id),rating,review_count,affiliate_url,is_best_offer,offer_score')
+        .select('id,slug,category_id,title,current_price,previous_price,discount,images,marketplaces(name),video_products(id),rating,review_count,affiliate_url,is_best_offer,offer_score')
 
         .eq('status', 'active')
         .gt('discount', 0)
