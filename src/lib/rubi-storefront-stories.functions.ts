@@ -1,6 +1,6 @@
 import {createServerFn} from "@tanstack/react-start";
 import {approvedRubiCheckout} from "./rubi-checkout-validation";
-import {validRubiStoryMediaUrl} from "./rubi-product-stories";
+import {canServeVersionedRubiStory,validRubiStoryMediaUrl} from "./rubi-product-stories";
 
 export type RubiStoryDiscoveryItem={
  id:string;productId:string;productTitle:string;title:string;description:string;
@@ -11,13 +11,23 @@ export const getRubiStorefrontStories=createServerFn({method:"GET"}).handler(asy
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
  const db=supabaseAdmin as any;
  const {data:stories,error:storyError}=await db.from("rubi_product_stories")
-  .select("id,product_id,title,description,video_url,poster_url,position")
+  .select("id,product_id,title,description,video_url,poster_url,position,movement_id,approved_movement_revision,status,rights_confirmed")
   .eq("status","approved").eq("rights_confirmed",true)
   .order("updated_at",{ascending:false}).limit(60);
  if(storyError)throw storyError;
- const candidates=(stories??[]).filter((story:{video_url:string;poster_url:string|null})=>
+ const mediaCandidates=(stories??[]).filter((story:{video_url:string;poster_url:string|null})=>
   validRubiStoryMediaUrl(story.video_url,"video")&&
   (!story.poster_url||validRubiStoryMediaUrl(story.poster_url,"poster"))
+ );
+ const movementIds=[...new Set(mediaCandidates.map((story:any)=>story.movement_id).filter((id:any):id is string=>typeof id==="string"))];
+ if(!movementIds.length)return [] as RubiStoryDiscoveryItem[];
+ const {data:movements,error:movementError}=await db.from("rubi_movements")
+  .select("id,product_id,status,audience,revision")
+  .in("id",movementIds).is("archived_at",null);
+ if(movementError)throw movementError;
+ const movementById=new Map<string,any>((movements??[]).map((movement:any)=>[movement.id,movement]));
+ const candidates=mediaCandidates.filter((story:any)=>
+  canServeVersionedRubiStory(story,movementById.get(story.movement_id)??null,story.product_id)
  );
  const ids=[...new Set(candidates.map((s:{product_id:string})=>s.product_id))];
  if(!ids.length)return [] as RubiStoryDiscoveryItem[];
