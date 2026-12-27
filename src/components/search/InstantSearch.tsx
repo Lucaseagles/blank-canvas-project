@@ -96,7 +96,7 @@ export function InstantSearch() {
 
 
   const { data: hubProducts = [], isFetching: isHubFetching } = useQuery<Array<{ id: string; title: string; image_url: string | null; retail_price: number; category: string | null; description?: string | null }>>({
-    queryKey: ["instant-rubi-store-search", term],
+    queryKey: ["instant-rubi-store-catalog"],
     enabled: open && term.length >= 2,
     staleTime: 30_000,
     gcTime: 2 * 60_000,
