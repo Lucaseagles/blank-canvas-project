@@ -40,6 +40,11 @@ function SearchPage() {
   }, []);
   const search = SearchRoute.useSearch(); const [query, setQuery] = useState(search.q); const [activeQuery, setActiveQuery] = useState(search.q); const [category, setCategory] = useState('');
   const lastAppliedSearch = useRef(search.q);
+  const [suggestionQuery, setSuggestionQuery] = useState(query);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setSuggestionQuery(query), 250);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
   const [searchSubmission, setSearchSubmission] = useState<{ id: number; term: string; submittedByUserId: string | null; submittedWhileAuthReady: boolean } | null>(null); const [isClearingHistory, setIsClearingHistory] = useState(false); const [historyClearMessage, setHistoryClearMessage] = useState(''); const [historyClearError, setHistoryClearError] = useState('');
   const submissionSequence = useRef(0);
   const recordedSubmission = useRef(0); const [minPrice, setMinPrice] = useState(''); const [maxPrice, setMaxPrice] = useState(''); const [sort, setSort] = useState<'relevance' | 'price_asc' | 'price_desc'>('relevance'); const [source, setSource] = useState<'all' | 'marketplace' | 'rubi_store'>('all'); const [visibleResultLimit, setVisibleResultLimit] = useState(20);
@@ -54,9 +59,9 @@ function SearchPage() {
   useEffect(() => { setVisibleResultLimit(20); }, [activeQuery, category, minPrice, maxPrice, sort, source]);
   const { data: categories = [], isError: categoriesError, refetch: refetchCategories } = useQuery<{ id: string; name: string }[]>({ queryKey: ['search-active-categories'], queryFn: async () => { const { data, error } = await supabase.from('categories').select('id,name').eq('is_active', true).order('name'); if (error) throw error; return data || []; }, staleTime: 300_000 });
   const { data: suggestions = [], isError: suggestionsError, refetch: refetchSuggestions } = useQuery<string[]>({
-    queryKey: ['search-suggestions', authReady, userId, query],
+    queryKey: ['search-suggestions', authReady, userId, suggestionQuery],
     queryFn: async () => {
-      const q = normalize(query);
+      const q = normalize(suggestionQuery);
       if (q.length < 2) return [];
       const db = supabase as any;
       const historyPromise = authReady && userId
@@ -68,7 +73,7 @@ function SearchPage() {
       if (catalogError) throw catalogError;
       return Array.from(new Set([...(history || []).map((x: any) => x.query), ...(catalog || []).map((x: any) => x.title).filter(Boolean)])).slice(0, 8);
     },
-    enabled: query.trim().length >= 2,
+    enabled: suggestionQuery.trim().length >= 2,
     staleTime: 30_000,
     gcTime: 2 * 60_000,
   });
