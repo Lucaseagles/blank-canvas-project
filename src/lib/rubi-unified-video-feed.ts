@@ -31,6 +31,7 @@ export interface RubiBridgeFeedItem {
   content_source: "bridge";
   source_platform: string;
   video_products: Array<{
+    source_kind: "marketplace_product";
     product_id: string;
     position: number;
     products: NonNullable<RubiBridgeFeedRow["products"]>;
@@ -55,7 +56,7 @@ export function normalizeRubiBridgeFeed(rows: readonly RubiBridgeFeedRow[]): Rub
       is_favorited: false,
       content_source: "bridge" as const,
       source_platform: row.platform,
-      video_products: [{ product_id: row.product_id, position: 0, products: product }],
+      video_products: [{ source_kind: "marketplace_product", product_id: row.product_id, position: 0, products: product }],
     }];
   });
 }
