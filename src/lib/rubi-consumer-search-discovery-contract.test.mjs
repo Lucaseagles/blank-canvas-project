@@ -7,9 +7,9 @@ const recentInterest = readFileSync(new URL("../routes/trending.tsx", import.met
 
 test("consumer search keeps catalogs separate and reports the combined successful result count", () => {
   assert.match(search, /aria-label="Resultados da RUBI Store"/);
-  assert.match(search, /products\.length \+ hubProducts\.length/);
+  assert.match(search, /filteredMarketplace\.length \+ filteredHub\.length/);
   assert.match(search, /Marketplace: \{products\.length\}/);
-  assert.match(search, /Nenhum resultado no Marketplace/);
+  assert.match(search, /Nenhum produto encontrado para/);
   assert.match(search, /placeholder="Buscar produtos e ofertas/);
   assert.match(search, /aria-label="Buscar produtos e ofertas"/);
   assert.match(search, /aria-label="Preço mínimo"/);
@@ -44,7 +44,7 @@ test("consumer can filter catalog origin without merging Marketplace and RUBI St
   assert.match(search, /setSource\('all'\)/);
   assert.match(search, /source !== 'rubi_store'/);
   assert.match(search, /source === 'rubi_store'/);
-  assert.match(search, /Nenhuma oferta encontrada na RUBI Store/);
+  assert.match(search, /Nenhum produto encontrado para/);
 });
 
 test("recent interest is private to the signed-in consumer and never falls back to fake global trends", () => {
