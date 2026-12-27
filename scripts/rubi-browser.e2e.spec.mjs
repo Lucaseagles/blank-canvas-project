@@ -54,8 +54,13 @@ for(const viewport of viewports){
       await expect(page.getByRole("button",{name:/Com produtos/})).toBeVisible();
       // Wait for the async category query to render before interacting; this also avoids typing into the pre-hydration shell.
       await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
-      await search.click();
-      await search.pressSequentially("categoria-inexistente-qa");
+      const sort = page.getByRole("button", { name: /Mais produtos/ });
+      // Prove client hydration before typing: SSR text alone does not guarantee React handlers are attached.
+      await sort.click();
+      await expect(sort).toHaveAttribute("aria-pressed", "true");
+      await sort.click();
+      await expect(sort).toHaveAttribute("aria-pressed", "false");
+      await search.fill("categoria-inexistente-qa");
       await expect(search).toHaveValue("categoria-inexistente-qa");
       await expect(page.getByRole("heading",{name:"Nenhuma categoria encontrada"})).toBeVisible();
       await page.getByRole("button",{name:"Limpar filtros"}).click();
@@ -69,12 +74,16 @@ for(const viewport of viewports){
       await expect(page.getByRole("heading",{name:"Categorias",exact:true})).toBeVisible();
       await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
       const search=page.getByRole("textbox",{name:"Buscar categoria"});
+      const sort=page.getByRole("button",{name:/Mais produtos/});
+      // Wait for hydration by proving the real control responds before the keyboard-only assertion.
+      await sort.click();
+      await expect(sort).toHaveAttribute("aria-pressed","true");
+      await sort.click();
+      await expect(sort).toHaveAttribute("aria-pressed","false");
       await search.focus();
       await page.keyboard.press("Tab");
-      const sort=page.getByRole("button",{name:/Mais produtos/});
       await expect(sort).toBeFocused();
-      await expect(sort).toHaveAttribute("aria-pressed","false");
-      await sort.press("Space");
+      await page.keyboard.press("Space");
       await expect(sort).toHaveAttribute("aria-pressed","true");
     });
   });
