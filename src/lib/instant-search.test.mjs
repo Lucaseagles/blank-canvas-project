@@ -28,6 +28,7 @@ test("the unified instant search preserves the complete search page feature set"
     "Maior preço",
     "Marketplace",
     "RUBI Store",
+    "Em alta na RUBI",
     "Mostrar mais produtos do Marketplace",
     "Mostrar mais ofertas da RUBI Store",
     "Tentar novamente",
@@ -64,6 +65,7 @@ test("the empty search state is a marketplace-style discovery hub, not a second 
     'to="/deals"',
     'to="/videos"',
     'to="/hub-shop"',
+    'to="/trending"',
   ]) assert.ok(instantSearch.includes(feature), `missing discovery feature: ${feature}`);
   assert.doesNotMatch(instantSearch, /ConsumerDemoShelf/);
   assert.match(instantSearch, /setCategory\(item\.id\); submitSearch\(item\.name\)/);
