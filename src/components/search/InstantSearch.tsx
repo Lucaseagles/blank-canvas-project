@@ -36,12 +36,12 @@ type SearchResult = {
   id: string;
   slug: string;
   title: string;
-  price?: number;
-  previousPrice?: number | null;
+  price: number | undefined;
+  previousPrice: number | null | undefined;
   image: string;
   marketplace: string;
-  rating?: number | null;
-  reviewCount?: number | null;
+  rating: number | null | undefined;
+  reviewCount: number | null | undefined;
   hasVideo: boolean;
 };
 
@@ -62,12 +62,12 @@ function mapSearchProduct(product: SearchProductRow): SearchResult {
     id: product.id,
     slug: product.slug || product.id,
     title: product.title,
-    price: product.current_price ?? product.price ?? undefined,
-    previousPrice: product.previous_price,
+    price: product.current_price ?? undefined,
+    previousPrice: product.previous_price ?? undefined,
     image: product.images?.[0] || product.image || "",
     marketplace: product.marketplaces?.name || "Marketplace",
-    rating: product.rating,
-    reviewCount: product.review_count,
+    rating: product.rating ?? undefined,
+    reviewCount: product.review_count ?? undefined,
     hasVideo: Boolean(product.video_products?.length),
   };
 }
@@ -103,7 +103,7 @@ export function InstantSearch() {
       if (!rows) {
         const fallback = await supabase
           .from("products")
-          .select("id,slug,category_id,title,current_price,price,previous_price,images,image,marketplaces(name),video_products(id),rating,review_count")
+          .select("id,slug,category_id,title,current_price,previous_price,images,image,marketplaces(name),video_products(id),rating,review_count")
           .not("status", "in", "(inactive,archived,deleted)")
           .ilike("title", `%${term}%`)
           .limit(12);
