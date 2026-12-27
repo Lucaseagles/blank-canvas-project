@@ -21,6 +21,9 @@ const marketplaceProductForVideo = (video: any) =>
 const hubProductForVideo = (video: any) =>
   video.video_products?.find((entry: any) => entry.source_kind === "hub_product")?.hub_products ?? null;
 
+const publicVideoMemoryCache: { videos: any[]; savedAt: number } | null = null;
+const PUBLIC_VIDEO_CACHE_TTL_MS = 30_000;
+
 export const Route = createFileRoute("/videos")({
   head: () => ({
     meta: [
@@ -53,10 +56,17 @@ function VideoFeedPage() {
       // Start session lookup alongside the public video request, but never make
       // the public feed wait for profile and saved-video personalization.
       const userPromise = supabase.auth.getUser();
+      const cachedPublicVideos = publicVideoMemoryCache;
+      if (cachedPublicVideos && Date.now() - cachedPublicVideos.savedAt < PUBLIC_VIDEO_CACHE_TTL_MS) {
+        setVideos(cachedPublicVideos.videos);
+        publicVideosLoaded = true;
+        setIsLoading(false);
+      }
       try {
         const data = await fetchVideos({ data: { status: "published", limit: 20, includeScheduled: false } });
         if (!mounted) return;
         setVideos(data || []);
+        (publicVideoMemoryCache as any) = { videos: data || [], savedAt: Date.now() };
         publicVideosLoaded = true;
         setLoadError(null);
         setIsLoading(false);
@@ -99,7 +109,7 @@ function VideoFeedPage() {
         if (!publicVideosLoaded) {
           setLoadError(error instanceof Error ? error.message : "Não foi possível carregar os vídeos.");
         } else {
-          console.warn("Video personalization could not be loaded; public videos remain available.");
+          console.warn("Video refresh or personalization failed; previously loaded public videos remain visible.");
         }
       } finally {
         if (mounted) setIsLoading(false);
