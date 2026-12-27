@@ -38,8 +38,8 @@ export interface RubiBridgeFeedItem {
   }>;
 }
 
-/** Formats a Marketplace price only when the catalog supplies a real positive numeric value. */
-export function formatMarketplaceVideoPrice(value: unknown): string | null {
+/** Formats a catalog price only when the catalog supplies a real positive numeric value. */
+export function formatVideoCatalogPrice(value: unknown): string | null {
   if (value === null || value === undefined || (typeof value === "string" && value.trim() === "")) return null;
   const amount = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(amount) || amount <= 0) return null;
