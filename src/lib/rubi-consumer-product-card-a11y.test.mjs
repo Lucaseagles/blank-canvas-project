@@ -49,3 +49,11 @@ test("product detail distinguishes request failure from a missing product", () =
   assert.match(detail, /onClick=\{\(\) => void refetch\(\)\}/);
   assert.match(detail, /Produto não encontrado/);
 });
+
+
+test("broken product image falls back to the localized placeholder instead of exposing alt text", () => {
+  assert.match(card, /const \[imageFailed, setImageFailed\] = useState\(false\)/);
+  assert.match(card, /onError=\{\(\) => setImageFailed\(true\)\}/);
+  assert.match(card, /image && !imageFailed/);
+  assert.match(card, /Imagem do produto indisponível/);
+});
