@@ -1,1 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+
 export const Route = createFileRoute('/search')({ head: () => ({ meta: [{ title: 'Busca de Produtos e Ofertas' }, { name: 'description', content: 'Encontre produtos e ofertas por nome e refine a descoberta por categoria e faixa de preço.' }] }), validateSearch: (search: Record<string, unknown>) => ({ q: typeof search['q'] === 'string' ? search['q'] : '' }) });
