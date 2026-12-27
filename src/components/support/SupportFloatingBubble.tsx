@@ -1,4 +1,5 @@
 import * as React from "react";
+import "./SupportFloatingBubble.css";
 import { Bot, ChevronDown, Loader2, MessageCircle, Phone, Send, Sparkles, User, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
