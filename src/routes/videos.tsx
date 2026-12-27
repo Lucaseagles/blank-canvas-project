@@ -124,7 +124,7 @@ function VideoFeedPage() {
         if (!mounted) return;
         // A profile/saved-state failure must not erase videos already loaded.
         if (!publicVideosLoaded) {
-          setLoadError(error instanceof Error ? error.message : "Não foi possível carregar os vídeos.");
+          setLoadError("Não foi possível carregar os vídeos agora. Tente novamente em instantes.");
         } else {
           console.warn("Video refresh or personalization failed; previously loaded public videos remain visible.");
         }
