@@ -70,3 +70,9 @@ test("the empty search state is a marketplace-style discovery hub, not a second 
   assert.doesNotMatch(instantSearch, /ConsumerDemoShelf/);
   assert.match(instantSearch, /setCategory\(item\.id\); submitSearch\(item\.name\)/);
 });
+test("closing the standalone search route always returns the consumer to the home screen", () => {
+  assert.match(instantSearch, /const closeSearch = \(\) => \{[\s\S]*?setOpen\(false\);[\s\S]*?if \(initialOpen\) void navigate\(\{ to: "\/", replace: true \}\);[\s\S]*?\};/);
+  assert.match(instantSearch, /<Dialog open=\{open\} onOpenChange=\{handleOpenChange\}>/);
+  assert.match(instantSearch, /if \(!nextOpen\) \{\s*closeSearch\(\);/);
+  assert.match(instantSearch, /aria-label=\{initialOpen \? "Voltar ao início" : "Fechar busca"\} onClick=\{closeSearch\}/);
+});
