@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { mergeRubiVideoFeed, normalizeRubiBridgeFeed } from "./rubi-unified-video-feed.ts";
+import { formatMarketplaceVideoPrice, mergeRubiVideoFeed, normalizeRubiBridgeFeed } from "./rubi-unified-video-feed.ts";
 
 const product = {
   id: "product-1", slug: "produto-1", title: "Produto demonstrativo",
@@ -62,4 +62,20 @@ test("consumer video feed does not expose raw server or database errors", () => 
   const route = readFileSync(new URL("../routes/videos.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(route, /setLoadError\(error instanceof Error \? error\.message/);
   assert.match(route, /Não foi possível carregar os vídeos agora\. Tente novamente em instantes/);
+});
+
+test("Marketplace video price is hidden for missing or invalid catalog values", () => {
+  assert.equal(formatMarketplaceVideoPrice(null), null);
+  assert.equal(formatMarketplaceVideoPrice(undefined), null);
+  assert.equal(formatMarketplaceVideoPrice(""), null);
+  assert.equal(formatMarketplaceVideoPrice("   "), null);
+  assert.equal(formatMarketplaceVideoPrice("not-a-price"), null);
+  assert.equal(formatMarketplaceVideoPrice(0), null);
+  assert.equal(formatMarketplaceVideoPrice(-1), null);
+});
+
+test("Marketplace video price formats valid numeric catalog values without inventing a fallback", () => {
+  assert.equal(formatMarketplaceVideoPrice(49.9), "R$ 49,90");
+  assert.equal(formatMarketplaceVideoPrice("49.9"), "R$ 49,90");
+  assert.equal(formatMarketplaceVideoPrice("1250"), "R$ 1.250,00");
 });
