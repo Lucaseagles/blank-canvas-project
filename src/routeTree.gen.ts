@@ -15,13 +15,16 @@ import { Route as AlertsRouteImport } from './routes/alerts'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BridgeVideosRouteImport } from './routes/bridge-videos'
 import { Route as CategoriesRouteImport } from './routes/categories'
+import { Route as CreatorsRouteImport } from './routes/creators'
 import { Route as DealsRouteImport } from './routes/deals'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as FeedRouteImport } from './routes/feed'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as HubShopRouteImport } from './routes/hub-shop'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as MyCouponsRouteImport } from './routes/my-coupons'
 import { Route as OffersRouteImport } from './routes/offers'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProductsRouteImport } from './routes/products'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -29,6 +32,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as TrendingRouteImport } from './routes/trending'
 import { Route as VideosRouteImport } from './routes/videos'
+import { Route as WholesaleRouteImport } from './routes/wholesale'
 import { Route as AdminAlgorithmControlRouteImport } from './routes/admin/algorithm-control'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin/analytics'
 import { Route as AdminAuditRouteImport } from './routes/admin/audit'
@@ -40,10 +44,17 @@ import { Route as AdminCampaignsRouteImport } from './routes/admin/campaigns'
 import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminChannelStrategyMatrixRouteImport } from './routes/admin/channel-strategy-matrix'
 import { Route as AdminCollectionsRouteImport } from './routes/admin/collections'
+import { Route as AdminCommercialApprovalsRouteImport } from './routes/admin/commercial-approvals'
+import { Route as AdminCommercialProfilesRouteImport } from './routes/admin/commercial-profiles'
+import { Route as AdminConsumerControlCenterRouteImport } from './routes/admin/consumer-control-center'
+import { Route as AdminConsumerExperienceAuditRouteImport } from './routes/admin/consumer-experience-audit'
+import { Route as AdminConsumerHomologationRouteImport } from './routes/admin/consumer-homologation'
 import { Route as AdminDashboardRouteImport } from './routes/admin/dashboard'
 import { Route as AdminEcosystemGraphRouteImport } from './routes/admin/ecosystem-graph'
 import { Route as AdminEngagementIntelligenceRouteImport } from './routes/admin/engagement-intelligence'
 import { Route as AdminExperiencePopupRouteImport } from './routes/admin/experience-popup'
+import { Route as AdminFinanceMigrationReadinessRouteImport } from './routes/admin/finance-migration-readiness'
+import { Route as AdminHubCatalogRouteImport } from './routes/admin/hub-catalog'
 import { Route as AdminIntegrationsRouteImport } from './routes/admin/integrations'
 import { Route as AdminMarketplacesRouteImport } from './routes/admin/marketplaces'
 import { Route as AdminMetricsRouteImport } from './routes/admin/metrics'
@@ -52,10 +63,18 @@ import { Route as AdminNotificationIntelligenceRouteImport } from './routes/admi
 import { Route as AdminNotificationsRouteImport } from './routes/admin/notifications'
 import { Route as AdminOffersRouteImport } from './routes/admin/offers'
 import { Route as AdminOpportunitiesRouteImport } from './routes/admin/opportunities'
+import { Route as AdminPartnerAgreementsRouteImport } from './routes/admin/partner-agreements'
+import { Route as AdminPartnerFinanceRouteImport } from './routes/admin/partner-finance'
+import { Route as AdminPartnerFinanceHistoryRouteImport } from './routes/admin/partner-finance-history'
+import { Route as AdminPartnerManagementRouteImport } from './routes/admin/partner-management'
+import { Route as AdminPartnerPayoutsRouteImport } from './routes/admin/partner-payouts'
+import { Route as AdminPartnerProductsRouteImport } from './routes/admin/partner-products'
+import { Route as AdminPartnerSalesRouteImport } from './routes/admin/partner-sales'
 import { Route as AdminProductsRouteImport } from './routes/admin/products'
 import { Route as AdminPublishingRouteImport } from './routes/admin/publishing'
 import { Route as AdminRecommendationsRouteImport } from './routes/admin/recommendations'
 import { Route as AdminReferralsRouteImport } from './routes/admin/referrals'
+import { Route as AdminSeasonalVisualRouteImport } from './routes/admin/seasonal-visual'
 import { Route as AdminSellerCenterRouteImport } from './routes/admin/seller-center'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminSocialChannelsRouteImport } from './routes/admin/social-channels'
@@ -73,8 +92,15 @@ import { Route as ApiScheduledPublishingRouteImport } from './routes/api/schedul
 import { Route as BundleSlugRouteImport } from './routes/bundle/$slug'
 import { Route as CategorySlugRouteImport } from './routes/category/$slug'
 import { Route as CollectionsSlugRouteImport } from './routes/collections/$slug'
+import { Route as CreatorStoreCodeRouteImport } from './routes/creator.$storeCode'
 import { Route as DevSocialProofPreviewRouteImport } from './routes/dev.social-proof-preview'
+import { Route as HubProductProductIdRouteImport } from './routes/hub-product.$productId'
+import { Route as LojaStoreCodeRouteImport } from './routes/loja.$storeCode'
+import { Route as PartnerNotificationsRouteImport } from './routes/partner/notifications'
+import { Route as PartnerPortalRouteImport } from './routes/partner/portal'
+import { Route as PartnerStatementRouteImport } from './routes/partner/statement'
 import { Route as ProductSlugRouteImport } from './routes/product/$slug'
+import { Route as RCodeRouteImport } from './routes/r/$code'
 import { Route as AdminMarketplacesIdRouteImport } from './routes/admin/marketplaces.$id'
 import { Route as AdminMarketplacesNewRouteImport } from './routes/admin/marketplaces.new'
 import { Route as AdminOffersNewRouteImport } from './routes/admin/offers.new'
@@ -89,7 +115,7 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() => import('./routes/index.lazy').then((d) => d.Route))
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -114,12 +140,17 @@ const CategoriesRoute = CategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
   getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/categories.lazy').then((d) => d.Route))
+const CreatorsRoute = CreatorsRouteImport.update({
+  id: '/creators',
+  path: '/creators',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DealsRoute = DealsRouteImport.update({
   id: '/deals',
   path: '/deals',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() => import('./routes/deals.lazy').then((d) => d.Route))
 const FavoritesRoute = FavoritesRouteImport.update({
   id: '/favorites',
   path: '/favorites',
@@ -129,10 +160,15 @@ const FeedRoute = FeedRouteImport.update({
   id: '/feed',
   path: '/feed',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() => import('./routes/feed.lazy').then((d) => d.Route))
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HubShopRoute = HubShopRouteImport.update({
+  id: '/hub-shop',
+  path: '/hub-shop',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
@@ -148,6 +184,11 @@ const MyCouponsRoute = MyCouponsRouteImport.update({
 const OffersRoute = OffersRouteImport.update({
   id: '/offers',
   path: '/offers',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/offers.lazy').then((d) => d.Route))
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductsRoute = ProductsRouteImport.update({
@@ -174,7 +215,7 @@ const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() => import('./routes/search.lazy').then((d) => d.Route))
 const TrendingRoute = TrendingRouteImport.update({
   id: '/trending',
   path: '/trending',
@@ -183,6 +224,11 @@ const TrendingRoute = TrendingRouteImport.update({
 const VideosRoute = VideosRouteImport.update({
   id: '/videos',
   path: '/videos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WholesaleRoute = WholesaleRouteImport.update({
+  id: '/wholesale',
+  path: '/wholesale',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminAlgorithmControlRoute = AdminAlgorithmControlRouteImport.update({
@@ -241,6 +287,35 @@ const AdminCollectionsRoute = AdminCollectionsRouteImport.update({
   path: '/collections',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCommercialApprovalsRoute =
+  AdminCommercialApprovalsRouteImport.update({
+    id: '/commercial-approvals',
+    path: '/commercial-approvals',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminCommercialProfilesRoute = AdminCommercialProfilesRouteImport.update({
+  id: '/commercial-profiles',
+  path: '/commercial-profiles',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConsumerControlCenterRoute =
+  AdminConsumerControlCenterRouteImport.update({
+    id: '/consumer-control-center',
+    path: '/consumer-control-center',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminConsumerExperienceAuditRoute =
+  AdminConsumerExperienceAuditRouteImport.update({
+    id: '/consumer-experience-audit',
+    path: '/consumer-experience-audit',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminConsumerHomologationRoute =
+  AdminConsumerHomologationRouteImport.update({
+    id: '/consumer-homologation',
+    path: '/consumer-homologation',
+    getParentRoute: () => AdminRoute,
+  } as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -260,6 +335,17 @@ const AdminEngagementIntelligenceRoute =
 const AdminExperiencePopupRoute = AdminExperiencePopupRouteImport.update({
   id: '/experience-popup',
   path: '/experience-popup',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminFinanceMigrationReadinessRoute =
+  AdminFinanceMigrationReadinessRouteImport.update({
+    id: '/finance-migration-readiness',
+    path: '/finance-migration-readiness',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminHubCatalogRoute = AdminHubCatalogRouteImport.update({
+  id: '/hub-catalog',
+  path: '/hub-catalog',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminIntegrationsRoute = AdminIntegrationsRouteImport.update({
@@ -303,6 +389,42 @@ const AdminOpportunitiesRoute = AdminOpportunitiesRouteImport.update({
   path: '/opportunities',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminPartnerAgreementsRoute = AdminPartnerAgreementsRouteImport.update({
+  id: '/partner-agreements',
+  path: '/partner-agreements',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnerFinanceRoute = AdminPartnerFinanceRouteImport.update({
+  id: '/partner-finance',
+  path: '/partner-finance',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnerFinanceHistoryRoute =
+  AdminPartnerFinanceHistoryRouteImport.update({
+    id: '/partner-finance-history',
+    path: '/partner-finance-history',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminPartnerManagementRoute = AdminPartnerManagementRouteImport.update({
+  id: '/partner-management',
+  path: '/partner-management',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnerPayoutsRoute = AdminPartnerPayoutsRouteImport.update({
+  id: '/partner-payouts',
+  path: '/partner-payouts',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnerProductsRoute = AdminPartnerProductsRouteImport.update({
+  id: '/partner-products',
+  path: '/partner-products',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPartnerSalesRoute = AdminPartnerSalesRouteImport.update({
+  id: '/partner-sales',
+  path: '/partner-sales',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminProductsRoute = AdminProductsRouteImport.update({
   id: '/products',
   path: '/products',
@@ -321,6 +443,11 @@ const AdminRecommendationsRoute = AdminRecommendationsRouteImport.update({
 const AdminReferralsRoute = AdminReferralsRouteImport.update({
   id: '/referrals',
   path: '/referrals',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSeasonalVisualRoute = AdminSeasonalVisualRouteImport.update({
+  id: '/seasonal-visual',
+  path: '/seasonal-visual',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminSellerCenterRoute = AdminSellerCenterRouteImport.update({
@@ -409,14 +536,49 @@ const CollectionsSlugRoute = CollectionsSlugRouteImport.update({
   path: '/collections/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CreatorStoreCodeRoute = CreatorStoreCodeRouteImport.update({
+  id: '/creator/$storeCode',
+  path: '/creator/$storeCode',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevSocialProofPreviewRoute = DevSocialProofPreviewRouteImport.update({
   id: '/dev/social-proof-preview',
   path: '/dev/social-proof-preview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HubProductProductIdRoute = HubProductProductIdRouteImport.update({
+  id: '/hub-product/$productId',
+  path: '/hub-product/$productId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LojaStoreCodeRoute = LojaStoreCodeRouteImport.update({
+  id: '/loja/$storeCode',
+  path: '/loja/$storeCode',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerNotificationsRoute = PartnerNotificationsRouteImport.update({
+  id: '/partner/notifications',
+  path: '/partner/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerPortalRoute = PartnerPortalRouteImport.update({
+  id: '/partner/portal',
+  path: '/partner/portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerStatementRoute = PartnerStatementRouteImport.update({
+  id: '/partner/statement',
+  path: '/partner/statement',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductSlugRoute = ProductSlugRouteImport.update({
   id: '/product/$slug',
   path: '/product/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminMarketplacesIdRoute = AdminMarketplacesIdRouteImport.update({
@@ -472,13 +634,16 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/bridge-videos': typeof BridgeVideosRoute
   '/categories': typeof CategoriesRoute
+  '/creators': typeof CreatorsRoute
   '/deals': typeof DealsRoute
   '/favorites': typeof FavoritesRoute
   '/feed': typeof FeedRoute
   '/history': typeof HistoryRoute
+  '/hub-shop': typeof HubShopRoute
   '/leaderboard': typeof LeaderboardRoute
   '/my-coupons': typeof MyCouponsRoute
   '/offers': typeof OffersRoute
+  '/onboarding': typeof OnboardingRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
@@ -486,6 +651,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/trending': typeof TrendingRoute
   '/videos': typeof VideosRoute
+  '/wholesale': typeof WholesaleRoute
   '/admin/algorithm-control': typeof AdminAlgorithmControlRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -497,10 +663,17 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/channel-strategy-matrix': typeof AdminChannelStrategyMatrixRoute
   '/admin/collections': typeof AdminCollectionsRoute
+  '/admin/commercial-approvals': typeof AdminCommercialApprovalsRoute
+  '/admin/commercial-profiles': typeof AdminCommercialProfilesRoute
+  '/admin/consumer-control-center': typeof AdminConsumerControlCenterRoute
+  '/admin/consumer-experience-audit': typeof AdminConsumerExperienceAuditRoute
+  '/admin/consumer-homologation': typeof AdminConsumerHomologationRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/ecosystem-graph': typeof AdminEcosystemGraphRoute
   '/admin/engagement-intelligence': typeof AdminEngagementIntelligenceRoute
   '/admin/experience-popup': typeof AdminExperiencePopupRoute
+  '/admin/finance-migration-readiness': typeof AdminFinanceMigrationReadinessRoute
+  '/admin/hub-catalog': typeof AdminHubCatalogRoute
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/marketplaces': typeof AdminMarketplacesRouteWithChildren
   '/admin/metrics': typeof AdminMetricsRoute
@@ -509,10 +682,18 @@ export interface FileRoutesByFullPath {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/offers': typeof AdminOffersRouteWithChildren
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/partner-agreements': typeof AdminPartnerAgreementsRoute
+  '/admin/partner-finance': typeof AdminPartnerFinanceRoute
+  '/admin/partner-finance-history': typeof AdminPartnerFinanceHistoryRoute
+  '/admin/partner-management': typeof AdminPartnerManagementRoute
+  '/admin/partner-payouts': typeof AdminPartnerPayoutsRoute
+  '/admin/partner-products': typeof AdminPartnerProductsRoute
+  '/admin/partner-sales': typeof AdminPartnerSalesRoute
   '/admin/products': typeof AdminProductsRouteWithChildren
   '/admin/publishing': typeof AdminPublishingRoute
   '/admin/recommendations': typeof AdminRecommendationsRoute
   '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/seasonal-visual': typeof AdminSeasonalVisualRoute
   '/admin/seller-center': typeof AdminSellerCenterRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/social-channels': typeof AdminSocialChannelsRoute
@@ -530,8 +711,15 @@ export interface FileRoutesByFullPath {
   '/bundle/$slug': typeof BundleSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/collections/$slug': typeof CollectionsSlugRoute
+  '/creator/$storeCode': typeof CreatorStoreCodeRoute
   '/dev/social-proof-preview': typeof DevSocialProofPreviewRoute
+  '/hub-product/$productId': typeof HubProductProductIdRoute
+  '/loja/$storeCode': typeof LojaStoreCodeRoute
+  '/partner/notifications': typeof PartnerNotificationsRoute
+  '/partner/portal': typeof PartnerPortalRoute
+  '/partner/statement': typeof PartnerStatementRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/r/$code': typeof RCodeRoute
   '/admin/marketplaces/$id': typeof AdminMarketplacesIdRoute
   '/admin/marketplaces/new': typeof AdminMarketplacesNewRoute
   '/admin/offers/new': typeof AdminOffersNewRoute
@@ -549,13 +737,16 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/bridge-videos': typeof BridgeVideosRoute
   '/categories': typeof CategoriesRoute
+  '/creators': typeof CreatorsRoute
   '/deals': typeof DealsRoute
   '/favorites': typeof FavoritesRoute
   '/feed': typeof FeedRoute
   '/history': typeof HistoryRoute
+  '/hub-shop': typeof HubShopRoute
   '/leaderboard': typeof LeaderboardRoute
   '/my-coupons': typeof MyCouponsRoute
   '/offers': typeof OffersRoute
+  '/onboarding': typeof OnboardingRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
@@ -563,6 +754,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/trending': typeof TrendingRoute
   '/videos': typeof VideosRoute
+  '/wholesale': typeof WholesaleRoute
   '/admin/algorithm-control': typeof AdminAlgorithmControlRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -574,10 +766,17 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/channel-strategy-matrix': typeof AdminChannelStrategyMatrixRoute
   '/admin/collections': typeof AdminCollectionsRoute
+  '/admin/commercial-approvals': typeof AdminCommercialApprovalsRoute
+  '/admin/commercial-profiles': typeof AdminCommercialProfilesRoute
+  '/admin/consumer-control-center': typeof AdminConsumerControlCenterRoute
+  '/admin/consumer-experience-audit': typeof AdminConsumerExperienceAuditRoute
+  '/admin/consumer-homologation': typeof AdminConsumerHomologationRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/ecosystem-graph': typeof AdminEcosystemGraphRoute
   '/admin/engagement-intelligence': typeof AdminEngagementIntelligenceRoute
   '/admin/experience-popup': typeof AdminExperiencePopupRoute
+  '/admin/finance-migration-readiness': typeof AdminFinanceMigrationReadinessRoute
+  '/admin/hub-catalog': typeof AdminHubCatalogRoute
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/marketplaces': typeof AdminMarketplacesRouteWithChildren
   '/admin/metrics': typeof AdminMetricsRoute
@@ -586,10 +785,18 @@ export interface FileRoutesByTo {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/offers': typeof AdminOffersRouteWithChildren
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/partner-agreements': typeof AdminPartnerAgreementsRoute
+  '/admin/partner-finance': typeof AdminPartnerFinanceRoute
+  '/admin/partner-finance-history': typeof AdminPartnerFinanceHistoryRoute
+  '/admin/partner-management': typeof AdminPartnerManagementRoute
+  '/admin/partner-payouts': typeof AdminPartnerPayoutsRoute
+  '/admin/partner-products': typeof AdminPartnerProductsRoute
+  '/admin/partner-sales': typeof AdminPartnerSalesRoute
   '/admin/products': typeof AdminProductsRouteWithChildren
   '/admin/publishing': typeof AdminPublishingRoute
   '/admin/recommendations': typeof AdminRecommendationsRoute
   '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/seasonal-visual': typeof AdminSeasonalVisualRoute
   '/admin/seller-center': typeof AdminSellerCenterRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/social-channels': typeof AdminSocialChannelsRoute
@@ -607,8 +814,15 @@ export interface FileRoutesByTo {
   '/bundle/$slug': typeof BundleSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/collections/$slug': typeof CollectionsSlugRoute
+  '/creator/$storeCode': typeof CreatorStoreCodeRoute
   '/dev/social-proof-preview': typeof DevSocialProofPreviewRoute
+  '/hub-product/$productId': typeof HubProductProductIdRoute
+  '/loja/$storeCode': typeof LojaStoreCodeRoute
+  '/partner/notifications': typeof PartnerNotificationsRoute
+  '/partner/portal': typeof PartnerPortalRoute
+  '/partner/statement': typeof PartnerStatementRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/r/$code': typeof RCodeRoute
   '/admin/marketplaces/$id': typeof AdminMarketplacesIdRoute
   '/admin/marketplaces/new': typeof AdminMarketplacesNewRoute
   '/admin/offers/new': typeof AdminOffersNewRoute
@@ -627,13 +841,16 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/bridge-videos': typeof BridgeVideosRoute
   '/categories': typeof CategoriesRoute
+  '/creators': typeof CreatorsRoute
   '/deals': typeof DealsRoute
   '/favorites': typeof FavoritesRoute
   '/feed': typeof FeedRoute
   '/history': typeof HistoryRoute
+  '/hub-shop': typeof HubShopRoute
   '/leaderboard': typeof LeaderboardRoute
   '/my-coupons': typeof MyCouponsRoute
   '/offers': typeof OffersRoute
+  '/onboarding': typeof OnboardingRoute
   '/products': typeof ProductsRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
@@ -641,6 +858,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/trending': typeof TrendingRoute
   '/videos': typeof VideosRoute
+  '/wholesale': typeof WholesaleRoute
   '/admin/algorithm-control': typeof AdminAlgorithmControlRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/audit': typeof AdminAuditRoute
@@ -652,10 +870,17 @@ export interface FileRoutesById {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/channel-strategy-matrix': typeof AdminChannelStrategyMatrixRoute
   '/admin/collections': typeof AdminCollectionsRoute
+  '/admin/commercial-approvals': typeof AdminCommercialApprovalsRoute
+  '/admin/commercial-profiles': typeof AdminCommercialProfilesRoute
+  '/admin/consumer-control-center': typeof AdminConsumerControlCenterRoute
+  '/admin/consumer-experience-audit': typeof AdminConsumerExperienceAuditRoute
+  '/admin/consumer-homologation': typeof AdminConsumerHomologationRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/ecosystem-graph': typeof AdminEcosystemGraphRoute
   '/admin/engagement-intelligence': typeof AdminEngagementIntelligenceRoute
   '/admin/experience-popup': typeof AdminExperiencePopupRoute
+  '/admin/finance-migration-readiness': typeof AdminFinanceMigrationReadinessRoute
+  '/admin/hub-catalog': typeof AdminHubCatalogRoute
   '/admin/integrations': typeof AdminIntegrationsRoute
   '/admin/marketplaces': typeof AdminMarketplacesRouteWithChildren
   '/admin/metrics': typeof AdminMetricsRoute
@@ -664,10 +889,18 @@ export interface FileRoutesById {
   '/admin/notifications': typeof AdminNotificationsRoute
   '/admin/offers': typeof AdminOffersRouteWithChildren
   '/admin/opportunities': typeof AdminOpportunitiesRoute
+  '/admin/partner-agreements': typeof AdminPartnerAgreementsRoute
+  '/admin/partner-finance': typeof AdminPartnerFinanceRoute
+  '/admin/partner-finance-history': typeof AdminPartnerFinanceHistoryRoute
+  '/admin/partner-management': typeof AdminPartnerManagementRoute
+  '/admin/partner-payouts': typeof AdminPartnerPayoutsRoute
+  '/admin/partner-products': typeof AdminPartnerProductsRoute
+  '/admin/partner-sales': typeof AdminPartnerSalesRoute
   '/admin/products': typeof AdminProductsRouteWithChildren
   '/admin/publishing': typeof AdminPublishingRoute
   '/admin/recommendations': typeof AdminRecommendationsRoute
   '/admin/referrals': typeof AdminReferralsRoute
+  '/admin/seasonal-visual': typeof AdminSeasonalVisualRoute
   '/admin/seller-center': typeof AdminSellerCenterRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/social-channels': typeof AdminSocialChannelsRoute
@@ -685,8 +918,15 @@ export interface FileRoutesById {
   '/bundle/$slug': typeof BundleSlugRoute
   '/category/$slug': typeof CategorySlugRoute
   '/collections/$slug': typeof CollectionsSlugRoute
+  '/creator/$storeCode': typeof CreatorStoreCodeRoute
   '/dev/social-proof-preview': typeof DevSocialProofPreviewRoute
+  '/hub-product/$productId': typeof HubProductProductIdRoute
+  '/loja/$storeCode': typeof LojaStoreCodeRoute
+  '/partner/notifications': typeof PartnerNotificationsRoute
+  '/partner/portal': typeof PartnerPortalRoute
+  '/partner/statement': typeof PartnerStatementRoute
   '/product/$slug': typeof ProductSlugRoute
+  '/r/$code': typeof RCodeRoute
   '/admin/marketplaces/$id': typeof AdminMarketplacesIdRoute
   '/admin/marketplaces/new': typeof AdminMarketplacesNewRoute
   '/admin/offers/new': typeof AdminOffersNewRoute
@@ -706,13 +946,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/bridge-videos'
     | '/categories'
+    | '/creators'
     | '/deals'
     | '/favorites'
     | '/feed'
     | '/history'
+    | '/hub-shop'
     | '/leaderboard'
     | '/my-coupons'
     | '/offers'
+    | '/onboarding'
     | '/products'
     | '/profile'
     | '/register'
@@ -720,6 +963,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/trending'
     | '/videos'
+    | '/wholesale'
     | '/admin/algorithm-control'
     | '/admin/analytics'
     | '/admin/audit'
@@ -731,10 +975,17 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/channel-strategy-matrix'
     | '/admin/collections'
+    | '/admin/commercial-approvals'
+    | '/admin/commercial-profiles'
+    | '/admin/consumer-control-center'
+    | '/admin/consumer-experience-audit'
+    | '/admin/consumer-homologation'
     | '/admin/dashboard'
     | '/admin/ecosystem-graph'
     | '/admin/engagement-intelligence'
     | '/admin/experience-popup'
+    | '/admin/finance-migration-readiness'
+    | '/admin/hub-catalog'
     | '/admin/integrations'
     | '/admin/marketplaces'
     | '/admin/metrics'
@@ -743,10 +994,18 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/offers'
     | '/admin/opportunities'
+    | '/admin/partner-agreements'
+    | '/admin/partner-finance'
+    | '/admin/partner-finance-history'
+    | '/admin/partner-management'
+    | '/admin/partner-payouts'
+    | '/admin/partner-products'
+    | '/admin/partner-sales'
     | '/admin/products'
     | '/admin/publishing'
     | '/admin/recommendations'
     | '/admin/referrals'
+    | '/admin/seasonal-visual'
     | '/admin/seller-center'
     | '/admin/settings'
     | '/admin/social-channels'
@@ -764,8 +1023,15 @@ export interface FileRouteTypes {
     | '/bundle/$slug'
     | '/category/$slug'
     | '/collections/$slug'
+    | '/creator/$storeCode'
     | '/dev/social-proof-preview'
+    | '/hub-product/$productId'
+    | '/loja/$storeCode'
+    | '/partner/notifications'
+    | '/partner/portal'
+    | '/partner/statement'
     | '/product/$slug'
+    | '/r/$code'
     | '/admin/marketplaces/$id'
     | '/admin/marketplaces/new'
     | '/admin/offers/new'
@@ -783,13 +1049,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/bridge-videos'
     | '/categories'
+    | '/creators'
     | '/deals'
     | '/favorites'
     | '/feed'
     | '/history'
+    | '/hub-shop'
     | '/leaderboard'
     | '/my-coupons'
     | '/offers'
+    | '/onboarding'
     | '/products'
     | '/profile'
     | '/register'
@@ -797,6 +1066,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/trending'
     | '/videos'
+    | '/wholesale'
     | '/admin/algorithm-control'
     | '/admin/analytics'
     | '/admin/audit'
@@ -808,10 +1078,17 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/channel-strategy-matrix'
     | '/admin/collections'
+    | '/admin/commercial-approvals'
+    | '/admin/commercial-profiles'
+    | '/admin/consumer-control-center'
+    | '/admin/consumer-experience-audit'
+    | '/admin/consumer-homologation'
     | '/admin/dashboard'
     | '/admin/ecosystem-graph'
     | '/admin/engagement-intelligence'
     | '/admin/experience-popup'
+    | '/admin/finance-migration-readiness'
+    | '/admin/hub-catalog'
     | '/admin/integrations'
     | '/admin/marketplaces'
     | '/admin/metrics'
@@ -820,10 +1097,18 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/offers'
     | '/admin/opportunities'
+    | '/admin/partner-agreements'
+    | '/admin/partner-finance'
+    | '/admin/partner-finance-history'
+    | '/admin/partner-management'
+    | '/admin/partner-payouts'
+    | '/admin/partner-products'
+    | '/admin/partner-sales'
     | '/admin/products'
     | '/admin/publishing'
     | '/admin/recommendations'
     | '/admin/referrals'
+    | '/admin/seasonal-visual'
     | '/admin/seller-center'
     | '/admin/settings'
     | '/admin/social-channels'
@@ -841,8 +1126,15 @@ export interface FileRouteTypes {
     | '/bundle/$slug'
     | '/category/$slug'
     | '/collections/$slug'
+    | '/creator/$storeCode'
     | '/dev/social-proof-preview'
+    | '/hub-product/$productId'
+    | '/loja/$storeCode'
+    | '/partner/notifications'
+    | '/partner/portal'
+    | '/partner/statement'
     | '/product/$slug'
+    | '/r/$code'
     | '/admin/marketplaces/$id'
     | '/admin/marketplaces/new'
     | '/admin/offers/new'
@@ -860,13 +1152,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/bridge-videos'
     | '/categories'
+    | '/creators'
     | '/deals'
     | '/favorites'
     | '/feed'
     | '/history'
+    | '/hub-shop'
     | '/leaderboard'
     | '/my-coupons'
     | '/offers'
+    | '/onboarding'
     | '/products'
     | '/profile'
     | '/register'
@@ -874,6 +1169,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/trending'
     | '/videos'
+    | '/wholesale'
     | '/admin/algorithm-control'
     | '/admin/analytics'
     | '/admin/audit'
@@ -885,10 +1181,17 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/channel-strategy-matrix'
     | '/admin/collections'
+    | '/admin/commercial-approvals'
+    | '/admin/commercial-profiles'
+    | '/admin/consumer-control-center'
+    | '/admin/consumer-experience-audit'
+    | '/admin/consumer-homologation'
     | '/admin/dashboard'
     | '/admin/ecosystem-graph'
     | '/admin/engagement-intelligence'
     | '/admin/experience-popup'
+    | '/admin/finance-migration-readiness'
+    | '/admin/hub-catalog'
     | '/admin/integrations'
     | '/admin/marketplaces'
     | '/admin/metrics'
@@ -897,10 +1200,18 @@ export interface FileRouteTypes {
     | '/admin/notifications'
     | '/admin/offers'
     | '/admin/opportunities'
+    | '/admin/partner-agreements'
+    | '/admin/partner-finance'
+    | '/admin/partner-finance-history'
+    | '/admin/partner-management'
+    | '/admin/partner-payouts'
+    | '/admin/partner-products'
+    | '/admin/partner-sales'
     | '/admin/products'
     | '/admin/publishing'
     | '/admin/recommendations'
     | '/admin/referrals'
+    | '/admin/seasonal-visual'
     | '/admin/seller-center'
     | '/admin/settings'
     | '/admin/social-channels'
@@ -918,8 +1229,15 @@ export interface FileRouteTypes {
     | '/bundle/$slug'
     | '/category/$slug'
     | '/collections/$slug'
+    | '/creator/$storeCode'
     | '/dev/social-proof-preview'
+    | '/hub-product/$productId'
+    | '/loja/$storeCode'
+    | '/partner/notifications'
+    | '/partner/portal'
+    | '/partner/statement'
     | '/product/$slug'
+    | '/r/$code'
     | '/admin/marketplaces/$id'
     | '/admin/marketplaces/new'
     | '/admin/offers/new'
@@ -938,13 +1256,16 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BridgeVideosRoute: typeof BridgeVideosRoute
   CategoriesRoute: typeof CategoriesRoute
+  CreatorsRoute: typeof CreatorsRoute
   DealsRoute: typeof DealsRoute
   FavoritesRoute: typeof FavoritesRoute
   FeedRoute: typeof FeedRoute
   HistoryRoute: typeof HistoryRoute
+  HubShopRoute: typeof HubShopRoute
   LeaderboardRoute: typeof LeaderboardRoute
   MyCouponsRoute: typeof MyCouponsRoute
   OffersRoute: typeof OffersRoute
+  OnboardingRoute: typeof OnboardingRoute
   ProductsRoute: typeof ProductsRoute
   ProfileRoute: typeof ProfileRoute
   RegisterRoute: typeof RegisterRoute
@@ -952,12 +1273,20 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   TrendingRoute: typeof TrendingRoute
   VideosRoute: typeof VideosRoute
+  WholesaleRoute: typeof WholesaleRoute
   ApiScheduledPublishingRoute: typeof ApiScheduledPublishingRoute
   BundleSlugRoute: typeof BundleSlugRoute
   CategorySlugRoute: typeof CategorySlugRoute
   CollectionsSlugRoute: typeof CollectionsSlugRoute
+  CreatorStoreCodeRoute: typeof CreatorStoreCodeRoute
   DevSocialProofPreviewRoute: typeof DevSocialProofPreviewRoute
+  HubProductProductIdRoute: typeof HubProductProductIdRoute
+  LojaStoreCodeRoute: typeof LojaStoreCodeRoute
+  PartnerNotificationsRoute: typeof PartnerNotificationsRoute
+  PartnerPortalRoute: typeof PartnerPortalRoute
+  PartnerStatementRoute: typeof PartnerStatementRoute
   ProductSlugRoute: typeof ProductSlugRoute
+  RCodeRoute: typeof RCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1004,6 +1333,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CategoriesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/creators': {
+      id: '/creators'
+      path: '/creators'
+      fullPath: '/creators'
+      preLoaderRoute: typeof CreatorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/deals': {
       id: '/deals'
       path: '/deals'
@@ -1032,6 +1368,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hub-shop': {
+      id: '/hub-shop'
+      path: '/hub-shop'
+      fullPath: '/hub-shop'
+      preLoaderRoute: typeof HubShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/leaderboard': {
       id: '/leaderboard'
       path: '/leaderboard'
@@ -1051,6 +1394,13 @@ declare module '@tanstack/react-router' {
       path: '/offers'
       fullPath: '/offers'
       preLoaderRoute: typeof OffersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/products': {
@@ -1100,6 +1450,13 @@ declare module '@tanstack/react-router' {
       path: '/videos'
       fullPath: '/videos'
       preLoaderRoute: typeof VideosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wholesale': {
+      id: '/wholesale'
+      path: '/wholesale'
+      fullPath: '/wholesale'
+      preLoaderRoute: typeof WholesaleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/algorithm-control': {
@@ -1179,6 +1536,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCollectionsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/commercial-approvals': {
+      id: '/admin/commercial-approvals'
+      path: '/commercial-approvals'
+      fullPath: '/admin/commercial-approvals'
+      preLoaderRoute: typeof AdminCommercialApprovalsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/commercial-profiles': {
+      id: '/admin/commercial-profiles'
+      path: '/commercial-profiles'
+      fullPath: '/admin/commercial-profiles'
+      preLoaderRoute: typeof AdminCommercialProfilesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/consumer-control-center': {
+      id: '/admin/consumer-control-center'
+      path: '/consumer-control-center'
+      fullPath: '/admin/consumer-control-center'
+      preLoaderRoute: typeof AdminConsumerControlCenterRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/consumer-experience-audit': {
+      id: '/admin/consumer-experience-audit'
+      path: '/consumer-experience-audit'
+      fullPath: '/admin/consumer-experience-audit'
+      preLoaderRoute: typeof AdminConsumerExperienceAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/consumer-homologation': {
+      id: '/admin/consumer-homologation'
+      path: '/consumer-homologation'
+      fullPath: '/admin/consumer-homologation'
+      preLoaderRoute: typeof AdminConsumerHomologationRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/dashboard': {
       id: '/admin/dashboard'
       path: '/dashboard'
@@ -1205,6 +1597,20 @@ declare module '@tanstack/react-router' {
       path: '/experience-popup'
       fullPath: '/admin/experience-popup'
       preLoaderRoute: typeof AdminExperiencePopupRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/finance-migration-readiness': {
+      id: '/admin/finance-migration-readiness'
+      path: '/finance-migration-readiness'
+      fullPath: '/admin/finance-migration-readiness'
+      preLoaderRoute: typeof AdminFinanceMigrationReadinessRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/hub-catalog': {
+      id: '/admin/hub-catalog'
+      path: '/hub-catalog'
+      fullPath: '/admin/hub-catalog'
+      preLoaderRoute: typeof AdminHubCatalogRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/integrations': {
@@ -1263,6 +1669,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminOpportunitiesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/partner-agreements': {
+      id: '/admin/partner-agreements'
+      path: '/partner-agreements'
+      fullPath: '/admin/partner-agreements'
+      preLoaderRoute: typeof AdminPartnerAgreementsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partner-finance': {
+      id: '/admin/partner-finance'
+      path: '/partner-finance'
+      fullPath: '/admin/partner-finance'
+      preLoaderRoute: typeof AdminPartnerFinanceRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partner-finance-history': {
+      id: '/admin/partner-finance-history'
+      path: '/partner-finance-history'
+      fullPath: '/admin/partner-finance-history'
+      preLoaderRoute: typeof AdminPartnerFinanceHistoryRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partner-management': {
+      id: '/admin/partner-management'
+      path: '/partner-management'
+      fullPath: '/admin/partner-management'
+      preLoaderRoute: typeof AdminPartnerManagementRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partner-payouts': {
+      id: '/admin/partner-payouts'
+      path: '/partner-payouts'
+      fullPath: '/admin/partner-payouts'
+      preLoaderRoute: typeof AdminPartnerPayoutsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partner-products': {
+      id: '/admin/partner-products'
+      path: '/partner-products'
+      fullPath: '/admin/partner-products'
+      preLoaderRoute: typeof AdminPartnerProductsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/partner-sales': {
+      id: '/admin/partner-sales'
+      path: '/partner-sales'
+      fullPath: '/admin/partner-sales'
+      preLoaderRoute: typeof AdminPartnerSalesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/products': {
       id: '/admin/products'
       path: '/products'
@@ -1289,6 +1744,13 @@ declare module '@tanstack/react-router' {
       path: '/referrals'
       fullPath: '/admin/referrals'
       preLoaderRoute: typeof AdminReferralsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/seasonal-visual': {
+      id: '/admin/seasonal-visual'
+      path: '/seasonal-visual'
+      fullPath: '/admin/seasonal-visual'
+      preLoaderRoute: typeof AdminSeasonalVisualRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/seller-center': {
@@ -1410,6 +1872,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectionsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/creator/$storeCode': {
+      id: '/creator/$storeCode'
+      path: '/creator/$storeCode'
+      fullPath: '/creator/$storeCode'
+      preLoaderRoute: typeof CreatorStoreCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev/social-proof-preview': {
       id: '/dev/social-proof-preview'
       path: '/dev/social-proof-preview'
@@ -1417,11 +1886,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevSocialProofPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hub-product/$productId': {
+      id: '/hub-product/$productId'
+      path: '/hub-product/$productId'
+      fullPath: '/hub-product/$productId'
+      preLoaderRoute: typeof HubProductProductIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loja/$storeCode': {
+      id: '/loja/$storeCode'
+      path: '/loja/$storeCode'
+      fullPath: '/loja/$storeCode'
+      preLoaderRoute: typeof LojaStoreCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/notifications': {
+      id: '/partner/notifications'
+      path: '/partner/notifications'
+      fullPath: '/partner/notifications'
+      preLoaderRoute: typeof PartnerNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/portal': {
+      id: '/partner/portal'
+      path: '/partner/portal'
+      fullPath: '/partner/portal'
+      preLoaderRoute: typeof PartnerPortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner/statement': {
+      id: '/partner/statement'
+      path: '/partner/statement'
+      fullPath: '/partner/statement'
+      preLoaderRoute: typeof PartnerStatementRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/product/$slug': {
       id: '/product/$slug'
       path: '/product/$slug'
       fullPath: '/product/$slug'
       preLoaderRoute: typeof ProductSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/marketplaces/$id': {
@@ -1559,10 +2070,17 @@ interface AdminRouteChildren {
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminChannelStrategyMatrixRoute: typeof AdminChannelStrategyMatrixRoute
   AdminCollectionsRoute: typeof AdminCollectionsRoute
+  AdminCommercialApprovalsRoute: typeof AdminCommercialApprovalsRoute
+  AdminCommercialProfilesRoute: typeof AdminCommercialProfilesRoute
+  AdminConsumerControlCenterRoute: typeof AdminConsumerControlCenterRoute
+  AdminConsumerExperienceAuditRoute: typeof AdminConsumerExperienceAuditRoute
+  AdminConsumerHomologationRoute: typeof AdminConsumerHomologationRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminEcosystemGraphRoute: typeof AdminEcosystemGraphRoute
   AdminEngagementIntelligenceRoute: typeof AdminEngagementIntelligenceRoute
   AdminExperiencePopupRoute: typeof AdminExperiencePopupRoute
+  AdminFinanceMigrationReadinessRoute: typeof AdminFinanceMigrationReadinessRoute
+  AdminHubCatalogRoute: typeof AdminHubCatalogRoute
   AdminIntegrationsRoute: typeof AdminIntegrationsRoute
   AdminMarketplacesRoute: typeof AdminMarketplacesRouteWithChildren
   AdminMetricsRoute: typeof AdminMetricsRoute
@@ -1571,10 +2089,18 @@ interface AdminRouteChildren {
   AdminNotificationsRoute: typeof AdminNotificationsRoute
   AdminOffersRoute: typeof AdminOffersRouteWithChildren
   AdminOpportunitiesRoute: typeof AdminOpportunitiesRoute
+  AdminPartnerAgreementsRoute: typeof AdminPartnerAgreementsRoute
+  AdminPartnerFinanceRoute: typeof AdminPartnerFinanceRoute
+  AdminPartnerFinanceHistoryRoute: typeof AdminPartnerFinanceHistoryRoute
+  AdminPartnerManagementRoute: typeof AdminPartnerManagementRoute
+  AdminPartnerPayoutsRoute: typeof AdminPartnerPayoutsRoute
+  AdminPartnerProductsRoute: typeof AdminPartnerProductsRoute
+  AdminPartnerSalesRoute: typeof AdminPartnerSalesRoute
   AdminProductsRoute: typeof AdminProductsRouteWithChildren
   AdminPublishingRoute: typeof AdminPublishingRoute
   AdminRecommendationsRoute: typeof AdminRecommendationsRoute
   AdminReferralsRoute: typeof AdminReferralsRoute
+  AdminSeasonalVisualRoute: typeof AdminSeasonalVisualRoute
   AdminSellerCenterRoute: typeof AdminSellerCenterRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminSocialChannelsRoute: typeof AdminSocialChannelsRoute
@@ -1602,10 +2128,17 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminChannelStrategyMatrixRoute: AdminChannelStrategyMatrixRoute,
   AdminCollectionsRoute: AdminCollectionsRoute,
+  AdminCommercialApprovalsRoute: AdminCommercialApprovalsRoute,
+  AdminCommercialProfilesRoute: AdminCommercialProfilesRoute,
+  AdminConsumerControlCenterRoute: AdminConsumerControlCenterRoute,
+  AdminConsumerExperienceAuditRoute: AdminConsumerExperienceAuditRoute,
+  AdminConsumerHomologationRoute: AdminConsumerHomologationRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminEcosystemGraphRoute: AdminEcosystemGraphRoute,
   AdminEngagementIntelligenceRoute: AdminEngagementIntelligenceRoute,
   AdminExperiencePopupRoute: AdminExperiencePopupRoute,
+  AdminFinanceMigrationReadinessRoute: AdminFinanceMigrationReadinessRoute,
+  AdminHubCatalogRoute: AdminHubCatalogRoute,
   AdminIntegrationsRoute: AdminIntegrationsRoute,
   AdminMarketplacesRoute: AdminMarketplacesRouteWithChildren,
   AdminMetricsRoute: AdminMetricsRoute,
@@ -1614,10 +2147,18 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminNotificationsRoute: AdminNotificationsRoute,
   AdminOffersRoute: AdminOffersRouteWithChildren,
   AdminOpportunitiesRoute: AdminOpportunitiesRoute,
+  AdminPartnerAgreementsRoute: AdminPartnerAgreementsRoute,
+  AdminPartnerFinanceRoute: AdminPartnerFinanceRoute,
+  AdminPartnerFinanceHistoryRoute: AdminPartnerFinanceHistoryRoute,
+  AdminPartnerManagementRoute: AdminPartnerManagementRoute,
+  AdminPartnerPayoutsRoute: AdminPartnerPayoutsRoute,
+  AdminPartnerProductsRoute: AdminPartnerProductsRoute,
+  AdminPartnerSalesRoute: AdminPartnerSalesRoute,
   AdminProductsRoute: AdminProductsRouteWithChildren,
   AdminPublishingRoute: AdminPublishingRoute,
   AdminRecommendationsRoute: AdminRecommendationsRoute,
   AdminReferralsRoute: AdminReferralsRoute,
+  AdminSeasonalVisualRoute: AdminSeasonalVisualRoute,
   AdminSellerCenterRoute: AdminSellerCenterRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminSocialChannelsRoute: AdminSocialChannelsRoute,
@@ -1642,13 +2183,16 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BridgeVideosRoute: BridgeVideosRoute,
   CategoriesRoute: CategoriesRoute,
+  CreatorsRoute: CreatorsRoute,
   DealsRoute: DealsRoute,
   FavoritesRoute: FavoritesRoute,
   FeedRoute: FeedRoute,
   HistoryRoute: HistoryRoute,
+  HubShopRoute: HubShopRoute,
   LeaderboardRoute: LeaderboardRoute,
   MyCouponsRoute: MyCouponsRoute,
   OffersRoute: OffersRoute,
+  OnboardingRoute: OnboardingRoute,
   ProductsRoute: ProductsRoute,
   ProfileRoute: ProfileRoute,
   RegisterRoute: RegisterRoute,
@@ -1656,12 +2200,20 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   TrendingRoute: TrendingRoute,
   VideosRoute: VideosRoute,
+  WholesaleRoute: WholesaleRoute,
   ApiScheduledPublishingRoute: ApiScheduledPublishingRoute,
   BundleSlugRoute: BundleSlugRoute,
   CategorySlugRoute: CategorySlugRoute,
   CollectionsSlugRoute: CollectionsSlugRoute,
+  CreatorStoreCodeRoute: CreatorStoreCodeRoute,
   DevSocialProofPreviewRoute: DevSocialProofPreviewRoute,
+  HubProductProductIdRoute: HubProductProductIdRoute,
+  LojaStoreCodeRoute: LojaStoreCodeRoute,
+  PartnerNotificationsRoute: PartnerNotificationsRoute,
+  PartnerPortalRoute: PartnerPortalRoute,
+  PartnerStatementRoute: PartnerStatementRoute,
   ProductSlugRoute: ProductSlugRoute,
+  RCodeRoute: RCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
