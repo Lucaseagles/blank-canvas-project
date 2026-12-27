@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../../supabase/migrations/20261226120000_rubi_consumer_search_history_delete_policy.sql", import.meta.url), "utf8");
-const search = readFileSync(new URL("../routes/search.tsx", import.meta.url), "utf8");
+const search = readFileSync(new URL("../routes/search.lazy.tsx", import.meta.url), "utf8");
 
 test("search history deletion is limited to the authenticated owner", () => {
   assert.match(migration, /ALTER TABLE public\.search_history ENABLE ROW LEVEL SECURITY/);
