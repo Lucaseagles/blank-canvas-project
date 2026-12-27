@@ -8,42 +8,42 @@ const recentInterest = readFileSync(new URL("../routes/trending.tsx", import.met
 test("consumer search keeps catalogs separate and reports the combined successful result count", () => {
   assert.match(search, /aria-label="Resultados da RUBI Store"/);
   assert.match(search, /filteredMarketplace\.length \+ filteredHub\.length/);
-  assert.match(search, /Marketplace: \{products\.length\}/);
+  assert.match(search, /Marketplace: \{filteredMarketplace\.length\} · RUBI Store: \{filteredHub\.length\}/);
   assert.match(search, /Nenhum produto encontrado para/);
   assert.match(search, /placeholder="Buscar produtos e ofertas/);
   assert.match(search, /aria-label="Buscar produtos e ofertas"/);
   assert.match(search, /aria-label="Preço mínimo"/);
   assert.match(search, /aria-label="Preço máximo"/);
   assert.match(search, /aria-label="Ordenar resultados"/);
-  assert.match(search, /queryKey: \['search-hub-catalog'\]/);
+  assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
   assert.match(search, /queryFn: \(\) => getHubCatalog\(\)/);
-  assert.match(search, /const hubProducts = useMemo\(\(\) =>/);
+  assert.match(search, /const filteredHub = React\.useMemo\(\(\) =>/);
   assert.match(search, /hubCatalog\.filter\(/);
   assert.doesNotMatch(search, /placeholder="Buscar produtos, marcas/);
 });
 
-test("consumer search exposes only evidence-backed sorting and an independent Store retry state", () => {
+test("consumer search exposes only evidence-backed sorting and independent catalog retry actions", () => {
   assert.doesNotMatch(search, /value="newest">Mais recentes/);
   assert.doesNotMatch(search, /Date\.parse\(b\.created_at/);
   assert.doesNotMatch(search, /value="popular">Popularidade/);
-  assert.match(search, /hubProductsError \? <div role="alert"/);
-  assert.match(search, /refetchHubProducts\(\)/);
+  assert.match(search, /isError: hubError, refetch: refetchHub/);
+  assert.match(search, /source !== "marketplace" && <Button[^>]*onClick=\{\(\) => void refetchHub\(\)\}/);
+  assert.match(search, /source !== "rubi_store" && <Button[^>]*onClick=\{\(\) => void refetchMarketplace\(\)\}/);
 });
 
 test("consumer can filter catalog origin without merging Marketplace and RUBI Store", () => {
   assert.match(search, /aria-label="Filtrar por origem do catálogo"/);
   assert.match(search, /option value="marketplace">Marketplace/);
   assert.match(search, /option value="rubi_store">RUBI Store/);
-  assert.match(search, /if \(source === 'marketplace'\) return \[\]/);
-  assert.match(search, /if \(source === 'rubi_store'\) return \[\]/);
-  assert.match(search, /visibleProducts = products\.slice\(0, visibleResultLimit\)/);
-  assert.match(search, /visibleHubProducts = hubProducts\.slice\(0, visibleResultLimit\)/);
+  assert.match(search, /if \(source === "marketplace"\) return \[\]/);
+  assert.match(search, /enabled: open && term\.length >= 2 && source !== "rubi_store"/);
+  assert.match(search, /enabled: open && term\.length >= 2 && source !== "marketplace"/);
+  assert.match(search, /visibleMarketplace = filteredMarketplace\.slice\(0, visibleLimit\)/);
+  assert.match(search, /visibleHub = filteredHub\.slice\(0, visibleLimit\)/);
   assert.match(search, /Mostrar mais produtos do Marketplace/);
   assert.match(search, /Mostrar mais ofertas da RUBI Store/);
-  assert.match(search, /setVisibleResultLimit\(20\)/);
-  assert.match(search, /setSource\('all'\)/);
-  assert.match(search, /source !== 'rubi_store'/);
-  assert.match(search, /source === 'rubi_store'/);
+  assert.match(search, /setVisibleLimit\(20\)/);
+  assert.match(search, /setSource\("all"\)/);
   assert.match(search, /Nenhum produto encontrado para/);
 });
 
