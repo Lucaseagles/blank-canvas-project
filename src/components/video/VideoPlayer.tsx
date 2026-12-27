@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Play, Pause, Volume2, VolumeX, Maximize } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -36,6 +36,7 @@ export function VideoPlayer({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [started, setStarted] = useState(false);
   const [completed, setCompleted] = useState(false);
   const watchCoverageRef = useRef(newRubiVideoWatchCoverage(0));
@@ -66,8 +67,13 @@ export function VideoPlayer({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    const prefersReducedMotion = typeof window !== "undefined"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (isVisible && autoPlay) {
+    if (isVisible && autoPlay && !prefersReducedMotion) {
+      document.querySelectorAll("video").forEach((candidate) => {
+        if (candidate !== video) candidate.pause();
+      });
       video.play().catch(() => {
         setIsPlaying(false);
       });
@@ -78,15 +84,42 @@ export function VideoPlayer({
     }
   }, [isVisible, autoPlay]);
 
+  useEffect(() => {
+    const syncFullscreenState = () => {
+      setIsFullscreen(document.fullscreenElement === containerRef.current);
+    };
+    document.addEventListener("fullscreenchange", syncFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreenState);
+  }, []);
+
   const togglePlay = () => {
     const video = videoRef.current;
     if (!video) return;
     if (isPlaying) {
       video.pause();
     } else {
-      video.play();
+      document.querySelectorAll("video").forEach((candidate) => {
+        if (candidate !== video) candidate.pause();
+      });
+      void video.play().catch(() => setIsPlaying(false));
     }
     setIsPlaying(!isPlaying);
+  };
+
+  const toggleFullscreen = async (event: React.MouseEvent) => {
+    event.stopPropagation();
+    const container = containerRef.current;
+    if (!container) return;
+    try {
+      if (document.fullscreenElement === container) {
+        await document.exitFullscreen();
+      } else if (!document.fullscreenElement) {
+        await container.requestFullscreen();
+      }
+    } catch {
+      const video = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+      video?.webkitEnterFullscreen?.();
+    }
   };
 
   const toggleMute = (e: React.MouseEvent) => {
@@ -183,12 +216,16 @@ export function VideoPlayer({
             </Button>
           </div>
 
-          <Button 
-            variant="ghost" 
-            size="icon" 
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={isFullscreen ? "Sair da tela cheia" : "Abrir tela cheia"}
+            aria-pressed={isFullscreen}
+            onClick={toggleFullscreen}
             className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white pointer-events-auto"
           >
-            <Maximize className="w-5 h-5" />
+            {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
           </Button>
         </div>
 
