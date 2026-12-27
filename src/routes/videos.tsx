@@ -21,7 +21,7 @@ const marketplaceProductForVideo = (video: any) =>
 const hubProductForVideo = (video: any) =>
   video.video_products?.find((entry: any) => entry.source_kind === "hub_product")?.hub_products ?? null;
 
-const publicVideoMemoryCache: { videos: any[]; savedAt: number } | null = null;
+let publicVideoMemoryCache: { videos: any[]; savedAt: number } | null = null;
 const PUBLIC_VIDEO_CACHE_TTL_MS = 30_000;
 
 export const Route = createFileRoute("/videos")({
@@ -66,7 +66,7 @@ function VideoFeedPage() {
         const data = await fetchVideos({ data: { status: "published", limit: 20, includeScheduled: false } });
         if (!mounted) return;
         setVideos(data || []);
-        (publicVideoMemoryCache as any) = { videos: data || [], savedAt: Date.now() };
+        publicVideoMemoryCache = { videos: data || [], savedAt: Date.now() };
         publicVideosLoaded = true;
         setLoadError(null);
         setIsLoading(false);
