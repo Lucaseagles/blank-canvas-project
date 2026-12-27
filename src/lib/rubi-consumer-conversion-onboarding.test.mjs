@@ -79,17 +79,16 @@ test("product cards show savings only when the reference price is valid and neve
 });
 
 test("search suggestions isolate private history by authenticated user and refresh on session changes", () => {
- const search = read("../routes/search.lazy.tsx");
- assert.match(search, /queryKey: \['search-suggestions', authReady, userId, suggestionQuery\]/);
- assert.match(search, /enabled: suggestionQuery\.trim\(\)\.length >= 2/);
- assert.match(search, /setTimeout\(\(\) => setSuggestionQuery\(query\), 250\)/);
+ const search = read("../components/search/InstantSearch.tsx");
+ assert.match(search, /queryKey: \["instant-search-suggestions", authReady, userId, normalizeSearch\(term\)\]/);
+ assert.match(search, /enabled: open && term\.length >= 2/);
+ assert.match(search, /setTimeout\(\(\) => setTerm\(input\.trim\(\)\), 180\)/);
  assert.match(search, /authReady && userId/);
  assert.match(search, /onAuthStateChange/);
  assert.match(search, /setUserId\(session\?\.user\.id \?\? null\)/);
- assert.match(search, /eq\('user_id', userId\)/);
- assert.doesNotMatch(search, /queryKey: \['search-suggestions', query\]/);
-  assert.match(search, /queryKey: \['search-hub-catalog'\]/);
-  assert.match(search, /queryKey: \['search', activeQuery, source\]/);
-  assert.match(search, /const products = useMemo\(\(\) =>/);
-  assert.match(search, /staleTime: 60_000, gcTime: 5 \* 60_000/);
+ assert.match(search, /eq\("user_id", userId\)/);
+ assert.doesNotMatch(search, /queryKey: \["instant-search-suggestions", term\]/);
+ assert.match(search, /queryKey: \["instant-consumer-search", term\]/);
+ assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
+ assert.match(search, /const marketplaceProducts = useMemo\(\(\) =>/);
 });
