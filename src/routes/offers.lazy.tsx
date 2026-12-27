@@ -6,12 +6,12 @@ import { ProductCard, type ProductCardProps } from "@/components/product/Product
 import { supabase } from "@/integrations/supabase/client";
 
 type OfferGroup = { id: string; is_featured_on_hub: boolean; featured_priority: number | null; featured_starts_at: string | null; featured_ends_at: string | null };
-type ProductRow = { id: string; slug: string | null; title: string; current_price: number | null; previous_price: number | null; discount_percentage: number | null; image_url: string | null; marketplace_id: string | null; category_id: string | null; rating: number | null; review_count: number | null; offer_score: number | null };
+type ProductRow = { id: string; slug: string | null; title: string; current_price: number | null; previous_price: number | null; discount: number | null; images: string[] | null; marketplace_id: string | null; category_id: string | null; rating: number | null; review_count: number | null; offer_score: number | null; marketplaces?: { name: string } | null };
 
 export const Route = createLazyFileRoute("/offers")({ component: OffersPage });
 
 function mapProduct(p: ProductRow, marketplace = "Marketplace"): ProductCardProps {
-  return { id: p.id, slug: p.slug ?? p.id, categoryId: p.category_id, title: p.title, price: p.current_price ?? 0, previousPrice: p.previous_price, discount: p.discount_percentage, image: p.image_url ?? "", marketplace, rating: p.rating, reviewCount: p.review_count ?? 0, offerScore: p.offer_score ?? 0 } as ProductCardProps;
+  return { id: p.id, slug: p.slug ?? p.id, categoryId: p.category_id, title: p.title, price: p.current_price ?? 0, previousPrice: p.previous_price, discount: p.discount, image: p.images?.[0] ?? "", marketplace: p.marketplaces?.name ?? marketplace, rating: p.rating, reviewCount: p.review_count ?? 0, offerScore: p.offer_score ?? 0 } as ProductCardProps;
 }
 
 function OfferSection({ icon, title, products, trailing }: { icon: ReactNode; title: string; products: ProductCardProps[]; trailing?: ReactNode }) {
@@ -28,7 +28,7 @@ function OffersPage() {
       const now = Date.now();
       const groupIds = ((groups as OfferGroup[]) ?? []).filter((g) => (!g.featured_starts_at || Date.parse(g.featured_starts_at) <= now) && (!g.featured_ends_at || Date.parse(g.featured_ends_at) >= now)).map((g) => g.id);
       if (!groupIds.length) return [];
-      const { data, error: productsError } = await client.from("products").select("id, slug, title, current_price, previous_price, discount_percentage, image_url, marketplace_id, category_id, rating, review_count, offer_score").in("status", ["active", "published"]).in("offer_group_id", groupIds).limit(100);
+      const { data, error: productsError } = await client.from("products").select("id, slug, title, current_price, previous_price, discount, images, marketplace_id, category_id, rating, review_count, offer_score, marketplaces(name)").in("status", ["active", "published"]).in("offer_group_id", groupIds).limit(100);
       if (productsError) throw productsError;
       return ((data as ProductRow[]) ?? []).map((p) => mapProduct(p));
     },
