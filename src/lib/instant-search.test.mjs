@@ -51,3 +51,20 @@ test("typing remains debounced and results stay in the same panel", () => {
   assert.match(instantSearch, /enabled: open && term\.length >= 2/);
   assert.doesNotMatch(instantSearch, /Abrir busca completa e filtros/);
 });
+
+test("the empty search state is a marketplace-style discovery hub, not a second search page", () => {
+  for (const feature of [
+    "Explore e descubra",
+    "Explore por categoria",
+    "Ofertas e achadinhos",
+    "Vídeos de descobertas",
+    "RUBI Store",
+    "Ver todas as categorias",
+    "categories.slice(0, 8)",
+    'to="/deals"',
+    'to="/videos"',
+    'to="/hub-shop"',
+  ]) assert.ok(instantSearch.includes(feature), `missing discovery feature: ${feature}`);
+  assert.doesNotMatch(instantSearch, /ConsumerDemoShelf/);
+  assert.match(instantSearch, /setCategory\(item\.id\); submitSearch\(item\.name\)/);
+});
