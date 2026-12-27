@@ -19,7 +19,7 @@ test("consumer search keeps catalogs separate and reports the combined successfu
   assert.match(search, /queryFn: \(\) => getHubCatalog\(\)/);
   assert.match(search, /const filteredHub = React\.useMemo\(\(\) =>/);
   assert.match(search, /hubCatalog\.filter\(/);
-  assert.doesNotMatch(search, /placeholder="Buscar produtos, marcas/);
+  assert.match(search, /placeholder="Buscar produtos, marcas e ofertas\.\.\."\s+readOnly\s+onFocus=\{openSearch\}/);
 });
 
 test("consumer search exposes only evidence-backed sorting and independent catalog retry actions", () => {
