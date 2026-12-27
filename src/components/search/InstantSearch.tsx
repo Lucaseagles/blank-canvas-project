@@ -7,6 +7,7 @@ import { getRetailHubCatalog } from "@/lib/hub-catalog.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/analytics";
 import { ProductCard } from "@/components/product/ProductCard";
+import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -100,7 +101,6 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
   const [historyMessage, setHistoryMessage] = React.useState("");
   const [historyError, setHistoryError] = React.useState("");
   const [pendingHistoryTerm, setPendingHistoryTerm] = React.useState<string | null>(null);
-  const [lastSavedTerm, setLastSavedTerm] = React.useState("");
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -161,9 +161,9 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
   });
 
   const { data: suggestions = [], isError: suggestionsError, refetch: refetchSuggestions } = useQuery<string[]>({
-    queryKey: ["instant-search-suggestions", authReady, userId, normalizeSearch(input)],
+    queryKey: ["instant-search-suggestions", authReady, userId, normalizeSearch(term)],
     queryFn: async () => {
-      const q = normalizeSearch(input);
+      const q = normalizeSearch(term);
       if (q.length < 2) return [];
       const db = supabase as any;
       const historyPromise = authReady && userId
@@ -183,7 +183,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
         ...(catalog || []).map((item) => item.title).filter(Boolean),
       ])).slice(0, 8);
     },
-    enabled: open && input.trim().length >= 2,
+    enabled: open && term.length >= 2,
     staleTime: 30_000,
     gcTime: 2 * 60_000,
   });
@@ -200,7 +200,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
       if (!rows) {
         const fallback = await supabase
           .from("products")
-          .select("id,slug,category_id,title,current_price,price,previous_price,discount,images,marketplaces(name),video_products(id),rating,review_count,affiliate_url")
+          .select("id,slug,category_id,title,current_price,previous_price,discount,images,marketplaces(name),video_products(id),rating,review_count,affiliate_url")
           .not("status", "in", "(inactive,archived,deleted)")
           .ilike("title", `%${term}%`)
           .limit(100);
@@ -263,10 +263,9 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
   };
 
   React.useEffect(() => {
-    if (!pendingHistoryTerm || pendingHistoryTerm !== term || loading || failed || lastSavedTerm === pendingHistoryTerm) return;
+    if (!pendingHistoryTerm || pendingHistoryTerm !== term || loading || failed) return;
     const submittedTerm = pendingHistoryTerm;
     setPendingHistoryTerm(null);
-    setLastSavedTerm(submittedTerm);
     const resultCount = filteredMarketplace.length + filteredHub.length;
     void trackEvent("SEARCH", { term: submittedTerm, query: submittedTerm, result_count: resultCount });
     if (authReady && userId) {
@@ -280,7 +279,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
         else void refetchSuggestions();
       });
     }
-  }, [pendingHistoryTerm, term, loading, failed, lastSavedTerm, filteredMarketplace.length, filteredHub.length, authReady, userId, refetchSuggestions]);
+  }, [pendingHistoryTerm, term, loading, failed, filteredMarketplace.length, filteredHub.length, authReady, userId, refetchSuggestions]);
 
   const clearSearchHistory = async () => {
     if (!userId || isClearingHistory) return;
@@ -288,7 +287,8 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
     setHistoryMessage("");
     setHistoryError("");
     try {
-      const { error } = await supabase.from("search_history").delete().eq("user_id", userId);
+      const db = supabase as any;
+      const { error } = await db.from("search_history").delete().eq("user_id", userId);
       if (error) throw error;
       await refetchSuggestions();
       setHistoryMessage("Histórico de buscas limpo. Sugestões do catálogo continuam disponíveis.");
@@ -480,6 +480,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
               ) : (
                 <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhum produto encontrado para “{term}”. Experimente outro termo ou ajuste os filtros.</div>
               )}
+              <div className="mt-8"><ConsumerDemoShelf area="search" /></div>
             </div>
           </div>
         </DialogContent>
