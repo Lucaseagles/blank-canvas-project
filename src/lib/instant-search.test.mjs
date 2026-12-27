@@ -16,6 +16,8 @@ test("instant search focuses the input when opened and keeps results in the pane
   assert.match(instantSearch, /Busca instantânea/);
   assert.match(instantSearch, /Digite para ver sugestões e produtos sem sair da tela/);
   assert.match(instantSearch, /instant-consumer-search/);
+  assert.match(instantSearch, /instant-rubi-store-search/);
+  assert.match(instantSearch, /Resultados da RUBI Store/);
   assert.match(instantSearch, /<Link key=\{product\.id\} to="\/product\/\$slug"/);
 });
 
