@@ -28,6 +28,10 @@ for (const viewport of viewports) {
           await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
         }
         await expect(page.locator("body")).toBeVisible();
+        if (viewport.name === "mobile") {
+          const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+          expect(hasHorizontalOverflow, `${route.id} must not overflow horizontally on mobile`).toBe(false);
+        }
         await page.waitForTimeout(500);
         const metrics = await page.evaluate(() => {
           const resources = performance.getEntriesByType("resource");
@@ -65,6 +69,7 @@ for (const viewport of viewports) {
     test("Categorias mantém ativação acessível por teclado", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
+      await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
       const sort = page.getByRole("button", { name: /Mais produtos/ });
       await sort.focus();
       await expect(sort).toBeFocused();
