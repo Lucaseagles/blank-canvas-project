@@ -14,7 +14,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { AggregatedSocialProof } from "@/components/AggregatedSocialProof";
 
 export interface ProductCardProps {
-  id: string; slug: string; categoryId?: string | null | undefined; title?: string; price?: number;
+  id: string; slug: string; categoryId?: string | null | undefined; title?: string; price?: number | null | undefined;
   previousPrice?: number | null | undefined; discount?: number | null | undefined; image?: string;
   marketplace?: string; rating?: number | null | undefined; reviewCount?: number | null | undefined;
   affiliateUrl?: string | null; isLoading?: boolean; hasVideo?: boolean; isBestOffer?: boolean;
