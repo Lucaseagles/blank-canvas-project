@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import "@/category-filter-premium.css";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, Grid3X3, Search, Sparkles, X } from "lucide-react";
 import { CategoryCard } from "./CategoryCard";
