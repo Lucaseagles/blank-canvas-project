@@ -49,48 +49,61 @@ function VideoFeedPage() {
   useEffect(() => {
     let mounted = true;
     const load = async () => {
+      // Start session lookup alongside the public video request, but never make
+      // the public feed wait for profile and saved-video personalization.
+      const userPromise = supabase.auth.getUser();
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        const data = await fetchVideos({ data: { status: 'published', limit: 20, includeScheduled: false } });
+        const data = await fetchVideos({ data: { status: "published", limit: 20, includeScheduled: false } });
+        if (!mounted) return;
+        setVideos(data || []);
+        setLoadError(null);
+        setIsLoading(false);
+
+        const { data: { user }, error: userError } = await userPromise;
+        if (userError) throw userError;
         if (!mounted) return;
         setUserId(user?.id || null);
-        setVideos(data || []);
-        if (user?.id) {
-          const db = supabase as any;
-          const { data: consumerProfile, error: profileError } = await db
-            .from("commercial_profiles")
-            .select("id")
-            .eq("user_id", user.id)
-            .eq("audience", "consumer")
-            .maybeSingle();
-          if (profileError) throw profileError;
-          if (consumerProfile) {
-            setIsConsumer(true);
-            const { data: saved, error: savedError } = await db
-              .from("rubi_saved_videos")
-              .select("video_id")
-              .eq("user_id", user.id);
-            if (savedError) throw savedError;
-            if (mounted) setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
-          } else {
-            setIsConsumer(false);
-            setSavedVideoIds(new Set());
-          }
-        } else {
+        if (!user?.id) {
           setIsConsumer(false);
           setSavedVideoIds(new Set());
+          return;
         }
+
+        const db = supabase as any;
+        const { data: consumerProfile, error: profileError } = await db
+          .from("commercial_profiles")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("audience", "consumer")
+          .maybeSingle();
+        if (profileError) throw profileError;
+        if (!mounted) return;
+        setIsConsumer(Boolean(consumerProfile));
+        if (!consumerProfile) {
+          setSavedVideoIds(new Set());
+          return;
+        }
+
+        const { data: saved, error: savedError } = await db
+          .from("rubi_saved_videos")
+          .select("video_id")
+          .eq("user_id", user.id);
+        if (savedError) throw savedError;
+        if (mounted) setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
       } catch (error) {
         console.error("Video feed load error:", error);
-        if (mounted) {
-          setVideos([]);
+        if (!mounted) return;
+        // A profile/saved-state failure must not erase videos already loaded.
+        if (videos.length === 0) {
           setLoadError(error instanceof Error ? error.message : "Não foi possível carregar os vídeos.");
+        } else {
+          console.warn("Video personalization could not be loaded; public videos remain available.");
         }
       } finally {
         if (mounted) setIsLoading(false);
       }
     };
-    load();
+    void load();
     return () => { mounted = false; };
   }, [fetchVideos]);
 
