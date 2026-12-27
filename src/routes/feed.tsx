@@ -39,6 +39,7 @@ function FeedPage() {
       const nextUserId = session?.user.id ?? null;
       const ticket = coordinator.begin(nextUserId);
       setUserId(nextUserId);
+      if (!nextUserId && ticket.identityChanged) feedMemoryCache.clear();
 
       // Clear consumer data only when the authenticated identity changes.
       // Token refreshes and same-user updates refetch without flashing an empty Feed.
