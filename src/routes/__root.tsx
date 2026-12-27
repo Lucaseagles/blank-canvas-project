@@ -1,20 +1,18 @@
 import { createRootRoute, Outlet, Scripts, HeadContent, useRouter } from "@tanstack/react-router";
 import * as React from "react";
+
+const SocialProofPopup = React.lazy(() => import("@/components/SocialProofPopup").then((module) => ({ default: module.SocialProofPopup })));
+const PopupEngine = React.lazy(() => import("@/components/PopupEngine").then((module) => ({ default: module.PopupEngine })));
+const PopupTimingController = React.lazy(() => import("@/components/PopupTimingController").then((module) => ({ default: module.PopupTimingController })));
+const SupportFloatingBubble = React.lazy(() => import("@/components/support/SupportFloatingBubble").then((module) => ({ default: module.SupportFloatingBubble })));
 import { Toaster } from "@/components/ui/sonner";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
-import { SocialProofPopup } from "@/components/SocialProofPopup";
-import { PopupEngine } from "@/components/PopupEngine";
-import { PopupTimingController } from "@/components/PopupTimingController";
-import { SupportFloatingBubble } from "@/components/support/SupportFloatingBubble";
 import { PremiumError } from "@/components/ui/PremiumError";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import "@/styles.css";
-import "@/category-filter-premium.css";
-import "@/components/support/SupportFloatingBubble.css";
-import "@/admin/admin-premium.css";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -49,6 +47,12 @@ export const Route = createRootRoute({
 function RootComponent() {
   const router = useRouter();
   const queryClient = (router.options.context as any).queryClient;
+  const [deferredChromeReady, setDeferredChromeReady] = React.useState(false);
+
+  React.useEffect(() => {
+    const timeout = window.setTimeout(() => setDeferredChromeReady(true), 1200);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   React.useEffect(() => {
     const observer = new IntersectionObserver(
@@ -108,10 +112,14 @@ function RootComponent() {
           </main>
           <Footer />
           <BottomNav />
-          <PopupTimingController />
-          <SocialProofPopup />
-          <PopupEngine />
-          <SupportFloatingBubble />
+          {deferredChromeReady && (
+            <React.Suspense fallback={null}>
+              <PopupTimingController />
+              <SocialProofPopup />
+              <PopupEngine />
+              <SupportFloatingBubble />
+            </React.Suspense>
+          )}
           <Toaster />
           <Scripts />
         </body>
