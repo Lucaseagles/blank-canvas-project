@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "@/category-filter-premium.css";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownWideNarrow, Grid3X3, Search, Sparkles, X } from "lucide-react";
@@ -8,6 +8,8 @@ import { getMainCategories, type Category } from "@/lib/supabase/categories";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
 export function CategoriesPage() {
+  const [hydratedAtMs, setHydratedAtMs] = useState<number | null>(null);
+  useEffect(() => { setHydratedAtMs(Math.round(performance.now())); }, []);
   const { data: categories = [], isLoading: loading, error, refetch } = useQuery({
     queryKey: ["main-categories"],
     queryFn: getMainCategories,
@@ -26,7 +28,7 @@ export function CategoriesPage() {
   const clearFilters = () => { setSearch(""); setMostProductsFirst(false); setWithProductsOnly(false); };
 
   return (
-    <main className="container mx-auto max-w-7xl px-4 py-12 md:py-16">
+    <main data-rubi-hydrated={hydratedAtMs === null ? "false" : "true"} data-rubi-hydration-ms={hydratedAtMs ?? undefined} className="container mx-auto max-w-7xl px-4 py-12 md:py-16">
       <header className="relative mb-8 overflow-hidden rounded-[2rem] border border-border/60 bg-card/60 p-6 shadow-elevation-1 backdrop-blur-xl md:p-8">
         <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
