@@ -3,6 +3,7 @@ import {useServerFn} from "@tanstack/react-start";
 import {Link} from "@tanstack/react-router";
 import {ArrowRight,PlayCircle} from "lucide-react";
 import {getRubiStorefrontStories} from "@/lib/rubi-storefront-stories.functions";
+import {VideoPlayback} from "@/components/video/VideoPlayback";
 const brl=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 export function RubiStorefrontStories(){
  const load=useServerFn(getRubiStorefrontStories);
@@ -15,7 +16,7 @@ export function RubiStorefrontStories(){
   <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 sm:gap-5">
    {query.data.map(story=><article key={story.id} className="w-[min(76vw,280px)] shrink-0 snap-start overflow-hidden rounded-[1.5rem] border bg-card shadow-sm sm:w-[280px]">
     <div className="relative aspect-[9/12] bg-slate-950">
-     <video controls playsInline preload="none" poster={story.posterUrl??undefined} src={story.videoUrl} aria-label={story.title} className="h-full w-full object-contain"/>
+     <VideoPlayback src={story.videoUrl} poster={story.posterUrl} title={story.title} className="h-full w-full rounded-none border-0 shadow-none"/>
     </div>
     <div className="flex min-h-44 flex-col gap-2 p-4"><h3 className="line-clamp-2 text-base font-black">{story.title}</h3><p className="line-clamp-1 text-xs text-muted-foreground">{story.productTitle}</p><p className="mt-auto text-lg font-black">{brl(story.retailPrice)}</p><Link to="/hub-product/$productId" params={{productId:story.productId}} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground">Conhecer produto <ArrowRight className="h-4 w-4"/></Link></div>
    </article>)}
