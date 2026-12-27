@@ -9,9 +9,9 @@ const money = (value: number) => value.toLocaleString("pt-BR", { style: "currenc
 function seasonalPalette(slug: string) {
   const key = slug.toLowerCase();
   if (key.includes("natal") || key.includes("christmas")) return {
-    shell: "from-[#173b32] via-[#1f4b3d] to-[#6e263d]",
-    accent: "text-[#f8df9b]",
-    chip: "border-[#f8df9b]/35 bg-[#f8df9b]/10 text-[#fff0c4]",
+    shell: "from-[#071426] via-[#12365c] to-[#1b4d78]",
+    accent: "text-[#f4d58a]",
+    chip: "border-[#d8e7f7]/35 bg-[#d8e7f7]/10 text-[#e8f3ff]",
   };
   if (key.includes("carnaval") || key.includes("carnival")) return {
     shell: "from-[#43206e] via-[#9a286e] to-[#e46b42]",
