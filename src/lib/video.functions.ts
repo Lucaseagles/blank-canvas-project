@@ -16,6 +16,15 @@ const VIDEO_SIGNED_URL_SECONDS = 60 * 60 * 6;
 const VIDEO_MIME_TYPES = ["video/mp4", "video/webm"] as const;
 
 const videoSelect = `*, categories(name, slug), video_products(source_kind, product_id, hub_product_id, position, products(id, title, current_price, slug, images, affiliate_url, category_id, status), hub_products(id, title, retail_price, checkout_url, image_url, active, checkout_verified, supplier_id, hub_suppliers(active)))`;
+const legacyVideoSelect = `*, categories(name, slug), video_products(position, product_id, products(id, title, current_price, slug, images, affiliate_url, category_id, status))`;
+
+function isMissingMulticatalogVideoColumn(error: unknown): boolean {
+  const message = error && typeof error === "object" && "message" in error
+    ? String((error as { message?: unknown }).message ?? "")
+    : String(error ?? "");
+  return /(?:source_kind|hub_product_id)/i.test(message)
+    && /(?:column|schema cache|could not find|does not exist)/i.test(message);
+}
 
 export const getVideos = createServerFn({ method: "GET" })
   .validator((data: unknown) => z.object({ status: z.enum(["published", "draft", "archived"]).optional(), categoryId: z.string().uuid().optional(), campaignId: z.string().uuid().optional(), limit: z.number().int().min(1).max(100).optional().default(20), includeScheduled: z.boolean().optional().default(false) }).parse(data))
@@ -24,13 +33,31 @@ export const getVideos = createServerFn({ method: "GET" })
     if (includeScheduled) throw new Error("Scheduled videos are not available through the public feed");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
-    let query = db.from("videos").select(videoSelect).eq("status", "published");
-    if (categoryId) query = query.eq("category_id", categoryId);
-    if (campaignId) query = query.eq("campaign_id", campaignId);
-    query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
-    const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
-    if (error) throw error;
-    const nativeVideos = await Promise.all((data ?? []).map(async (video: any) => {
+    const fetchNativeVideos = async (select: string) => {
+      let query = db.from("videos").select(select).eq("status", "published");
+      if (categoryId) query = query.eq("category_id", categoryId);
+      if (campaignId) query = query.eq("campaign_id", campaignId);
+      query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
+      return query.order("created_at", { ascending: false }).limit(limit);
+    };
+    let nativeResult = await fetchNativeVideos(videoSelect);
+    let usingLegacyMarketplaceCatalog = false;
+    if (nativeResult.error && isMissingMulticatalogVideoColumn(nativeResult.error)) {
+      nativeResult = await fetchNativeVideos(legacyVideoSelect);
+      usingLegacyMarketplaceCatalog = true;
+    }
+    if (nativeResult.error) throw nativeResult.error;
+    const nativeRows = (nativeResult.data ?? []).map((video: any) => usingLegacyMarketplaceCatalog
+      ? {
+          ...video,
+          video_products: (video.video_products ?? []).map((entry: any) => ({
+            ...entry,
+            source_kind: "marketplace_product",
+            hub_products: null,
+          })),
+        }
+      : video);
+    const nativeVideos = await Promise.all(nativeRows.map(async (video: any) => {
       const playbackUrl = video.storage_path
         ? await supabaseAdmin.storage.from(VIDEO_BUCKET).createSignedUrl(video.storage_path, VIDEO_SIGNED_URL_SECONDS)
         : null;
@@ -102,7 +129,10 @@ export const getHubProductVideos = createServerFn({ method: "GET" })
       .or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`, { referencedTable: "videos" })
       .order("position", { ascending: true })
       .limit(data.limit);
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (isMissingMulticatalogVideoColumn(error)) return [];
+      throw new Error(error.message);
+    }
     return await Promise.all((rows ?? []).map(async (row: any) => {
       const video = Array.isArray(row.videos) ? row.videos[0] : row.videos;
       if (!video) return null;
