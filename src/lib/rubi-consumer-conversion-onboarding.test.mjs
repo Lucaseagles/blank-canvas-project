@@ -88,4 +88,8 @@ test("search suggestions isolate private history by authenticated user and refre
  assert.match(search, /setUserId\(session\?\.user\.id \?\? null\)/);
  assert.match(search, /eq\('user_id', userId\)/);
  assert.doesNotMatch(search, /queryKey: \['search-suggestions', query\]/);
+  assert.match(search, /queryKey: \['search-hub-catalog'\]/);
+  assert.match(search, /queryKey: \['search', activeQuery, source\]/);
+  assert.match(search, /const products = useMemo\(\(\) =>/);
+  assert.match(search, /staleTime: 60_000, gcTime: 5 \* 60_000/);
 });
