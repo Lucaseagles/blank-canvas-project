@@ -116,6 +116,10 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (error) throw error;
       const nextResults = (data ?? []) as any[];
       const nextTotalResults = count ?? 0;
+      if (filterResultsCache.size >= 40 && !filterResultsCache.has(cacheKey)) {
+        const oldestKey = filterResultsCache.keys().next().value;
+        if (oldestKey) filterResultsCache.delete(oldestKey);
+      }
       filterResultsCache.set(cacheKey, { results: nextResults, totalResults: nextTotalResults, savedAt: Date.now() });
       setResults(nextResults);
       setTotalResults(nextTotalResults);
