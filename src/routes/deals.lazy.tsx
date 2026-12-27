@@ -12,16 +12,18 @@ export const Route = createLazyFileRoute("/deals")({ component: DealsPage });
 function DealsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['deals'],
-    staleTime: 30_000,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
     gcTime: 5 * 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
-        .select('*, marketplaces(name), video_products(id)')
+        .select('id,slug,title,current_price,previous_price,discount,images,marketplaces(name),video_products(id),rating,review_count,affiliate_url,is_best_offer,offer_score')
 
         .eq('status', 'active')
         .gt('discount', 0)
-        .order('discount', { ascending: false });
+        .order('discount', { ascending: false })
+        .limit(40);
       
       if (error) throw error;
       
