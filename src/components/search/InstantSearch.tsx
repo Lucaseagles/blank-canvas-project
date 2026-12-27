@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type SearchProduct = {
+type SearchProductRow = {
   id: string;
   slug?: string | null;
   category_id?: string | null;
@@ -24,30 +24,50 @@ type SearchProduct = {
   current_price?: number | null;
   price?: number | null;
   previous_price?: number | null;
-  discount?: number | null;
   images?: string[] | null;
   image?: string | null;
   marketplaces?: { name?: string | null } | null;
   rating?: number | null;
   review_count?: number | null;
-  affiliate_url?: string | null;
   video_products?: unknown[] | null;
 };
 
-function mapSearchProduct(product: SearchProduct): SearchProduct {
+type SearchResult = {
+  id: string;
+  slug: string;
+  title: string;
+  price?: number;
+  previousPrice?: number | null;
+  image: string;
+  marketplace: string;
+  rating?: number | null;
+  reviewCount?: number | null;
+  hasVideo: boolean;
+};
+
+type HubProduct = {
+  id: string;
+  title: string;
+  image_url: string | null;
+  retail_price: number;
+  category: string | null;
+  description?: string | null;
+};
+
+const normalizeSearch = (value: string) =>
+  value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function mapSearchProduct(product: SearchProductRow): SearchResult {
   return {
     id: product.id,
     slug: product.slug || product.id,
-    categoryId: product.category_id,
     title: product.title,
     price: product.current_price ?? product.price ?? undefined,
     previousPrice: product.previous_price,
-    discount: product.discount,
     image: product.images?.[0] || product.image || "",
     marketplace: product.marketplaces?.name || "Marketplace",
     rating: product.rating,
     reviewCount: product.review_count,
-    affiliateUrl: product.affiliate_url || null,
     hasVideo: Boolean(product.video_products?.length),
   };
 }
@@ -71,57 +91,62 @@ export function InstantSearch() {
     return () => window.clearTimeout(timeout);
   }, [input]);
 
-  const { data: products = [], isFetching, isError } = useQuery<SearchProduct[]>({
+  const { data: products = [], isFetching, isError } = useQuery<SearchResult[]>({
     queryKey: ["instant-consumer-search", term],
     enabled: open && term.length >= 2,
     staleTime: 30_000,
     gcTime: 2 * 60_000,
     queryFn: async () => {
-      const normalized = term.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
+      const normalized = normalizeSearch(term);
       const rpc = await supabase.rpc("search_products_fuzzy", { search_query: normalized });
-      let rows: SearchProduct[] | null = rpc.error ? null : (rpc.data as SearchProduct[] | null);
+      let rows: SearchProductRow[] | null = rpc.error ? null : (rpc.data as SearchProductRow[] | null);
       if (!rows) {
         const fallback = await supabase
           .from("products")
-          .select("id,slug,category_id,title,current_price,price,previous_price,discount,images,image,marketplaces(name),video_products(id),rating,review_count,affiliate_url")
+          .select("id,slug,category_id,title,current_price,price,previous_price,images,image,marketplaces(name),video_products(id),rating,review_count")
           .not("status", "in", "(inactive,archived,deleted)")
           .ilike("title", `%${term}%`)
           .limit(12);
         if (fallback.error) throw fallback.error;
-        rows = (fallback.data || []) as SearchProduct[];
+        rows = (fallback.data || []) as SearchProductRow[];
       }
       return rows.slice(0, 12).map(mapSearchProduct);
     },
   });
 
-
-  const { data: hubProducts = [], isFetching: isHubFetching } = useQuery<Array<{ id: string; title: string; image_url: string | null; retail_price: number; category: string | null; description?: string | null }>>({
+  const { data: hubProducts = [], isFetching: isHubFetching, isError: isHubError } = useQuery<HubProduct[]>({
     queryKey: ["instant-rubi-store-catalog"],
     enabled: open && term.length >= 2,
     staleTime: 30_000,
     gcTime: 2 * 60_000,
     queryFn: () => getHubCatalog(),
     select: (items) => {
-      const normalized = term.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-      return items.filter((item) => [item.title, item.description || "", item.category || ""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(normalized)).slice(0, 8);
+      const normalized = normalizeSearch(term);
+      return items.filter((item) =>
+        [item.title, item.description || "", item.category || ""]
+          .join(" ")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .includes(normalized)
+      ).slice(0, 8);
     },
   });
 
-  const openSearch = (initialValue = "") => {
-    setInput(initialValue);
-    setTerm(initialValue.trim());
+  const openSearch = () => {
+    setInput("");
+    setTerm("");
     setOpen(true);
   };
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
     const value = input.trim();
-    if (!value) return;
-    setTerm(value);
-    // Keep the instant panel open: the consumer can inspect results without
-    // paying the cost of a route transition. The full search route remains
-    // available as an explicit, secondary action below the live results.
+    if (value) setTerm(value);
   };
+
+  const loading = isFetching || isHubFetching;
+  const failed = isError || isHubError;
 
   return (
     <>
@@ -131,8 +156,8 @@ export function InstantSearch() {
           aria-label="Abrir busca instantânea"
           placeholder="Buscar produtos, marcas e ofertas..."
           readOnly
-          onFocus={() => openSearch()}
-          onClick={() => openSearch()}
+          onFocus={openSearch}
+          onClick={openSearch}
           className="pl-14 h-14 cursor-text bg-white/5 border-2 border-glass-border rounded-full focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:bg-white/10 font-bold text-sm"
         />
       </div>
@@ -141,7 +166,7 @@ export function InstantSearch() {
         variant="ghost"
         size="icon"
         aria-label="Abrir busca instantânea"
-        onClick={() => openSearch()}
+        onClick={openSearch}
         className="md:hidden h-11 w-11 rounded-xl border border-glass-border"
       >
         <Search className="h-5 w-5" />
@@ -177,24 +202,39 @@ export function InstantSearch() {
                 <div className="flex min-h-40 items-center justify-center text-center text-sm text-muted-foreground">
                   Comece digitando pelo menos 2 letras. As sugestões aparecerão aqui.
                 </div>
-              ) : (isFetching || isHubFetching) ? (
+              ) : loading ? (
                 <div role="status" className="py-10 text-center text-sm text-muted-foreground">Buscando produtos…</div>
-              ) : isError ? (
+              ) : failed ? (
                 <div role="alert" className="py-10 text-center text-sm text-destructive">Não foi possível buscar agora. Tente novamente.</div>
-              ) : (products.length > 0 || hubProducts.length > 0) ? (
+              ) : products.length > 0 || hubProducts.length > 0 ? (
                 <>
                   <p className="mb-4 text-sm text-muted-foreground">{products.length + hubProducts.length} resultado(s) encontrados</p>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
-                    {products.map((product) => <ProductCard key={product.id} {...product} />)}
-                  </div>
+                  {products.length > 0 && (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+                      {products.map((product) => (
+                        <Link key={product.id} to="/product/$slug" params={{ slug: product.slug }} onClick={() => setOpen(false)} className="group min-w-0 overflow-hidden rounded-2xl border border-border/70 bg-card transition-colors hover:border-primary/40 hover:bg-muted/30">
+                          <div className="aspect-[4/5] overflow-hidden bg-muted">
+                            {product.image ? <img src={product.image} alt={product.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]" /> : <div className="grid h-full place-items-center text-xs text-muted-foreground">Imagem indisponível</div>}
+                          </div>
+                          <div className="space-y-1 p-3">
+                            <p className="line-clamp-2 text-sm font-semibold">{product.title}</p>
+                            <p className="text-xs text-muted-foreground">{product.marketplace}</p>
+                            {typeof product.price === "number" && <p className="text-sm font-black">R$ {product.price.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p>}
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                   {hubProducts.length > 0 && (
                     <section aria-label="Resultados da RUBI Store" className="mt-6">
                       <h3 className="mb-3 text-sm font-black uppercase tracking-wide text-primary">RUBI Store</h3>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-                        {hubProducts.map((product) => <Link key={product.id} to="/hub-product/$productId" params={{ productId: product.id }} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.04] p-3 transition-colors hover:bg-primary/10">
-                          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">{product.image_url ? <img src={product.image_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-[10px] text-muted-foreground">RUBI</div>}</div>
-                          <div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-bold">{product.title}</p><p className="mt-1 text-xs text-muted-foreground">{product.category || "RUBI Store"}</p><p className="mt-1 text-sm font-black">R$ {Number(product.retail_price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
-                        </Link>)}
+                        {hubProducts.map((product) => (
+                          <Link key={product.id} to="/hub-product/$productId" params={{ productId: product.id }} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.04] p-3 transition-colors hover:bg-primary/10">
+                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted">{product.image_url ? <img src={product.image_url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-[10px] text-muted-foreground">RUBI</div>}</div>
+                            <div className="min-w-0 flex-1"><p className="line-clamp-2 text-sm font-bold">{product.title}</p><p className="mt-1 text-xs text-muted-foreground">{product.category || "RUBI Store"}</p><p className="mt-1 text-sm font-black">R$ {Number(product.retail_price).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</p></div>
+                          </Link>
+                        ))}
                       </div>
                     </section>
                   )}
