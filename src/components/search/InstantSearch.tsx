@@ -1,9 +1,9 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { ProductCard, type ProductCardProps } from "@/components/product/ProductCard";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -32,7 +32,7 @@ type SearchProduct = {
   video_products?: unknown[] | null;
 };
 
-function mapSearchProduct(product: SearchProduct): ProductCardProps {
+function mapSearchProduct(product: SearchProduct): SearchProduct {
   return {
     id: product.id,
     slug: product.slug || product.id,
@@ -68,7 +68,7 @@ export function InstantSearch() {
     return () => window.clearTimeout(timeout);
   }, [input]);
 
-  const { data: products = [], isFetching, isError } = useQuery<ProductCardProps[]>({
+  const { data: products = [], isFetching, isError } = useQuery<SearchProduct[]>({
     queryKey: ["instant-consumer-search", term],
     enabled: open && term.length >= 2,
     staleTime: 30_000,
