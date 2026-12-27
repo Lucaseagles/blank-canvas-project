@@ -64,3 +64,10 @@ test("atomic approval RPC rechecks active product, supplier and exact verified c
  assert.match(migration,/revoke all on function public\.rubi_set_story_approval_audited[\s\S]*from public,anon,authenticated/);
  assert.match(migration,/grant execute on function public\.rubi_set_story_approval_audited[\s\S]*to service_role/);
 });
+
+test("product Stories reuse the shared playback controls instead of independent native players", () => {
+ const component=readFileSync(new URL("../components/store/RubiProductStories.tsx",import.meta.url),"utf8");
+ assert.match(component,/<VideoPlayback/);
+ assert.doesNotMatch(component,/<video/);
+ assert.match(component,/aspect-video/);
+});
