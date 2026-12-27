@@ -6,7 +6,7 @@ export interface FilterOption { id: string; name: string; count: number; checked
 const DEFAULT_MAX_PRICE = 1_000_000_000;
 const defaults: FilterState = { categories: [], minPrice: 0, maxPrice: DEFAULT_MAX_PRICE, minDiscount: 0, minRating: 0, marketplaces: [], freeShipping: false, bestOffer: false };
 const FILTER_CACHE_TTL_MS = 30_000;
-const filterOptionsCache: { categories: any[]; marketplaces: any[]; minPrice: number; maxPrice: number; savedAt: number } | null = null;
+let filterOptionsCache: { categories: any[]; marketplaces: any[]; minPrice: number; maxPrice: number; savedAt: number } | null = null;
 const filterResultsCache = new Map<string, { results: any[]; totalResults: number; savedAt: number }>();
 
 function readUrl(): FilterState {
