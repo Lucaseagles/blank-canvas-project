@@ -16,13 +16,14 @@ export function PopupTimingController() {
       fired.current = true;
       localStorage.setItem(KEY, String(Date.now()));
       try {
+        const anonymousId = localStorage.getItem("analytics_anonymous_id");
         await trackEvent("POPUP_TIMING_TRIGGER", {
           timing_trigger,
           path: window.location.pathname,
           device: window.innerWidth < 768 ? "mobile" : "desktop",
         }, {
           sessionId,
-          anonymousId: localStorage.getItem("analytics_anonymous_id") ?? undefined,
+          ...(anonymousId ? { anonymousId } : {}),
         });
       } catch {
         /* telemetria não deve quebrar a UI */
