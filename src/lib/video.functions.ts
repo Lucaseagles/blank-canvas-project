@@ -108,7 +108,8 @@ export const getVideos = createServerFn({ method: "GET" })
         ...video,
         storage_path: undefined,
         playback_url: playbackUrl?.data?.signedUrl ?? video.external_url ?? video.video_url,
-        content_source: "native" as const,\n        creator: creatorByVideo.get(video.id) ?? null,
+        content_source: "native" as const,
+        creator: creatorByVideo.get(video.id) ?? null,
         video_products: (video.video_products ?? [])
           .filter((entry: any) => entry.source_kind === "hub_product"
             ? entry.hub_products?.active === true
