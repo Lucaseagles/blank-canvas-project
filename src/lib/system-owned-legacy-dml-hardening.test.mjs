@@ -45,7 +45,9 @@ test("system-owned logs/queue and present legacy configs are not directly writab
   assert.ok(smoke.includes("Non-Owner can read content affinity row"));
   assert.ok(smoke.includes("rubi.qa.fixture_content_id"));
   assert.equal((hubWorkflow.match(/node --test src\/lib\/system-owned-legacy-dml-hardening\.test\.mjs/g) ?? []).length, 1);
-  assert.equal((e2eWorkflow.match(/scripts\/rubi-local-system-owned-legacy-dml-hardening-smoke\.sql/g) ?? []).length, 2);
+  assert.equal((e2eWorkflow.match(/scripts\\/rubi-local-system-owned-legacy-dml-hardening-smoke\\.sql/g) ?? []).length, 1);
+  assert.match(e2eWorkflow, /on:\\s*workflow_dispatch:/);
+  assert.doesNotMatch(e2eWorkflow.slice(0, e2eWorkflow.indexOf("permissions:")), /pull_request:|push:/);
   assert.ok(e2eWorkflow.includes('-v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"'));
   assert.ok(smoke.includes("RUBI_QA_EXPECTED_SYSTEM_LEGACY_INSERT_DENIAL_NOT_RAISED"));
   assert.ok(smoke.includes("RUBI_QA_EXPECTED_SYSTEM_LEGACY_UPDATE_DENIAL_NOT_RAISED"));
