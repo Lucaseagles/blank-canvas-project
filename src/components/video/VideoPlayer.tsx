@@ -244,7 +244,7 @@ export function VideoPlayer({
           className="absolute inset-0 flex items-center justify-center cursor-pointer"
           onClick={togglePlay}
         >
-          <div className="w-20 h-20 rounded-full bg-primary/20 backdrop-blur-xl flex items-center justify-center border border-primary/30 text-white shadow-2xl scale-100 hover:scale-110 transition-transform animate-pulse-gentle">
+          <div className="w-20 h-20 rounded-full bg-primary/20 backdrop-blur-xl flex items-center justify-center border border-primary/30 text-white shadow-2xl scale-100 hover:scale-110 transition-transform">
             <Play className="w-10 h-10 fill-current ml-1.5" />
           </div>
         </div>
