@@ -166,8 +166,8 @@ test("Zod 3 server validators reject oversized raw arrays before parsing",()=>{
  const licenses=read("./rubi-creative-licenses.functions.ts");
  const publishing=read("./admin-publishing.functions.ts");
  assert.match(licenses,/const validateLicenseDraftInput=\(input:unknown\)=>/);
- assert.match(licenses,/candidate\.channels\.length>6/);
- assert.match(licenses,/candidate\.audiences\.length>3/);
+ assert.match(licenses,/candidate\\[['"]channels['"]\\]\\.length>6/);
+ assert.match(licenses,/candidate\\[['"]audiences['"]\\]\\.length>3/);
  assert.match(licenses,/return licenseDraftSchema\.parse\(input\)/);
  assert.ok(licenses.indexOf("candidate.channels.length>6")<licenses.indexOf("return licenseDraftSchema.parse(input)"));
  assert.ok(licenses.indexOf("candidate.audiences.length>3")<licenses.indexOf("return licenseDraftSchema.parse(input)"));
