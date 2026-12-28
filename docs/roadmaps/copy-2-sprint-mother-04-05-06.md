@@ -201,3 +201,41 @@ Estes resultados validam as respectivas PRs nos HEADs listados; não equivalem �
 
 ### Decisão de estado
 A #549 já tem três workflows verdes no HEAD listado, corrigindo o registro anterior que dizia “em execução”. A Copy 2/9, porém, permanece **aberta**: há pendências de jornada transversal e QA visual/manual; nenhuma destas PRs foi aprovada/mergeada por esta atualização. Nenhum write/migration foi executado em produção.
+
+## Auditoria read-only do Supabase conectado — 28/12/2026 (após retomada da Copy 2)
+
+**Escopo da consulta:** leitura somente; nenhuma migration, DDL, DML ou alteração de configuração foi aplicada ao banco conectado.
+
+### Drift de migrations e contratos de runtime
+
+- A lista de migrations do Supabase conectado termina em 20261118001747 (rubi_profile_privilege_hardening_sprint234). O repositório main já contém migrations posteriores, incluindo 20261215110000_rubi_consumer_purchase_declaration_rpc.sql, 20261221131500_rubi_hub_favorites_support.sql, 20261221140000_rubi_consumer_saved_videos.sql, 20261226123000_rubi_social_proof_aggregate_optout.sql e 20261226130000_rubi_checkout_intent_anon_execute_revoke.sql.
+- A tabela conectada public.favorites ainda possui apenas id,user_id,product_id,created_at; a coluna hub_product_id não existe nesse ambiente. O código atual possui fallback que mantém favoritos Marketplace, mas não comprova persistência de favoritos de hub_products nesse banco.
+- public.rubi_saved_videos não existe no banco consultado, embora a rota /videos e SavedVideosSection já a utilizem. A biblioteca de vídeos salvos não está operacionalmente comprovada nesse ambiente até a migration existente ser aplicada em implantação autorizada.
+- A RPC rubi_record_checkout_intent(uuid,text) e a nova RPC rubi_get_aggregated_social_proof_counts(uuid,timestamptz) não foram encontradas no catálogo consultado. As migrations/PRs correspondentes não equivalem a implantação.
+- videos, video_products, favorites, browsing_history, hidden_from_recently_viewed, price_alerts, hub_products e rubi_product_stories estão presentes com RLS habilitado. Foram lidas as policies existentes; não houve alteração.
+- O snapshot atual de policies apresenta políticas públicas de SELECT em videos para status published e também active, além de duas policies Owner de gestão. É necessária reconciliação do contrato de status com a consulta pública getVideos (que filtra published) antes de considerar a segurança/visibilidade do Pilar 04 aprovada.
+- O Supabase Security Advisor também sinalizou public.rubi_product_stories entre tabelas com RLS habilitado e sem policy direta. O acesso de leitura/publicação é feito por server functions com supabaseAdmin; a revisão deve confirmar que todas as rotas expostas passam por essas funções e que não existe acesso direto indevido. Não criar policy ampla apenas para eliminar o aviso.
+- O snapshot de grants/RPCs mostrou que as novas funções das PRs #547/#548 ainda não estão implantadas no banco conectado. O Schema Snapshot Audit verde em PR é uma validação do workflow, não um atestado de implantação das migrations no ambiente conectado.
+
+### Classificação atualizada dos itens afetados
+
+| Requisito | Estado | Evidência / pendência |
+|---|---|---|
+| 4.1–4.4 feed de vídeos, reprodução e associação com produtos | 🟢 Código integrado na main; validação de ambiente ainda parcial | /videos, video.functions.ts, VideoPlayback, feed nativo + bridge; conferir status/policies e homologação visual. |
+| 4.5–4.7 Stories, aprovação e administração | 🟢 Estrutura/código integrados; homologação de staging não executada | rubi_product_stories, funções Owner auditadas, E2E local; staging é workflow manual e requer alvo descartável autorizado. |
+| 4.x biblioteca de vídeos salvos | 🔵 Código + migration na main; não implantado no Supabase consultado | rubi_saved_videos ausente no banco conectado. |
+| 5.1–5.7 catálogo, Store/Achadinhos e ProductCard | 🟢 Estruturas e contratos existentes na main; não equivale a aprovação visual integral | products e hub_products permanecem separados; revisar preços/origem e catálogo em todas as superfícies. |
+| 5.8 RPC de intenção de checkout | 🔵 Migration existente na main; função ausente no banco consultado | Depende da implantação controlada da migration de 15/12 e ACL da #548; não declarar compra/pagamento. |
+| 5.x Social Proof agregado com opt-out | 🔵 #547 aberta; RPC ausente no banco consultado | Requer revisão do contrato de eventos e implantação controlada. |
+| 6.1 favoritos Marketplace | 🟢 Código/tabela/RLS presentes; validar comportamento final por conta | favorites.product_id com isolamento por user_id. |
+| 6.1 favoritos RUBI Store (hub_products) | 🔵 Código + migration na main; não implantado no Supabase consultado | favorites.hub_product_id ausente no banco conectado. |
+| 6.3–6.6 histórico, isolamento e privacidade | 🟢 Estruturas/RLS/código presentes; E2E final e visual pendentes | browsing_history, hidden_from_recently_viewed, analytics_events; validar troca de conta e sincronização real. |
+
+### Evidência automatizada e limites
+
+- No HEAD da #549, os runs 52331718074 (Sprint 33), 52331718093 (Hub V1) e 52331718088 (Four Profiles E2E) terminaram com sucesso. Os jobs principais foram concluídos; isso não substitui a prova de jornada completa de parceiro → autenticação/confirmação de e-mail → retorno ao mesmo produto com partnerCode.
+- A jornada partner→consumer com link de indicação, perfil aprovado e grant de produto continua sem fixture determinística demonstrada no workflow atual. O teste de boundary da #549 é de contrato/estático, não E2E integral dessa jornada.
+- QA visual/manual mobile e desktop continua pendente; nenhum preview visual foi aprovado nesta auditoria.
+- Nenhuma migration foi aplicada ao Supabase conectado. Não declarar os requisitos afetados como verdes no ambiente até que a implantação autorizada seja feita e validada.
+
+**Decisão:** preservar as migrations existentes no repositório; não criar tabelas/colunas/RPCs paralelas. A diferença de schema deve ser resolvida por uma janela de implantação controlada, após aprovação/revisão das PRs e replay local completo. Copy 2 permanece aberta.
