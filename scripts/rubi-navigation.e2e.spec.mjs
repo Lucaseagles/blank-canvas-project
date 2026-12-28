@@ -24,8 +24,11 @@ for (const viewport of viewports) {
       test(`abre ${route.id} e registra o custo de scripts`, async ({ page }) => {
         await page.goto(route.path, { waitUntil: "domcontentloaded" });
         await expect(page.getByRole("heading", { name: route.heading })).toBeVisible();
-        if (route.id === "search" || route.id === "categories") {
-          await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
+        if (route.id === "search") {
+          await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
+        }
+        if (route.id === "categories") {
+          await expect(page.locator('main[data-rubi-hydrated="true"]')).toBeAttached();
         }
         await expect(page.locator("body")).toBeVisible();
         if (viewport.name === "mobile") {
