@@ -701,3 +701,27 @@ Os **10 caminhos sobrepostos foram deliberadamente retidos**, sem sobrescrita au
 **Limite do estado:** esta branch é um staging parcial de 37/47 caminhos, não uma integração completa das 11 PRs e não recebeu CI integrado. Não abrir PR de homologação, não solicitar review de Michele e não fazer merge com esta árvore parcial. MAIN e Supabase conectado permanecem intactos.
 
 **Próxima meta:** resolver os 10 arquivos compartilhados em cima da branch candidata, com preservação dos contratos de ambas as PRs em cada arquivo; em seguida, comparar novamente os 47 caminhos e executar os workflows de integração e jornada cross-feature sobre um único HEAD.
+
+
+#### Composição semântica dos 10 caminhos compartilhados e PR de integração #557 — 28/12/2026
+
+A branch candidata foi avançada de 37/47 para **47/47 caminhos** em relação à MAIN. Os dez arquivos compartilhados foram compostos explicitamente, preservando os contratos de ambas as PRs:
+
+1. Workflow E2E autenticado: filtro mantém cenários de alerta de preço (#546) e confirmação de e-mail/first-touch partner_ref (#549).
+2. Spec E2E autenticado: cenário completo de CRUD de alerta (#546) foi anexado à jornada partner_ref (#549), mantendo correção do scrub de e-mail.
+3. Detalhe do produto: preserva seleção de vídeo por `duration_seconds` (#546) e sincronização de favoritos ligada à sessão/conta (#554).
+4. VideoPlayer: controles nativos acessíveis, rótulos dinâmicos e foco visível (#555), sem animação de pulso (#550).
+5. Feed de vídeos: preserva isolamento e refresh resiliente de vídeos salvos (#550), somando autoria aprovada e rótulos de plataforma (#552), sem pulso de estreia.
+6. E2E de Story: jornada do visualizador com navegação entre dois Stories (#555) e ciclo real de expiração/timeout/cleanup (#551).
+7. Contratos Story: testes de expiração e filtros públicos (#551) somados a viewer, navegação, CTA e playback acessível (#555).
+8. ContinueBrowsing: guardas de sessão/conta e proteção contra respostas atrasadas (#553), incluindo eventos de produto RUBI Store e Story (#555).
+9. Contratos de histórico/favoritos: isolamento de histórico (#553) e mutações de favorito vinculadas a expectedUserId (#554), mantendo verificações de Story.
+10. Rota History: isolamento e fail-closed de #553 com eventos `RUBI_STORY_VIEWED` e resolução de produto HUB.
+
+Os commits foram criados sequencialmente na branch candidata com parent chain explícita; a comparação com MAIN confirma **47 arquivos**, 11 commits, 1.686 adições e 218 remoções, sem atraso em relação à MAIN. A PR de integração técnica #557 foi aberta como Draft para disparar os gates em um único HEAD: https://github.com/Lucaseagles/blank-canvas-project/pull/557. O GitHub confirmou `mergeable=true` após recalcular a PR.
+
+**Estado do CI integrado:** ainda não há workflows reportados para o HEAD da #557 no momento deste registro. Portanto, a composição semântica está montada, mas ainda não foi validada por build/replay integrado. A #555 individual está verde no HEAD `846ed9d...` com quatro workflows e evidência 22/22, 0 unexpected/skipped/flaky.
+
+**Limites mantidos:** #557 é somente uma PR de integração para CI, está Draft e explicitamente marcada NÃO APROVAR/NÃO MERGEAR. Não encaminhar ainda à Michele. Acessibilidade manual e jornada cross-feature ainda precisam de evidência. Nenhuma PR filha foi mergeada; MAIN e Supabase conectado permanecem intactos.
+
+**Próxima meta:** acompanhar o CI da #557 no HEAD exato; corrigir incompatibilidades reais que aparecerem; depois executar/confirmar jornada cross-feature Creator Studio → aprovação → vídeo multi-catálogo → Story → histórico/favoritos → checkout permitido e QA manual de acessibilidade. Só então montar pacote de revisão formal da Michele.
