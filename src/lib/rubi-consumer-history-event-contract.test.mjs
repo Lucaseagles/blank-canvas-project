@@ -249,3 +249,31 @@ test("favorites page guards initial session races and never caches one account u
   assert.match(source, /auth\.user\.id !== initiatingUserId/);
   assert.match(source, /currentUserIdRef\.current === initiatingUserId/);
 });
+
+
+test("Marketplace favorite server mutations are bound to the initiating authenticated user", () => {
+  const engagement = read("./engagement.functions.ts");
+  const marketplaceToggle = engagement.slice(engagement.indexOf("export const toggleFavorite"), engagement.indexOf("export const toggleHubFavorite"));
+  const hubToggle = engagement.slice(engagement.indexOf("export const toggleHubFavorite"), engagement.indexOf("export const removeHubFavorite"));
+  const hubRemove = engagement.slice(engagement.indexOf("export const removeHubFavorite"), engagement.indexOf("function isMissingHubProductFavoriteColumn"));
+  assert.match(marketplaceToggle, /expectedUserId/);
+  assert.match(marketplaceToggle, /userId !== expectedUserId/);
+  assert.match(hubToggle, /expectedUserId/);
+  assert.match(hubToggle, /userId !== expectedUserId/);
+  assert.match(hubRemove, /expectedUserId/);
+  assert.match(hubRemove, /userId !== expectedUserId/);
+  const hook = read("../hooks/useEngagement.tsx");
+  assert.match(hook, /expectedUserId: userId/);
+  assert.match(hook, /mutationGeneration/);
+  assert.match(hook, /generation !== mutationGeneration.current/);
+});
+
+test("Marketplace card and detail favorite state refresh safely when the account changes", () => {
+  const card = read("../components/product/ProductCard.tsx");
+  const detail = read("../routes/product/$slug.tsx");
+  assert.match(card, /authEventSeen/);
+  assert.match(card, /generation !== generation/); // request generation prevents stale card reads
+  assert.match(detail, /supabase\.auth\.onAuthStateChange/);
+  assert.match(detail, /authEventSeen/);
+  assert.match(detail, /generation !== generation/);
+});
