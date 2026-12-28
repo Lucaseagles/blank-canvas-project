@@ -454,3 +454,28 @@ Snapshot da auditoria:
 - #556 `be0c370057a6983aba0c93f7aa504e1902e62c55`: vínculo de vídeos submetidos por parceiros a produtos HUB concedidos. Schema Snapshot Audit, Sprint 33 e Hub V1 verdes; Four Profiles E2E ainda estava em execução no último snapshot. Upload/playback real depende do bucket privado `videos` e homologação em ambiente com mídia autorizada.
 
 **Interpretação:** os gates verdes comprovam apenas os cenários automatizados executados no SHA indicado. Não comprovam upload real no Supabase conectado, implantação das migrations ausentes, validação visual/acessibilidade manual, nem revisão da Michele. A MAIN permanece inalterada. Não avançar para Copy 03.
+
+
+### Correção metodológica e avanço da reconciliação de migrations — 28/12/2026
+
+A comparação anterior de **34 identificadores coincidentes** comparou incorretamente o prefixo de 14 dígitos dos nomes locais com o campo `version` do ledger remoto. O campo remoto `version` é o timestamp de aplicação e não deve ser equiparado diretamente ao prefixo do arquivo local. Portanto, os números 34/273/185 não são uma medida válida de correspondência por nome e ficam substituídos por esta comparação corrigida.
+
+**Método corrigido:** comparar o nome lógico da migration, removendo o prefixo local de 14 dígitos e a extensão `.sql`, com o campo remoto `name`, sem tratar correspondência nominal como prova de igualdade de conteúdo ou de execução.
+
+| Medida | Resultado |
+|---|---:|
+| Arquivos SQL em `main` | 307 |
+| Registros no ledger remoto | 219 |
+| Nomes lógicos coincidentes | 106 |
+| Registros remotos sem nome lógico correspondente em `main` | 113 |
+| Arquivos locais sem nome lógico correspondente no ledger | 201 |
+| Nomes lógicos duplicados no conjunto local | 2 |
+| Nomes lógicos duplicados no ledger remoto | 0 |
+
+**O que esta comparação prova — e o que não prova:**
+- Coincidência de nome é apenas uma chave inicial de reconciliação; não prova que o SQL local seja byte a byte igual ao que foi aplicado, nem que a migration tenha sido aplicada sem drift.
+- Nome remoto sem arquivo em `main` pode indicar arquivo removido/renomeado, histórico legado ou outra divergência; não deve ser classificado automaticamente como objeto ausente.
+- Arquivo local sem registro remoto pode estar pendente, já ter sido aplicado com outro nome/versão, ou ter sido implantado por outro caminho; não deve ser aplicado automaticamente.
+- Próximo passo seguro: construir mapa por migration com nome lógico, hash do conteúdo local, versão/nome remoto, dependências, objetos efetivos, grants/RLS e evidência de execução. Revisar renomes e migrations legadas antes de qualquer plano de implantação.
+
+**Limite de segurança mantido:** esta etapa foi somente leitura. Não houve `db push`, reset, DDL, DML, alteração de bucket, grants ou policies no Supabase conectado. Nenhuma PR foi integrada e a Copy 02/09 permanece aberta.
