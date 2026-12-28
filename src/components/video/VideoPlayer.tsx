@@ -194,7 +194,7 @@ export function VideoPlayer({
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity pointer-events-none" />
 
       {/* Controls (always visible on touch devices) */}
-      <div className="absolute bottom-0 left-0 right-0 p-6 space-y-4 translate-y-0 opacity-100 md:translate-y-4 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 transition-all duration-300">
+      <div className="absolute bottom-0 left-0 right-0 p-6 space-y-4 translate-y-0 opacity-100 md:translate-y-4 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100 transition-all duration-300">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Button 
