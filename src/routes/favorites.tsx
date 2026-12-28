@@ -38,7 +38,7 @@ function FavoritesPage() {
     setRemovingHubId(hubProductId);
     setRemoveError(null);
     try {
-      await removeHubFavoriteFn({ data: { hubProductId } });
+      await removeHubFavoriteFn({ data: { hubProductId, expectedUserId: initiatingUserId } });
       const { data: currentAuth } = await supabase.auth.getUser();
       if (!currentAuth.user || currentAuth.user.id !== initiatingUserId) return;
     } catch {
