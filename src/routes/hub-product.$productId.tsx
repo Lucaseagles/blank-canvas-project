@@ -105,7 +105,7 @@ function HubProductDetail() {
     if (auth.user.id !== favoriteUserId.current) return;
     setFavoriteBusy(true);
     try {
-      const result = await toggleFavorite({ data: { hubProductId: productId } });
+      const result = await toggleFavorite({ data: { hubProductId: productId, expectedUserId: auth.user.id } });
       if (generation !== favoriteGeneration.current) return;
       setIsFavorited(result.favorited);
       toast.success(result.favorited ? "Oferta salva nos favoritos." : "Oferta removida dos favoritos.");
