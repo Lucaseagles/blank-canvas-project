@@ -394,3 +394,14 @@ Nenhuma migration, DDL, DML, escrita em Storage ou mudança de grant/policy foi 
 - Reviews: `ProductReviews` apresenta nota/quantidade atribuídas ao marketplace e evita selo “Verificado” sem prova. Comentários individuais só podem ser mostrados quando fornecidos por fonte real.
 - Perguntas/respostas e conversa comprador-vendedor: não foi localizado fluxo de conversa contextual por produto nem CTA “Falar com vendedor” na página de detalhes auditada. O chat de suporte geral não substitui conversa comprador↔vendedor. Requisito permanece vermelho/não iniciado nesta Copy 2 e exige arquitetura própria ou reaproveitamento comprovado antes de implementação.
 - Página de detalhes de marketplace tem eventos `PRODUCT_VIEW` e controles de favoritos/vídeo; HUB usa evento legado `RUBI_STORE_PRODUCT_VIEW`. A rota de Histórico e ContinueBrowsing estão sendo alinhadas para incluir ambos e `RUBI_STORY_VIEWED` (PR #553 em CI).
+
+
+### Correção de evidência — E2E parceiro→consumidor (#549)
+
+Releitura do workflow e do log completo de Four Profiles E2E da #549 confirmou que a jornada não está apenas em teste estático:
+- o workflow executou o teste `email confirmation preserves partner_ref and installs first-touch acquisition`;
+- cadastro de consumidor usa `partner_ref` e `returnTo=/hub-product/{id}`;
+- o teste verifica o e-mail de confirmação no Mailpit, abre o link real de verificação do Supabase, confirma sessão, verifica uma única aquisição `hub_partner_customer_acquisitions`, conclui onboarding como consumidor e retorna ao mesmo produto;
+- log do run `52339425056`, job `161880923822`: **23 test records**, 0 unexpected/skipped/flaky, conclusão success.
+
+Assim, o requisito de preservação de contexto de parceiro durante signup/confirmação/retorno ao produto está **AZUL — implementado e testado na PR #549, ainda não integrado**. Corrigida a anotação anterior que o tratava como ausência de E2E. O que permanece sem jornada E2E dedicada é o contraste navegador Admin direto versus parceiro fail-closed para checkout externo; a fronteira de autorização tem contrato automatizado na #549.
