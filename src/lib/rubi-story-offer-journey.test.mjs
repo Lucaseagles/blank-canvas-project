@@ -130,8 +130,10 @@ test("Story media URLs reject non-HTTPS, credentials, fragments and wrong file e
 test("public Story response is minimized and capped without leaking editorial evidence",()=>{
  const server=source("./rubi-product-stories.functions.ts");
  const publicHandler=server.slice(server.indexOf("export const listRubiApprovedProductStories"));
- assert.match(publicHandler,/\.select\("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at"\)/);
+ assert.match(publicHandler,/publicFields="id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at"/);
  assert.match(publicHandler,/expires_at\.is\.null,expires_at\.gt/);
+ assert.match(publicHandler,/isMissingStoryExpiryColumn/);
+ assert.match(publicHandler,/legacyPublicFields/);
  assert.match(publicHandler,/\.slice\(0,6\)\.map/);
  assert.match(publicHandler,/id:story\.id,title:story\.title,description:story\.description,video_url:story\.video_url,poster_url:story\.poster_url/);
  assert.doesNotMatch(publicHandler,/\.select\(storyFields\)/);
@@ -168,7 +170,11 @@ test("expired product Stories are excluded from both public discovery endpoints"
  const productStories=source("./rubi-product-stories.functions.ts");
  const storefrontStories=source("./rubi-storefront-stories.functions.ts");
  assert.match(productStories,/expires_at\.is\.null,expires_at\.gt/);
+ assert.match(productStories,/isMissingStoryExpiryColumn/);
+ assert.match(productStories,/storyFieldsWithoutExpiry/);
  assert.match(storefrontStories,/expires_at\.is\.null,expires_at\.gt/);
+ assert.match(storefrontStories,/expiryMissing/);
+ assert.match(storefrontStories,/selectStories\(false\)/);
  assert.match(productStories,/expires_at/);
  assert.match(storefrontStories,/expires_at/);
 });
