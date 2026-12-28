@@ -1,7 +1,7 @@
-name: RUBI Local Authenticated E2E — Four Profiles
+name: Legacy — Four Profiles E2E (Supabase Local, manual only)
 
-# Archived as a manual-only historical workflow. The no-database contract QA and browser QA are separate gates.
-
+# Archived for reference. Copy 2 QA no longer starts a local/isolated Supabase.
+# Use rubi-four-profile-contract-qa.yml plus the existing public Preview Browser QA.
 on:
   workflow_dispatch:
 
@@ -9,9 +9,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize authenticated E2E attempts per PR/ref; unrelated PRs must not block each other.
+  # A newer commit supersedes stale E2E runs for the same PR; every run uses an isolated disposable Supabase.
   group: rubi-local-authenticated-e2e-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   authenticated-local:
@@ -330,3 +330,347 @@ jobs:
           -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
           -f scripts/rubi-local-product-media-audit-smoke.sql
       - name: Prove support FAQ Owner authorization, atomic audit and rollback on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-support-faq-audit-smoke.sql
+
+      - name: Prove manual retention Owner authorization and atomic audit on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-manual-automation-audit-smoke.sql
+      - name: Prove manual trending Owner authorization and atomic audit on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -v merchant_id="$RUBI_QA_MERCHANT_USER_ID"
+          -v partner_id="$RUBI_QA_PARTNER_USER_ID"
+          -f scripts/rubi-local-manual-trending-audit-smoke.sql
+      - name: Prove concurrent manual trending recalculations serialize
+        run: bash scripts/rubi-local-manual-trending-concurrency.sh
+      - name: Prove administrative user-ban Owner authorization and atomic audit on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -v merchant_id="$RUBI_QA_MERCHANT_USER_ID"
+          -v partner_id="$RUBI_QA_PARTNER_USER_ID"
+          -f scripts/rubi-local-admin-user-ban-audit-smoke.sql
+      - name: Prove concurrent administrative user-ban requests serialize to one audit event
+        run: bash scripts/rubi-local-admin-user-ban-concurrency.sh
+      - name: Prove customer coupon Owner authorization, atomic audit and rollback on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-customer-coupon-audit-smoke.sql
+      - name: Prove Telegram config and Vault atomic audit on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-telegram-config-audit-smoke.sql
+      - name: Prove Admin Settings tables deny direct DML on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-admin-settings-dml-hardening-smoke.sql
+      - name: Prove RUBI Business quote admin audit and rollback on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -v merchant_id="$RUBI_QA_MERCHANT_USER_ID"
+          -f scripts/rubi-local-business-quote-admin-audit-smoke.sql
+      - name: Prove Opportunity Engine status audit and rollback on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-opportunity-alert-audit-smoke.sql
+      - name: Prove Opportunity Engine refresh audit rollback on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-opportunity-refresh-audit-smoke.sql
+      - name: Prove concurrent administrative video transitions serialize in disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          bash scripts/rubi-local-admin-audit-concurrency.sh
+      - name: Seed disposable supplier, product, reviewed movement and private Story
+        run: node scripts/rubi-local-story-fixture.mjs
+      - name: Prove typed Video Commerce Marketplace and RUBI Store associations, Owner authorization and atomic audit rollback
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -v hub_product_id="$RUBI_QA_VIDEO_HUB_PRODUCT_ID"
+          -f scripts/rubi-local-video-multicatalog-audit-smoke.sql
+      - name: Prove partner first-touch acquisition, authorization and concurrency on disposable PostgreSQL 17
+        run: bash scripts/rubi-local-partner-acquisition-smoke.sh
+      - name: Prove Story approval, revocation, edit and audit rollback on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v story_id="$RUBI_QA_APPROVED_STORY_ID"
+          -v product_id="$RUBI_QA_APPROVED_STORY_PRODUCT_ID"
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -f scripts/rubi-local-story-lifecycle-smoke.sql
+      - name: Create isolated audience evidence review fixture
+        run: node scripts/rubi-local-audience-review-fixture.mjs
+      - name: Prove audience review authorization, stale revision, atomic rollback and immutability
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v movement_id="$RUBI_QA_AUDIENCE_REVIEW_MOVEMENT_ID"
+          -v movement_revision="$RUBI_QA_AUDIENCE_REVIEW_REVISION"
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-audience-review-smoke.sql
+      - name: Prove immutable Story movement and variant history on disposable PostgreSQL
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v movement_id="$RUBI_QA_AUDIENCE_REVIEW_MOVEMENT_ID"
+          -v movement_revision="$RUBI_QA_AUDIENCE_REVIEW_REVISION"
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -f scripts/rubi-local-story-version-history-smoke.sql
+      - name: Prove Telegram manual and test send outbox authorization, atomicity and idempotency
+        run: >-
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1
+          -v master_id="$RUBI_QA_MASTER_USER_ID"
+          -v non_owner_id="$RUBI_QA_CONSUMER_USER_ID"
+          -v merchant_id="$RUBI_QA_MERCHANT_USER_ID"
+          -v partner_id="$RUBI_QA_PARTNER_USER_ID"
+          -f scripts/rubi-local-telegram-send-outbox-smoke.sql
+      - name: Prove product/channel/campaign uniqueness under concurrent PostgreSQL transactions
+        run: node scripts/rubi-local-distribution-campaign-concurrency.mjs
+      - name: Prove platform-specific publication references at the database boundary
+        run: node scripts/rubi-local-distribution-publication-reference-smoke.mjs
+      - name: Exercise privileged notification worker against hostile temp relation
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_DB_URL:-}"
+          test -n "${RUBI_QA_APPROVED_STORY_PRODUCT_ID:-}"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -v product_id="$RUBI_QA_APPROVED_STORY_PRODUCT_ID" -f scripts/rubi-local-content-notification-worker-smoke.sql
+      - name: Point the generated browser client to the local Supabase instance
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from "node:fs/promises";
+          const path = "src/integrations/supabase/client.ts";
+          let source = await readFile(path, "utf8");
+          source = source.replace(
+            /const SUPABASE_URL = "[^"]+";/,
+            'const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL ?? "";'
+          );
+          source = source.replace(
+            /const SUPABASE_PUBLISHABLE_KEY = "[^"]+";/,
+            'const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "";'
+          );
+          if (!source.includes("import.meta.env.VITE_SUPABASE_URL") || !source.includes("import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY")) {
+            throw new Error("Could not safely redirect the browser Supabase client to local QA.");
+          }
+          await writeFile(path, source);
+          NODE
+      - name: Start the app against local Supabase
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/rubi-vite.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:4173/auth > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/rubi-vite.log"
+          exit 1
+      - name: Verify every local dependency is reachable before browser E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          wait_http() {
+            local label="$1"
+            local url="$2"
+            shift 2
+            local status=""
+            for attempt in $(seq 1 15); do
+              status="$(curl --silent --show-error --max-time 4 --output /dev/null --write-out '%{http_code}' "$@" "$url" 2>/dev/null || true)"
+              if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+                echo "READY: $label (HTTP $status, attempt $attempt)"
+                return 0
+              fi
+              echo "WAIT: $label (HTTP ${status:-no-response}, attempt $attempt/15)"
+              sleep 2
+            done
+            echo "::error::BLOCKED ACCESS: $label did not respond successfully at $url (last HTTP ${status:-no-response})"
+            return 1
+          }
+
+          test -n "${SUPABASE_URL:-}" || { echo "::error::SUPABASE_URL is missing"; exit 1; }
+          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || { echo "::error::SUPABASE_PUBLISHABLE_KEY is missing"; exit 1; }
+          test -n "${SUPABASE_DB_URL:-}" || { echo "::error::SUPABASE_DB_URL is missing"; exit 1; }
+          test -n "${RUBI_LOCAL_MAILPIT_URL:-}" || { echo "::error::RUBI_LOCAL_MAILPIT_URL is missing"; exit 1; }
+
+          wait_http "Vite app /auth" "http://127.0.0.1:4173/auth"
+          wait_http "Supabase Auth API" "${SUPABASE_URL%/}/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+          wait_http "Supabase REST API" "${SUPABASE_URL%/}/rest/v1/" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+          wait_http "Mailpit API" "${RUBI_LOCAL_MAILPIT_URL%/}/info"
+          db_ready=false
+          for attempt in $(seq 1 15); do
+            if pg_isready -d "$SUPABASE_DB_URL" >/dev/null 2>&1; then
+              echo "READY: PostgreSQL (attempt $attempt)"
+              db_ready=true
+              break
+            fi
+            echo "WAIT: PostgreSQL (attempt $attempt/15)"
+            sleep 2
+          done
+          if [[ "$db_ready" != true ]]; then
+            echo "::error::BLOCKED ACCESS: PostgreSQL did not accept connections through SUPABASE_DB_URL"
+            exit 1
+          fi
+          echo "READY: all browser E2E dependencies are reachable."
+
+      # UI readiness is asserted by Playwright locators; do not wait for networkidle on live Supabase connections.
+      - name: Run authenticated E2E gate for all four profiles on mobile and desktop
+        env:
+          RUBI_E2E_REPORT_PATH: ${{ runner.temp }}/rubi-local-auth-evidence.json
+          RUBI_E2E_DIAGNOSTICS: "1"
+        run: |
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs --grep "CONSUMER authenticates and reaches its protected journey|MERCHANT authenticates and reaches its protected journey|PARTNER authenticates and reaches its protected journey|MASTER authenticates and reaches its protected journey|MASTER sees the premium evidence state and accessible editorial progress|authenticated non-owner cannot enter the Master dashboard|new consumer confirms email, completes onboarding and returns to Feed on next login|MASTER creates, publishes, edits and unpublishes a product visible in the consumer store|Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado|oculta a revisão obsoleta na experiência autenticada|consumer can filter search by catalog origin without merging results|consumer recent interest stays personal and does not expose global trends|consumer manages price alerts from product detail through pause, edit, resume and deletion|consumer premium shell stays consistent across discovery routes|email confirmation preserves partner_ref and installs first-touch acquisition"
+      - name: Enforce complete authenticated E2E report
+        if: success()
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const path = process.env.RUNNER_TEMP + "/rubi-local-auth-evidence.json";
+          const report = JSON.parse(await readFile(path, "utf8"));
+          const stats = report.stats || {};
+          const requiredStats = ["expected", "unexpected", "skipped", "flaky"];
+          for (const key of requiredStats) {
+            if (!Number.isInteger(stats[key])) throw new Error(`Playwright report is missing integer stats.${key}`);
+          }
+          if (stats.expected < 12 || stats.unexpected !== 0 || stats.skipped !== 0 || stats.flaky !== 0) {
+            throw new Error(`Four-profile E2E report rejected: expected=${stats.expected}, unexpected=${stats.unexpected}, skipped=${stats.skipped}, flaky=${stats.flaky}. Require all four profiles on mobile and desktop plus Master access-boundary checks, with zero failures/skips/flakes.`);
+          }
+
+          const tests = [];
+          const visit = (suite, parents = []) => {
+            const titles = [...parents, suite.title].filter(Boolean);
+            for (const spec of suite.specs || []) {
+              for (const test of spec.tests || []) {
+                tests.push({
+                  title: [...titles, spec.title || "untitled"].join(" / "),
+                  results: test.results || []
+                });
+              }
+            }
+            for (const child of suite.suites || []) visit(child, titles);
+          };
+          for (const suite of report.suites || []) visit(suite);
+
+          if (tests.length < 12) {
+            throw new Error(`Four-profile E2E report contains only ${tests.length} test records; require at least 12.`);
+          }
+          const incomplete = tests.filter(test => !test.results.length || test.results.at(-1)?.status !== "passed");
+          if (incomplete.length) {
+            throw new Error("Consumer-final E2E report contains tests without a final passed result: " + incomplete.map(test => test.title).join("; "));
+          }
+
+          const requiredScenarios = [
+            { title: "CONSUMER authenticates and reaches its protected journey", minimum: 2 },
+            { title: "MERCHANT authenticates and reaches its protected journey", minimum: 2 },
+            { title: "PARTNER authenticates and reaches its protected journey", minimum: 2 },
+            { title: "MASTER authenticates and reaches its protected journey", minimum: 2 },
+            { title: "MASTER sees the premium evidence state and accessible editorial progress", minimum: 2 },
+            { title: "authenticated non-owner cannot enter the Master dashboard", minimum: 2 },
+            { title: "new consumer confirms email, completes onboarding and returns to Feed on next login", minimum: 1 },
+            { title: "MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", minimum: 1 },
+            { title: "Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado", minimum: 1 },
+            { title: "oculta a revisão obsoleta na experiência autenticada", minimum: 1 },
+            { title: "consumer premium shell stays consistent across discovery routes", minimum: 2 }
+          ];
+          for (const scenario of requiredScenarios) {
+            const matches = tests.filter(test => test.title.includes(scenario.title));
+            if (matches.length < scenario.minimum) {
+              throw new Error(`Required consumer-final scenario is missing: ${scenario.title} (found ${matches.length}; require ${scenario.minimum}).`);
+            }
+          }
+          console.log(`Four-profile authenticated E2E report accepted: ${tests.length} test records; consumer, merchant, partner and Master authenticated journeys checked on mobile and desktop; Master editorial evidence and non-owner access boundary verified; email confirmation, onboarding, persisted profile, second login, catalog CRUD and Story-to-offer journey passed; zero unexpected/skipped/flaky.`);
+          NODE
+      - name: Publish non-secret test evidence
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/rubi-local-auth-evidence.json" ]; then
+            node -e 'const r=require(process.argv[1]); const s=(r.suites||[]).flatMap(x=>x.specs||[]); console.log("## RUBI authenticated local E2E"); console.log("Specs: "+s.length); console.log("Tests: "+(r.stats?.expected??0)+" expected, "+(r.stats?.unexpected??0)+" failed.");' "$RUNNER_TEMP/rubi-local-auth-evidence.json" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Build sanitized downloadable E2E evidence
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from "node:fs/promises";
+          const source = process.env.RUNNER_TEMP + "/rubi-local-auth-evidence.json";
+          const destination = process.env.RUNNER_TEMP + "/rubi-local-evidence-sanitized.json";
+          try {
+            const report = JSON.parse(await readFile(source, "utf8"));
+            const suites = [];
+            const visit = (suite, parents = []) => {
+              const titles = [...parents, suite.title].filter(Boolean);
+              for (const spec of suite.specs || []) {
+                suites.push({
+                  suite: titles.join(" / "),
+                  spec: spec.title || "untitled",
+                  tests: (spec.tests || []).map(test => ({
+                    project: test.projectName || null,
+                    status: test.status || null,
+                    outcomes: (test.results || []).map(result => ({
+                      status: result.status || null,
+                      duration_ms: Number.isFinite(result.duration) ? result.duration : null
+                    }))
+                  }))
+                });
+              }
+              for (const child of suite.suites || []) visit(child, titles);
+            };
+            for (const suite of report.suites || []) visit(suite);
+            const safe = {
+              generated_at: new Date().toISOString(),
+              stats: {
+                expected: report.stats?.expected ?? null,
+                unexpected: report.stats?.unexpected ?? null,
+                skipped: report.stats?.skipped ?? null,
+                flaky: report.stats?.flaky ?? null
+              },
+              suites
+            };
+            await writeFile(destination, JSON.stringify(safe, null, 2) + "\n", { mode: 0o600 });
+            JSON.parse(await readFile(destination, "utf8"));
+            console.log("Sanitized E2E summary generated; raw report and runtime details excluded.");
+          } catch (error) {
+            console.log("No complete Playwright report available for evidence export.");
+            if (error?.code !== "ENOENT") throw error;
+          }
+          NODE
+      - name: Upload sanitized E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-local-e2e-sanitized-evidence
+          path: ${{ runner.temp }}/rubi-local-evidence-sanitized.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload read-only administrative audit catalog
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-local-admin-audit-catalog
+          path: ${{ runner.temp }}/rubi-admin-audit-catalog.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop and discard local Supabase
+        if: always()
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup || true
+          fi
