@@ -49,6 +49,7 @@ function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const search = useSearch({ from: '/auth' });
+  const isConsumerJourney = (search.audience ?? "consumer") === "consumer";
   const trackReferral = useServerFn(processReferral);
   const bindPartnerAcquisition = useServerFn(bindMyPartnerCustomerAcquisition);
   const handleGoogleLogin = async () => {
@@ -219,9 +220,9 @@ function LoginPage() {
             <ShieldCheck size={32} />
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-4xl font-black tracking-tighter italic uppercase italic">Verificação de Identidade</CardTitle>
+            <CardTitle className="text-3xl font-black tracking-tight">{isConsumerJourney ? "Entre na sua conta RUBI" : "Verificação de Identidade"}</CardTitle>
             <CardDescription className="font-bold text-xs uppercase tracking-[0.2em] text-muted-foreground/60">
-              Acesse o motor de descoberta
+              {isConsumerJourney ? "Continue sua jornada de descoberta" : "Acesse o motor de descoberta"}
             </CardDescription>
           </div>
         </CardHeader>
@@ -230,13 +231,13 @@ function LoginPage() {
           {search.signup === "1" && <div role="status" className="mb-5 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6"><strong>Falta só confirmar seu e-mail.</strong><p className="mt-1">Abra a mensagem enviada pela RUBI Eagles. Depois, volte aqui e entre com o mesmo e-mail e senha para concluir seu perfil de consumidor final.</p></div>}
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Protocolo: E-mail</Label>
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">{isConsumerJourney ? "Seu e-mail" : "Protocolo: E-mail"}</Label>
               <div className="relative group">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input
                   type="email"
                   inputMode="email"
-                  placeholder="operator@system.io"
+                  placeholder={isConsumerJourney ? "voce@email.com" : "operator@system.io"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-14 pl-12 rounded-2xl bg-white/5 border-glass-border focus:ring-primary/20 font-medium min-h-touch"
@@ -246,7 +247,7 @@ function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Cifra: Senha</Label>
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">{isConsumerJourney ? "Sua senha" : "Cifra: Senha"}</Label>
               <div className="relative group">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input
@@ -268,7 +269,7 @@ function LoginPage() {
             >
               {isLoading ? "Autenticando..." : (
                 <>
-                  Engajar Sistema
+                  {isConsumerJourney ? "Entrar na RUBI" : "Engajar Sistema"}
                   <ArrowRight className="ml-3 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
@@ -288,9 +289,9 @@ function LoginPage() {
 
           <div className="mt-4 pt-8 border-t border-glass-border text-center space-y-4">
             <p className="text-sm text-muted-foreground font-medium">
-              Novo operador?{" "}
+              {isConsumerJourney ? "Ainda não tem conta?" : "Novo operador?"}{" "}
               <Link to="/register" search={{ ref: search.ref, campaign_id: search.campaign_id, partner_ref: search.partner_ref, returnTo: search.returnTo, audience: search.audience }} className="text-primary font-black uppercase tracking-tighter italic hover:underline">
-                Criar Identidade
+                {isConsumerJourney ? "Criar conta gratuita" : "Criar Identidade"}
               </Link>
             </p>
             <div className="flex items-center justify-center gap-2 text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/30">
