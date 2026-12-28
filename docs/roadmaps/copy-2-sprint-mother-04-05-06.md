@@ -155,3 +155,12 @@ A Copy 2 não pode ser considerada concluída apenas com as telas isoladas de co
 - [#549 — Cross-login / limites de pré-checkout](https://github.com/Lucaseagles/blank-canvas-project/pull/549) — teste de contrato para preservar o caminho direto Admin e bloquear fallback indevido de link parceiro. Não altera runtime.
 
 **Critério de aceite adicional da Copy 2:** não declarar 100% enquanto o caminho Admin e a continuidade Parceiro→Consumidor não tiverem E2E same-HEAD com perfis isolados, e enquanto a limitação do checkout parceiro não estiver explicitamente classificada como bloqueio externo ou resolvida com evidência oficial.
+
+## Atualização de gates same-HEAD — 28/12/2026
+
+- **#546 — ciclo de alertas:** Sprint 33 e Hub V1 success; Four Profiles E2E success no HEAD `4bbe4e49ee7f60958ae7eedfeeef9d99acf6f59e`; relatório Playwright: **23 passed**, zero unexpected/skipped/flaky. Cobriu os quatro perfis em mobile/desktop, confirmação de e-mail/onboarding/segundo login, CRUD de catálogo, Story→oferta e ciclo completo de alerta de preço. Artefato E2E sanitizado disponível.
+- **#548 — ACL pré-checkout:** Production Schema Snapshot Audit, Sprint 33 e Hub V1 success; Four Profiles E2E success no HEAD `68f80e6ef727e237a7cdcab3b153be252c38c0d0`; relatório Playwright: **22 passed**, zero unexpected/skipped/flaky. Artefato sanitizado disponível. Migration continua apenas na PR; nenhum deploy de produção.
+- **#547 — Social Proof/opt-out:** todos os quatro gates verdes no HEAD `c126cc42fd2216b8025ecac0b1c7fcdb63e234e0`; Four Profiles E2E 22 passed, zero falhas/skips/flaky; smoke local de privacidade/grants e fixture Story concluído.
+- **#549 — teste da fronteira cross-login:** Sprint 33, Hub V1 e Four Profiles E2E ainda em execução no último polling. Não classificar como verde até conclusão.
+
+Estes resultados validam as respectivas PRs nos HEADs listados; não equivalem à aprovação da Michele nem a merge. O teste cross-login #549 protege o comportamento atual; ainda falta E2E específico que prove o fluxo parceiro→consumidor e o checkout direto Admin no mesmo pacote de homologação.
