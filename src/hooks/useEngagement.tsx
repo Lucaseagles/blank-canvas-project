@@ -20,17 +20,22 @@ export function useEngagement(productId: string, categoryId?: string | null) {
   useEffect(() => {
     let active = true;
     let authEventSeen = false;
-    const resetForSession = () => {
-      mutationGeneration.current += 1;
-      setIsFavorited(false);
-      setIsOptimistic(false);
+    const currentUserId = { value: null as string | null };
+    const applySession = (nextUserId: string | null) => {
+      if (!active) return;
+      if (currentUserId.value !== nextUserId) {
+        currentUserId.value = nextUserId;
+        mutationGeneration.current += 1;
+        setIsFavorited(false);
+        setIsOptimistic(false);
+      }
     };
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       authEventSeen = true;
-      if (active) resetForSession();
+      applySession(session?.user?.id ?? null);
     });
-    void supabase.auth.getSession().then(() => {
-      if (active && !authEventSeen) resetForSession();
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !authEventSeen) applySession(error ? null : data.session?.user?.id ?? null);
     });
     return () => {
       active = false;
