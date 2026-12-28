@@ -13,15 +13,26 @@ const schema=z.object({
  revision:z.number().int().positive().optional(),
 });
 const storyFields="id,product_id,title,description,video_url,poster_url,evidence_notes,rights_confirmed,position,status,revision,movement_id,approved_movement_revision,expires_at";
+const storyFieldsWithoutExpiry="id,product_id,title,description,video_url,poster_url,evidence_notes,rights_confirmed,position,status,revision,movement_id,approved_movement_revision";
+function isMissingStoryExpiryColumn(error:unknown):boolean{
+ const message=error&&typeof error==="object"&&"message" in error
+  ?String((error as {message?:unknown}).message??""):String(error??"");
+ return /expires_at/i.test(message)&&/(column|schema cache|could not find|does not exist)/i.test(message);
+}
 export const listRubiProductStoriesAdmin=createServerFn({method:"POST"})
  .middleware([requireOwnerRole])
  .validator((input:unknown)=>z.object({productId:uuid}).parse(input))
  .handler(async({data})=>{
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
-  const {data:rows,error}=await (supabaseAdmin as any).from("rubi_product_stories").select(storyFields)
+  const db=supabaseAdmin as any;
+  let result=await db.from("rubi_product_stories").select(storyFields)
    .eq("product_id",data.productId).order("position").limit(100);
-  if(error)throw error;
-  return (rows??[]) as RubiProductStory[];
+  if(result.error&&isMissingStoryExpiryColumn(result.error)){
+   result=await db.from("rubi_product_stories").select(storyFieldsWithoutExpiry)
+    .eq("product_id",data.productId).order("position").limit(100);
+  }
+  if(result.error)throw result.error;
+  return (result.data??[]).map((story:any)=>({...story,expires_at:story.expires_at??null})) as RubiProductStory[];
  });
 export const saveRubiProductStoryAdmin=createServerFn({method:"POST"})
  .middleware([requireOwnerRole]).validator((input:unknown)=>schema.parse(input))
@@ -64,9 +75,14 @@ export const setRubiProductStoryApprovalAdmin=createServerFn({method:"POST"})
  .handler(async({data,context})=>{
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const db=supabaseAdmin as any;
-  const {data:story,error}=await db.from("rubi_product_stories").select(storyFields)
+  let storyResult=await db.from("rubi_product_stories").select(storyFields)
    .eq("id",data.id).eq("product_id",data.productId).maybeSingle();
-  if(error)throw error;
+  if(storyResult.error&&isMissingStoryExpiryColumn(storyResult.error)){
+   storyResult=await db.from("rubi_product_stories").select(storyFieldsWithoutExpiry)
+    .eq("id",data.id).eq("product_id",data.productId).maybeSingle();
+  }
+  if(storyResult.error)throw storyResult.error;
+  const story=storyResult.data?{...storyResult.data,expires_at:storyResult.data.expires_at??null}:null;
   if(!story||story.revision!==data.revision)throw new Error("Story desatualizada. Recarregue antes de aprovar.");
   if(data.approved){
    if(story.expires_at&&Date.parse(story.expires_at)<=Date.now())throw new Error("A expiração do Story já passou. Defina uma nova data antes de publicar.");
@@ -111,10 +127,21 @@ export const listRubiApprovedProductStories=createServerFn({method:"POST"})
    .eq("id",data.productId).maybeSingle();
   if(productError)throw productError;
   if(!product?.active||Number(product.retail_price)<=0||!approvedRubiCheckout(product))return [];
-  const {data:rows,error}=await db.from("rubi_product_stories")
-   .select("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at").eq("product_id",data.productId)
-   .eq("status","approved").or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).eq("rights_confirmed",true).not("movement_id","is",null).order("position").limit(51);
-  if(error)throw error;
+  const publicFields="id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at";
+  const legacyPublicFields="id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed";
+  const buildPublicQuery=(fields:string,filterExpiry:boolean)=>{
+   let query=db.from("rubi_product_stories").select(fields).eq("product_id",data.productId)
+    .eq("status","approved").eq("rights_confirmed",true).not("movement_id","is",null)
+    .order("position").limit(51);
+   if(filterExpiry)query=query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+   return query;
+  };
+  let publicResult=await buildPublicQuery(publicFields,true);
+  if(publicResult.error&&isMissingStoryExpiryColumn(publicResult.error)){
+   publicResult=await buildPublicQuery(legacyPublicFields,false);
+  }
+  if(publicResult.error)throw publicResult.error;
+  const rows=(publicResult.data??[]).map((story:any)=>({...story,expires_at:story.expires_at??null}));
   // Fail closed if an upper bound could conceal a more recently eligible Story.
   if((rows??[]).length>50)return [];
   const movementIds=[...new Set((rows??[]).map((row:{movement_id:string})=>row.movement_id))];
