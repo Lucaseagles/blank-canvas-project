@@ -42,13 +42,15 @@ async function signIn(page, key, path, expectedPath = path) {
   const password = process.env[`RUBI_QA_${key}_PASSWORD`];
   if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
-  // Wait for the hydrated login control directly; networkidle is unreliable
-  // with the app's live Supabase requests and is not a hydration guarantee.
-  await expect(page.locator('input[type="email"]')).toBeVisible();
-  // Use the login form's own unique placeholder, not a page-wide email selector.
-  await page.locator('input[type="email"]').fill(email);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  // Scope controls to the authentication form; the footer also contains an email input.
+  const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(loginForm).toHaveCount(1);
+  const emailInput = loginForm.locator('input[type="email"]');
+  await expect(emailInput).toBeVisible();
+  await emailInput.fill(email);
+  await loginForm.locator('input[type="password"]').fill(password);
+  // Submit semantically; consumer and operator journeys use different visible labels.
+  await loginForm.locator('button[type="submit"]').click();
 
   // Wait for either the expected route or a visible auth error in one bounded poll.
   // This avoids a sequential toast delay and leaves no competing promise running.
@@ -71,7 +73,7 @@ async function signIn(page, key, path, expectedPath = path) {
         text: (toast.textContent ?? "").slice(0, 500),
       })),
       loginButton: (() => {
-        const button = Array.from(document.querySelectorAll("button")).find((item) => /Engajar Sistema|Autenticando/i.test(item.innerText));
+        const button = Array.from(document.querySelectorAll("button")).find((item) => /Entrar na RUBI|Engajar Sistema|Autenticando/i.test(item.innerText));
         return button ? { text: button.innerText, disabled: button.disabled } : null;
       })(),
     }));
