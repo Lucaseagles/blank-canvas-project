@@ -11,7 +11,7 @@ import { Footer } from "@/components/layout/Footer";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { PremiumError } from "@/components/ui/PremiumError";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/analytics";
 import "@/styles.css";
 
 export const Route = createRootRoute({
@@ -114,14 +114,10 @@ function RootComponent() {
     const sessionKey = `session_started:${sessionId}`;
     if (!sessionStorage.getItem(sessionKey)) {
       sessionStorage.setItem(sessionKey, "1");
-      void Promise.resolve(
-        (supabase as any).rpc("track_event", {
-          p_event_type: "SESSION_START",
-          p_metadata: { source: "app_shell" },
-          p_anonymous_id: anonymousId,
-          p_session_id: sessionId,
-        }),
-      ).catch(() => undefined);
+      void trackEvent("SESSION_START", { source: "app_shell" }, {
+        anonymousId,
+        sessionId,
+      });
     }
 
     return () => observer.disconnect();
