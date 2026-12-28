@@ -6,16 +6,20 @@ import {Button} from "@/components/ui/button";
 import {emptyRubiProductStory,canApproveRubiProductStory,type RubiProductStory} from "@/lib/rubi-product-stories";
 import {listRubiMovementsAdmin} from "@/lib/rubi-movements.functions";
 import {listRubiProductStoriesAdmin,saveRubiProductStoryAdmin,setRubiProductStoryApprovalAdmin,setRubiProductStoryExpiryAdmin} from "@/lib/rubi-product-stories.functions";
-const toLocalDateTimeValue=(value:string|null|undefined)=>{if(!value)return "";const date=new Date(value);return Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};\nexport function RubiProductStoriesAdmin({products}:{products:Array<{id:string;title:string}>}){
+const toLocalDateTimeValue=(value:string|null|undefined)=>{if(!value)return "";const date=new Date(value);return Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;title:string}>}){
  const [productId,setProductId]=useState("");
  const [draft,setDraft]=useState<RubiProductStory|null>(null);
  const [dirty,setDirty]=useState(false);
- const [publishing,setPublishing]=useState(false);\n const [expiresAtDraft,setExpiresAtDraft]=useState("");\n const [expirySaving,setExpirySaving]=useState(false);
+ const [publishing,setPublishing]=useState(false);
+ const [expiresAtDraft,setExpiresAtDraft]=useState("");
+ const [expirySaving,setExpirySaving]=useState(false);
  const load=useServerFn(listRubiProductStoriesAdmin);
  const listMovements=useServerFn(listRubiMovementsAdmin);
  const movements=useQuery({queryKey:["rubi-movements-for-stories",productId],enabled:!!productId,retry:false,queryFn:()=>listMovements({data:{productId}})});
  const save=useServerFn(saveRubiProductStoryAdmin);
- const approve=useServerFn(setRubiProductStoryApprovalAdmin);\n const setExpiry=useServerFn(setRubiProductStoryExpiryAdmin);
+ const approve=useServerFn(setRubiProductStoryApprovalAdmin);
+ const setExpiry=useServerFn(setRubiProductStoryExpiryAdmin);
  const client=useQueryClient();
  const query=useQuery({queryKey:["rubi-product-stories-admin",productId],enabled:!!productId,retry:false,queryFn:()=>load({data:{productId}})});
  const change=<K extends keyof RubiProductStory>(key:K,value:RubiProductStory[K])=>{setDraft(p=>p?{...p,[key]:value}:p);setDirty(true);};
