@@ -102,3 +102,5 @@ As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependên
 - [#546 — Pilar 05: ciclo completo de alertas de preço](https://github.com/Lucaseagles/blank-canvas-project/pull/546) — branch nova baseada diretamente na main baseline; E2E portado seletivamente, sem os commits laterais da antiga #512. Estado: Draft, aguardando workflows no HEAD atualizado. Compare verificado: 5 commits à frente, 0 atrás da main baseline; diff contém apenas 3 arquivos (workflow, E2E e detalhe de produto).
 
 - [#547 — Pilar 05: Social Proof respeita opt-out nos contadores agregados](https://github.com/Lucaseagles/blank-canvas-project/pull/547) — Draft; migration/RPC server-only + teste de contrato + smoke SQL transacional; aguardando gates no HEAD.
+
+- [#548 — Pilar 05: restringir RPC de intenção de checkout a authenticated](https://github.com/Lucaseagles/blank-canvas-project/pull/548) — Draft; migration transacional e assertions para anon/authenticated/service_role; gates disparados no HEAD atualizado.
