@@ -42,7 +42,7 @@ function FavoritesPage() {
       const { data: currentAuth } = await supabase.auth.getUser();
       if (!currentAuth.user || currentAuth.user.id !== initiatingUserId) return;
     } catch {
-      if (currentUserIdRef.current === initiatingUserId) setRemoveError("Não foi possível remover este favorito. Tente novamente.");
+      if (currentUserIdRef.current === initiatingUserId) { setRemoveError("Não foi possível remover este favorito. Tente novamente."); setRemovingHubId(null); }
       return;
     }
 
@@ -86,7 +86,11 @@ function FavoritesPage() {
 
   const { data: favorites, isLoading, isError, refetch } = useQuery({
     queryKey: ["favorites", userId],
-    queryFn: () => getFavsFn({ data: {} }),
+    queryFn: async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user || auth.user.id !== userId) return [];
+      return getFavsFn({ data: {} });
+    },
     staleTime: 30_000,
     gcTime: 5 * 60_000,
     enabled: !!userId,
