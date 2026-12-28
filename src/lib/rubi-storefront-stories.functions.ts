@@ -11,8 +11,9 @@ export const getRubiStorefrontStories=createServerFn({method:"GET"}).handler(asy
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
  const db=supabaseAdmin as any;
  const {data:stories,error:storyError}=await db.from("rubi_product_stories")
-  .select("id,product_id,title,description,video_url,poster_url,position,movement_id,approved_movement_revision,status,rights_confirmed")
+  .select("id,product_id,title,description,video_url,poster_url,position,movement_id,approved_movement_revision,status,rights_confirmed,expires_at")
   .eq("status","approved").eq("rights_confirmed",true)
+  .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
   .order("updated_at",{ascending:false}).limit(60);
  if(storyError)throw storyError;
  const mediaCandidates=(stories??[]).filter((story:{video_url:string;poster_url:string|null})=>
