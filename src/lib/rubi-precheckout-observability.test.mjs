@@ -46,7 +46,7 @@ test("consumer pre-checkout presents a premium, responsive and transparent purch
   assert.match(component, /Pagamento no fornecedor/);
   assert.match(component, /Preço informado no catálogo RUBI/);
   assert.match(component, /O fornecedor confirma o valor final, disponibilidade, frete e condições/);
-  assert.match(component, /rounded-\\[2rem\\].*shadow-xl/s);
+  assert.match(component, /rounded-\[2rem\].*shadow-xl/s);
   assert.match(component, /sm:p-8/);
   assert.match(component, /Continuar para finalizar no fornecedor/);
 });
