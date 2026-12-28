@@ -182,3 +182,20 @@ test("consumer Stories open in an accessible viewer with previous/next navigatio
  assert.match(continueBrowsing,/RUBI_STORY_VIEWED/);
  assert.match(continueBrowsing,/RUBI_STORE_PRODUCT_VIEW/);
 });
+
+
+test("native Story player exposes controls, respects reduced motion and prevents simultaneous playback",()=>{
+ const playback=source("../components/video/VideoPlayback.tsx");
+ const player=source("../components/video/VideoPlayer.tsx");
+ assert.match(playback,/<VideoPlayer/);
+ assert.match(playback,/autoPlay=\{autoPlay\}/);
+ assert.match(playback,/loop=\{loop\}/);
+ assert.match(player,/prefers-reduced-motion: reduce/);
+ assert.match(player,/if \(isVisible && autoPlay && !prefersReducedMotion\)/);
+ assert.match(player,/document\.querySelectorAll\("video"\)\.forEach/);
+ assert.match(player,/video\.pause\(\)/);
+ assert.match(player,/toggleMute/);
+ assert.match(player,/toggleFullscreen/);
+ assert.match(player,/aria-label=\{isFullscreen \? "Sair da tela cheia" : "Abrir tela cheia"\}/);
+ assert.match(player,/onClick=\{\(\) => \{ e\.stopPropagation\(\); togglePlay\(\); \}\}/);
+});
