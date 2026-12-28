@@ -95,3 +95,8 @@ As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependên
 ## Log de execução
 
 - 28/12/2026 — Sprint Mãe criada a partir da main baseline acima. Inventário inicial das PRs candidatas registrado; nenhuma PR filha foi aprovada ou integrada por presunção.
+
+
+### Primeira filha criada nesta rodada
+
+- [#546 — Pilar 05: ciclo completo de alertas de preço](https://github.com/Lucaseagles/blank-canvas-project/pull/546) — branch nova baseada diretamente na main baseline; E2E portado seletivamente, sem os commits laterais da antiga #512. Estado: Draft, aguardando workflows no HEAD atualizado. Compare verificado: 5 commits à frente, 0 atrás da main baseline; diff contém apenas 3 arquivos (workflow, E2E e detalhe de produto).
