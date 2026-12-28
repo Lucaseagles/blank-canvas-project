@@ -22,7 +22,7 @@ test("consumer browsing history hero uses blue surfaces in light and dark themes
 
 
 test("RUBI Store and Master dashboard share the consumer blue visual identity", () => {
-  assert.match(store, /bg-primary\\/25/);
+  assert.ok(store.includes("bg-primary/25"));
   assert.match(store, /from-sky-200 via-cyan-100 to-white/);
   assert.doesNotMatch(store, /violet|fuchsia/);
   assert.match(adminDashboard, /color: "text-sky-400"/);
