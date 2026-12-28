@@ -87,5 +87,6 @@ test("Story video controls are keyboard reachable and have explicit accessible n
  assert.match(player,/aria-label=\{isMuted \? "Ativar áudio" : "Silenciar vídeo"\}/);
  assert.match(player,/aria-label="Progresso do vídeo"/);
  assert.match(player,/<button[\s\S]*?aria-label="Reproduzir vídeo"[\s\S]*?focus-visible:ring-2/);
+ assert.match(player,/group-focus-within:opacity-100/);
  assert.doesNotMatch(player,/animate-pulse-gentle/);
 });
