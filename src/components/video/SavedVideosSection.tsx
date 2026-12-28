@@ -29,6 +29,10 @@ export function SavedVideosSection() {
     const generation = ++loadGeneration.current;
     setLoading(true);
     setError(false);
+    setUserId(null);
+    setIsConsumer(false);
+    setItems([]);
+    setRemoving(null);
     try {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
@@ -66,7 +70,6 @@ export function SavedVideosSection() {
       if (generation !== loadGeneration.current) return;
       console.error("Saved videos load error:", loadError);
       setError(true);
-      setIsConsumer(false);
       setItems([]);
     } finally {
       if (generation === loadGeneration.current) setLoading(false);
@@ -90,20 +93,31 @@ export function SavedVideosSection() {
 
   const remove = async (videoId: string) => {
     if (!userId || removing) return;
+    const generation = loadGeneration.current;
+    const initiatingUserId = userId;
     setRemoving(videoId);
-    const db = supabase as any;
-    const { error: deleteError } = await db
-      .from("rubi_saved_videos")
-      .delete()
-      .eq("user_id", userId)
-      .eq("video_id", videoId);
-    if (deleteError) {
-      toast.error("Não foi possível remover este vídeo agora.");
-    } else {
-      setItems((current) => current.filter((item) => item.video_id !== videoId));
-      toast.success("Vídeo removido dos salvos.");
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user || auth.user.id !== initiatingUserId || generation !== loadGeneration.current) return;
+      const db = supabase as any;
+      const { error: deleteError } = await db
+        .from("rubi_saved_videos")
+        .delete()
+        .eq("user_id", initiatingUserId)
+        .eq("video_id", videoId);
+      if (generation !== loadGeneration.current) return;
+      if (deleteError) {
+        toast.error("Não foi possível remover este vídeo agora.");
+      } else {
+        setItems((current) => current.filter((item) => item.video_id !== videoId));
+        toast.success("Vídeo removido dos salvos.");
+      }
+    } catch {
+      if (generation === loadGeneration.current) toast.error("Não foi possível remover este vídeo agora.");
+    } finally {
+      if (generation === loadGeneration.current) setRemoving(null);
     }
-    setRemoving(null);
   };
 
   if (userId && !isConsumer && !loading) return null;
