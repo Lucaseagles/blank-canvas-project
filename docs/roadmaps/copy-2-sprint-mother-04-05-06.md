@@ -221,15 +221,15 @@ A #549 já tem três workflows verdes no HEAD listado, corrigindo o registro ant
 
 | Requisito | Estado | Evidência / pendência |
 |---|---|---|
-| 4.1–4.4 feed de vídeos, reprodução e associação com produtos | 🟢 Código integrado na main; validação de ambiente ainda parcial | /videos, video.functions.ts, VideoPlayback, feed nativo + bridge; conferir status/policies e homologação visual. |
-| 4.5–4.7 Stories, aprovação e administração | 🟢 Estrutura/código integrados; homologação de staging não executada | rubi_product_stories, funções Owner auditadas, E2E local; staging é workflow manual e requer alvo descartável autorizado. |
+| 4.1–4.4 feed de vídeos, reprodução e associação com produtos | 🔵 Implementação principal na main; catálogo cruzado incompleto no Supabase conectado | /videos, video.functions.ts, VideoPlayback, feed nativo + bridge; video_products ainda não possui source_kind/hub_product_id no banco conectado; HUB Store association cai no fallback Marketplace. |
+| 4.5–4.7 Stories, aprovação e administração | 🔵 Core Owner/Creator Studio na main; expiração e ambiente conectado pendentes | rubi_product_stories e Creator Studio existem; expires_at não existe na main/base auditada (corrigido em #551); rubi_partner_creator_submissions ausente no Supabase conectado; staging manual pendente. |
 | 4.x biblioteca de vídeos salvos | 🔵 Código + migration na main; não implantado no Supabase consultado | rubi_saved_videos ausente no banco conectado. |
-| 5.1–5.7 catálogo, Store/Achadinhos e ProductCard | 🟢 Estruturas e contratos existentes na main; não equivale a aprovação visual integral | products e hub_products permanecem separados; revisar preços/origem e catálogo em todas as superfícies. |
+| 5.1–5.7 catálogo, Store/Achadinhos e ProductCard | 🔵 Estruturas e contratos na main; homologação cruzada e visual pendentes | products e hub_products permanecem separados; revisão de preços/origem e catálogo em todas as superfícies; video_products multicatalog ainda não implantado no Supabase conectado. |
 | 5.8 RPC de intenção de checkout | 🔵 Migration existente na main; função ausente no banco consultado | Depende da implantação controlada da migration de 15/12 e ACL da #548; não declarar compra/pagamento. |
 | 5.x Social Proof agregado com opt-out | 🔵 #547 aberta; RPC ausente no banco consultado | Requer revisão do contrato de eventos e implantação controlada. |
 | 6.1 favoritos Marketplace | 🟢 Código/tabela/RLS presentes; validar comportamento final por conta | favorites.product_id com isolamento por user_id. |
 | 6.1 favoritos RUBI Store (hub_products) | 🔵 Código + migration na main; não implantado no Supabase consultado | favorites.hub_product_id ausente no banco conectado. |
-| 6.3–6.6 histórico, isolamento e privacidade | 🟢 Estruturas/RLS/código presentes; E2E final e visual pendentes | browsing_history, hidden_from_recently_viewed, analytics_events; validar troca de conta e sincronização real. |
+| 6.3–6.6 histórico, isolamento e privacidade | 🟢 Persistência e isolamento presentes na main e no Supabase conectado; homologação visual final pendente | browsing_history, hidden_from_recently_viewed, analytics_events; E2E autenticado inclui histórico e troca de perfil; manter QA visual/manual. |
 
 ### Evidência automatizada e limites
 
@@ -252,3 +252,25 @@ A #549 já tem três workflows verdes no HEAD listado, corrigindo o registro ant
 - Estado: Draft, sem review formal. Workflows no HEAD a24d111... foram disparados; aguardar resultados. A migration rubi_saved_videos permanece a existente na main; a tabela segue ausente no Supabase conectado e não foi aplicada.
 
 **Observação de release:** #550 corrige isolamento do estado de sessão no frontend; não resolve o schema drift de rubi_saved_videos. O recurso só pode ser homologado integralmente no ambiente conectado após implantação controlada da migration já existente e teste real de salvar/remover/recarregar.
+
+
+### Complemento da inspeção read-only — mídia, Creator Studio e schema Stories
+
+- public.video_products no Supabase conectado contém apenas id, video_id, product_id, position e created_at. Não contém source_kind nem hub_product_id. O código de main tem fallback explícito para o catálogo legado; associação de vídeo a hub_products não está disponível nesse ambiente até aplicar as migrations 20261217193000 e 20261217194500.
+- public.rubi_partner_creator_submissions não está presente no Supabase conectado; a migration existente 20261126130000_rubi_partner_creator_submissions.sql está no repositório. O Creator Studio e a fila Owner existem no código, mas o envio/moderação não pode ser considerado operacional nesse banco antes da implantação controlada.
+- storage.buckets não contém o bucket videos. A função Owner createVideoUploadUrl cria o bucket privado com limite 50 MB e MIME MP4/WebM quando o Owner inicia upload; a função de upload de parceiro deliberadamente não cria nem altera configuração do bucket e falha de forma segura se ele ainda não estiver provisionado. Nenhum bucket foi criado nesta auditoria.
+- A policy de storage.objects para bucket videos é Owner-only e exige pasta owner/{userId}; não há leitura pública direta. O acesso publicado usa signed URL temporária no servidor.
+- public.rubi_product_stories não possui expires_at. O helper de elegibilidade e os endpoints públicos não filtravam expiração. A PR #551 passa a adicionar expiração opcional e auditada sem apagar ou recriar Stories existentes; NULL mantém o comportamento evergreen até decisão explícita do Owner.
+- O Creator Studio permite upload MP4/WebM e links HTTPS em plataformas permitidas, envia submissões para status pending e não publica automaticamente; a aprovação Owner cria draft. A migration e tabela de submissões ainda não estão no Supabase conectado.
+- O bucket videos ausente é uma configuração/runtime pendente, não evidência de que a feature de upload não exista no código. A distinção foi preservada na classificação.
+
+### Nova filha aberta — #551 expiração auditada de Stories
+
+- PR #551: https://github.com/Lucaseagles/blank-canvas-project/pull/551
+- Branch: feat/copy2-story-expiry-control-20261228
+- HEAD inicial da PR: f220003792be4a182dff78ee800ff1c4959e993e (atualizar após novos commits).
+- Migration 20261228170000_rubi_product_story_expiry.sql adiciona expires_at nullable à tabela existente; cria RPC Owner-only revision-checked com auditoria atômica; não cria tabela paralela.
+- Editor Owner atual recebe campo datetime-local opcional. Os endpoints públicos do produto e Storefront excluem automaticamente Stories expirados.
+- Estado: Draft, sem review formal; workflows aguardando confirmação. Migration não aplicada no Supabase conectado.
+
+**Conclusão provisória de auditoria:** os três pilares continuam abertos. O principal bloqueio não é falta de componentes, mas diferença entre o schema do repositório/main e o Supabase conectado, além de homologação visual/manual ainda pendente. Não iniciar Copy 03.
