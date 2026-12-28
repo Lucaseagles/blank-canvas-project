@@ -172,7 +172,7 @@ test("Zod 3 server validators reject oversized raw arrays before parsing",()=>{
  assert.ok(licenses.indexOf("candidate['channels'].length>6")<licenses.indexOf("return licenseDraftSchema.parse(input)"));
  assert.ok(licenses.indexOf("candidate['audiences'].length>3")<licenses.indexOf("return licenseDraftSchema.parse(input)"));
  assert.match(publishing,/const validatePostInput = \(input: unknown\) =>/);
- assert.match(publishing,/candidate\.channels\.length > 1/);
+ assert.match(publishing,/candidate\[['"]channels['"]\]\.length > 1/);
  assert.match(publishing,/return postSchema\.parse\(input\)/);
- assert.ok(publishing.indexOf("candidate.channels.length > 1")<publishing.indexOf("return postSchema.parse(input)"));
+ assert.ok(publishing.indexOf("candidate['channels'].length > 1")<publishing.indexOf("return postSchema.parse(input)"));
 });
