@@ -90,5 +90,5 @@ test("consumer Social Proof reports the configured time window and event-count s
   const component = read("../components/AggregatedSocialProof.tsx");
   assert.match(component, /Math\.ceil\(windowHours \/ 24\)/);
   assert.doesNotMatch(component, /esta semana/);
-  assert.match(component, /ações de favorito/);
+  assert.match(component, /eventos de favorito/);
 });
