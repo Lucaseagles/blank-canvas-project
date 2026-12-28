@@ -82,7 +82,7 @@ async function signIn(page, key, path, expectedPath = path) {
         return button ? { text: button.innerText, disabled: button.disabled } : null;
       })(),
     }));
-    const scrub = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[EMAIL]");
+    const scrub = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
     throw new Error(`Authentication wait timed out for ${key}. Browser state: ${scrubSensitive(JSON.stringify(diagnostic))}. Runtime diagnostics: ${scrubSensitive(JSON.stringify(browserDiagnostics))}. Original: ${error.message}`);
   }
 
@@ -502,7 +502,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     url.searchParams.get("audience") === "consumer" &&
     url.searchParams.get("returnTo") === productPath,
   { timeout: 30000 });
-  await expect(page.getByRole("heading", { name: /Descubra mais\\. Encontre melhor\\./i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Descubra mais\. Encontre melhor\./i })).toBeVisible();
   await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Partner Return QA");
   await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
   await expect(page).toHaveURL(url => url.pathname === productPath, { timeout: 30000 });
