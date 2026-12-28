@@ -234,7 +234,7 @@ A #549 já tem três workflows verdes no HEAD listado, corrigindo o registro ant
 ### Evidência automatizada e limites
 
 - No HEAD da #549, os runs 52331718074 (Sprint 33), 52331718093 (Hub V1) e 52331718088 (Four Profiles E2E) terminaram com sucesso. Os jobs principais foram concluídos; isso não substitui a prova de jornada completa de parceiro → autenticação/confirmação de e-mail → retorno ao mesmo produto com partnerCode.
-- A jornada partner→consumer com link de indicação, perfil aprovado e grant de produto continua sem fixture determinística demonstrada no workflow atual. O teste de boundary da #549 é de contrato/estático, não E2E integral dessa jornada.
+- A fixture determinística já existe: o workflow executa scripts/rubi-local-partner-acquisition-smoke.sh, que cria acordo, grant e link de indicação no Supabase local e exporta RUBI_QA_PARTNER_REFERRAL_CODE. O E2E de confirmação de e-mail também já existe em scripts/rubi-local-authenticated.e2e.spec.mjs, mas estava fora do --grep da etapa Playwright. A branch #549 foi atualizada para incluí-lo; a execução no novo HEAD ainda precisa ser confirmada. Mesmo com esse teste, o retorno pós-login ao mesmo produto (returnTo com productId e partnerCode preservados até a página de produto) permanece uma verificação separada.
 - QA visual/manual mobile e desktop continua pendente; nenhum preview visual foi aprovado nesta auditoria.
 - Nenhuma migration foi aplicada ao Supabase conectado. Não declarar os requisitos afetados como verdes no ambiente até que a implantação autorizada seja feita e validada.
 
