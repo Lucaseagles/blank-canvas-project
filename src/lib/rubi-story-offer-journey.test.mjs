@@ -180,4 +180,5 @@ test("consumer Stories open in an accessible viewer with previous/next navigatio
  assert.doesNotMatch(component,/animate-pulse/);
  assert.match(history,/RUBI_STORY_VIEWED/);
  assert.match(continueBrowsing,/RUBI_STORY_VIEWED/);
+ assert.match(continueBrowsing,/RUBI_STORE_PRODUCT_VIEW/);
 });
