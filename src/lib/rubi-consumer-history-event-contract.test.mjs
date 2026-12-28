@@ -272,8 +272,8 @@ test("Marketplace card and detail favorite state refresh safely when the account
   const card = read("../components/product/ProductCard.tsx");
   const detail = read("../routes/product/$slug.tsx");
   assert.match(card, /authEventSeen/);
-  assert.match(card, /generation !== generation/); // request generation prevents stale card reads
+  assert.match(card, /request === generation/); // request generation prevents stale card reads
   assert.match(detail, /supabase\.auth\.onAuthStateChange/);
   assert.match(detail, /authEventSeen/);
-  assert.match(detail, /generation !== generation/);
+  assert.match(detail, /request === generation/);
 });
