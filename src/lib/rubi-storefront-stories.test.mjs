@@ -18,7 +18,8 @@ test("Homepage only uses validated public Stories and preserves catalog links",(
  assert.match(shop,/getRetailHubCatalog/);
  assert.match(story,/getRubiStorefrontStories/);
  assert.match(story,/to="\/hub-product\/\$productId"/);
- assert.match(story,/preload="none"/);
+ assert.match(story,/<VideoPlayback/);
+ assert.doesNotMatch(story,/<video controls/);
 });
 test("Empty editorial inventory never displays fictional Story placeholders",()=>{
  const story=read("../components/store/RubiStorefrontStories.tsx");
