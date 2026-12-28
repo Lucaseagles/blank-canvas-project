@@ -104,3 +104,19 @@ As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependên
 - [#547 — Pilar 05: Social Proof respeita opt-out nos contadores agregados](https://github.com/Lucaseagles/blank-canvas-project/pull/547) — Draft; migration/RPC server-only + teste de contrato + smoke SQL transacional; aguardando gates no HEAD.
 
 - [#548 — Pilar 05: restringir RPC de intenção de checkout a authenticated](https://github.com/Lucaseagles/blank-canvas-project/pull/548) — Draft; migration transacional e assertions para anon/authenticated/service_role; gates disparados no HEAD atualizado.
+
+## Auditoria inicial da main para Pilares 04 e 06 (28/12/2026)
+
+### Pilar 04 — Vídeos e Stories
+- Implementado no código atual: feed nativo + bridge externo em /videos; consulta pública filtra status published e agenda; mídia em Storage usa URL assinada temporária; produto associado é filtrado por catálogo/origem e elegibilidade; Story público exige aprovação, direitos confirmados, produto/fornecedor ativo e checkout oficial elegível.
+- Contratos: src/lib/video.functions.ts, src/routes/videos.tsx, src/components/store/RubiProductStories.tsx e src/lib/rubi-product-stories.functions.ts.
+- Testes existentes: rubi-story-offer-journey.test.mjs, rubi-story-mobile-emulation.test.mjs e rubi-local-story-offer.e2e.spec.mjs; cobrem bloqueios de publicação, aprovação, navegação para o mesmo produto e mobile/desktop.
+- Pendência: workflow rubi-story-staging-e2e.yml é manual e exige confirmação explícita de staging descartável. Não foi disparado nem se presumiu autorização. Falta execução autorizada e QA visual/manual. Estado: [~] implementação presente, validação integrada pendente.
+
+### Pilar 06 — Favoritos e Histórico
+- Implementado: favoritos Marketplace e RUBI Store persistem por usuário; remoção verifica a linha excluída; histórico filtra por usuário, suporta eventos de produto/vídeo, remoção persistente e deep-link para retomar vídeo; caches são particionados por identidade e leituras atrasadas revalidam a sessão.
+- Contratos: src/lib/engagement.functions.ts, src/routes/favorites.tsx, src/routes/history.tsx e src/components/product/ContinueBrowsing.tsx.
+- Testes: rubi-consumer-history-event-contract.test.mjs cobre isolamento, remoção, catálogo legado, favoritos HUB, histórico e deep-link. E2E autenticado existente cobre favorito persistente após reload, remoção pela lista/detalhe e remoção de histórico persistida após reload.
+- Pendência: reexecutar Four Profiles E2E no HEAD atual e inspecionar artefato sanitizado; QA visual mobile/desktop ainda pendente. Estado: [~] implementação e contratos presentes, homologação desta sprint pendente.
+
+**Importante:** leitura estática de código/testes em main não equivale à execução nesta sprint. Pilares 04 e 06 não foram declarados concluídos.
