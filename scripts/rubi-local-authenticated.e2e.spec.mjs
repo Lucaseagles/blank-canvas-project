@@ -44,13 +44,16 @@ async function assertPremiumResponsiveShell(page, surface) {
   await expect(page.locator("main").first(), `${surface}: main content must render`).toBeVisible();
 }
 async function signIn(page, key, path, expectedPath = path) {
-  const browserDiagnostics = { pageErrors: [], failedRequests: [], consoleErrors: [], httpErrors: [] };
+  const browserDiagnostics = { pageErrors: [], failedRequests: [], consoleErrors: [], httpErrors: [], authRequests: [], authResponses: [] };
   page.on("pageerror", (error) => browserDiagnostics.pageErrors.push(error.message));
+  page.on("request", (request) => {
+    const requestUrl = new URL(request.url());
+    if (requestUrl.pathname.startsWith("/auth/v1/")) browserDiagnostics.authRequests.push({ method: request.method(), path: requestUrl.pathname });
+  });
   page.on("response", async (response) => {
     const request = response.request();
     const responseUrl = new URL(response.url());
     if (responseUrl.pathname.startsWith("/auth/v1/")) {
-      browserDiagnostics.authResponses ??= [];
       browserDiagnostics.authResponses.push({ status: response.status(), method: request.method(), path: responseUrl.pathname });
     }
     if (response.status() < 400) return;
@@ -79,6 +82,8 @@ async function signIn(page, key, path, expectedPath = path) {
   const password = process.env[`RUBI_QA_${key}_PASSWORD`];
   if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
+  // Wait for React hydration before interacting with the server-rendered login form.
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached({ timeout: 20000 });
   // Scope controls to the authentication form; the footer also contains an email input.
   const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
   await expect(loginForm).toHaveCount(1);
