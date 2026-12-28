@@ -405,3 +405,12 @@ Releitura do workflow e do log completo de Four Profiles E2E da #549 confirmou q
 - log do run `52339425056`, job `161880923822`: **23 test records**, 0 unexpected/skipped/flaky, conclusão success.
 
 Assim, o requisito de preservação de contexto de parceiro durante signup/confirmação/retorno ao produto está **AZUL — implementado e testado na PR #549, ainda não integrado**. Corrigida a anotação anterior que o tratava como ausência de E2E. O que permanece sem jornada E2E dedicada é o contraste navegador Admin direto versus parceiro fail-closed para checkout externo; a fronteira de autorização tem contrato automatizado na #549.
+
+
+### Auditoria de funções/RPCs e Storage no projeto conectado
+
+Consulta read-only de `pg_proc`, grants e `storage.buckets`:
+- Presentes e server-only (`anon=false`, `authenticated=false`, `service_role=true`): `rubi_save_story_draft_audited`, `rubi_set_story_approval_audited`, `rubi_manage_video_audited`, `rubi_manage_bridge_video_audited`, `rubi_variant_video_retention`.
+- Ausentes no banco conectado: `rubi_record_checkout_intent(uuid,text)`, `rubi_get_aggregated_social_proof_counts(uuid,timestamptz)` e `rubi_set_story_expiry_audited(uuid,uuid,integer,timestamptz,uuid)`. Logo, a jornada de pré-checkout auditado, os contadores agregados Social Proof e a expiração de Stories dependem de migrations ainda não reconciliadas/aplicadas.
+- A policy `storage.objects.rubi_videos_owner_manage` existe e restringe o caminho `owner/{uid}` ao Owner autenticado. O bucket `videos` está ausente; policy sem bucket não habilita upload nem playback. Não foi criada policy pública.
+- A tabela `rubi_product_stories` existe com RLS ligado e sem policies de cliente; grants de leitura/escrita são apenas para service_role. Isso é coerente com as server functions atuais.
