@@ -27,7 +27,8 @@ export function AggregatedSocialProof({
 
   if (isLoading || !stats || (views === 0 && favorites === 0)) return null;
 
-  const timeLabel = (stats.windowHours || 24) <= 24 ? "hoje" : "esta semana";
+  const windowHours = Math.max(1, Math.round(stats.windowHours || 24));
+  const timeLabel = windowHours <= 24 ? "nas últimas 24 horas" : `nos últimos ${Math.ceil(windowHours / 24)} dias`;
 
   if (variant === "compact") {
     return (
