@@ -69,7 +69,8 @@ test("product Stories reuse the shared playback controls instead of independent 
  const component=readFileSync(new URL("../components/store/RubiProductStories.tsx",import.meta.url),"utf8");
  assert.match(component,/<VideoPlayback/);
  assert.doesNotMatch(component,/<video/);
- assert.match(component,/aspect-video/);
+ assert.match(component,/aspect-\[9\/12\]/);
+ assert.match(component,/VideoPlayback key=\{activeStory\.id\}/);
 });
 
 
