@@ -4,6 +4,7 @@ name: RUBI Local Authenticated E2E — Four Profiles
 
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
 
