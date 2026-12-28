@@ -85,3 +85,27 @@ test("RUBI Store video card does not render a zero fallback for missing retail p
   assert.match(route, /formatVideoCatalogPrice\(hubProductForVideo\(video\)\.retail_price\)/);
   assert.doesNotMatch(route, /Number\(hubProductForVideo\(video\)\.retail_price \|\| 0\)/);
 });
+
+
+test("approved partner videos expose only the partner display name and source metadata", () => {
+  const functions = readFileSync(new URL("./video.functions.ts", import.meta.url), "utf8");
+  const route = readFileSync(new URL("../routes/videos.tsx", import.meta.url), "utf8");
+  assert.match(functions, /rubi_partner_creator_submissions/);
+  assert.match(functions, /\.eq\("status", "approved"\)/);
+  assert.match(functions, /commercial_profiles/);
+  assert.match(functions, /\.eq\("audience", "partner"\)/);
+  assert.match(functions, /\.select\("id,display_name"\)/);
+  assert.match(functions, /creator: creatorByVideo\.get\(video\.id\) \?\? null/);
+  assert.match(route, /Responsável: \\u005c\$\{video\.creator\.name\}/);
+  assert.match(route, /Responsável: RUBI Eagles/);
+  assert.match(route, /Responsável: plataforma de origem/);
+  assert.match(route, /videoAuthorLabel\(video\)/);
+});
+
+test("partner submission schema retains a link from approved submission to the resulting video", () => {
+  const migration = readFileSync(new URL("../../supabase/migrations/20261126130000_rubi_partner_creator_submissions.sql", import.meta.url), "utf8");
+  assert.match(migration, /commercial_profile_id uuid not null/);
+  assert.match(migration, /video_id uuid references public\.videos\(id\)/);
+  assert.match(migration, /status='approved'/);
+  assert.match(migration, /video_id=created_video_id/);
+});
