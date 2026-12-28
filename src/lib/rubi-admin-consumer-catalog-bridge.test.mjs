@@ -75,7 +75,7 @@ test("consumer search includes verified RUBI Store offers without merging the le
   assert.match(search, /to="\/hub-product\/\$productId"/);
   assert.match(search, /product\.retail_price/);
   assert.match(search, /aria-label="Resultados da RUBI Store"/);
-  assert.match(search, /supabase\.rpc\('search_products_fuzzy'/);
+  assert.match(search, /supabase\.rpc\(["']search_products_fuzzy["']/);
   assert.match(search, /from\("products"\)/);
   assert.doesNotMatch(search, /from\("hub_products"\)/);
 });
