@@ -88,8 +88,8 @@ export const getVideos = createServerFn({ method: "GET" })
         const profileNames = new Map((profiles ?? []).map((profile: any) => [profile.id, String(profile.display_name ?? "").trim()]));
         for (const submission of submissions) {
           const name = profileNames.get(submission.commercial_profile_id);
-          if (name) creatorByVideo.set(submission.video_id, {
-            name,
+          creatorByVideo.set(submission.video_id, {
+            name: name || "Parceiro aprovado",
             contentSource: submission.content_source,
             sourcePlatform: submission.source_platform,
           });
