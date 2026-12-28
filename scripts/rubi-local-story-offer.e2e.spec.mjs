@@ -252,7 +252,7 @@ test("Master aprova Story e consumidor chega ao limite de navegação HTTPS do c
   await expiryCard.click();
   const deadlineInput=expiryAdmin.getByLabel("Expiração do Story (opcional)");
   const deadlineSave=expiryAdmin.getByRole("button",{name:"Salvar expiração"});
-  const deadline=new Date(Date.now()+60_000);
+  const deadline=new Date(Date.now()+2*60_000);
   const localDeadline=new Date(deadline.getTime()-deadline.getTimezoneOffset()*60_000).toISOString().slice(0,16);
   await deadlineInput.fill(localDeadline);
   await deadlineSave.click();
@@ -260,8 +260,8 @@ test("Master aprova Story e consumidor chega ao limite de navegação HTTPS do c
 
   await consumerPage.reload();
   await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toBeVisible({timeout:20000});
-  // datetime-local has minute precision; wait past the selected minute before reloading.
-  await consumerPage.waitForTimeout(65_000);
+  // datetime-local has minute precision; wait past the selected minute with a full-minute safety margin before reloading.
+  await consumerPage.waitForTimeout(125_000);
   await consumerPage.reload();
   await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toHaveCount(0,{timeout:20000});
   await adminContext.close();
