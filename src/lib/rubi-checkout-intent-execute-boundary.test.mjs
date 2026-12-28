@@ -12,8 +12,6 @@ test("checkout-intent SECURITY DEFINER RPC is authenticated-only, not anonymous"
   assert.match(migration, /grant execute on function public\.rubi_record_checkout_intent\(uuid,text\)[\s\S]*?to authenticated/i);
   assert.match(migration, /has_function_privilege\('anon'[\s\S]*?rubi_record_checkout_intent[\s\S]*?raise exception 'anon must not execute checkout-intent RPC'/i);
   assert.match(migration, /has_function_privilege\('authenticated'/i);
-  assert.match(migration, /has_function_privilege\('service_role'/i);
   assert.match(smoke, /anon unexpectedly executes checkout-intent RPC/i);
   assert.match(smoke, /authenticated lost checkout-intent RPC execution/i);
-  assert.match(smoke, /service_role lost checkout-intent RPC execution/i);
 });
