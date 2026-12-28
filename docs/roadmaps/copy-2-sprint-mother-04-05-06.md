@@ -154,6 +154,14 @@ A Copy 2 não pode ser considerada concluída apenas com as telas isoladas de co
 ### Nova PR filha
 - [#549 — Cross-login / limites de pré-checkout](https://github.com/Lucaseagles/blank-canvas-project/pull/549) — teste de contrato para preservar o caminho direto Admin e bloquear fallback indevido de link parceiro. Não altera runtime.
 
+### Auditoria de cobertura existente — fluxo transversal
+- O E2E local já possui um cenário real de cadastro de consumidor por convite: lê `RUBI_QA_PARTNER_REFERRAL_CODE`, registra conta nova, captura e-mail no Mailpit, confirma o endereço e verifica a linha first-touch em `hub_partner_customer_acquisitions` vinculada ao referral link. Isso é prova de cadastro/atribuição, não de checkout ou venda.
+- O E2E também cobre cadastro de consumidor sem convite, onboarding, retorno ao Feed e segundo login; cobre os quatro perfis em mobile/desktop; cobre Master criando/publicando produto HUB e consumidor encontrando a oferta; e cobre Story aprovado levando ao produto e ao limite de checkout HTTPS permitido.
+- O cenário de catálogo valida favorito/histórico, remoção, reload e isolamento de cache A→B→A; o E2E de alertas (#546) cobre ciclo completo de alertas. Não duplicar esses cenários.
+- **Lacuna específica remanescente:** ainda não foi encontrada prova E2E única que comece em um link de parceiro para um produto HUB, passe por autenticação/cadastro e retorne ao mesmo produto preservando `partnerCode`, e então confirme que o pré-checkout do parceiro permanece fail-closed sem cair no destino direto Admin. O teste de contrato #549 protege a decisão de prontidão, mas não substitui essa jornada de navegador.
+- **Lacuna Admin:** há CRUD/publicação de produto HUB e prova de checkout externo autorizado no cenário Story, mas falta evidência explícita de teste isolado que invoque o caminho `getRubiCheckoutReadiness` sem `partnerCode` com destino direto Owner/Admin e, em contraste, com `partnerCode` não elegível/bloqueado. Não presumir que o CRUD, sozinho, prova o destino correto.
+- **Limite externo:** o checkout do parceiro permanece corretamente bloqueado até existir link oficial do provedor e mecanismo verificável de atribuição. Não criar URL fictícia nem simular callback de pagamento.
+
 **Critério de aceite adicional da Copy 2:** não declarar 100% enquanto o caminho Admin e a continuidade Parceiro→Consumidor não tiverem E2E same-HEAD com perfis isolados, e enquanto a limitação do checkout parceiro não estiver explicitamente classificada como bloqueio externo ou resolvida com evidência oficial.
 
 ## Atualização de gates same-HEAD — 28/12/2026
