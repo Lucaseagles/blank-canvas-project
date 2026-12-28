@@ -28,3 +28,11 @@ test("saved-video reads are scoped to the identity resolved from the active auth
   assert.match(profileQuery, /\.eq\("audience", "consumer"\)/);
   assert.match(profileQuery, /\.from\("rubi_saved_videos"\)/);
 });
+
+
+test("an in-flight save cannot mutate the next account's local bookmark state", () => {
+  const handler = route.slice(route.indexOf("const handleSaveVideo"), route.indexOf("const handleShare"));
+  assert.match(handler, /const generation = savedStateGeneration\.current/);
+  assert.match(handler, /generation !== savedStateGeneration\.current/);
+  assert.match(handler, /finally[\s\S]*?generation === savedStateGeneration\.current/);
+});
