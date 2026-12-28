@@ -50,3 +50,14 @@ test("consumer pre-checkout presents a premium, responsive and transparent purch
   assert.match(component, /sm:p-8/);
   assert.match(component, /Continuar para finalizar no fornecedor/);
 });
+
+
+test("anonymous pre-checkout offers direct optional consumer signup, existing login and guest purchase without losing offer return context", () => {
+  assert.match(component, /to="\\/register"[\\s\\S]*returnTo, audience: "consumer"/);
+  assert.match(component, /Criar conta grátis e voltar à oferta/);
+  assert.match(component, /to="\\/auth"[\\s\\S]*returnTo, audience: "consumer"/);
+  assert.match(component, /Já tenho conta — entrar/);
+  assert.match(component, /Continuar sem cadastro/);
+  assert.match(component, /continue_without_signup/);
+  assert.match(component, /start_consumer_signup/);
+});
