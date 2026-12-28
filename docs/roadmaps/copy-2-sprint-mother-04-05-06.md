@@ -562,3 +562,11 @@ Correção aplicada na branch da #551:
 A meta só pode ser marcada aprovada quando: (a) o HEAD corrigido de #551 tiver todos os gates verdes; (b) existir replay integrado das migrations e código de #546–#556 em um único checkout/merge ref; (c) o percurso acima passar em mobile e desktop, com zero falhas, skips ou flakiness; (d) acessibilidade visual/manual e estados vazios/erro forem revisados; (e) Michele registrar aprovação formal; e (f) cada PR aprovada for integrada à MAIN e validada novamente na MAIN. Até lá, #545 permanece Draft e Copy 02/09 aberta.
 
 Nenhuma alteração foi aplicada ao Supabase conectado. Nenhuma PR foi aprovada, marcada pronta ou integrada nesta meta.
+
+
+#### Atualização — timeout real do E2E de expiração e nova execução (28/12/2026)
+A execução do head `3e99168aa1feb628609b8f6544ddefce4169e74e` confirmou que o replay de migrations em PostgreSQL 17.6 e os smokes SQL, incluindo ciclo de vida Story e revisão/auditoria, passaram. O Four Profiles E2E falhou porque a prova de expiração espera 125 segundos por viewport, mas herdava o timeout padrão do teste Playwright; o log terminou em `page.waitForTimeout: Test ended`. Não foi uma falha de regra de expiração nem do SQL.
+
+Correção implementada em #551: `test.setTimeout(420_000)` no teste de ciclo de expiração, suficiente para os dois viewports e a janela temporal real. Novo head: `981b2a2f7e5e0c265b4ccbb36986edabe7cddd64`. A nova execução iniciou com quatro workflows: Four Profiles E2E (run `52368333679`), Production Schema Snapshot Audit (`52368333821`), Hub V1 integration QA (`52368333600`) e Sprint 33 QA (`52368333657`). No último snapshot, E2E estava `in_progress` e os outros três `queued`; portanto, ainda sem resultado final. Não promover a PR enquanto não houver conclusão verde no mesmo head.
+
+O replay anterior já demonstra que o pipeline consegue inicializar o ambiente descartável, aplicar migrations e executar smokes de banco. Ainda falta o replay integrado específico das branches #546–#556 em um único merge ref, mais o E2E cross-feature de ponta a ponta e a revisão visual/acessibilidade. A aprovação formal da Michele e os merges para MAIN permanecem gates humanos/operacionais separados.
