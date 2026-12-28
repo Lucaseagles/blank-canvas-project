@@ -90,7 +90,7 @@ function FavoritesPage() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!auth.user || auth.user.id !== userId) return [];
-      return getFavsFn({ data: {} });
+      return getFavsFn({ data: { expectedUserId: userId } });
     },
     staleTime: 30_000,
     gcTime: 5 * 60_000,
