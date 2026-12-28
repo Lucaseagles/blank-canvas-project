@@ -61,3 +61,14 @@ test("anonymous pre-checkout offers direct optional consumer signup, existing lo
   assert.match(component, /continue_without_signup/);
   assert.match(component, /start_consumer_signup/);
 });
+
+
+test("consumer account creation and return login use plain language instead of internal operator terminology", () => {
+  const auth = readFileSync(new URL("../routes/auth.tsx", import.meta.url), "utf8");
+  const register = readFileSync(new URL("../routes/register.tsx", import.meta.url), "utf8");
+  assert.match(auth, /isConsumerJourney \? "Entre na sua conta RUBI"/);
+  assert.match(auth, /isConsumerJourney \? "Entrar na RUBI"/);
+  assert.match(register, /isConsumerJourney \? "Crie sua conta RUBI"/);
+  assert.match(register, /isConsumerJourney \? "Criar minha conta gratuita"/);
+  assert.match(register, /isConsumerJourney \? "Seu e-mail"/);
+});
