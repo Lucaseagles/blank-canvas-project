@@ -76,12 +76,14 @@ function isMissingHubProductFavoriteColumn(error: unknown): boolean {
 
 export const getFavorites = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { limit?: number, offset?: number }) => z.object({
+  .validator((data: { expectedUserId: string; limit?: number, offset?: number }) => z.object({
+    expectedUserId: z.string().uuid(),
     limit: z.number().int().min(1).max(100).optional().default(20),
     offset: z.number().int().min(0).optional().default(0)
   }).parse(data))
-  .handler(async ({ data: { limit, offset }, context }) => {
+  .handler(async ({ data: { expectedUserId, limit, offset }, context }) => {
     const { supabase, userId } = context;
+    if (userId !== expectedUserId) throw new Error("Authenticated session changed; reload before reading favorites.");
     let favoritesResult: any = await (supabase as any).from("favorites")
       .select("product_id,hub_product_id,products(*, marketplaces(name))")
       .eq("user_id", userId).order("created_at", { ascending: false })
