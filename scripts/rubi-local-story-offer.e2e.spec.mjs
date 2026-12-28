@@ -1,6 +1,8 @@
 import {test,expect} from "@playwright/test";
 import {assertRubiStoryE2EOrigin,resolveRubiCheckoutAllowedHosts} from "./rubi-staging-story-target.mjs";
 
+const scrubSensitive = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
+
 const allowedCheckoutHosts=resolveRubiCheckoutAllowedHosts();
 const productId=process.env.RUBI_QA_STORY_PRODUCT_ID;
 const storyTitle=process.env.RUBI_QA_STORY_TITLE;
@@ -42,6 +44,8 @@ async function signIn(page, key, path, expectedPath = path) {
   const password = process.env[`RUBI_QA_${key}_PASSWORD`];
   if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
+  // Wait for React hydration before using the server-rendered login form.
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached({ timeout: 20000 });
   // Scope controls to the authentication form; the footer also contains an email input.
   const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
   await expect(loginForm).toHaveCount(1);
