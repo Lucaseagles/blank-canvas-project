@@ -170,6 +170,10 @@ test("consumer Stories open in an accessible viewer with previous/next navigatio
  assert.match(component,/Dialog open=\{activeStoryIndex!==null\}/);
  assert.match(component,/aria-label="Story anterior"/);
  assert.match(component,/aria-label="Próximo Story"/);
+ assert.match(component,/aria-label="Compartilhar Story"/);
+ assert.match(component,/navigator\.share/);
+ assert.match(component,/navigator\.clipboard\.writeText/);
+ assert.match(component,/id="rubi-stories"/);
  assert.match(component,/role="progressbar"/);
  assert.match(component,/autoPlay loop=\{false\}/);
  assert.match(component,/RUBI_STORY_VIEWED/);
