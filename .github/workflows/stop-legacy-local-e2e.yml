@@ -1,0 +1,23 @@
+name: Stop legacy Supabase Local E2E run
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - ".github/workflows/stop-legacy-local-e2e.yml"
+
+# Shares the exact concurrency key with the retired local authenticated E2E workflow.
+# The no-op job is intentionally skipped; creating this run supersedes an active legacy run.
+concurrency:
+  group: rubi-local-authenticated-e2e-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  no-op:
+    if: false
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "No Supabase environment is started."
