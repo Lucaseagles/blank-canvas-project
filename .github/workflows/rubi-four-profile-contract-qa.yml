@@ -1,0 +1,87 @@
+name: RUBI Four-Profile Contract QA — No Supabase Environment
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/routes/**"
+      - "src/components/**"
+      - "src/lib/**"
+      - "src/integrations/**"
+      - "supabase/migrations/**"
+      - "scripts/rubi-four-profile-contracts.test.mjs"
+      - "scripts/rubi-local-authenticated.e2e.spec.mjs"
+      - "scripts/rubi-local-story-offer.e2e.spec.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/rubi-four-profile-contract-qa.yml"
+      - ".github/workflows/rubi-local-authenticated-e2e.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/routes/**"
+      - "src/components/**"
+      - "src/lib/**"
+      - "src/integrations/**"
+      - "supabase/migrations/**"
+      - "scripts/rubi-four-profile-contracts.test.mjs"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rubi-four-profile-contract-qa-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Build, static contracts and four-profile authorization
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: TypeScript and production build
+        run: npm run build
+      - name: ESLint
+        run: npm run lint
+      - name: Four-profile authorization and server-guard contracts
+        run: npm run test:rubi-four-profiles
+      - name: Consumer journey and identity isolation contracts
+        run: npm run test:rubi-consumer-journey-contract
+      - name: Consumer experience and notification integrity
+        run: |
+          npm run test:rubi-consumer-experience-audit
+          npm run test:rubi-consumer-notifications
+      - name: Consumer personalization and privacy contracts
+        run: |
+          npm run test:rubi-consumer-personalization
+          npm run test:rubi-consumer-personalization-security
+      - name: Story, checkout boundary and partner creator contracts
+        run: |
+          npm run test:rubi-story-offer-journey
+          npm run test:rubi-partner-creator-studio
+      - name: Migration and admin mutation safety contracts
+        run: |
+          npm run test:rubi-migration-versions
+          npm run test:rubi-migration-release-manifest
+          npm run test:rubi-migration-inventory
+          npm run test:rubi-admin-mutation-inventory
+      - name: Publish scope and limitations
+        if: always()
+        run: |
+          {
+            echo "## Four-profile contract QA"
+            echo "- No Supabase Local, Docker database, Supabase Branching, or remote database writes were used."
+            echo "- Four-profile authorization is verified through source-level and unit contracts."
+            echo "- Browser presentation is verified separately by RUBI Browser QA against the published Preview."
+            echo "- This workflow does not claim a live authenticated database E2E or runtime PostgreSQL/RLS execution."
+          } >> "$GITHUB_STEP_SUMMARY"
