@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { getRetailHubProduct } from "@/lib/hub-catalog.functions";
@@ -39,6 +39,7 @@ const money = (price: number): string =>
 
 function HubProductDetail() {
   const { productId } = Route.useParams();
+  const queryClient = useQueryClient();
   const getProduct = useServerFn(getRetailHubProduct);
   const fetchProductVideos = useServerFn(getHubProductVideos);
   const videosQuery = useQuery({
