@@ -173,6 +173,7 @@ test("consumer Stories open in an accessible viewer with previous/next navigatio
  assert.match(component,/role="progressbar"/);
  assert.match(component,/autoPlay loop=\{false\}/);
  assert.match(component,/RUBI_STORY_VIEWED/);
+ assert.match(component,/Ainda não há histórias publicadas para este produto/);
  assert.match(component,/RUBI_STORY_OFFER_INTEREST/);
  assert.match(component,/href="#rubi-purchase"/);
  assert.match(component,/setActiveStoryIndex\(null\)/);
