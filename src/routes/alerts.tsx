@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { getPriceAlerts, getNotifications, deletePriceAlert, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
+import { getPriceAlerts, getNotifications, deletePriceAlert, setPriceAlertActive, markNotificationRead, markAllNotificationsRead } from "@/lib/engagement.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react";
+import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ExternalLink, Pause, Play } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
@@ -36,6 +36,7 @@ function AlertsPage() {
   const getAlertsFn = useServerFn(getPriceAlerts);
   const getNotifsFn = useServerFn(getNotifications);
   const deleteAlertFn = useServerFn(deletePriceAlert);
+  const setPriceAlertActiveFn = useServerFn(setPriceAlertActive);
   const markReadFn = useServerFn(markNotificationRead);
   const markAllReadFn = useServerFn(markAllNotificationsRead);
 
@@ -79,6 +80,19 @@ function AlertsPage() {
       toast.success("Alerta de preço excluído.");
     },
     onError: () => toast.error("Não foi possível excluir este alerta. Tente novamente.")
+  });
+
+  const setAlertActiveMutation = useMutation({
+    mutationFn: ({ alertId, isActive }: { alertId: string; isActive: boolean }) =>
+      setPriceAlertActiveFn({ data: { alertId, isActive } }),
+    onSuccess: (_result, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
+      toast.success(variables.isActive ? "Alerta de preço reativado." : "Alerta de preço pausado.");
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["price-alerts", userId] });
+      toast.error("Não foi possível alterar este alerta. Atualize a lista e tente novamente.");
+    }
   });
 
   const markReadMutation = useMutation({
@@ -206,13 +220,26 @@ function AlertsPage() {
                           Engajar Produto
                         </Link>
                       </Button>
+                      {!alert.triggered_at && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-12 rounded-xl"
+                          aria-busy={setAlertActiveMutation.isPending}
+                          disabled={setAlertActiveMutation.isPending || deleteAlertMutation.isPending}
+                          onClick={() => setAlertActiveMutation.mutate({ alertId: alert.id, isActive: !alert.is_active })}
+                        >
+                          {alert.is_active ? <><Pause className="mr-2 h-4 w-4" /> Pausar</> : <><Play className="mr-2 h-4 w-4" /> Reativar</>}
+                        </Button>
+                      )}
                       <Button 
                         variant="ghost" 
                         size="icon" 
                         className="w-12 h-12 rounded-xl text-destructive hover:bg-destructive/10 border border-glass-border"
                         aria-label="Excluir alerta de preço"
-                        aria-busy={deleteAlertMutation.isPending}
-                        disabled={deleteAlertMutation.isPending}
+                        aria-busy={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}
+                        disabled={deleteAlertMutation.isPending || setAlertActiveMutation.isPending}
                         onClick={() => deleteAlertMutation.mutate(alert.id)}
                       >
                         <Trash2 className="w-5 h-5" />
