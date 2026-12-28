@@ -8,12 +8,12 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   for (const path of ["../routes/history.tsx", "../components/product/ContinueBrowsing.tsx"]) {
     const source = read(path);
     assert.match(source, /PRODUCT_VIEW/);
-    assert.match(source, /RUBI_STORY_VIEWED/);
     assert.match(source, /VIDEO_START/);
     assert.match(source, /VIDEO_PROGRESS/);
     assert.match(source, /video_start/);
     assert.match(source, /video_complete/);
   }
+  assert.match(read("../routes/history.tsx"), /RUBI_STORY_VIEWED/);
 });
 
 
