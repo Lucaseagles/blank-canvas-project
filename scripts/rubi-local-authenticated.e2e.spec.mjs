@@ -49,9 +49,9 @@ async function signIn(page, key, path, expectedPath = path) {
   const password = process.env[`RUBI_QA_${key}_PASSWORD`];
   if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
-  // Wait for the Vite-served client modules and React event handlers to hydrate
-  // before interacting; DOM visibility alone does not guarantee hydration.
-  await page.waitForLoadState("networkidle");
+  // Wait for the hydrated login control directly; networkidle is unreliable
+  // with the app's live Supabase requests and is not a hydration guarantee.
+  await expect(page.getByPlaceholder("operator@system.io")).toBeVisible();
   // Use the login form's own unique placeholder, not a page-wide email selector.
   await page.getByPlaceholder("operator@system.io").fill(email);
   await page.locator('input[type="password"]').fill(password);
@@ -167,7 +167,6 @@ for (const viewport of viewports) {
       page.on("pageerror", (error) => runtimeErrors.push(error.message));
       await signIn(page, "MASTER", "/admin");
       await page.goto("/admin/hub-catalog");
-      await page.waitForLoadState("networkidle");
       await expect(page.getByRole("heading", { name: "Movimentos comerciais por produto" })).toBeVisible();
       const productTitle = process.env.RUBI_QA_AUDIENCE_REVIEW_PRODUCT_TITLE;
       const movementName = process.env.RUBI_QA_AUDIENCE_REVIEW_MOVEMENT_NAME;
@@ -211,7 +210,6 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
   await signIn(page, "MASTER", "/admin");
   await page.goto("/admin/hub-catalog");
-  await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Catálogo & fornecedores" })).toBeVisible();
 
   const catalogLoadError = page.getByRole("alert").filter({ hasText: "Não foi possível carregar o catálogo." });
@@ -316,7 +314,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
     // Opening the Hub detail emits product_offer_viewed; the consumer history must persist it.
     await consumerPage.goto(`/hub-product/${hubProductId}`);
-    await consumerPage.waitForLoadState("networkidle");
+    await expect(consumerPage.getByRole("heading", { name: title, exact: true })).toBeVisible();
     await consumerPage.goto("/history");
     const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
     const historyCard = historyLink.locator("xpath=..");
@@ -401,7 +399,6 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   const email = `rubi-confirm-${Date.now()}@example.test`;
   const password = `Rubi-QA-${Date.now()}-Aa9!`;
   await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=${encodeURIComponent(productPath)}`);
-  await page.waitForLoadState("networkidle");
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
   const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
   const emailInput = page.getByPlaceholder("operator@system.io");
@@ -535,7 +532,7 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 
   await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
-  await page.waitForLoadState("networkidle");
+  await expect(page.getByPlaceholder("Nome do Link Neural")).toBeVisible();
   await page.getByPlaceholder("Nome do Link Neural").fill(displayName);
   await page.getByPlaceholder("operator@system.io").fill(email);
   await page.locator('input[type="password"]').fill(password);
@@ -654,7 +651,7 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     }
   });
   await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
-  await page.waitForLoadState("networkidle");
+  await expect(page.getByPlaceholder("operator@system.io")).toBeVisible();
   await page.getByPlaceholder("operator@system.io").fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Engajar Sistema" }).click();
