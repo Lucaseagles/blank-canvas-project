@@ -634,3 +634,14 @@ Consulta direta ao GitHub dos HEADs das PRs #546–#556 confirmou os seguintes r
 **Reviews formais:** consulta a #545 e a todas as filhas #546–#556 retornou zero reviews registradas em cada PR. Todas continuam Draft e nenhuma está mergeada. Logo, nenhuma está formalmente aprovada pela Michele; nenhum reviewer foi solicitado nesta rodada porque não há identidade/login GitHub confirmado para ela.
 
 **Estado de saída:** meta 1 está parcialmente concluída (10/11 filhas com gates históricos consultados verdes; #555 aguarda Four Profiles E2E no HEAD atual). Meta 2 (QA manual/automatizado de acessibilidade no navegador), meta 3 (merge ref integrado), meta 4 (replay integrado + jornada cross-feature) e meta 5 (pacote e revisão formal de Michele) permanecem abertas. A PR mãe permanece Draft. Nenhum merge, alteração na MAIN ou escrita no Supabase conectado foi realizado.
+
+
+#### Fechamento do Four Profiles E2E da #555 — 28/12/2026
+
+O run `52373075026` no HEAD `029387a22e58694d14a53b5306638ce584eb51f1` concluiu com sucesso. O job `authenticated-local` encerrou todas as etapas com sucesso, incluindo bootstrap de Supabase local descartável, aplicação das migrations, smokes PostgreSQL, inicialização do app, E2E autenticado e descarte do ambiente.
+
+Artefato sanitizado `rubi-local-e2e-sanitized-evidence` (artifact ID `18083426062`) foi baixado e inspecionado: **22 testes esperados, 0 inesperados, 0 skipped e 0 flaky**. Inclui criação/publicação/edição/despublicação de produto pelo Master, signup/confirmação de e-mail/onboarding de consumidor, quatro perfis autenticados (consumidor, lojista, parceiro e Master) em mobile e desktop, bloqueio do painel Master para não-Owner, isolamento de interesses recentes, filtros por origem de catálogo e jornada Story aprovado → produto → limite HTTPS do checkout autorizado em mobile e desktop.
+
+Com isso, no HEAD da #555, os quatro grupos de workflow consultados estão concluídos com sucesso: Sprint 33 QA, Browser QA, Hub V1 Integration QA e Four Profiles E2E. O estado vazio honesto da vitrine continua aceito como conteúdo válido quando não há produtos elegíveis; não foi tratado como erro.
+
+**Limite mantido:** o E2E prova as jornadas desse HEAD e do banco descartável. Não substitui o replay da composição das 11 PRs no mesmo merge ref, nem a auditoria manual de acessibilidade por teclado/leitor de tela, nem a aprovação formal da Michele. A PR #555 segue Draft, sem review formal e sem merge.
