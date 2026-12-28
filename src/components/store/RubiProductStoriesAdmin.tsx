@@ -89,7 +89,7 @@ export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;ti
    <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.rights_confirmed} onChange={e=>change("rights_confirmed",e.target.checked)}/> Possuo autorização para usar, divulgar e incorporar este vídeo na loja.</label>
    <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3">
     <label className="block space-y-1 text-sm font-semibold">Expiração do Story (opcional)
-     <input type="datetime-local" value={expiresAtDraft} onChange={e=>setExpiresAtDraft(e.target.value)} className="w-full rounded-lg border bg-background p-2" disabled={!draft.id||dirty||expirySaving}/>
+     <input type="datetime-local" min={toLocalDateTimeValue(new Date().toISOString())} value={expiresAtDraft} onChange={e=>setExpiresAtDraft(e.target.value)} className="w-full rounded-lg border bg-background p-2" disabled={!draft.id||dirty||expirySaving}/>
     </label>
     <p className="text-xs text-muted-foreground">Sem data, o Story permanece sem expiração. Ao passar do horário definido, ele deixa automaticamente de aparecer na descoberta e na página do produto.</p>
     <Button type="button" variant="outline" size="sm" disabled={!draft.id||dirty||expirySaving} onClick={()=>void saveExpiry()}>{expirySaving?"Salvando expiração...":"Salvar expiração"}</Button>
