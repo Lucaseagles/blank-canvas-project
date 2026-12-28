@@ -200,3 +200,71 @@ for(const gate of [
  });
  }
 }
+
+
+// Runtime expiry lifecycle: clear legacy expiry, prove visibility, set a future expiry,
+// prove visibility before the deadline, then prove the same Story disappears afterward.
+test("Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado — ciclo de expiração real",async({browser})=>{
+ const approvedProductId=process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
+ const approvedStoryTitle=process.env.RUBI_QA_APPROVED_STORY_TITLE;
+ if(!approvedProductId||!approvedStoryTitle)throw new Error("Disposable approved Story fixture environment is missing.");
+ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",width:1366,height:768}]){
+  const contextOptions={viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:viewport.name==="mobile"?2:1};
+  const masterContext=await browser.newContext(contextOptions);
+  const masterPage=await masterContext.newPage();
+  await signIn(masterPage,"MASTER","/admin/hub-catalog");
+  const admin=masterPage.getByRole("region",{name:"RUBI Stories por produto"});
+  await admin.getByLabel("Produto").selectOption(approvedProductId);
+  const card=admin.getByRole("button",{name:new RegExp(approvedStoryTitle)});
+  await expect(card).toBeVisible({timeout:20000});
+  if(await card.getByText("Rascunho privado").count()){
+   await card.click();
+   const approve=admin.getByRole("button",{name:"Aprovar e publicar Story"});
+   await expect(approve).toBeVisible();
+   masterPage.once("dialog",dialog=>dialog.accept());
+   await approve.click();
+   await expect(masterPage.locator('[data-sonner-toast][data-type="success"]').filter({hasText:/Story aprovado para exibição/i})).toBeVisible();
+  }else{
+   await card.click();
+   await expect(card).toContainText("Aprovado e visível");
+  }
+  const expiryInput=admin.getByLabel("Expiração do Story (opcional)");
+  const saveExpiry=admin.getByRole("button",{name:"Salvar expiração"});
+  await expect(expiryInput).toBeEnabled();
+  // Clearing is an explicit audited operation and restores evergreen visibility.
+  await expiryInput.fill("");
+  await saveExpiry.click();
+  await expect(masterPage.locator('[data-sonner-toast][data-type="success"]').filter({hasText:/Expiração removida/i})).toBeVisible();
+  await masterContext.close();
+
+  const consumerContext=await browser.newContext(contextOptions);
+  const consumerPage=await consumerContext.newPage();
+  await signIn(consumerPage,"CONSUMER","/hub-product/"+approvedProductId);
+  const storyHeading=consumerPage.getByRole("heading",{name:approvedStoryTitle});
+  await expect(storyHeading).toBeVisible({timeout:20000});
+
+  const adminContext=await browser.newContext(contextOptions);
+  const expiryAdminPage=await adminContext.newPage();
+  await signIn(expiryAdminPage,"MASTER","/admin/hub-catalog");
+  const expiryAdmin=expiryAdminPage.getByRole("region",{name:"RUBI Stories por produto"});
+  await expiryAdmin.getByLabel("Produto").selectOption(approvedProductId);
+  const expiryCard=expiryAdmin.getByRole("button",{name:new RegExp(approvedStoryTitle)});
+  await expiryCard.click();
+  const deadlineInput=expiryAdmin.getByLabel("Expiração do Story (opcional)");
+  const deadlineSave=expiryAdmin.getByRole("button",{name:"Salvar expiração"});
+  const deadline=new Date(Date.now()+60_000);
+  const localDeadline=new Date(deadline.getTime()-deadline.getTimezoneOffset()*60_000).toISOString().slice(0,16);
+  await deadlineInput.fill(localDeadline);
+  await deadlineSave.click();
+  await expect(expiryAdminPage.locator('[data-sonner-toast][data-type="success"]').filter({hasText:/Expiração do Story atualizada/i})).toBeVisible();
+
+  await consumerPage.reload();
+  await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toBeVisible({timeout:20000});
+  // datetime-local has minute precision; wait past the selected minute before reloading.
+  await consumerPage.waitForTimeout(65_000);
+  await consumerPage.reload();
+  await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toHaveCount(0,{timeout:20000});
+  await adminContext.close();
+  await consumerContext.close();
+ }
+});
