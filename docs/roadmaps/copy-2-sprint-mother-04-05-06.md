@@ -132,3 +132,26 @@ As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependên
 - Four Profiles E2E run `52329846217`: **22 passed**, com etapa de enforcement de evidência concluída; 0 falhas, 0 skipped e 0 flaky (o workflow rejeita qualquer valor diferente de zero).
 - O run executou Supabase local descartável; smoke Social Proof/opt-out, isolamento de favoritos, grants e fixtures Story passaram; banco local foi encerrado e evidência sanitizada publicada.
 - Estado: **tecnicamente validada no HEAD exato**, continua Draft para a rodada consolidada de Michele junto às demais filhas. Não houve migration em produção.
+
+## Conexão entre logins e pré-checkouts — requisito transversal obrigatório
+
+A Copy 2 não pode ser considerada concluída apenas com as telas isoladas de consumidor/parceiro. A integração precisa preservar os três domínios: Consumidor (`/comprar`), Parceiro (`Monetizar`) e Shadow Master/Admin (governança e oferta própria), cada um com sessão/permissão adequada e capacidades conectadas por contratos server-side.
+
+### O que já existe e deve ser reutilizado
+- PRs #446/#447 e contratos de S382/S383: contexto de parceiro sobrevive ao fluxo de autenticação; aquisição first-touch é vinculada após autenticação verificada; retorno do pré-checkout do consumidor preserva caminho interno e contexto permitido. Não criar login paralelo, nem duplicar aquisição.
+- `hub_partner_customer_acquisitions`: vínculo first-touch imutável com janela de 90 dias; não é pedido, venda, pagamento ou comissão.
+- `rubi-precheckout.functions.ts`: um ponto de decisão de prontidão. Sem `partnerCode`, usa o destino HUB direto configurado/aprovado pelo Owner/Admin. Com `partnerCode`, valida link ativo, parceiro aprovado e grant ativo; atualmente fecha o checkout do parceiro até existir URL oficial e mecanismo de atribuição verificável do provedor. Não pode cair silenciosamente no link direto do Admin, pois isso perderia a atribuição.
+- `RubiPreCheckout.tsx` e os eventos de jornada observam visualização, tentativa e retorno; nenhum deles prova pagamento.
+- `hub_partner_confirmed_sales` e reconciliação auditada continuam a fonte existente para vendas de parceiro confirmadas; não criar ledger paralelo.
+
+### Lacunas que impedem declarar a conexão completa
+1. O checkout HUB direto do Owner/Admin está configurado como caminho sem contexto de parceiro; a validação automatizada de produto/preço/destino existe, mas precisamos provar o caminho ponta a ponta no E2E com o perfil Shadow Master.
+2. O pré-checkout específico de parceiro valida elegibilidade e registra visualização, mas o redirecionamento externo está deliberadamente bloqueado até haver link oficial do provedor e regra de atribuição demonstrável. Não inventar URL, API ou webhook.
+3. A rodada de E2E deve provar a cadeia Parceiro aprovado → link/grant → consumidor (cadastro/login/confirmação de e-mail quando aplicável) → retorno ao mesmo produto com origem preservada → pré-checkout correspondente; também provar que consumidor não recebe permissões de parceiro e que Admin pode publicar/configurar o destino direto.
+4. Atribuição first-touch, conflitos entre parceiros, grants e elegibilidade de produto para comissão futura exigem precedência comercial aprovada. Aquisição não cria comissão automaticamente.
+5. Prova real do round-trip do provedor e configuração de Google/email continuam dependências externas; os testes locais sintéticos não substituem essas provas.
+
+### Nova PR filha
+- [#549 — Cross-login / limites de pré-checkout](https://github.com/Lucaseagles/blank-canvas-project/pull/549) — teste de contrato para preservar o caminho direto Admin e bloquear fallback indevido de link parceiro. Não altera runtime.
+
+**Critério de aceite adicional da Copy 2:** não declarar 100% enquanto o caminho Admin e a continuidade Parceiro→Consumidor não tiverem E2E same-HEAD com perfis isolados, e enquanto a limitação do checkout parceiro não estiver explicitamente classificada como bloqueio externo ou resolvida com evidência oficial.
