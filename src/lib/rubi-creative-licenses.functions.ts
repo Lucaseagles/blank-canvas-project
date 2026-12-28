@@ -12,8 +12,8 @@ const licenseDraftSchema=z.object({variantId:uuid,mime:z.enum(["application/pdf"
 /** Reject oversized raw arrays before Zod 3 traverses every supplied element. */
 const validateLicenseDraftInput=(input:unknown)=>{
  const candidate=typeof input==="object"&&input!==null&&!Array.isArray(input)?input as Record<string,unknown>:null;
- if(candidate&&Array.isArray(candidate.channels)&&candidate.channels.length>6)throw new Error("Informe no máximo 6 canais.");
- if(candidate&&Array.isArray(candidate.audiences)&&candidate.audiences.length>3)throw new Error("Informe no máximo 3 públicos.");
+ if(candidate&&Array.isArray(candidate['channels'])&&candidate['channels'].length>6)throw new Error("Informe no máximo 6 canais.");
+ if(candidate&&Array.isArray(candidate['audiences'])&&candidate['audiences'].length>3)throw new Error("Informe no máximo 3 públicos.");
  return licenseDraftSchema.parse(input);
 };
 const bucket="rubi-creative-license-evidence";
