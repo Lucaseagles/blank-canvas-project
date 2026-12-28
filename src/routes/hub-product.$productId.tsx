@@ -40,6 +40,7 @@ const money = (price: number): string =>
 function HubProductDetail() {
   const { productId } = Route.useParams();
   const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
   const getProduct = useServerFn(getRetailHubProduct);
   const fetchProductVideos = useServerFn(getHubProductVideos);
   const videosQuery = useQuery({
@@ -108,6 +109,7 @@ function HubProductDetail() {
       const result = await toggleFavorite({ data: { hubProductId: productId, expectedUserId: auth.user.id } });
       if (generation !== favoriteGeneration.current) return;
       setIsFavorited(result.favorited);
+      void queryClient.invalidateQueries({ queryKey: ["favorites", auth.user.id] });
       toast.success(result.favorited ? "Oferta salva nos favoritos." : "Oferta removida dos favoritos.");
     } catch (error) {
       if (generation !== favoriteGeneration.current) return;
