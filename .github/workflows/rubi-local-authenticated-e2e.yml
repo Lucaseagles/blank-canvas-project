@@ -554,6 +554,53 @@ jobs:
           done
           cat "$RUNNER_TEMP/rubi-vite.log"
           exit 1
+      - name: Verify every local dependency is reachable before browser E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          wait_http() {
+            local label="$1"
+            local url="$2"
+            shift 2
+            local status=""
+            for attempt in $(seq 1 15); do
+              status="$(curl --silent --show-error --max-time 4 --output /dev/null --write-out '%{http_code}' "$@" "$url" 2>/dev/null || true)"
+              if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+                echo "READY: $label (HTTP $status, attempt $attempt)"
+                return 0
+              fi
+              echo "WAIT: $label (HTTP ${status:-no-response}, attempt $attempt/15)"
+              sleep 2
+            done
+            echo "::error::BLOCKED ACCESS: $label did not respond successfully at $url (last HTTP ${status:-no-response})"
+            return 1
+          }
+
+          test -n "${SUPABASE_URL:-}" || { echo "::error::SUPABASE_URL is missing"; exit 1; }
+          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || { echo "::error::SUPABASE_PUBLISHABLE_KEY is missing"; exit 1; }
+          test -n "${SUPABASE_DB_URL:-}" || { echo "::error::SUPABASE_DB_URL is missing"; exit 1; }
+          test -n "${RUBI_LOCAL_MAILPIT_URL:-}" || { echo "::error::RUBI_LOCAL_MAILPIT_URL is missing"; exit 1; }
+
+          wait_http "Vite app /auth" "http://127.0.0.1:4173/auth"
+          wait_http "Supabase Auth API" "${SUPABASE_URL%/}/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+          wait_http "Supabase REST API" "${SUPABASE_URL%/}/rest/v1/" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+          wait_http "Mailpit API" "${RUBI_LOCAL_MAILPIT_URL%/}/info"
+          db_ready=false
+          for attempt in $(seq 1 15); do
+            if pg_isready -d "$SUPABASE_DB_URL" >/dev/null 2>&1; then
+              echo "READY: PostgreSQL (attempt $attempt)"
+              db_ready=true
+              break
+            fi
+            echo "WAIT: PostgreSQL (attempt $attempt/15)"
+            sleep 2
+          done
+          if [[ "$db_ready" != true ]]; then
+            echo "::error::BLOCKED ACCESS: PostgreSQL did not accept connections through SUPABASE_DB_URL"
+            exit 1
+          fi
+          echo "READY: all browser E2E dependencies are reachable."
+
       # UI readiness is asserted by Playwright locators; do not wait for networkidle on live Supabase connections.
       - name: Run authenticated E2E gate for all four profiles on mobile and desktop
         env:
