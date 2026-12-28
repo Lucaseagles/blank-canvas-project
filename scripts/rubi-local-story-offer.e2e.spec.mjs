@@ -6,16 +6,85 @@ const productId=process.env.RUBI_QA_STORY_PRODUCT_ID;
 const storyTitle=process.env.RUBI_QA_STORY_TITLE;
 if(!productId||!storyTitle)throw new Error("Disposable local Story fixture environment is missing.");
 
-async function signIn(page,key,path){
- const email=process.env[`RUBI_QA_${key}_EMAIL`];
- const password=process.env[`RUBI_QA_${key}_PASSWORD`];
- if(!email||!password)throw new Error(`Missing disposable ${key} credentials.`);
- await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
- await page.waitForLoadState("networkidle");
- await page.getByPlaceholder("operator@system.io").fill(email);
- await page.locator('input[type="password"]').fill(password);
- await page.getByRole("button",{name:"Engajar Sistema"}).click();
- await page.waitForURL(url=>url.pathname===path,{timeout:30000});
+async function signIn(page, key, path, expectedPath = path) {
+  const browserDiagnostics = { pageErrors: [], failedRequests: [], consoleErrors: [], httpErrors: [] };
+  page.on("pageerror", (error) => browserDiagnostics.pageErrors.push(error.message));
+  page.on("response", async (response) => {
+    const request = response.request();
+    const responseUrl = new URL(response.url());
+    if (responseUrl.pathname.startsWith("/auth/v1/")) {
+      browserDiagnostics.authResponses ??= [];
+      browserDiagnostics.authResponses.push({ status: response.status(), method: request.method(), path: responseUrl.pathname });
+    }
+    if (response.status() < 400) return;
+    let body = "";
+    try {
+      body = (await response.text()).slice(0, 500);
+    } catch {
+      body = "response body unavailable";
+    }
+    const url = new URL(response.url());
+    browserDiagnostics.httpErrors.push({
+      status: response.status(),
+      method: request.method(),
+      url: `${url.origin}${url.pathname}`,
+      body: scrubSensitive(body),
+    });
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") browserDiagnostics.consoleErrors.push(message.text());
+  });
+  page.on("requestfailed", (request) => {
+    const url = new URL(request.url());
+    browserDiagnostics.failedRequests.push(`${request.method()} ${url.origin}${url.pathname}: ${request.failure()?.errorText ?? "request failed"}`);
+  });
+  const email = process.env[`RUBI_QA_${key}_EMAIL`];
+  const password = process.env[`RUBI_QA_${key}_PASSWORD`];
+  if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
+  await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
+  // Wait for the hydrated login control directly; networkidle is unreliable
+  // with the app's live Supabase requests and is not a hydration guarantee.
+  await expect(page.getByPlaceholder("operator@system.io")).toBeVisible();
+  // Use the login form's own unique placeholder, not a page-wide email selector.
+  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+
+  // Wait for either the expected route or a visible auth error in one bounded poll.
+  // This avoids a sequential toast delay and leaves no competing promise running.
+  try {
+    await page.waitForFunction(
+      ({ expectedPath }) => {
+        const authError = document.querySelector('[data-sonner-toast][data-type="error"]');
+        return window.location.pathname === expectedPath || Boolean(authError);
+      },
+      { expectedPath },
+      { timeout: 30000 },
+    );
+  } catch (error) {
+    const diagnostic = await page.evaluate(() => ({
+      pathname: window.location.pathname,
+      title: document.title,
+      bodyText: (document.body?.innerText ?? "").slice(0, 2500),
+      toasts: Array.from(document.querySelectorAll("[data-sonner-toast]")).map((toast) => ({
+        type: toast.getAttribute("data-type"),
+        text: (toast.textContent ?? "").slice(0, 500),
+      })),
+      loginButton: (() => {
+        const button = Array.from(document.querySelectorAll("button")).find((item) => /Engajar Sistema|Autenticando/i.test(item.innerText));
+        return button ? { text: button.innerText, disabled: button.disabled } : null;
+      })(),
+    }));
+    const scrub = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
+    throw new Error(`Authentication wait timed out for ${key}. Browser state: ${scrubSensitive(JSON.stringify(diagnostic))}. Runtime diagnostics: ${scrubSensitive(JSON.stringify(browserDiagnostics))}. Original: ${error.message}`);
+  }
+
+  if (page.url() && new URL(page.url()).pathname !== expectedPath) {
+    const feedbackText = (
+      await page.locator('[data-sonner-toast][data-type="error"]').first().innerText()
+    ).trim();
+    throw new Error(`Authentication rejected for ${key}: ${feedbackText || "unspecified authentication error"}. Runtime diagnostics: ${scrubSensitive(JSON.stringify(browserDiagnostics))}`);
+  }
 }
 
 for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",width:1366,height:768}]){
