@@ -33,14 +33,22 @@ export function ProductCard({ id, slug, categoryId, title, price, previousPrice,
   const verifiedDiscount = hasValidReferencePrice ? Math.round((savingsAmount / previousPrice) * 100) : null;
   useEffect(() => {
     let active = true;
+    let authEventSeen = false;
+    let generation = 0;
     const checkFavorite = async (userId: string | null) => {
-      if (!userId) { if (active) setIsFavorited(false); return; }
+      const request = ++generation;
+      if (!userId) { if (active && request === generation) setIsFavorited(false); return; }
       const { data, error } = await supabase.from("favorites").select("id").eq("user_id", userId).eq("product_id", id).maybeSingle();
-      if (active && !error) setIsFavorited(!!data);
+      if (active && request === generation) setIsFavorited(!error && Boolean(data));
     };
-    void supabase.auth.getSession().then(({ data }) => checkFavorite(data.session?.user?.id ?? null));
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => { void checkFavorite(session?.user?.id ?? null); });
-    return () => { active = false; subscription.subscription.unsubscribe(); };
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      void checkFavorite(session?.user?.id ?? null);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !authEventSeen) void checkFavorite(error ? null : data.session?.user?.id ?? null);
+    });
+    return () => { active = false; generation += 1; subscription.subscription.unsubscribe(); };
   }, [id, setIsFavorited]);
   useEffect(() => {
     const element = cardRef.current;
