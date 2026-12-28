@@ -22,21 +22,34 @@ const marketplaceProductForVideo = (video: any) =>
 const hubProductForVideo = (video: any) =>
   video.video_products?.find((entry: any) => entry.source_kind === "hub_product")?.hub_products ?? null;
 
+const videoPlatformLabel = (platform: string | undefined): string => ({
+  shopee: "Shopee",
+  tiktok: "TikTok",
+  instagram: "Instagram",
+  kwai: "Kwai",
+  shein: "SHEIN",
+  mercado_livre: "Mercado Livre",
+  youtube: "YouTube",
+}[platform ?? ""] ?? "plataforma externa");
+
 const videoSourceLabel = (video: any): string => {
+  if (video.creator) {
+    return video.creator.contentSource === "social_link"
+      ? `Link externo · ${videoPlatformLabel(video.creator.sourcePlatform)}`
+      : "Vídeo enviado por parceiro";
+  }
   if (video.content_source === "bridge") {
-    const labels: Record<string, string> = {
-      shopee: "Shopee",
-      tiktok: "TikTok",
-      instagram: "Instagram",
-      kwai: "Kwai",
-      shein: "SHEIN",
-      mercado_livre: "Mercado Livre",
-    };
-    return `Origem externa · ${labels[video.source_platform] ?? "plataforma externa"}`;
+    return `Origem externa · ${videoPlatformLabel(video.source_platform)}`;
   }
   return video.external_url && !video.storage_path
     ? "Link externo cadastrado pela RUBI"
     : "Publicado pela RUBI";
+};
+
+const videoAuthorLabel = (video: any): string => {
+  if (video.creator?.name) return `Responsável: ${video.creator.name}`;
+  if (video.content_source === "bridge") return "Responsável: plataforma de origem";
+  return "Responsável: RUBI Eagles";
 };
 
 let publicVideoMemoryCache: { videos: any[]; savedAt: number } | null = null;
@@ -233,7 +246,7 @@ function VideoFeedPage() {
         {hubProductForVideo(video)?.id && <Link to="/hub-product/$productId" params={{ productId: hubProductForVideo(video).id }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: hubProductForVideo(video).id, destination: "video_hub_product" }); }} aria-label="Ver oferta da RUBI Store"><Button size="icon" variant="ghost" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-primary text-white shadow-2xl shadow-primary/30 hover:scale-110 transition-all"><ShoppingBag className="w-7 h-7" /></Button></Link>}
       </div>
       <div className="absolute bottom-0 left-0 right-0 p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 bg-gradient-to-t from-black/90 via-black/50 to-transparent"><div className="max-w-xl space-y-4 pr-2">
-        <div className="flex items-center gap-3 flex-wrap"><Badge className="bg-primary/20 text-primary border-primary/30 font-black uppercase tracking-widest text-[10px]">{videoSourceLabel(video)}</Badge>{video.video_products?.length > 0 && <Badge variant="outline" className="text-white border-white/20 glass-surface uppercase text-[9px]">{video.video_products.length} Produtos</Badge>}{video.scheduled_for && new Date(video.scheduled_for) > new Date() && <Badge className="bg-amber-500 text-white border-none font-black uppercase tracking-widest text-[10px] animate-pulse">ESTREIA EM ANDAMENTO</Badge>}</div>
+        <div className="flex items-center gap-3 flex-wrap"><Badge className="bg-primary/20 text-primary border-primary/30 font-black uppercase tracking-widest text-[10px]">{videoSourceLabel(video)}</Badge><Badge variant="outline" className="text-white/80 border-white/20 text-[9px]">{videoAuthorLabel(video)}</Badge>{video.video_products?.length > 0 && <Badge variant="outline" className="text-white border-white/20 glass-surface uppercase text-[9px]">{video.video_products.length} Produtos</Badge>}{video.scheduled_for && new Date(video.scheduled_for) > new Date() && <Badge className="bg-amber-500 text-white border-none font-black uppercase tracking-widest text-[10px]">ESTREIA EM ANDAMENTO</Badge>}</div>
         <h2 className="text-2xl font-black text-white leading-tight italic uppercase tracking-tighter">{video.title}</h2>
         {marketplaceProductForVideo(video)?.slug && <div className="p-4 rounded-2xl bg-white/5 backdrop-blur-2xl border border-white/10 flex items-center justify-between group cursor-pointer hover:bg-white/10 transition-all"><div className="flex items-center gap-4 min-w-0"><div className="w-12 h-12 rounded-xl bg-muted overflow-hidden shrink-0"><img src={marketplaceProductForVideo(video).images?.[0]} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /></div><div className="min-w-0"><p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Produto em Destaque</p><p className="text-sm font-black text-white truncate max-w-[150px]">{marketplaceProductForVideo(video).title}</p></div></div>{formatVideoCatalogPrice(marketplaceProductForVideo(video).current_price) && <div className="text-right shrink-0 ml-3"><p className="text-lg font-black text-primary italic leading-none">{formatVideoCatalogPrice(marketplaceProductForVideo(video).current_price)}</p></div>}</div>}
         {hubProductForVideo(video)?.id && <Link to="/hub-product/$productId" params={{ productId: hubProductForVideo(video).id }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: hubProductForVideo(video).id, destination: "video_hub_product" }); }} className="block p-4 rounded-2xl bg-white/5 backdrop-blur-2xl border border-white/10 hover:bg-white/10 transition-all"><div className="flex items-center justify-between gap-4"><div className="flex items-center gap-4 min-w-0"><div className="w-12 h-12 rounded-xl bg-muted overflow-hidden shrink-0"><img src={hubProductForVideo(video).image_url || ""} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /></div><div className="min-w-0"><p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Oferta da RUBI Store</p><p className="text-sm font-black text-white truncate max-w-[150px]">{hubProductForVideo(video).title}</p></div></div>{formatVideoCatalogPrice(hubProductForVideo(video).retail_price) && <div className="text-right shrink-0 ml-3"><p className="text-lg font-black text-primary italic leading-none">{formatVideoCatalogPrice(hubProductForVideo(video).retail_price)}</p></div>}</div></Link>}
