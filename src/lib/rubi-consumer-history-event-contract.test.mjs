@@ -262,6 +262,14 @@ test("Marketplace favorite server mutations are bound to the initiating authenti
   assert.match(hubToggle, /userId !== expectedUserId/);
   assert.match(hubRemove, /expectedUserId/);
   assert.match(hubRemove, /userId !== expectedUserId/);
+  const favoritesRead = engagement.slice(engagement.indexOf("export const getFavorites"));
+  assert.match(favoritesRead, /expectedUserId/);
+  assert.match(favoritesRead, /userId !== expectedUserId/);
+  const favoritesPage = read("../routes/favorites.tsx");
+  const navbar = read("../components/layout/Navbar.tsx");
+  assert.match(favoritesPage, /expectedUserId: userId/);
+  assert.match(navbar, /expectedUserId: userId/);
+  assert.match(navbar, /data\.session\.user\.id !== userId/);
   const hook = read("../hooks/useEngagement.tsx");
   assert.match(hook, /expectedUserId: userId/);
   assert.match(hook, /mutationGeneration/);
