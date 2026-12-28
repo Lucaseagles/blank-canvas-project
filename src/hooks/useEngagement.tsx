@@ -20,9 +20,15 @@ export function useEngagement(productId: string, categoryId?: string | null) {
   useEffect(() => {
     let active = true;
     let authEventSeen = false;
+    let initialized = false;
     const currentUserId = { value: null as string | null };
     const applySession = (nextUserId: string | null) => {
       if (!active) return;
+      if (!initialized) {
+        initialized = true;
+        currentUserId.value = nextUserId;
+        return;
+      }
       if (currentUserId.value !== nextUserId) {
         currentUserId.value = nextUserId;
         mutationGeneration.current += 1;
