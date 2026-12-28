@@ -43,7 +43,7 @@ test("consumer favorites page exposes a persistent saved-video library", () => {
 
 test("saved-video library keeps consumer identity on storage errors and guards removals across account switches", () => {
   const library = readFileSync(new URL("../components/video/SavedVideosSection.tsx", import.meta.url), "utf8");
-  const load = library.slice(library.indexOf("const load = async"), library.indexOf("useEffect"));
+  const load = library.slice(library.indexOf("const load = async"), library.indexOf("const remove = async"));
   const remove = library.slice(library.indexOf("const remove = async"), library.indexOf("if (userId && !isConsumer"));
   assert.match(load, /setIsConsumer\(true\)/);
   assert.match(load, /setError\(true\)/);
