@@ -438,3 +438,19 @@ Auditoria de `getRetailHubProduct` e `/hub-product/$productId`:
 - A página exibe imagem, título, categoria, descrição, preço de varejo cadastrado, aviso de condições finais no checkout do fornecedor, favorito, acesso a vídeos/Stories, pré-checkout e sugestões complementares.
 - Não exibe hoje nome/identidade pública do fornecedor, vendedor responsável, disponibilidade/estoque por variação, prazo/frete, cupom ou avaliação/Q&A vinculados ao produto HUB. Esses dados não devem ser inventados; precisam de fonte e contrato público seguro.
 - Não foi encontrado CTA de conversa comprador↔vendedor no detalhe. A lacuna permanece VERMELHA até existir fluxo de mensagens contextual, autorização e isolamento por participante. Não reaproveitar `support_conversations` como se fosse chat de venda sem validar seu contrato.
+
+
+### Atualização de execução — PRs 550 a 556 (28/12/2026)
+
+Snapshot da auditoria:
+- MAIN permanece em `09e4c6f5a2d10db81f1c5145ba282834fd02cb87`; nenhuma das PRs abaixo foi integrada.
+- PRs #550–#556 permanecem abertas, Draft, mergeable e sem review formal registrada no momento da consulta. Nenhuma foi marcada pronta ou integrada.
+- #550 `97c3bb66604c4c874229106e502b380ad8157f23`: atualização do estado de vídeo salvo após troca de conta. Browser QA, Four Profiles E2E, Hub V1 e Sprint 33 verdes no HEAD.
+- #551 `8651486d5e0b48c2acf9666223ffb7d658fdb0b4`: expiração auditável de Stories. Schema Snapshot Audit, Sprint 33, Hub V1 e Four Profiles E2E verdes no HEAD. A migration/RPC de expiração continua ausente no Supabase conectado; compatibilidade de código não substitui a reconciliação e implantação controlada do schema.
+- #552 `8f18fec4404065da82bae940290c302f4a320bfb`: identificação de autores parceiros aprovados no feed. Browser QA, Four Profiles E2E, Hub V1 e Sprint 33 verdes no HEAD.
+- #553 `7a5c45b56e8366b18a93a05311599089def87af3`: isolamento de histórico entre trocas de conta. Browser QA, Four Profiles E2E, Hub V1 e Sprint 33 verdes no HEAD.
+- #554 `3367e9f86c302562045d5465a1985450fbafed0e`: isolamento do estado de favoritos RUBI Store por sessão. Browser QA, Four Profiles E2E, Hub V1, Sprint 33 e integridade de notificações verdes no HEAD.
+- #555 `92463239b568f50b25d3ac6e2a3697aebcb09658`: visualizador/navegação de Stories, controles, retorno ao produto e histórico. Browser QA, Four Profiles E2E, Hub V1 e Sprint 33 verdes no HEAD.
+- #556 `be0c370057a6983aba0c93f7aa504e1902e62c55`: vínculo de vídeos submetidos por parceiros a produtos HUB concedidos. Schema Snapshot Audit, Sprint 33 e Hub V1 verdes; Four Profiles E2E ainda estava em execução no último snapshot. Upload/playback real depende do bucket privado `videos` e homologação em ambiente com mídia autorizada.
+
+**Interpretação:** os gates verdes comprovam apenas os cenários automatizados executados no SHA indicado. Não comprovam upload real no Supabase conectado, implantação das migrations ausentes, validação visual/acessibilidade manual, nem revisão da Michele. A MAIN permanece inalterada. Não avançar para Copy 03.
