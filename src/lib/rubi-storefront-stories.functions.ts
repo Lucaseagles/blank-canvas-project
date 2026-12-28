@@ -10,12 +10,21 @@ export type RubiStoryDiscoveryItem={
 export const getRubiStorefrontStories=createServerFn({method:"GET"}).handler(async()=>{
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
  const db=supabaseAdmin as any;
- const {data:stories,error:storyError}=await db.from("rubi_product_stories")
-  .select("id,product_id,title,description,video_url,poster_url,position,movement_id,approved_movement_revision,status,rights_confirmed,expires_at")
-  .eq("status","approved").eq("rights_confirmed",true)
-  .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-  .order("updated_at",{ascending:false}).limit(60);
- if(storyError)throw storyError;
+ const selectStories=(includeExpiry:boolean)=>{
+  let query=db.from("rubi_product_stories")
+   .select(includeExpiry
+    ?"id,product_id,title,description,video_url,poster_url,position,movement_id,approved_movement_revision,status,rights_confirmed,expires_at"
+    :"id,product_id,title,description,video_url,poster_url,position,movement_id,approved_movement_revision,status,rights_confirmed")
+   .eq("status","approved").eq("rights_confirmed",true);
+  if(includeExpiry)query=query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
+  return query.order("updated_at",{ascending:false}).limit(60);
+ };
+ let storyResult=await selectStories(true);
+ const expiryMissing=storyResult.error&&/expires_at/i.test(String(storyResult.error.message??""))&&
+  /(column|schema cache|could not find|does not exist)/i.test(String(storyResult.error.message??""));
+ if(expiryMissing)storyResult=await selectStories(false);
+ if(storyResult.error)throw storyResult.error;
+ const stories=(storyResult.data??[]).map((story:any)=>({...story,expires_at:story.expires_at??null}));
  const mediaCandidates=(stories??[]).filter((story:{video_url:string;poster_url:string|null})=>
   validRubiStoryMediaUrl(story.video_url,"video")&&
   (!story.poster_url||validRubiStoryMediaUrl(story.poster_url,"poster"))
