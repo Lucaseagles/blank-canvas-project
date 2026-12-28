@@ -273,6 +273,7 @@ test("Marketplace favorite server mutations are bound to the initiating authenti
   const hook = read("../hooks/useEngagement.tsx");
   assert.match(hook, /expectedUserId: userId/);
   assert.match(hook, /mutationGeneration/);
+  assert.match(hook, /let initialized = false/);
   assert.match(hook, /generation !== mutationGeneration.current/);
 });
 
