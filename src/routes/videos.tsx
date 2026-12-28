@@ -7,7 +7,7 @@ import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniI
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Heart, Share2, ShoppingBag, ArrowLeft, Play, Sparkles, Compass, Bookmark } from "lucide-react";
@@ -73,7 +73,6 @@ function VideoFeedPage() {
     const load = async () => {
       // Start session lookup alongside the public video request, but never make
       // the public feed wait for profile and saved-video personalization.
-      const userPromise = supabase.auth.getUser();
       const cachedPublicVideos = publicVideoMemoryCache;
       if (cachedPublicVideos && Date.now() - cachedPublicVideos.savedAt < PUBLIC_VIDEO_CACHE_TTL_MS) {
         setVideos(cachedPublicVideos.videos);
@@ -89,37 +88,7 @@ function VideoFeedPage() {
         setLoadError(null);
         setIsLoading(false);
 
-        const { data: { user }, error: userError } = await userPromise;
-        if (userError) throw userError;
-        if (!mounted) return;
-        setUserId(user?.id || null);
-        if (!user?.id) {
-          setIsConsumer(false);
-          setSavedVideoIds(new Set());
-          return;
-        }
 
-        const db = supabase as any;
-        const { data: consumerProfile, error: profileError } = await db
-          .from("commercial_profiles")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("audience", "consumer")
-          .maybeSingle();
-        if (profileError) throw profileError;
-        if (!mounted) return;
-        setIsConsumer(Boolean(consumerProfile));
-        if (!consumerProfile) {
-          setSavedVideoIds(new Set());
-          return;
-        }
-
-        const { data: saved, error: savedError } = await db
-          .from("rubi_saved_videos")
-          .select("video_id")
-          .eq("user_id", user.id);
-        if (savedError) throw savedError;
-        if (mounted) setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
       } catch (error) {
         console.error("Video feed load error:", error);
         if (!mounted) return;
@@ -136,6 +105,64 @@ function VideoFeedPage() {
     void load();
     return () => { mounted = false; };
   }, [fetchVideos]);
+
+  // Keep saved-video state bound to the current account, including in-place account switches.
+  const savedStateGeneration = useRef(0);
+  useEffect(() => {
+    let mounted = true;
+    let authEventSeen = false;
+
+    const syncConsumerState = async (expectedUserId: string | null) => {
+      const generation = ++savedStateGeneration.current;
+      setUserId(expectedUserId);
+      setIsConsumer(false);
+      setSavedVideoIds(new Set());
+      if (!expectedUserId) return;
+
+      try {
+        const db = supabase as any;
+        const { data: consumerProfile, error: profileError } = await db
+          .from("commercial_profiles")
+          .select("id")
+          .eq("user_id", expectedUserId)
+          .eq("audience", "consumer")
+          .maybeSingle();
+        if (generation !== savedStateGeneration.current || !mounted) return;
+        if (profileError) throw profileError;
+        if (!consumerProfile) return;
+
+        setIsConsumer(true);
+        const { data: saved, error: savedError } = await db
+          .from("rubi_saved_videos")
+          .select("video_id")
+          .eq("user_id", expectedUserId);
+        if (generation !== savedStateGeneration.current || !mounted) return;
+        if (savedError) throw savedError;
+        setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
+      } catch (error) {
+        if (generation !== savedStateGeneration.current || !mounted) return;
+        console.error("Video personalization load error:", error);
+        setIsConsumer(false);
+        setSavedVideoIds(new Set());
+      }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      void syncConsumerState(session?.user?.id ?? null);
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted || authEventSeen) return;
+      void syncConsumerState(error ? null : data.session?.user?.id ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      savedStateGeneration.current += 1;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Deep links from history, saved videos and shared URLs must open the exact clip.
   useEffect(() => {
