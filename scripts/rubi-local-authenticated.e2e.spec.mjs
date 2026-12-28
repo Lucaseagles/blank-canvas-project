@@ -14,7 +14,8 @@ const viewports = [
 const scrubSensitive = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
 
 async function assertPremiumResponsiveShell(page, surface) {
-  await expect(page.locator("main").first(), `${surface}: app content must hydrate`).toBeVisible({ timeout: 15000 });
+  // The root shell publishes this marker only after its hydration effect runs.
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached({ timeout: 15000 });
   const metrics = await page.evaluate(() => {
     const root = document.documentElement;
     const main = document.querySelector("main");
