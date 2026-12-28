@@ -224,3 +224,16 @@ test("personal history and RUBI Store favorites keep their existing scoped migra
   assert.match(savedVideosMigration, /CREATE TABLE IF NOT EXISTS public\.rubi_saved_videos/);
   assert.match(savedVideosMigration, /user_id = \(SELECT auth\.uid\(\)\)/);
 });
+
+
+test("RUBI Store favorite state follows the current auth session and never leaks a prior account's state", () => {
+  const source = read("../routes/hub-product.$productId.tsx");
+  assert.match(source, /supabase\.auth\.onAuthStateChange/);
+  assert.match(source, /favoriteGeneration = useRef\(0\)/);
+  assert.match(source, /favoriteUserId = useRef<string \| null>\(null\)/);
+  assert.match(source, /generation !== favoriteGeneration\.current/);
+  assert.match(source, /auth\.user\.id !== favoriteUserId\.current/);
+  assert.match(source, /setIsFavorited\(false\)/);
+  assert.match(source, /favoriteUnavailable/);
+  assert.match(source, /Favoritos da RUBI Store aguardam a atualização do banco de dados/);
+});
