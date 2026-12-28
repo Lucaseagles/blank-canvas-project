@@ -317,7 +317,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     await expect(precheckout.getByText(/preço informado no catálogo RUBI/)).toBeVisible();
     await expect(precheckout.getByText(/vendedor, estoque, frete, prazo, cupons e condições de entrega/)).toBeVisible();
     await expect(precheckout.getByText(/dados de pagamento somente na página oficial do fornecedor/)).toBeVisible();
-    await expect(precheckout.getByRole("button", { name: /Conferi os dados — continuar ao fornecedor/ })).toBeEnabled();
+    await expect(precheckout.getByRole("button", { name: /Continuar para finalizar no fornecedor/ })).toBeEnabled();
 
     const addFavorite = consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true });
     await expect(addFavorite).toBeVisible();
@@ -438,6 +438,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   const email = `rubi-confirm-${Date.now()}@example.test`;
   const password = `Rubi-QA-${Date.now()}-Aa9!`;
   await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=${encodeURIComponent(productPath)}`);
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached({ timeout: 20000 });
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
   const registrationForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
   await expect(registrationForm).toHaveCount(1);
@@ -572,6 +573,7 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 
   await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached({ timeout: 20000 });
   const registrationForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
   await expect(registrationForm).toHaveCount(1);
   await registrationForm.locator('input[type="text"]').fill(displayName);
