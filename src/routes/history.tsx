@@ -121,7 +121,6 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
   if (hubProductIds.length) {
     const hubProducts = await getRetailHubHistoryProducts({ data: { productIds: hubProductIds } });
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
-    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map(hubProducts.map((product: any) => [product.id, product]));
     for (const item of items) {
       if (item.hubProductId) item.hubProduct = byId.get(item.hubProductId);
@@ -141,7 +140,6 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
     }
   }
 
-  if (!(await isCurrentHistoryUser(expectedUserId))) return [];
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
   return items.filter((item) => item.product || item.hubProduct || item.video);
 }
