@@ -36,3 +36,17 @@ test("consumer purchase declaration remains a pending self-report, never payment
   assert.match(component, /a declaração também não confirma pagamento/);
   assert.match(component, /aguarda conciliação externa/);
 });
+
+
+test("consumer pre-checkout presents a premium, responsive and transparent purchase-review hierarchy", () => {
+  assert.match(component, /RUBI EAGLES · JORNADA DE COMPRA/);
+  assert.match(component, /Sua escolha, com clareza em cada etapa/);
+  assert.match(component, /Transparência na oferta/);
+  assert.match(component, /Cadastro não obrigatório/);
+  assert.match(component, /Pagamento no fornecedor/);
+  assert.match(component, /Preço informado no catálogo RUBI/);
+  assert.match(component, /O fornecedor confirma o valor final, disponibilidade, frete e condições/);
+  assert.match(component, /rounded-\\[2rem\\].*shadow-xl/s);
+  assert.match(component, /sm:p-8/);
+  assert.match(component, /Continuar para finalizar no fornecedor/);
+});
