@@ -39,3 +39,18 @@ test("consumer favorites page exposes a persistent saved-video library", () => {
   assert.match(library, /text-primary/);
   assert.doesNotMatch(library, /#8a4268|text-pink|text-rose|animate-pulse/);
 });
+
+
+test("saved-video library keeps consumer identity on storage errors and guards removals across account switches", () => {
+  const library = readFileSync(new URL("../components/video/SavedVideosSection.tsx", import.meta.url), "utf8");
+  const load = library.slice(library.indexOf("const load = async"), library.indexOf("useEffect"));
+  const remove = library.slice(library.indexOf("const remove = async"), library.indexOf("if (userId && !isConsumer"));
+  assert.match(load, /setIsConsumer\(true\)/);
+  assert.match(load, /setError\(true\)/);
+  assert.doesNotMatch(load.slice(load.indexOf("} catch (loadError)")), /setIsConsumer\(false\)/);
+  assert.match(remove, /const generation = loadGeneration\.current/);
+  assert.match(remove, /auth\.user\.id !== initiatingUserId/);
+  assert.match(remove, /generation !== loadGeneration\.current/);
+  assert.match(library, /role="status" aria-label="Carregando vídeos salvos"/);
+  assert.doesNotMatch(library, /animate-pulse/);
+});
