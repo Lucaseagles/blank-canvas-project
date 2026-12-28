@@ -52,8 +52,40 @@ function ProductDetailPage() {
     if (!product) return;
     const currentPrice = typeof product.current_price === 'number' && Number.isFinite(product.current_price) && product.current_price > 0 ? product.current_price : null;
     setTargetPrice(currentPrice === null ? '' : (currentPrice * 0.9).toFixed(2));
-    void (async () => { const { data: { user } } = await supabase.auth.getUser(); trackEvent('PRODUCT_VIEW', { product_id: product.id, category_id: product.category_id || null }, { productId: product.id, categoryId: product.category_id || undefined }); if (!user) return; const { data: favorite } = await supabase.from('favorites').select('id').eq('user_id', user.id).eq('product_id', product.id).maybeSingle(); if (favorite) setIsFavorited(true); const videoId = product.video_products?.[0]?.video_id as string | undefined; if (videoId) { const { data: progress } = await (supabase as any).from('video_watch_progress').select('last_watched_seconds').eq('user_id', user.id).eq('video_id', videoId).maybeSingle(); if (progress?.last_watched_seconds) setVideoResumeAt(Number(progress.last_watched_seconds)); } })();
-  }, [product, setIsFavorited]);
+    void (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      trackEvent('PRODUCT_VIEW', { product_id: product.id, category_id: product.category_id || null }, { productId: product.id, categoryId: product.category_id || undefined });
+      if (!user) return;
+      const videoId = product.video_products?.[0]?.video_id as string | undefined;
+      if (videoId) {
+        const { data: progress } = await (supabase as any).from('video_watch_progress')
+          .select('last_watched_seconds').eq('user_id', user.id).eq('video_id', videoId).maybeSingle();
+        if (progress?.last_watched_seconds) setVideoResumeAt(Number(progress.last_watched_seconds));
+      }
+    })();
+  }, [product]);
+
+  useEffect(() => {
+    if (!product?.id) return;
+    let active = true;
+    let authEventSeen = false;
+    let generation = 0;
+    const syncFavorite = async (userId: string | null) => {
+      const request = ++generation;
+      if (!userId) { if (active && request === generation) setIsFavorited(false); return; }
+      const { data, error } = await supabase.from('favorites').select('id')
+        .eq('user_id', userId).eq('product_id', product.id).maybeSingle();
+      if (active && request === generation) setIsFavorited(!error && Boolean(data));
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      void syncFavorite(session?.user?.id ?? null);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !authEventSeen) void syncFavorite(error ? null : data.session?.user?.id ?? null);
+    });
+    return () => { active = false; generation += 1; subscription.unsubscribe(); };
+  }, [product?.id, setIsFavorited]);
 
   const videoId = product?.video_products?.[0]?.video_id as string | undefined;
   const handleVideoEvent = async (eventName: 'VIDEO_START' | 'VIDEO_COMPLETE', metadata: Record<string, any> = {}) => { if (!product || !videoId) return; await trackEvent(eventName, { product_id: product.id, video_id: videoId, ...metadata }, { productId: product.id, categoryId: product.category_id || undefined }); };
