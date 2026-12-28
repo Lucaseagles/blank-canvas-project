@@ -479,3 +479,15 @@ A comparação anterior de **34 identificadores coincidentes** comparou incorret
 - Próximo passo seguro: construir mapa por migration com nome lógico, hash do conteúdo local, versão/nome remoto, dependências, objetos efetivos, grants/RLS e evidência de execução. Revisar renomes e migrations legadas antes de qualquer plano de implantação.
 
 **Limite de segurança mantido:** esta etapa foi somente leitura. Não houve `db push`, reset, DDL, DML, alteração de bucket, grants ou policies no Supabase conectado. Nenhuma PR foi integrada e a Copy 02/09 permanece aberta.
+
+
+### Colisões de nomes lógicos encontradas no inventário local
+
+A comparação nominal também revelou **duas colisões** no diretório de migrations da MAIN:
+
+1. `sprint28_collection_stats` aparece em `20260910001000_sprint28_collection_stats.sql` e `20260910003000_sprint28_collection_stats.sql`. Os conteúdos consultados definem a mesma função `get_collection_candidate_stats(uuid)` e o mesmo grant; há duplicação lógica, embora as duas versões consultadas sejam funcionalmente equivalentes.
+2. `rubi_partner_customer_acquisition` aparece em `20261126140000_rubi_partner_customer_acquisition.sql` e `20261214223000_rubi_partner_customer_acquisition.sql`. As duas criam a mesma tabela/função, mas **divergem nos privilégios**: a primeira concede `ALL` na tabela a `service_role`; a segunda revoga todos os privilégios inclusive de `service_role` e concede apenas `SELECT`. Isso exige revisão de sequência e privilégio efetivo antes de qualquer release. O nome lógico não aparece no ledger remoto consultado, e a tabela/função também não foram encontradas no schema conectado nesta verificação.
+
+**Decisão da meta:** não apagar, renomear ou reaplicar migrations nesta etapa. O primeiro nome precisa ser consolidado sem execução duplicada; o segundo precisa de decisão explícita sobre o contrato mínimo de privilégios e a migration canônica. A ordem e o histórico de aplicação devem ser comprovados antes de preparar qualquer alteração.
+
+A constatação foi feita lendo os quatro arquivos SQL e consultando o catálogo remoto somente leitura. Nenhuma migration foi executada.
