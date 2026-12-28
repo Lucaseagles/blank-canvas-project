@@ -414,3 +414,9 @@ Consulta read-only de `pg_proc`, grants e `storage.buckets`:
 - Ausentes no banco conectado: `rubi_record_checkout_intent(uuid,text)`, `rubi_get_aggregated_social_proof_counts(uuid,timestamptz)` e `rubi_set_story_expiry_audited(uuid,uuid,integer,timestamptz,uuid)`. Logo, a jornada de pré-checkout auditado, os contadores agregados Social Proof e a expiração de Stories dependem de migrations ainda não reconciliadas/aplicadas.
 - A policy `storage.objects.rubi_videos_owner_manage` existe e restringe o caminho `owner/{uid}` ao Owner autenticado. O bucket `videos` está ausente; policy sem bucket não habilita upload nem playback. Não foi criada policy pública.
 - A tabela `rubi_product_stories` existe com RLS ligado e sem policies de cliente; grants de leitura/escrita são apenas para service_role. Isso é coerente com as server functions atuais.
+
+
+### Resultado de CI após correções de Histórico
+
+- #553 HEAD `7a5c45b5`: Four Profiles E2E, Sprint 33 QA, Hub V1 Integration QA e Browser QA concluídos com sucesso. A cobertura inclui os eventos HUB/Story e isolamento de sessão.
+- #555 recebeu atualização adicional para que ContinueBrowsing reconheça `RUBI_STORE_PRODUCT_VIEW` e para adicionar contrato de controles do player, redução de movimento e exclusão de reprodução simultânea. Novo HEAD `e4abd785`; CI desse SHA ainda não foi iniciado/concluído. O HEAD anterior `ab8cf022` tinha os quatro gates verdes, mas isso não aprova o novo HEAD.
