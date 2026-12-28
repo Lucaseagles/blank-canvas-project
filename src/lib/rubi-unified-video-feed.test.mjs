@@ -97,7 +97,7 @@ test("approved partner videos expose only the partner display name and source me
   assert.match(functions, /\.select\("id,display_name"\)/);
   assert.match(functions, /name: name \|\| "Parceiro aprovado"/);
   assert.match(functions, /creator: creatorByVideo\.get\(video\.id\) \?\? null/);
-  assert.match(route, /Responsável: \\$\{video\.creator\.name\}/);
+  assert.match(route, /Responsável: \$\{video\.creator\.name\}/);
   assert.match(route, /Responsável: RUBI Eagles/);
   assert.match(route, /Responsável: plataforma de origem/);
   assert.match(route, /videoAuthorLabel\(video\)/);
