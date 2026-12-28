@@ -16,6 +16,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/lib/**'
+      - 'scripts/rubi-navigation.e2e.spec.mjs'
       - 'src/routes/admin/**'
       - 'src/routes/wholesale.tsx'
       - 'supabase/migrations/**'
