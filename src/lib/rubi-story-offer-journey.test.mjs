@@ -161,3 +161,22 @@ test("Story browser E2E consumes the configured provider checkout allowlist inst
  assert.match(e2e,/resolveRubiCheckoutAllowedHosts\(\)/);
  assert.doesNotMatch(e2e,/checkout\.example\.test/);
 });
+
+
+test("consumer Stories open in an accessible viewer with previous/next navigation and a real product CTA", () => {
+ const component=source("../components/store/RubiProductStories.tsx");
+ const history=source("../routes/history.tsx");
+ const continueBrowsing=source("../components/product/ContinueBrowsing.tsx");
+ assert.match(component,/Dialog open=\{activeStoryIndex!==null\}/);
+ assert.match(component,/aria-label="Story anterior"/);
+ assert.match(component,/aria-label="Próximo Story"/);
+ assert.match(component,/role="progressbar"/);
+ assert.match(component,/autoPlay loop=\{false\}/);
+ assert.match(component,/RUBI_STORY_VIEWED/);
+ assert.match(component,/RUBI_STORY_OFFER_INTEREST/);
+ assert.match(component,/href="#rubi-purchase"/);
+ assert.match(component,/setActiveStoryIndex\(null\)/);
+ assert.doesNotMatch(component,/animate-pulse/);
+ assert.match(history,/RUBI_STORY_VIEWED/);
+ assert.match(continueBrowsing,/RUBI_STORY_VIEWED/);
+});
