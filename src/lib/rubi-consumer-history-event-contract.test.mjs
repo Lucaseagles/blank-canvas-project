@@ -8,6 +8,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   for (const path of ["../routes/history.tsx", "../components/product/ContinueBrowsing.tsx"]) {
     const source = read(path);
     assert.match(source, /PRODUCT_VIEW/);
+    assert.match(source, /RUBI_STORY_VIEWED/);
     assert.match(source, /VIDEO_START/);
     assert.match(source, /VIDEO_PROGRESS/);
     assert.match(source, /video_start/);
@@ -234,4 +235,16 @@ test("history fails closed on hidden-item lookup errors and discards results aft
   assert.match(source, /if \(!\(await isCurrentHistoryUser\(expectedUserId\)\)\) return \[\]/);
   assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
   assert.match(source, /subscription\.unsubscribe\(\)/);
+});
+
+
+test("RUBI Story view events resolve to their linked HUB product in consumer history", () => {
+  const history = read("../routes/history.tsx");
+  const storyViewer = read("../components/store/RubiProductStories.tsx");
+  assert.match(history, /RUBI_STORY_VIEWED/);
+  assert.match(history, /metadataString\(event\.metadata, 'hub_product_id'\)/);
+  assert.match(history, /catalog_type.*hub_product/);
+  assert.match(storyViewer, /trackEvent\("RUBI_STORY_VIEWED"/);
+  assert.match(storyViewer, /story_id:story\.id/);
+  assert.match(storyViewer, /hub_product_id:productId/);
 });
