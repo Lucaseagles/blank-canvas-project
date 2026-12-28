@@ -126,7 +126,7 @@ const {count:expiryAuditAfter,error:expiryAuditAfterError}=await db.from("admin_
  .select("id",{count:"exact",head:true}).eq("entity_type","rubi_product_story").eq("entity_id",approvedStoryId)
  .in("action_type",["RUBI_STORY_EXPIRY_SET","RUBI_STORY_EXPIRY_CLEARED"]);
 if(expiryAfterError||expiryAuditAfterError||!expiryAfter)throw new Error("Could not verify stale Story expiry outcome.");
-if(Number(expiryAfter.revision)!==validExpiryRevision||expiryAfter.expires_at!==validExpiry)throw new Error("Stale Story expiry attempt changed persisted state.");
+if(Number(expiryAfter.revision)!==validExpiryRevision||Date.parse(expiryAfter.expires_at)!==Date.parse(validExpiry))throw new Error("Stale Story expiry attempt changed persisted state.");
 if(expiryAuditAfter!==Number(expiryAuditBefore??0)+1)throw new Error("Stale Story expiry attempt unexpectedly wrote an audit event.");
 await setEnv("RUBI_QA_APPROVED_STORY_PRODUCT_ID",approvedProductId);
 await setEnv("RUBI_QA_APPROVED_STORY_ID",approvedStoryId);
