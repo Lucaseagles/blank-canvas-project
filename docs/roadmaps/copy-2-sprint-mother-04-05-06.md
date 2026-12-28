@@ -125,3 +125,10 @@ As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependên
 - A configuração `rubi-local-playwright.config.mjs` inclui `rubi-local-story-offer.e2e.spec.mjs` junto do E2E autenticado. Portanto, a homologação local Four Profiles cobre também os cenários Story; o workflow de staging separado é uma validação adicional, não deve ser confundido com o gate local.
 - Na execução #547 (run `52329846217`), as etapas de fixture Story, integridade de vídeo, opt-out Social Proof, isolamento de favoritos entre perfis e boundary de grants já concluíram com sucesso. A etapa Playwright autenticada mobile/desktop ainda estava em execução no último polling; nenhuma conclusão E2E foi presumida.
 - Isso reduz a pendência do Pilar 04: aguardar o E2E local terminar e inspecionar artefato. O QA visual/manual continua pendente.
+
+### Resultado concluído — PR filha #547
+- HEAD `c126cc42fd2216b8025ecac0b1c7fcdb63e234e` permaneceu baseado na main baseline (5 commits à frente, 0 atrás).
+- Sprint 33 QA: success; Hub V1 integration QA: success; Production Schema Snapshot Audit: success.
+- Four Profiles E2E run `52329846217`: **22 passed**, com etapa de enforcement de evidência concluída; 0 falhas, 0 skipped e 0 flaky (o workflow rejeita qualquer valor diferente de zero).
+- O run executou Supabase local descartável; smoke Social Proof/opt-out, isolamento de favoritos, grants e fixtures Story passaram; banco local foi encerrado e evidência sanitizada publicada.
+- Estado: **tecnicamente validada no HEAD exato**, continua Draft para a rodada consolidada de Michele junto às demais filhas. Não houve migration em produção.
