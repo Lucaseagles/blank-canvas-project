@@ -127,7 +127,7 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    await expect(offerLink).toBeVisible();
    await offerLink.click();
    await expect(consumerPage).toHaveURL(new RegExp("/hub-product/"+approvedProductId+"#rubi-purchase$"));
-   const checkoutButton=consumerPage.getByRole("button",{name:/Continuar para pagamento no fornecedor/i});
+   const checkoutButton=consumerPage.getByRole("button",{name:/Continuar para finalizar no fornecedor/i});
    await expect(checkoutButton).toBeEnabled({timeout:20000});
    await expect(consumerPage.getByText(/A RUBI não coleta dados do cartão nesta página/i)).toBeVisible();
 
