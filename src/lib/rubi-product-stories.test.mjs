@@ -71,3 +71,11 @@ test("product Stories reuse the shared playback controls instead of independent 
  assert.doesNotMatch(component,/<video/);
  assert.match(component,/aspect-video/);
 });
+
+
+test("Story approval and discovery use the current movement schema without archived_at",()=>{
+ const functions=readFileSync(new URL("./rubi-product-stories.functions.ts",import.meta.url),"utf8");
+ assert.doesNotMatch(functions,/archived_at/);
+ assert.match(functions,/\.select\("id,product_id,status,audience,revision"\)/);
+ assert.match(functions,/\.select\("revision"\)/);
+});
