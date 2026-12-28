@@ -133,7 +133,6 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
       .select('id,title,video_url,storage_path,external_url,thumbnail_url,duration')
       .in('id', videoIds);
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
-    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((video: any) => [video.id, video]));
     for (const item of items) {
       if (item.videoId) item.video = byId.get(item.videoId);
