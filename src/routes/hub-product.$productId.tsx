@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getRetailHubProduct } from "@/lib/hub-catalog.functions";
 import { getHubProductVideos } from "@/lib/video.functions";
 import { VideoPlayback } from "@/components/video/VideoPlayback";
@@ -26,6 +26,14 @@ export const Route = createFileRoute("/hub-product/$productId")({
   component: HubProductDetail,
 });
 
+function isMissingHubFavoriteColumn(error: unknown): boolean {
+  const message = error && typeof error === "object" && "message" in error
+    ? String((error as { message?: unknown }).message ?? "")
+    : String(error ?? "");
+  return /hub_product_id/i.test(message)
+    && /column|schema cache|could not find|does not exist/i.test(message);
+}
+
 const money = (price: number): string =>
   Number(price).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -47,32 +55,69 @@ function HubProductDetail() {
   const toggleFavorite = useServerFn(toggleHubFavorite);
   const [isFavorited, setIsFavorited] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
+  const [favoriteUnavailable, setFavoriteUnavailable] = useState(false);
+  const favoriteGeneration = useRef(0);
+  const favoriteUserId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!product?.id) return;
     let active = true;
-    void (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) { if (active) setIsFavorited(false); return; }
+    let authEventSeen = false;
+    const syncFavoriteState = async (nextUserId: string | null) => {
+      const generation = ++favoriteGeneration.current;
+      favoriteUserId.current = nextUserId;
+      setIsFavorited(false);
+      setFavoriteUnavailable(false);
+      setFavoriteBusy(false);
+      if (!nextUserId) return;
       const { data, error } = await (supabase as any).from("favorites").select("id")
-        .eq("user_id", auth.user.id).eq("hub_product_id", product.id).maybeSingle();
-      if (active) setIsFavorited(!error && Boolean(data));
-    })();
-    return () => { active = false; };
+        .eq("user_id", nextUserId).eq("hub_product_id", product.id).maybeSingle();
+      if (!active || generation !== favoriteGeneration.current) return;
+      if (error) {
+        if (isMissingHubFavoriteColumn(error)) setFavoriteUnavailable(true);
+        else toast.error("Não foi possível carregar o estado dos seus favoritos.");
+        return;
+      }
+      setIsFavorited(Boolean(data));
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      void syncFavoriteState(session?.user?.id ?? null);
+    });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !authEventSeen) void syncFavoriteState(error ? null : data.session?.user?.id ?? null);
+    });
+
+    return () => {
+      active = false;
+      favoriteGeneration.current += 1;
+      subscription.unsubscribe();
+    };
   }, [product?.id]);
 
   const handleToggleHubFavorite = async () => {
+    if (favoriteUnavailable) return;
+    const generation = favoriteGeneration.current;
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { toast.error("Entre na sua conta para salvar esta oferta."); return; }
+    if (auth.user.id !== favoriteUserId.current) return;
     setFavoriteBusy(true);
     try {
       const result = await toggleFavorite({ data: { hubProductId: productId } });
+      if (generation !== favoriteGeneration.current) return;
       setIsFavorited(result.favorited);
       toast.success(result.favorited ? "Oferta salva nos favoritos." : "Oferta removida dos favoritos.");
-    } catch {
-      toast.error("Não foi possível atualizar seus favoritos.");
+    } catch (error) {
+      if (generation !== favoriteGeneration.current) return;
+      if (isMissingHubFavoriteColumn(error)) {
+        setFavoriteUnavailable(true);
+        toast.error("Favoritos da RUBI Store aguardam a atualização do banco de dados.");
+      } else {
+        toast.error("Não foi possível atualizar seus favoritos.");
+      }
     } finally {
-      setFavoriteBusy(false);
+      if (generation === favoriteGeneration.current) setFavoriteBusy(false);
     }
   };
 
@@ -132,10 +177,11 @@ function HubProductDetail() {
                     <p className="mt-1 text-3xl font-black">{money(product.retail_price)}</p>
                     <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-primary" /> Condições finais no checkout oficial do fornecedor.</p>
                   </div>
-                  <Button type="button" variant="outline" disabled={favoriteBusy} onClick={() => void handleToggleHubFavorite()} className="min-h-12 rounded-xl">
+                  <Button type="button" variant="outline" disabled={favoriteBusy || favoriteUnavailable} onClick={() => void handleToggleHubFavorite()} className="min-h-12 rounded-xl">
                     <Heart className={`mr-2 h-4 w-4 ${isFavorited ? "fill-current text-primary" : ""}`} />
-                    {isFavorited ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+                    {favoriteUnavailable ? "Favoritos temporariamente indisponíveis" : isFavorited ? "Remover dos favoritos" : "Adicionar aos favoritos"}
                   </Button>
+                  {favoriteUnavailable && <p role="status" className="text-xs text-muted-foreground">A função de favoritos da RUBI Store será liberada neste ambiente após a atualização controlada do banco.</p>}
                   <a href="#rubi-purchase" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground transition hover:opacity-90">Consultar compra e disponibilidade <ArrowRight className="ml-2 h-4 w-4"/></a>
                   <Link to="/videos" className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-primary hover:underline"><PlayCircle className="h-4 w-4"/> Explorar o feed de vídeos da RUBI</Link>
                 </div>
