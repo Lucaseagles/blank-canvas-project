@@ -725,3 +725,10 @@ Os commits foram criados sequencialmente na branch candidata com parent chain ex
 **Limites mantidos:** #557 é somente uma PR de integração para CI, está Draft e explicitamente marcada NÃO APROVAR/NÃO MERGEAR. Não encaminhar ainda à Michele. Acessibilidade manual e jornada cross-feature ainda precisam de evidência. Nenhuma PR filha foi mergeada; MAIN e Supabase conectado permanecem intactos.
 
 **Próxima meta:** acompanhar o CI da #557 no HEAD exato; corrigir incompatibilidades reais que aparecerem; depois executar/confirmar jornada cross-feature Creator Studio → aprovação → vídeo multi-catálogo → Story → histórico/favoritos → checkout permitido e QA manual de acessibilidade. Só então montar pacote de revisão formal da Michele.
+
+
+#### CI integrado inicial da PR #557 — 28/12/2026
+
+No HEAD candidato `0204e771738586dc413c2cf7e114afec2d06d994`, GitHub iniciou seis workflows de PR. No último snapshot: Production Schema Snapshot Audit (`52378361839`) e RUBI notification integrity (`52378361751`) concluíram com sucesso; Four Profiles E2E (`52378361795`), Sprint 33 QA (`52378361616`), Hub V1 Integration QA (`52378361821`) e Browser QA (`52378361617`) permanecem em execução. Jobs ativos não reportaram falhas até esse snapshot. Não inferir aprovação integrada até os quatro restantes concluírem.
+
+A PR #557 continua Draft e mergeable, criada somente para integração técnica. A revisão manual de acessibilidade e a jornada cross-feature completa ainda não foram executadas nesse merge ref. Não solicitar revisão Michele nem mergear.
