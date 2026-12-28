@@ -44,9 +44,9 @@ async function signIn(page, key, path, expectedPath = path) {
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
   // Wait for the hydrated login control directly; networkidle is unreliable
   // with the app's live Supabase requests and is not a hydration guarantee.
-  await expect(page.getByPlaceholder("operator@system.io")).toBeVisible();
+  await expect(page.locator('input[type="email"]')).toBeVisible();
   // Use the login form's own unique placeholder, not a page-wide email selector.
-  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Engajar Sistema" }).click();
 
