@@ -235,6 +235,7 @@ test("RUBI Store favorite state follows the current auth session and never leaks
   assert.match(source, /auth\.user\.id !== favoriteUserId\.current/);
   assert.match(source, /setIsFavorited\(false\)/);
   assert.match(source, /favoriteUnavailable/);
+  assert.match(source, /invalidateQueries\(\{ queryKey: \["favorites", auth\.user\.id\] \}\)/);
   assert.match(source, /Favoritos da RUBI Store aguardam a atualização do banco de dados/);
 });
 
