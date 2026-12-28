@@ -94,6 +94,21 @@ async function signIn(page, key, path, expectedPath = path) {
   }
 }
 
+
+async function switchProfileInPlace(page, key) {
+  const email = process.env[`RUBI_QA_${key}_EMAIL`];
+  const password = process.env[`RUBI_QA_${key}_PASSWORD`];
+  if (!email || !password) throw new Error(`Missing ephemeral credentials for in-place ${key} switch.`);
+  return page.evaluate(async ({ email, password }) => {
+    const { supabase } = await import("/src/integrations/supabase/client.ts");
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) throw new Error("Could not end the previous isolated test session.");
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user) throw new Error("Could not authenticate the next isolated test profile.");
+    return data.user.id;
+  }, { email, password });
+}
+
 for (const viewport of viewports) {
   test.describe(`RUBI authenticated profiles — ${viewport.name}`, () => {
     test.use({ viewport: { width: viewport.width, height: viewport.height } });
@@ -266,6 +281,21 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     await consumerPage.reload();
     await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 20000 });
 
+    // Exercise direct removal from the favorites list, then restore the favorite
+    // so the original detail-page removal scenario remains independently testable.
+    const removeFromFavoritesList = consumerPage.getByRole("button", {
+      name: `Remover ${title} dos favoritos`,
+      exact: true,
+    });
+    await expect(removeFromFavoritesList).toBeVisible();
+    await removeFromFavoritesList.click();
+    await expect(consumerPage.getByRole("link", { name: new RegExp(title) })).toHaveCount(0, { timeout: 20000 });
+
+    await consumerPage.goto(`/hub-product/${hubProductId}`);
+    await expect(consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true })).toBeVisible();
+    await consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true }).click();
+    await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
+
     await consumerPage.goto(`/hub-product/${hubProductId}`);
     await expect(consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true })).toBeVisible();
     await consumerPage.getByRole("button", { name: "Remover dos favoritos", exact: true }).click();
@@ -280,7 +310,45 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
     const historyCard = historyLink.locator("xpath=..");
     await expect(historyCard).toBeVisible({ timeout: 20000 });
-    await historyCard.getByRole("button", { name: `Remover ${title} do histórico` }).click();
+
+    // The Home shelf must never reuse account A's cached history after a profile switch.
+    await consumerPage.goto("/");
+    const consumerRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(consumerRecentShelf.getByText(title, { exact: true })).toBeVisible({ timeout: 20000 });
+
+    // Change identities through the same Supabase singleton without a document reload.
+    // This preserves the mounted React tree and QueryClient, exercising the real cache boundary.
+    const merchantUserId = process.env.RUBI_QA_MERCHANT_USER_ID;
+    if (!merchantUserId) throw new Error("Missing isolated merchant user id for history cache isolation.");
+    const merchantHistoryResponse = consumerPage.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${merchantUserId}`;
+    }, { timeout: 20000 });
+    const switchedMerchantUserId = await switchProfileInPlace(consumerPage, "MERCHANT");
+    expect(switchedMerchantUserId).toBe(merchantUserId);
+    await merchantHistoryResponse;
+    await expect(consumerPage).toHaveURL(url => new URL(url).pathname === "/");
+    const merchantRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(merchantRecentShelf.getByText(title, { exact: true })).toHaveCount(0);
+
+    // Return to account A in the same SPA and prove its own history remains independently available.
+    const consumerUserId = process.env.RUBI_QA_CONSUMER_USER_ID;
+    if (!consumerUserId) throw new Error("Missing isolated consumer user id for history cache isolation.");
+    const consumerHistoryResponse = consumerPage.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname.endsWith("/rest/v1/analytics_events") && url.searchParams.get("user_id") === `eq.${consumerUserId}`;
+    }, { timeout: 20000 });
+    const switchedConsumerUserId = await switchProfileInPlace(consumerPage, "CONSUMER");
+    expect(switchedConsumerUserId).toBe(consumerUserId);
+    await consumerHistoryResponse;
+    const restoredConsumerRecentShelf = consumerPage.locator('section[aria-labelledby="continue-browsing-title"]');
+    await expect(restoredConsumerRecentShelf.getByText(title, { exact: true })).toBeVisible({ timeout: 20000 });
+    await consumerPage.goto("/history");
+    const historyLinkAfterSwitch = consumerPage.getByRole("link", { name: new RegExp(title) });
+    const historyCardAfterSwitch = historyLinkAfterSwitch.locator("xpath=..");
+    await expect(historyCardAfterSwitch).toBeVisible({ timeout: 20000 });
+
+    await historyCardAfterSwitch.getByRole("button", { name: `Remover ${title} do histórico` }).click();
     await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
     await consumerPage.reload();
     await expect(consumerPage.getByText(title, { exact: true })).toHaveCount(0);
@@ -578,6 +646,75 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   }
 });
 
+
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer search origin filter — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer can filter search by catalog origin without merging results", async ({ page }) => {
+      await signIn(page, "CONSUMER", "/search");
+      const clearHistory = page.getByRole("button", { name: "Limpar histórico de buscas" });
+      await expect(clearHistory).toBeVisible();
+      await clearHistory.click();
+      await expect(page.getByRole("status").filter({ hasText: "Histórico de buscas limpo" })).toBeVisible();
+      await expect(page.getByLabel("Filtrar por origem do catálogo")).toBeVisible();
+      await expect(page.getByLabel("Filtrar por categoria")).toBeVisible();
+      await expect(page.getByPlaceholder("Preço mínimo")).toBeVisible();
+      await expect(page.getByPlaceholder("Preço máximo")).toBeVisible();
+
+      const categoryFilter = page.getByLabel("Filtrar por categoria");
+      if (await categoryFilter.locator("option").count() > 1) {
+        await categoryFilter.selectOption({ index: 1 });
+      }
+      await page.getByLabel("Preço mínimo").fill("10");
+      await page.getByLabel("Preço máximo").fill("500");
+      await page.getByLabel("Ordenar resultados").selectOption("price_asc");
+
+      const noMatchQuery = "rubi-no-match-" + Date.now() + "-" + Math.floor(Math.random() * 1000000);
+      await page.getByPlaceholder("Buscar produtos e ofertas...").fill(noMatchQuery);
+      await page.getByRole("button", { name: "Buscar" }).click();
+
+      const origin = page.getByLabel("Filtrar por origem do catálogo");
+      await origin.selectOption("marketplace");
+      await expect(page.getByText(/Nenhum produto encontrado para/)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Resultados do Marketplace" })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toHaveCount(0);
+
+      await origin.selectOption("rubi_store");
+      await expect(page.getByText(/Nenhum produto encontrado para/)).toBeVisible();
+      await expect(page.getByRole("region", { name: "Resultados da RUBI Store" })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Resultados do Marketplace" })).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Limpar", exact: true }).click();
+      await expect(origin).toHaveValue("all");
+      await expect(categoryFilter).toHaveValue("");
+      await expect(page.getByLabel("Preço mínimo")).toHaveValue("");
+      await expect(page.getByLabel("Preço máximo")).toHaveValue("");
+      await expect(page.getByLabel("Ordenar resultados")).toHaveValue("relevance");
+    });
+  });
+}
+
+
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer recent interest privacy — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer recent interest stays personal and does not expose global trends", async ({ page }) => {
+      await page.goto("/trending");
+      await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Entre para acompanhar seu interesse" })).toBeVisible();
+
+      await signIn(page, "CONSUMER", "/trending");
+      await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible();
+      const personalProducts = page.getByRole("region", { name: "Produtos com que você interagiu recentemente" });
+      const emptyState = page.getByRole("heading", { name: "Ainda não há interações recentes" });
+      await expect(personalProducts.or(emptyState)).toBeVisible();
+      await expect(page.getByText(/não representa um ranking global/)).toBeVisible();
+      await expect(page.getByText(/Produtos Mais Buscados|interações globais/)).toHaveCount(0);
+    });
+  });
+}
 
 // Real consumer price-alert lifecycle against a product isolated in disposable local Supabase.
 test("consumer manages price alerts from product detail through pause, edit, resume and deletion", async ({ page }) => {
