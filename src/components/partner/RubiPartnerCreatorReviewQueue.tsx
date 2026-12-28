@@ -26,7 +26,7 @@ export function RubiPartnerCreatorReviewQueue(){
  });
  return <section aria-label="Fila de revisão de conteúdo dos parceiros" className="space-y-5 rounded-3xl border border-primary/25 bg-card p-5 sm:p-7">
   <div className="flex flex-wrap items-center justify-between gap-3">
-   <div className="space-y-1"><p className="text-xs font-black uppercase tracking-widest text-primary">Shadow Master · Moderação</p><h2 className="text-2xl font-black">Conteúdos enviados pelos afiliados</h2><p className="text-sm text-muted-foreground">Aprovar cria um rascunho no Video Commerce; publicação continua sob decisão do Owner.</p></div>
+   <div className="space-y-1"><p className="text-xs font-black uppercase tracking-widest text-primary">Shadow Master · Moderação</p><h2 className="text-2xl font-black">Conteúdos enviados pelos parceiros</h2><p className="text-sm text-muted-foreground">Aprovar cria um rascunho no Video Commerce; publicação continua sob decisão do Owner.</p></div>
    <span className="rounded-full border bg-background px-3 py-1.5 text-xs font-bold">{queue.data?.length??0} pendentes</span>
   </div>
   {queue.isLoading&&<p role="status" className="text-sm text-muted-foreground">Carregando fila...</p>}
@@ -39,6 +39,7 @@ export function RubiPartnerCreatorReviewQueue(){
    <div className="min-w-0 space-y-3">
     <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] font-bold text-amber-700"><Clock3 className="mr-1 inline h-3 w-3"/>Pendente</span><span className="text-xs text-muted-foreground">{item.commercial_profiles?.display_name??"Parceiro"} · {item.commercial_profiles?.partner_type??"afiliado"}</span></div>
     <h3 className="text-lg font-black">{item.title}</h3>
+    <p className="text-xs text-muted-foreground">Produto relacionado: <strong className="text-foreground">{item.hub_products?.title??"Conteúdo sem vínculo de produto"}</strong></p>
     {item.caption&&<p className="whitespace-pre-wrap text-sm text-muted-foreground">{item.caption}</p>}
     <p className="text-xs text-muted-foreground">Origem: {item.content_source==="native_upload"?"Arquivo enviado ao armazenamento privado":item.source_platform}</p>
     {item.external_url&&<a href={item.external_url} target="_blank" rel="noopener noreferrer" className="break-all text-xs font-semibold text-primary underline">Abrir publicação original</a>}
