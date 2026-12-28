@@ -429,3 +429,12 @@ Consulta read-only de `pg_proc`, grants e `storage.buckets`:
 - A migration de vídeo multi-catálogo cria a associação `video_products.source_kind` e `hub_product_id`, com leitura filtrada por catálogo; o schema conectado não possui essas colunas. O código do feed tem fallback legado para Marketplace, mas o vínculo de vídeos com RUBI Store não está operacional no banco atual.
 - O componente público ProductCard não deve expor pontuação interna; a auditoria preserva a regra de não mostrar `offer_score`/métricas internas ao consumidor. Reviews só podem mostrar os dados fornecidos pela fonte Marketplace, sem selo de verificação indevido.
 - A arquitetura de oferta complementar/movimentos e administração de bump/cross-sell/down-sell existe no RUBI, mas isso não prova que Kairos executa esses passos. Sem API/webhook/retorno oficial demonstrado, bump/upsell dentro do checkout externo continua fora do controle RUBI.
+
+
+### Pilar 05 — lacunas da página de detalhes HUB (5.5)
+
+Auditoria de `getRetailHubProduct` e `/hub-product/$productId`:
+- O detalhe público retorna `id, title, description, image_url, category, retail_price`, após validar produto e fornecedor ativos e preço positivo; não expõe custos privados nem tiers B2B.
+- A página exibe imagem, título, categoria, descrição, preço de varejo cadastrado, aviso de condições finais no checkout do fornecedor, favorito, acesso a vídeos/Stories, pré-checkout e sugestões complementares.
+- Não exibe hoje nome/identidade pública do fornecedor, vendedor responsável, disponibilidade/estoque por variação, prazo/frete, cupom ou avaliação/Q&A vinculados ao produto HUB. Esses dados não devem ser inventados; precisam de fonte e contrato público seguro.
+- Não foi encontrado CTA de conversa comprador↔vendedor no detalhe. A lacuna permanece VERMELHA até existir fluxo de mensagens contextual, autorização e isolamento por participante. Não reaproveitar `support_conversations` como se fosse chat de venda sem validar seu contrato.
