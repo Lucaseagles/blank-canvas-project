@@ -554,6 +554,7 @@ jobs:
           done
           cat "$RUNNER_TEMP/rubi-vite.log"
           exit 1
+      # UI readiness is asserted by Playwright locators; do not wait for networkidle on live Supabase connections.
       - name: Run authenticated E2E gate for all four profiles on mobile and desktop
         env:
           RUBI_E2E_REPORT_PATH: ${{ runner.temp }}/rubi-local-auth-evidence.json
