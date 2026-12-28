@@ -82,7 +82,7 @@ async function signIn(page, key, path, expectedPath = path) {
         return button ? { text: button.innerText, disabled: button.disabled } : null;
       })(),
     }));
-    const scrub = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[EMAIL]");
+    const scrub = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
     throw new Error(`Authentication wait timed out for ${key}. Browser state: ${scrubSensitive(JSON.stringify(diagnostic))}. Runtime diagnostics: ${scrubSensitive(JSON.stringify(browserDiagnostics))}. Original: ${error.message}`);
   }
 
@@ -380,13 +380,16 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 // verification link -> /auth callback -> authenticated server-side first-touch binding.
 test("email confirmation preserves partner_ref and installs first-touch acquisition", async ({ page }) => {
   const code = process.env.RUBI_QA_PARTNER_REFERRAL_CODE;
+  const productId = process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
+  if (!productId) throw new Error("Missing isolated partner product fixture.");
+  const productPath = `/hub-product/${productId}`;
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!code || !supabaseUrl || !serviceKey) throw new Error("Missing isolated partner/email QA configuration.");
 
   const email = `rubi-confirm-${Date.now()}@example.test`;
   const password = `Rubi-QA-${Date.now()}-Aa9!`;
-  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=%2Ffeed`);
+  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=${encodeURIComponent(productPath)}`);
   await page.waitForLoadState("networkidle");
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
   const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
@@ -427,7 +430,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
       };
     });
     const current = new URL(state.url);
-    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code) return "redirected";
+    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code && current.searchParams.get("returnTo") === productPath) return "redirected";
     const diagnostic = JSON.stringify({ ...state, requests: authSignupRequests, responses: authSignupResponses, pageErrors, consoleErrors });
     if (authSignupResponses.some(item => item.status >= 400)) return `signup HTTP error: ${diagnostic}`;
     if (pageErrors.length) return `browser error: ${diagnostic}`;
@@ -459,7 +462,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   await page.goto(confirmationUrl);
   await expect.poll(() => {
     const current = new URL(page.url());
-    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
+    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code && current.searchParams.get("returnTo") === productPath;
   }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe(true);
 
   let session = null;
@@ -493,6 +496,18 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     const rows = await response.json();
     return rows.length === 1 && rows[0].customer_user_id === customerId;
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+  // Complete the new consumer onboarding and prove the original RUBI Store product is restored.
+  await expect(page).toHaveURL(url =>
+    url.pathname === "/onboarding" &&
+    url.searchParams.get("audience") === "consumer" &&
+    url.searchParams.get("returnTo") === productPath,
+  { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: /Descubra mais\. Encontre melhor\./i })).toBeVisible();
+  await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Partner Return QA");
+  await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
+  await expect(page).toHaveURL(url => url.pathname === productPath, { timeout: 30000 });
+  await expect(page.locator("body")).not.toContainText(/Página não encontrada|Page not found/i);
+
 });
 
 // Complete fresh-consumer journey: signup -> confirmation email -> onboarding
@@ -715,3 +730,129 @@ for (const viewport of viewports) {
     });
   });
 }
+
+// Real consumer price-alert lifecycle against a product isolated in disposable local Supabase.
+test("consumer manages price alerts from product detail through pause, edit, resume and deletion", async ({ page }) => {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) throw new Error("Missing disposable local Supabase admin configuration.");
+  const { createClient } = await import("@supabase/supabase-js");
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const unique = Date.now();
+  const slug = `rubi-qa-price-alert-${unique}`;
+  const title = `RUBI QA Price Alert ${unique}`;
+  // Match the minimum valid shape of a consumer-visible Marketplace product:
+  // the detail query embeds marketplaces(name, slug), so the fixture must carry
+  // a real FK rather than relying on a nullable relationship.
+  const { data: marketplace, error: marketplaceError } = await admin
+    .from("marketplaces")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+  if (marketplaceError || !marketplace?.id) {
+    throw new Error("Could not resolve a disposable Marketplace for the price-alert product: " + (marketplaceError?.message ?? "no marketplace fixture"));
+  }
+  const { data: product, error: productError } = await admin.from("products").insert({
+    title,
+    description: "Produto temporário de homologação local de alertas de preço.",
+    current_price: 49.9,
+    status: "active",
+    slug,
+    marketplace_id: marketplace.id,
+    affiliate_url: "https://checkout.example.test/qa-price-alert",
+    images: [],
+  }).select("id,slug").single();
+  if (productError || !product) throw new Error("Could not create isolated local price-alert product: " + (productError?.message ?? "missing product"));
+
+  let alertId = null;
+  const productPageDiagnostics = { pageErrors: [], failedResponses: [] };
+  page.on("pageerror", error => productPageDiagnostics.pageErrors.push(error.message));
+  page.on("response", async response => {
+    if (response.status() < 400) return;
+    const url = new URL(response.url());
+    let body = "";
+    try { body = (await response.text()).slice(0, 600); } catch { body = "response body unavailable"; }
+    productPageDiagnostics.failedResponses.push({ status: response.status(), method: response.request().method(), path: url.pathname, body: scrubSensitive(body) });
+  });
+  try {
+    await signIn(page, "CONSUMER", `/product/${slug}`);
+    try {
+      await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    } catch (error) {
+      throw new Error("Disposable Marketplace product did not render on its detail route. " + JSON.stringify({
+        pathname: new URL(page.url()).pathname,
+        body: (await page.locator("body").innerText()).slice(0, 1800),
+        diagnostics: productPageDiagnostics,
+        original: error.message,
+      }));
+    }
+    await page.getByRole("button", { name: /Alerta de Preço/i }).click();
+    await page.getByLabel("Preço alvo").fill("35.50");
+    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await expect(page.getByText("Alerta de preço criado.")).toBeVisible();
+
+    const { data: createdAlert, error: alertLookupError } = await admin
+      .from("price_alerts")
+      .select("id")
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID)
+      .single();
+    if (alertLookupError || !createdAlert) throw new Error("Consumer alert was not persisted in disposable Supabase: " + (alertLookupError?.message ?? "missing alert"));
+    alertId = createdAlert.id;
+
+    // Repeating the create action must explain the existing alert instead of creating a duplicate.
+    await page.getByRole("button", { name: /Alerta de Preço/i }).click();
+    await page.getByLabel("Preço alvo").fill("30.00");
+    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await expect(page.getByText(/Você já acompanha este produto/)).toBeVisible();
+    const { count: duplicateCount, error: duplicateError } = await admin
+      .from("price_alerts")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID);
+    if (duplicateError || duplicateCount !== 1) throw new Error("Duplicate price-alert submission created more than one row.");
+
+    await page.goto("/alerts");
+    await expect(page.getByRole("heading", { name: "Centro de Alertas" })).toBeVisible();
+    const alertCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(alertCard).toBeVisible();
+    await expect(alertCard).toContainText("R$ 35.5");
+
+    await alertCard.getByRole("button", { name: "Editar alvo" }).click();
+    const targetInput = alertCard.getByRole("spinbutton", { name: `Novo preço-alvo para ${title}` });
+    await targetInput.fill("32.75");
+    await alertCard.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(alertCard).toContainText("R$ 32.75");
+    await page.reload();
+    const persistedCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(persistedCard).toContainText("R$ 32.75");
+
+    await persistedCard.getByRole("button", { name: "Pausar" }).click();
+    await expect(persistedCard).toContainText("Inativo");
+    await page.reload();
+    const pausedCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(pausedCard.getByRole("button", { name: "Reativar" })).toBeVisible();
+
+    await pausedCard.getByRole("button", { name: "Reativar" }).click();
+    await expect(pausedCard).toContainText("Ativo");
+    await page.reload();
+    const activeCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(activeCard.getByRole("button", { name: "Pausar" })).toBeVisible();
+
+    await activeCard.getByRole("button", { name: "Excluir alerta de preço" }).click();
+    await expect(page.getByText("Nenhum alerta cadastrado")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Nenhum alerta cadastrado")).toBeVisible();
+    const { count: remainingCount, error: remainingError } = await admin
+      .from("price_alerts")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID);
+    if (remainingError || remainingCount !== 0) throw new Error("Deleted price alert remains persisted.");
+  } finally {
+    if (alertId) await admin.from("price_alerts").delete().eq("id", alertId);
+    await admin.from("products").delete().eq("id", product.id);
+  }
+});
