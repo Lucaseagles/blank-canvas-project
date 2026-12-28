@@ -271,6 +271,17 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
     await expect(consumerPage.getByLabel("Apresentação do produto").getByRole("heading", { name: title, exact: true })).toBeVisible();
 
+    // Consumer-first pre-checkout: clear product/price/fulfillment/payment boundaries,
+    // without requiring a RUBI account or claiming the supplier has been paid.
+    const precheckout = consumerPage.locator("#rubi-purchase");
+    await precheckout.scrollIntoViewIfNeeded();
+    await expect(precheckout.getByRole("heading", { name: "Pré-compra RUBI · Pagamento no fornecedor" })).toBeVisible();
+    await expect(precheckout.getByRole("heading", { name: "O que conferir antes de finalizar" })).toBeVisible();
+    await expect(precheckout.getByText(/preço informado no catálogo RUBI/)).toBeVisible();
+    await expect(precheckout.getByText(/vendedor, estoque, frete, prazo, cupons e condições de entrega/)).toBeVisible();
+    await expect(precheckout.getByText(/dados de pagamento somente na página oficial do fornecedor/)).toBeVisible();
+    await expect(precheckout.getByRole("button", { name: /Conferi os dados — continuar ao fornecedor/ })).toBeEnabled();
+
     const addFavorite = consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true });
     await expect(addFavorite).toBeVisible();
     await addFavorite.click();
