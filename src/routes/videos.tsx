@@ -92,7 +92,7 @@ function VideoFeedPage() {
       } catch (error) {
         console.error("Video feed load error:", error);
         if (!mounted) return;
-        // A profile/saved-state failure must not erase videos already loaded.
+        // A failed public-feed refresh must not erase videos already loaded.
         if (!publicVideosLoaded) {
           setLoadError("Não foi possível carregar os vídeos agora. Tente novamente em instantes.");
         } else {
@@ -117,6 +117,7 @@ function VideoFeedPage() {
       setUserId(expectedUserId);
       setIsConsumer(false);
       setSavedVideoIds(new Set());
+      setSavingVideoId(null);
       if (!expectedUserId) return;
 
       try {
