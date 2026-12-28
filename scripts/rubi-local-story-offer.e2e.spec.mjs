@@ -204,7 +204,7 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    await expect(consumerPage).toHaveURL(new RegExp("/hub-product/"+approvedProductId+"#rubi-purchase$"));
    const checkoutButton=consumerPage.getByRole("button",{name:/Continuar para finalizar no fornecedor/i});
    await expect(checkoutButton).toBeEnabled({timeout:20000});
-   await expect(consumerPage.getByText(/A RUBI não coleta dados do cartão nesta página/i)).toBeVisible();
+   await expect(consumerPage.getByText(/A RUBI não solicita nem armazena dados do seu cartão nesta página/i)).toBeVisible();
 
    // Capture and abort the outbound request: prove the browser attempts the approved
    // provider redirect without sending a request to a real payment page or creating a session.
