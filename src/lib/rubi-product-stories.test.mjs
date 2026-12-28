@@ -79,3 +79,13 @@ test("Story approval and discovery fail closed for logically archived movements"
  assert.equal((functions.match(/\.is\("archived_at",null\)/g)||[]).length,3);
  assert.match(functions,/\.eq\("status","review"\)\.is\("archived_at",null\)/);
 });
+
+
+test("Story video controls are keyboard reachable and have explicit accessible names",()=>{
+ const player=readFileSync(new URL("../components/video/VideoPlayer.tsx",import.meta.url),"utf8");
+ assert.match(player,/aria-label=\{isPlaying \? "Pausar vídeo" : "Reproduzir vídeo"\}/);
+ assert.match(player,/aria-label=\{isMuted \? "Ativar áudio" : "Silenciar vídeo"\}/);
+ assert.match(player,/aria-label="Progresso do vídeo"/);
+ assert.match(player,/<button[\s\S]*?aria-label="Reproduzir vídeo"[\s\S]*?focus-visible:ring-2/);
+ assert.doesNotMatch(player,/animate-pulse-gentle/);
+});
