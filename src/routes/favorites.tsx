@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getFavorites, removeHubFavorite as removeHubFavoriteAction } from "@/lib/engagement.functions";
 import { SavedVideosSection } from "@/components/video/SavedVideosSection";
 import { ProductCard } from "@/components/product/ProductCard";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Heart, LockKeyhole, Search, Sparkles, Trash2 } from "lucide-react";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
@@ -27,45 +27,62 @@ function FavoritesPage() {
   const removeHubFavoriteFn = useServerFn(removeHubFavoriteAction);
   const [removingHubId, setRemovingHubId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const currentUserIdRef = useRef<string | null>(null);
 
   const removeHubFavorite = async (hubProductId: string) => {
+    const initiatingUserId = userId;
+    if (!initiatingUserId) return;
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user || auth.user.id !== initiatingUserId) return;
     setRemovingHubId(hubProductId);
     setRemoveError(null);
     try {
       await removeHubFavoriteFn({ data: { hubProductId } });
+      const { data: currentAuth } = await supabase.auth.getUser();
+      if (!currentAuth.user || currentAuth.user.id !== initiatingUserId) return;
     } catch {
-      setRemoveError("Não foi possível remover este favorito. Tente novamente.");
-      setRemovingHubId(null);
+      if (currentUserIdRef.current === initiatingUserId) setRemoveError("Não foi possível remover este favorito. Tente novamente.");
       return;
     }
 
     try {
       const refreshResult = await refetch();
-      if (refreshResult.isError) {
+      if (refreshResult.isError && currentUserIdRef.current === initiatingUserId) {
         setRemoveError("Favorito removido, mas não foi possível atualizar a lista. Atualize a página.");
       }
     } finally {
-      setRemovingHubId(null);
+      if (currentUserIdRef.current === initiatingUserId) setRemovingHubId(null);
     }
   };
 
   useEffect(() => {
     let mounted = true;
-    void supabase.auth.getSession().then(({ data }) => {
+    let authEventSeen = false;
+    const applySession = (nextUserId: string | null) => {
       if (!mounted) return;
-      setUserId(data.session?.user?.id ?? null);
+      const previousUserId = currentUserIdRef.current;
+      currentUserIdRef.current = nextUserId;
+      if (previousUserId && previousUserId !== nextUserId) {
+        void queryClient.removeQueries({ queryKey: ["favorites", previousUserId] });
+        setRemovingHubId(null);
+        setRemoveError(null);
+      }
+      setUserId(nextUserId);
       setSessionReady(true);
+    };
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (mounted && !authEventSeen) applySession(error ? null : data.session?.user?.id ?? null);
     });
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      setUserId(session?.user?.id ?? null);
-      setSessionReady(true);
+      authEventSeen = true;
+      applySession(session?.user?.id ?? null);
     });
     return () => {
       mounted = false;
       subscription.subscription.unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   const { data: favorites, isLoading, isError, refetch } = useQuery({
     queryKey: ["favorites", userId],
