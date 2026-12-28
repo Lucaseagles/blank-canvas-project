@@ -130,7 +130,7 @@ test("Story media URLs reject non-HTTPS, credentials, fragments and wrong file e
 test("public Story response is minimized and capped without leaking editorial evidence",()=>{
  const server=source("./rubi-product-stories.functions.ts");
  const publicHandler=server.slice(server.indexOf("export const listRubiApprovedProductStories"));
- assert.match(publicHandler,/\.select\("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed"\)/);
+ assert.match(publicHandler,/\.select\("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at"\)/);\n assert.match(publicHandler,/expires_at\.is\.null,expires_at\.gt/);
  assert.match(publicHandler,/\.slice\(0,6\)\.map/);
  assert.match(publicHandler,/id:story\.id,title:story\.title,description:story\.description,video_url:story\.video_url,poster_url:story\.poster_url/);
  assert.doesNotMatch(publicHandler,/\.select\(storyFields\)/);
@@ -160,4 +160,39 @@ test("Story browser E2E consumes the configured provider checkout allowlist inst
  const e2e=source("../../scripts/rubi-local-story-offer.e2e.spec.mjs");
  assert.match(e2e,/resolveRubiCheckoutAllowedHosts\(\)/);
  assert.doesNotMatch(e2e,/checkout\.example\.test/);
+});
+
+
+test("expired product Stories are excluded from both public discovery endpoints",()=>{
+ const productStories=source("./rubi-product-stories.functions.ts");
+ const storefrontStories=source("./rubi-storefront-stories.functions.ts");
+ assert.match(productStories,/expires_at\.is\.null,expires_at\.gt/);
+ assert.match(storefrontStories,/expires_at\.is\.null,expires_at\.gt/);
+ assert.match(productStories,/expires_at/);
+ assert.match(storefrontStories,/expires_at/);
+});
+
+test("Owner expiry changes are future-only, revision-checked and atomically audited",()=>{
+ const server=source("./rubi-product-stories.functions.ts");
+ const migration=source("../../supabase/migrations/20261228170000_rubi_product_story_expiry.sql");
+ assert.match(server,/setRubiProductStoryExpiryAdmin=createServerFn/);
+ assert.match(server,/requireOwnerRole/);
+ assert.match(server,/rubi_set_story_expiry_audited/);
+ assert.match(migration,/add column if not exists expires_at timestamptz/i);
+ assert.match(migration,/p_expires_at <= clock_timestamp\(\)/);
+ assert.match(migration,/for update/);
+ assert.match(migration,/revision is distinct from p_expected_revision/);
+ assert.match(migration,/RUBI_STORY_EXPIRY_SET/);
+ assert.match(migration,/RUBI_STORY_EXPIRY_CLEARED/);
+ assert.match(migration,/revoke all on function public\.rubi_set_story_expiry_audited[\s\S]*from public, anon, authenticated/i);
+ assert.match(migration,/grant execute on function public\.rubi_set_story_expiry_audited[\s\S]*to service_role/i);
+});
+
+test("Story expiry helper hides expired content and preserves explicit non-expiring legacy content",()=>{
+ const story={movement_id:"movement-1",approved_movement_revision:7,status:"approved",rights_confirmed:true};
+ const movement={id:"movement-1",product_id:"product-1",status:"review",audience:"consumer",revision:7};
+ const now=new Date("2026-12-28T12:00:00.000Z");
+ assert.equal(canServeVersionedRubiStory({...story,expires_at:"2026-12-28T11:59:59.000Z"},movement,"product-1",now),false);
+ assert.equal(canServeVersionedRubiStory({...story,expires_at:"2026-12-28T12:00:01.000Z"},movement,"product-1",now),true);
+ assert.equal(canServeVersionedRubiStory({...story,expires_at:null},movement,"product-1",now),true);
 });
