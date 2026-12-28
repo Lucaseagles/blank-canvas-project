@@ -325,3 +325,22 @@ Consulta somente de contagens; nenhum registro foi lido individualmente, criado 
 - #555 — Story viewer: HEAD e393f709... adiciona viewer acessível de Stories com navegação anterior/próximo, progress bar, player vertical sem loop, CTA para o produto atual e evento persistido no histórico/Continue Browsing. Fixture local passa a criar dois Stories para o mesmo produto; E2E mobile/desktop agora navega entre ambos e segue para o pré-checkout autorizado sem pagamento. Workflows desse HEAD estão em execução; o HEAD anterior falhou somente porque um teste antigo ainda esperava aspect-video depois da mudança para cards verticais 9:12; assertion atualizada para o layout real.
 
 **Pendência funcional explícita:** a tabela de Stories continua vinculada apenas a hub_products. O viewer desta PR cobre Stories da RUBI Store. Não foi criada associação de Stories para produtos Marketplace/Achadinhos; os vídeos conseguem associar-se ao catálogo cruzado por video_products após a migration existente, mas isso não equivale a Stories de Achadinhos. Manter esse requisito como NÃO CONCLUÍDO até decisão/implementação específica, sem usar um produto HUB fictício para contornar a FK.
+
+
+### Reconciliação read-only do histórico de migrations — Supabase conectado
+
+Consulta somente leitura em supabase_migrations.schema_migrations: **219 migrations aplicadas; última versão 20261118001747**. Não houve DDL, DML, alteração de bucket, grants ou policy no projeto conectado.
+
+Objetos usados pela Copy 2 que estão no repositório/main, mas ainda não aparecem no schema conectado:
+
+| Recurso | Migration/objeto no repositório | Estado conectado |
+|---|---|---|
+| Favoritos HUB | 20261221131500_rubi_hub_favorites_support.sql | coluna favorites.hub_product_id ausente |
+| Vídeos salvos | 20261221140000_rubi_consumer_saved_videos.sql | tabela rubi_saved_videos ausente |
+| Vídeo ↔ HUB/Marketplace | migrations 20261217193000 e 20261217194500 | video_products.source_kind e hub_product_id ausentes |
+| Creator Studio | 20261126130000_rubi_partner_creator_submissions.sql | tabela rubi_partner_creator_submissions ausente |
+| Stories com expiração | nova migration da PR #551 | expires_at ausente; PR ainda não integrada |
+
+**Ação segura necessária:** reconciliar a fila completa de migrations posteriores a 20261118001747 com o snapshot real, dependências, grants e policies antes de qualquer implantação. Não executar db push ou aplicar todas as migrations em lote. A auditoria atual não autorizou escrita em produção.
+
+**Impacto operacional:** as rotas/código estão na main, mas Favoritos HUB, Vídeos salvos, vínculo de vídeos ao catálogo cruzado e submissões de parceiros não funcionam no Supabase conectado enquanto seus objetos estiverem ausentes. As novas PRs acrescentam fallbacks explícitos, mas isso não substitui a implantação segura das migrations.
