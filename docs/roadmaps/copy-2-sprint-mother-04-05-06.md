@@ -612,3 +612,25 @@ O artefato Browser QA `18081753789` do run `52372534379` foi baixado e as captur
 O critério de Browser QA foi reforçado em #555 no novo HEAD `029387a22e58694d14a53b5306638ce584eb51f1`: aguarda fim de loading; exige cards reais OU o empty state honesto; rejeita estado de erro; captura em mobile e desktop. Novos workflows iniciados: Sprint 33 `52373075060`, Browser QA `52373074990`, Hub V1 `52373075082`, Four Profiles `52373075026`; no snapshot inicial estavam queued/pending. O run Browser QA anterior `52372534379` passou e gerou artefato com 8 checks (Store e vídeos em mobile/desktop, consumidor anônimo, bloqueio Master, atacado e parceiros). Isso não cobre sessão autenticada real nem Kairos.
 
 Acessibilidade do Story Viewer tem evidências de contrato estático na PR #555: Dialog com título/descrição, controles nomeados, progressbar com valores, fallback vazio/erro, player sem loop e controles de playback; porém não há ainda evidência de auditoria manual por teclado/leitor de tela em navegador. Registrar como pendência até execução real.
+
+
+#### Revalidação consolidada dos gates e reviews — 28/12/2026, 16:56 BRT
+
+Consulta direta ao GitHub dos HEADs das PRs #546–#556 confirmou os seguintes resultados registrados para cada SHA consultado:
+- #546: Sprint 33, Hub V1 e Four Profiles E2E concluídos com sucesso.
+- #547: Schema Snapshot, Hub V1, Sprint 33 e Four Profiles E2E concluídos com sucesso.
+- #548: Schema Snapshot, Sprint 33, Hub V1 e Four Profiles E2E concluídos com sucesso.
+- #549: Sprint 33, Hub V1 e Four Profiles E2E concluídos com sucesso.
+- #550: Browser QA, Four Profiles E2E, Hub V1 e Sprint 33 concluídos com sucesso.
+- #551: Schema Snapshot, Sprint 33, Hub V1 e Four Profiles E2E concluídos com sucesso no HEAD `981b2a2f7e5e0c265b4ccbb36986edabe7cddd64`.
+- #552: Four Profiles E2E, Sprint 33, Browser QA e Hub V1 concluídos com sucesso.
+- #553: Sprint 33, Four Profiles E2E, Hub V1 e Browser QA concluídos com sucesso.
+- #554: Notification Integrity, Sprint 33, Browser QA, Hub V1 e Four Profiles E2E concluídos com sucesso.
+- #555: no HEAD `029387a22e58694d14a53b5306638ce584eb51f1`, Sprint 33 (run `52373075060`), Browser QA (`52373074990`) e Hub V1 (`52373075082`) concluídos com sucesso; Four Profiles E2E (`52373075026`) permanece em execução. Job `authenticated-local` ainda estava instalando dependências; replay local, smokes e E2E autenticado não haviam começado no último snapshot.
+- #556: Four Profiles E2E, Schema Snapshot, Sprint 33 e Hub V1 concluídos com sucesso.
+
+**Limite importante:** os gates acima são resultados por branch/HEAD e não provam que as 11 PRs funcionam juntas no mesmo merge ref. A composição integrada e o replay cross-feature continuam pendentes.
+
+**Reviews formais:** consulta a #545 e a todas as filhas #546–#556 retornou zero reviews registradas em cada PR. Todas continuam Draft e nenhuma está mergeada. Logo, nenhuma está formalmente aprovada pela Michele; nenhum reviewer foi solicitado nesta rodada porque não há identidade/login GitHub confirmado para ela.
+
+**Estado de saída:** meta 1 está parcialmente concluída (10/11 filhas com gates históricos consultados verdes; #555 aguarda Four Profiles E2E no HEAD atual). Meta 2 (QA manual/automatizado de acessibilidade no navegador), meta 3 (merge ref integrado), meta 4 (replay integrado + jornada cross-feature) e meta 5 (pacote e revisão formal de Michele) permanecem abertas. A PR mãe permanece Draft. Nenhum merge, alteração na MAIN ou escrita no Supabase conectado foi realizado.
