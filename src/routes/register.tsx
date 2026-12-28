@@ -199,7 +199,7 @@ function RegisterPage() {
               className="w-full h-16 rounded-2xl text-lg font-black italic uppercase tracking-tight group shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] mt-2"
               disabled={isLoading}
             >
-              {isLoading ? "{isConsumerJourney ? "Criando sua conta..." : "Criando Identidade..."}" : (
+              {isLoading ? (isConsumerJourney ? "Criando sua conta..." : "Criando Identidade...") : (
                 <>
                   {isConsumerJourney ? "Criar minha conta gratuita" : "Inicializar Acesso"}
                   <ArrowRight className="ml-3 w-5 h-5 group-hover:translate-x-1 transition-transform" />
