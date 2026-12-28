@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {Link2,Video,Clock3,CheckCircle2,AlertCircle} from "lucide-react";
@@ -23,6 +23,7 @@ const statusLabel:Record<string,string>={pending:"Em análise",approved:"Aprovad
 const statusClass:Record<string,string>={pending:"border-amber-500/40 bg-amber-500/10 text-amber-700",approved:"border-emerald-500/40 bg-emerald-500/10 text-emerald-700",rejected:"border-destructive/40 bg-destructive/10 text-destructive"};
 
 export function RubiPartnerCreatorStudio(){
+ const [userId,setUserId]=useState<string|null>(null);
  const [source,setSource]=useState<Source>("native_upload");
  const [title,setTitle]=useState("");
  const [hubProductId,setHubProductId]=useState("");
@@ -32,24 +33,33 @@ export function RubiPartnerCreatorStudio(){
  const [file,setFile]=useState<File|null>(null);
  const [busy,setBusy]=useState(false);
  const queryClient=useQueryClient();
+ useEffect(()=>{
+  let active=true;
+  void supabase.auth.getUser().then(({data})=>{if(active)setUserId(data.user?.id??null);});
+  const {data:authListener}=supabase.auth.onAuthStateChange((_event,session)=>setUserId(session?.user?.id??null));
+  return ()=>{active=false;authListener.subscription.unsubscribe();};
+ },[]);
+ useEffect(()=>{setHubProductId("");},[userId]);
  const createUpload=useServerFn(createPartnerCreatorUploadUrl);
  const discardUpload=useServerFn(discardPartnerCreatorUpload);
  const submit=useServerFn(submitPartnerCreatorContent);
  const load=useServerFn(getMyPartnerCreatorSubmissions);
  const loadProducts=useServerFn(getMyPartnerCreatorProducts);
  const products=useQuery({
-  queryKey:["my-partner-creator-products"],
+  queryKey:["my-partner-creator-products",userId],
+  enabled:Boolean(userId),
   queryFn:async()=>{
    const {data:{session}}=await supabase.auth.getSession();
-   if(!session?.access_token)throw new Error("Entre novamente para consultar seus produtos autorizados.");
+   if(!session?.access_token||session.user.id!==userId)throw new Error("A sessão mudou. Atualize para consultar seus produtos autorizados.");
    return loadProducts({data:{accessToken:session.access_token}});
   },retry:false
  });
  const submissions=useQuery({
-  queryKey:["my-partner-creator-submissions"],
+  queryKey:["my-partner-creator-submissions",userId],
+  enabled:Boolean(userId),
   queryFn:async()=>{
    const {data:{session}}=await supabase.auth.getSession();
-   if(!session?.access_token)throw new Error("Entre novamente para consultar seus envios.");
+   if(!session?.access_token||session.user.id!==userId)throw new Error("A sessão mudou. Atualize para consultar seus envios.");
    return load({data:{accessToken:session.access_token}});
   },retry:false
  });
@@ -76,7 +86,7 @@ export function RubiPartnerCreatorStudio(){
    }
    toast.success("Conteúdo enviado para revisão do Shadow Master.");
    reset();
-   await queryClient.invalidateQueries({queryKey:["my-partner-creator-submissions"]});
+   await queryClient.invalidateQueries({queryKey:["my-partner-creator-submissions",userId]});
   }catch(error){
    if(uploadedPath){
     try{
