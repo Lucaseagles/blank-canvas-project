@@ -130,7 +130,8 @@ test("Story media URLs reject non-HTTPS, credentials, fragments and wrong file e
 test("public Story response is minimized and capped without leaking editorial evidence",()=>{
  const server=source("./rubi-product-stories.functions.ts");
  const publicHandler=server.slice(server.indexOf("export const listRubiApprovedProductStories"));
- assert.match(publicHandler,/\.select\("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at"\)/);\n assert.match(publicHandler,/expires_at\.is\.null,expires_at\.gt/);
+ assert.match(publicHandler,/\.select\("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at"\)/);
+ assert.match(publicHandler,/expires_at\.is\.null,expires_at\.gt/);
  assert.match(publicHandler,/\.slice\(0,6\)\.map/);
  assert.match(publicHandler,/id:story\.id,title:story\.title,description:story\.description,video_url:story\.video_url,poster_url:story\.poster_url/);
  assert.doesNotMatch(publicHandler,/\.select\(storyFields\)/);
