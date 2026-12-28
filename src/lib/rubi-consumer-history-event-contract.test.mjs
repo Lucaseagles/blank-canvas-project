@@ -237,3 +237,14 @@ test("RUBI Store favorite state follows the current auth session and never leaks
   assert.match(source, /favoriteUnavailable/);
   assert.match(source, /Favoritos da RUBI Store aguardam a atualização do banco de dados/);
 });
+
+
+test("favorites page guards initial session races and never caches one account under another account key", () => {
+  const source = read("../routes/favorites.tsx");
+  assert.match(source, /authEventSeen/);
+  assert.match(source, /if \(mounted && !authEventSeen\)/);
+  assert.match(source, /removeQueries\(\{ queryKey: \["favorites", previousUserId\] \}\)/);
+  assert.match(source, /auth\.user\.id !== userId\) return \[\]/);
+  assert.match(source, /auth\.user\.id !== initiatingUserId/);
+  assert.match(source, /currentUserIdRef\.current === initiatingUserId/);
+});
