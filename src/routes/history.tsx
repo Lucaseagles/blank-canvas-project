@@ -111,7 +111,7 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
       .from('products')
       .select('*, marketplaces(name), video_products(id)')
       .in('id', productIds);
-    if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((product: any) => [product.id, product]));
     for (const item of items) {
       if (item.key.startsWith('product:')) item.product = byId.get(item.key.slice(8));
@@ -120,7 +120,8 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
 
   if (hubProductIds.length) {
     const hubProducts = await getRetailHubHistoryProducts({ data: { productIds: hubProductIds } });
-    if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map(hubProducts.map((product: any) => [product.id, product]));
     for (const item of items) {
       if (item.hubProductId) item.hubProduct = byId.get(item.hubProductId);
@@ -132,14 +133,16 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
       .from('videos')
       .select('id,title,video_url,storage_path,external_url,thumbnail_url,duration')
       .in('id', videoIds);
-    if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((video: any) => [video.id, video]));
     for (const item of items) {
       if (item.videoId) item.video = byId.get(item.videoId);
     }
   }
 
-  if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n  if (!(await isCurrentHistoryUser(expectedUserId))) return [];
+  if (!(await isCurrentHistoryUser(expectedUserId))) return [];
+  if (!(await isCurrentHistoryUser(expectedUserId))) return [];
   return items.filter((item) => item.product || item.hubProduct || item.video);
 }
 
