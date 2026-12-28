@@ -90,7 +90,7 @@
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6366F1, #8B5CF6);
+  background: linear-gradient(90deg, var(--color-primary), color-mix(in oklch, var(--color-primary) 76%, white));
   border-radius: 4px;
   transition: width 0.3s ease;
 }
@@ -100,7 +100,7 @@
   top: 50%;
   right: 4px;
   transform: translateY(-50%);
-  color: #6366F1;
+  color: var(--color-primary);
   animation: admin-progress-spin 0.8s linear infinite;
 }
 
