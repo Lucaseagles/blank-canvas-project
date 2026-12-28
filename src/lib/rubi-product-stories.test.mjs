@@ -69,7 +69,8 @@ test("product Stories reuse the shared playback controls instead of independent 
  const component=readFileSync(new URL("../components/store/RubiProductStories.tsx",import.meta.url),"utf8");
  assert.match(component,/<VideoPlayback/);
  assert.doesNotMatch(component,/<video/);
- assert.match(component,/aspect-video/);
+ assert.match(component,/aspect-\[9\/12\]/);
+ assert.match(component,/VideoPlayback key=\{activeStory\.id\}/);
 });
 
 
@@ -77,4 +78,15 @@ test("Story approval and discovery fail closed for logically archived movements"
  const functions=readFileSync(new URL("./rubi-product-stories.functions.ts",import.meta.url),"utf8");
  assert.equal((functions.match(/\.is\("archived_at",null\)/g)||[]).length,3);
  assert.match(functions,/\.eq\("status","review"\)\.is\("archived_at",null\)/);
+});
+
+
+test("Story video controls are keyboard reachable and have explicit accessible names",()=>{
+ const player=readFileSync(new URL("../components/video/VideoPlayer.tsx",import.meta.url),"utf8");
+ assert.match(player,/aria-label=\{isPlaying \? "Pausar vídeo" : "Reproduzir vídeo"\}/);
+ assert.match(player,/aria-label=\{isMuted \? "Ativar áudio" : "Silenciar vídeo"\}/);
+ assert.match(player,/aria-label="Progresso do vídeo"/);
+ assert.match(player,/<button[\s\S]*?aria-label="Reproduzir vídeo"[\s\S]*?focus-visible:ring-2/);
+ assert.match(player,/group-focus-within:opacity-100/);
+ assert.doesNotMatch(player,/animate-pulse-gentle/);
 });

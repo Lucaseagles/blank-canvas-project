@@ -58,7 +58,7 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
     .from('analytics_events')
     .select('id,event_type,event_name,product_id,created_at,metadata')
     .eq('user_id', auth.user.id)
-    .in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
+    .in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete', 'RUBI_STORY_VIEWED'])
     .order('created_at', { ascending: false })
     .limit(500);
 

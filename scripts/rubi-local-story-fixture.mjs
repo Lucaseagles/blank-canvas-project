@@ -99,9 +99,18 @@ const approvedStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:maste
 });
 const approvedStoryId=approvedStoryRows?.[0]?.saved_id;
 if(!approvedStoryId)throw new Error("Disposable approved Story draft was not created.");
+const secondApprovedStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:masterId,p_id:null,p_expected_revision:null,p_product:approvedProductId,p_movement:approvedMovementId,
+ p_title:"Segundo Story de validação RUBI",p_description:"Segundo Story sintético local para verificar navegação anterior e próximo sem misturar produtos.",
+ p_video_url:"https://cdn.example.test/rubi-qa-approved-story-second.mp4",p_poster_url:null,
+ p_evidence:"Fixture sintética de QA local. Nenhuma mídia comercial real, venda ou autorização de fornecedor externo é alegada.",p_rights:true,p_position:1
+});
+const secondApprovedStoryId=secondApprovedStoryRows?.[0]?.saved_id;
+if(!secondApprovedStoryId)throw new Error("Disposable second approved Story draft was not created.");
 await setEnv("RUBI_QA_APPROVED_STORY_PRODUCT_ID",approvedProductId);
 await setEnv("RUBI_QA_APPROVED_STORY_ID",approvedStoryId);
 await setEnv("RUBI_QA_APPROVED_STORY_TITLE","Story aprovado de validação RUBI");
+await setEnv("RUBI_QA_APPROVED_STORY_SECOND_ID",secondApprovedStoryId);
+await setEnv("RUBI_QA_APPROVED_STORY_SECOND_TITLE","Segundo Story de validação RUBI");
 await setEnv("RUBI_QA_APPROVED_STORY_PRODUCT_TITLE",approvedProductTitle);
 
 const rightsProductTitle="RUBI QA Rights Gate Product "+run;

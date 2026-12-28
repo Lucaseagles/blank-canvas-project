@@ -71,8 +71,9 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
   test("Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado",async({browser})=>{
    const approvedProductId=process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
    const approvedStoryTitle=process.env.RUBI_QA_APPROVED_STORY_TITLE;
+   const secondApprovedStoryTitle=process.env.RUBI_QA_APPROVED_STORY_SECOND_TITLE;
    const productTitle=process.env.RUBI_QA_APPROVED_STORY_PRODUCT_TITLE;
-   if(!approvedProductId||!approvedStoryTitle||!productTitle)throw new Error("Disposable approved Story fixture environment is missing.");
+   if(!approvedProductId||!approvedStoryTitle||!secondApprovedStoryTitle||!productTitle)throw new Error("Disposable approved Story fixture environment is missing.");
    const masterContext=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:viewport.name==="mobile"?2:1});
    const masterPage=await masterContext.newPage();
    await signIn(masterPage,"MASTER","/admin/hub-catalog");
@@ -92,6 +93,17 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    }else{
     await expect(storyCard).toContainText("Aprovado e visível");
    }
+   const secondStoryCard=storyAdmin.getByRole("button",{name:new RegExp(secondApprovedStoryTitle)});
+   await expect(secondStoryCard).toBeVisible({timeout:20000});
+   if(await secondStoryCard.getByText("Rascunho privado").count()){
+    await secondStoryCard.click();
+    await expect(storyAdmin.getByRole("button",{name:"Aprovar e publicar Story"})).toBeVisible();
+    masterPage.once("dialog",dialog=>dialog.accept());
+    await storyAdmin.getByRole("button",{name:"Aprovar e publicar Story"}).click();
+    await expect(masterPage.locator('[data-sonner-toast][data-type="success"]').filter({hasText:/Story aprovado para exibição/i})).toBeVisible();
+   }else{
+    await expect(secondStoryCard).toContainText("Aprovado e visível");
+   }
    await masterContext.close();
 
    const consumerContext=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},isMobile:viewport.name==="mobile",hasTouch:viewport.name==="mobile",deviceScaleFactor:viewport.name==="mobile"?2:1});
@@ -101,7 +113,17 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    await expect(productPresentation.getByRole("heading",{name:productTitle})).toBeVisible();
    const storySection=consumerPage.getByRole("region",{name:"Histórias e vídeos deste produto"});
    await expect(storySection.getByRole("heading",{name:approvedStoryTitle})).toBeVisible({timeout:20000});
-   const offerLink=storySection.getByRole("link",{name:/Consultar preço e compra oficial/i});
+   await consumerPage.route("https://cdn.example.test/**",route=>route.abort());
+   await storySection.getByRole("button",{name:new RegExp("Abrir Story: "+approvedStoryTitle)}).click();
+   const storyViewer=consumerPage.getByRole("dialog");
+   await expect(storyViewer).toBeVisible();
+   await expect(storyViewer.getByRole("progressbar",{name:"Progresso dos Stories"})).toBeVisible();
+   await expect(storyViewer.getByRole("heading",{name:approvedStoryTitle})).toBeVisible();
+   await storyViewer.getByRole("button",{name:"Próximo Story"}).click();
+   await expect(storyViewer.getByRole("heading",{name:secondApprovedStoryTitle})).toBeVisible();
+   await storyViewer.getByRole("button",{name:"Story anterior"}).click();
+   await expect(storyViewer.getByRole("heading",{name:approvedStoryTitle})).toBeVisible();
+   const offerLink=storyViewer.getByRole("link",{name:/Consultar preço e compra oficial/i});
    await expect(offerLink).toBeVisible();
    await offerLink.click();
    await expect(consumerPage).toHaveURL(new RegExp("/hub-product/"+approvedProductId+"#rubi-purchase$"));
