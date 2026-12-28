@@ -199,7 +199,9 @@ export function VideoPlayer({
           <div className="flex items-center gap-2">
             <Button 
               variant="ghost" 
-              size="icon" 
+              size="icon"
+              type="button"
+              aria-label={isPlaying ? "Pausar vídeo" : "Reproduzir vídeo"}
               onClick={(e) => { e.stopPropagation(); togglePlay(); }}
               className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white pointer-events-auto"
             >
@@ -208,7 +210,10 @@ export function VideoPlayer({
             
             <Button 
               variant="ghost" 
-              size="icon" 
+              size="icon"
+              type="button"
+              aria-label={isMuted ? "Ativar áudio" : "Silenciar vídeo"}
+              aria-pressed={isMuted}
               onClick={toggleMute}
               className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white pointer-events-auto"
             >
@@ -234,20 +239,23 @@ export function VideoPlayer({
           max={100}
           step={0.1}
           onValueChange={handleSeek}
+          aria-label="Progresso do vídeo"
           className="cursor-pointer pointer-events-auto"
         />
       </div>
 
       {/* Big Play Button when paused */}
       {!isPlaying && (
-        <div 
-          className="absolute inset-0 flex items-center justify-center cursor-pointer"
+        <button
+          type="button"
+          aria-label="Reproduzir vídeo"
           onClick={togglePlay}
+          className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
         >
-          <div className="w-20 h-20 rounded-full bg-primary/20 backdrop-blur-xl flex items-center justify-center border border-primary/30 text-white shadow-2xl scale-100 hover:scale-110 transition-transform animate-pulse-gentle">
-            <Play className="w-10 h-10 fill-current ml-1.5" />
-          </div>
-        </div>
+          <span className="w-20 h-20 rounded-full bg-primary/20 backdrop-blur-xl flex items-center justify-center border border-primary/30 text-white shadow-2xl scale-100 hover:scale-110 transition-transform">
+            <Play className="w-10 h-10 fill-current ml-1.5" aria-hidden="true" />
+          </span>
+        </button>
       )}
     </div>
   );
