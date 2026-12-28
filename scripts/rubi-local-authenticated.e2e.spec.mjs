@@ -51,9 +51,9 @@ async function signIn(page, key, path, expectedPath = path) {
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
   // Wait for the hydrated login control directly; networkidle is unreliable
   // with the app's live Supabase requests and is not a hydration guarantee.
-  await expect(page.getByPlaceholder("operator@system.io")).toBeVisible();
+  await expect(page.locator('input[type="email"]')).toBeVisible();
   // Use the login form's own unique placeholder, not a page-wide email selector.
-  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Engajar Sistema" }).click();
 
@@ -401,7 +401,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=${encodeURIComponent(productPath)}`);
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
   const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
-  const emailInput = page.getByPlaceholder("operator@system.io");
+  const emailInput = page.locator('input[type="email"]');
   const passwordInput = page.locator('input[type="password"]');
   await displayNameInput.fill("RUBI Email Confirmation QA");
   await emailInput.fill(email);
@@ -534,7 +534,7 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
   await expect(page.getByPlaceholder("Nome do Link Neural")).toBeVisible();
   await page.getByPlaceholder("Nome do Link Neural").fill(displayName);
-  await page.getByPlaceholder("operator@system.io").fill(email);
+  await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Inicializar Acesso" }).click();
   await expect(page).toHaveURL(/\/auth\?/, { timeout: 20000 });
@@ -651,8 +651,8 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     }
   });
   await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
-  await expect(page.getByPlaceholder("operator@system.io")).toBeVisible();
-  await page.getByPlaceholder("operator@system.io").fill(email);
+  await expect(page.locator('input[type="email"]')).toBeVisible();
+  await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: "Engajar Sistema" }).click();
   await expect(page).toHaveURL(url => url.pathname === "/feed", { timeout: 30000 });
