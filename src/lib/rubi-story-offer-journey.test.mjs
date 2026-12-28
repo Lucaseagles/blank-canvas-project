@@ -77,7 +77,7 @@ test("Story persistence is private by default and has no client-role table grant
 test("Story approval and audit RPC is service-role-only and transactionally guarded",()=>{
  const migration=source("../../supabase/migrations/20261113055000_rubi_story_atomic_audit.sql");
  assert.match(migration,/create or replace function public\.rubi_set_story_approval_audited/);
- assert.match(migration,/for update/);
+ assert.match(migration,/for update/i);
  assert.match(migration,/for share/);
  assert.match(migration,/insert into public\.admin_audit_log/);
  assert.match(migration,/revoke all on function public\.rubi_set_story_approval_audited[\s\S]*from public,anon,authenticated/);
