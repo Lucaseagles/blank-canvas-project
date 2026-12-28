@@ -520,3 +520,45 @@ Cruzei os nomes lógicos das migrations relevantes com o ledger e consultei os o
 **Meta técnica concluída nesta rodada:** foi criado um mapa nominal/efetivo dos recursos críticos dos três pilares e suas dependências, sem tentar executar migrations. A próxima etapa é auditar, em ambiente descartável, o conjunto de migrations da Copy 2 em ordem e comparar o schema resultante com o snapshot conectado; somente depois se pode propor uma sequência mínima, revisada e autorizada de release.
 
 Nenhuma escrita foi realizada no Supabase conectado. Nenhuma PR foi integrada; o baseline MAIN não foi alterado.
+
+
+### Meta seguinte — expiração corrigida e contrato de replay cruzado (28/12/2026)
+
+#### #551 — correção do teste de expiração após falha real do CI
+O primeiro E2E novo executou os gates de schema, Sprint 33 e Hub V1 com sucesso, mas o Four Profiles E2E falhou no passo existente de ciclo de vida do Story. A causa foi identificada nos logs: a nova prova de revisão obsoleta incrementava a revisão do fixture antes do smoke anterior, que exige que o Story elegível comece na revisão 1. Era interferência na ordem dos testes, não uma falha comprovada da RPC de expiração.
+
+Correção aplicada na branch da #551:
+- O fixture voltou a criar o Story aprovado sem executar previamente a RPC de expiração.
+- A prova de revisão/auditoria foi movida para o fim de `scripts/rubi-local-story-lifecycle-smoke.sql`, depois das asserções originais de aprovação, revogação, edição e rollback.
+- O smoke adicional exige estado draft/revision 4 como pós-condição do ciclo anterior; grava uma expiração válida, confirma incremento único, tenta uma segunda gravação com revisão obsoleta e exige erro de concorrência, preservação de `expires_at/revision` e exatamente um novo evento de auditoria.
+- O E2E Playwright também verifica os dois caminhos públicos (`/hub-product/:id` e `/hub-shop`) antes e depois do prazo, em viewport mobile e desktop.
+
+**Limite da evidência:** o CI que revelou a falha executou o merge ref anterior `0d44298e17f2134f0afe635f7ed0ea37ad718abb`, com head `fe44cfc879b64223c1fb5946a384cee7d27417ee`. As correções foram commitadas posteriormente no head `3e99168aa1feb628609b8f6544ddefce4169e74e`. Não há execução CI confirmada para esse último head nesta atualização; portanto, a correção está implementada, mas **ainda não está homologada**. Não reaproveitar o resultado vermelho anterior como se fosse o resultado da correção.
+
+#### Matriz do percurso integrado Copy 2 — contrato de aceitação
+
+| Ordem | Etapa | Origem/identidade | Resultado obrigatório | Evidência exigida |
+|---:|---|---|---|---|
+| 1 | Parceiro envia vídeo pelo Creator Studio | Parceiro autenticado e aprovado | Submissão privada, sem publicação automática | RPC server-side, grant e isolamento por perfil |
+| 2 | Owner revisa submissão | Owner/Shadow Master autorizado | Aprovar ou rejeitar com motivo e trilha de auditoria | E2E de autorização, revisão concorrente e audit atomicity |
+| 3 | Owner associa vídeo ao catálogo | Produto Marketplace ou HUB explicitamente concedido | Tipo de catálogo correto, sem cruzar IDs | RPC multi-catálogo, grant vigente, rejeição de duplicidade/inativo |
+| 4 | Owner publica vídeo aprovado | Autor parceiro aprovado | Feed mostra autoria pública mínima e correta; nunca e-mail | E2E de autoria aprovada e não aprovada |
+| 5 | Story é aprovado e exibido | Mesmo produto HUB e direitos confirmados | Story aparece no produto e na Storefront enquanto elegível | E2E de visualização em ambos os endpoints |
+| 6 | Story expira | Owner define prazo com revisão esperada | Some dos dois endpoints após prazo; stale revision não altera nem audita | Smoke SQL de concorrência + E2E com relógio/fixture controlável |
+| 7 | Consumidor salva vídeo e favorita produto | Conta A | Persistência apenas da conta A | E2E de gravação, remoção e troca para conta B |
+| 8 | Consumidor abre produto e navega pelo Story | Conta A e mesmo HUB product ID | Histórico registra a superfície/evento real sem confundir impressão com visualização | E2E de navegação e consulta isolada do histórico |
+| 9 | Consumidor segue CTA | Produto com checkout oficial autorizado | Vai somente ao pré-checkout/URL permitido; sem simular confirmação de compra | E2E de URL allowlist e bloqueio de destino não autorizado |
+| 10 | Troca de identidade | Conta A → Conta B | Favoritos, histórico e vídeos salvos não vazam entre sessões | E2E cross-account com cache/query invalidation |
+
+#### Dependências de composição que bloqueiam a homologação cruzada
+- #552 depende da submissão e aprovação da #556 para demonstrar autoria ligada ao vídeo realmente publicado.
+- #556 depende das fundações de Creator Studio e vídeo multi-catálogo; a associação deve validar produto HUB ativo e grant do Owner no momento da escrita.
+- #555 e #551 precisam ser exercitadas sobre o mesmo Story/produto; testar cada uma em fixtures independentes não prova o ciclo completo.
+- #550, #553 e #554 precisam compartilhar o mesmo consumidor/produto de teste para provar persistência e isolamento após troca de conta.
+- #548 (pré-checkout seguro) e #549 (continuidade de identidade/partner_ref) precisam integrar o destino final sem permitir atribuição ou checkout por contexto inválido.
+- O replay deve aplicar a sequência completa de migrations das branches filhas em PostgreSQL/Supabase descartável, com inventário SHA-256, sem alterar o banco conectado. A reconciliação de nomes/ledger não substitui o replay nem autoriza aplicar migrations em produção.
+
+#### Critério de aprovação da meta
+A meta só pode ser marcada aprovada quando: (a) o HEAD corrigido de #551 tiver todos os gates verdes; (b) existir replay integrado das migrations e código de #546–#556 em um único checkout/merge ref; (c) o percurso acima passar em mobile e desktop, com zero falhas, skips ou flakiness; (d) acessibilidade visual/manual e estados vazios/erro forem revisados; (e) Michele registrar aprovação formal; e (f) cada PR aprovada for integrada à MAIN e validada novamente na MAIN. Até lá, #545 permanece Draft e Copy 02/09 aberta.
+
+Nenhuma alteração foi aplicada ao Supabase conectado. Nenhuma PR foi aprovada, marcada pronta ou integrada nesta meta.
