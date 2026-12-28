@@ -596,3 +596,11 @@ O replay anterior já demonstra que o pipeline consegue inicializar o ambiente d
 **Decisão:** ainda não foi criado nem validado um merge ref integrado. As nove sobreposições exigem composição explícita dos hunks, resolução de eventuais conflitos e execução do pipeline sobre o resultado conjunto; os workflows verdes por branch e o rehearsal geral de migration não substituem essa prova. Próxima meta: compor um candidato integrado isolado no GitHub, preservar todas as alterações das 11 PRs, rodar build/testes/replay PostgreSQL 17.6 e E2E cross-feature nele. Sem alterar MAIN e sem escrever no Supabase conectado. Após evidência, executar QA visual/acessibilidade mobile/desktop, então Michele review formal; só depois integrar e validar MAIN.
 
 Nenhuma PR filha foi aprovada formalmente ou integrada. #545 continua Draft. Copy 02/09 continua aberta.
+
+
+#### QA visual — capturas aguardavam somente DOMContentLoaded (28/12/2026)
+A inspeção direta do artefato Browser QA da #555 (run `52347705327`, 25 testes, zero falhas/skips/flaky) revelou que as capturas de loja foram feitas antes de as consultas terminarem: imagens mostravam skeletons de catálogo e o estado `Preparando histórias da loja...`. O teste anterior validava headings/CTA após `domcontentloaded`, sem esperar a hidratação dos dados. Portanto, o resultado funcional do teste não é evidência visual completa.
+
+Correção implementada em #555, commit `74bdc6b991e0b8a89c8928ebdc914766dd9fa8a2`, em `scripts/rubi-browser.e2e.spec.mjs`: aguardar os estados de loading de catálogo, Stories e oportunidades desaparecerem antes da captura; falhar se o catálogo ou Stories retornarem estado de erro. Novo CI iniciado: Browser QA `52372534379`, Hub V1 `52372534344`, Four Profiles E2E `52372534339`, Sprint 33 QA `52372534360`. Todos estavam em execução no último snapshot. Revisar novas capturas e confirmar ausência de skeletons antes de aprovar visualmente.
+
+A auditoria das 11 PRs filhas encontrou gates individuais concluídos com sucesso em seus respectivos HEADs atuais e todas estão mergeable contra MAIN individualmente. As 11 continuam Draft e as 11 sem reviews formais. A composição conjunta continua bloqueada pelas 9 sobreposições de arquivos já listadas; a aprovação por branch não substitui replay de integração.
