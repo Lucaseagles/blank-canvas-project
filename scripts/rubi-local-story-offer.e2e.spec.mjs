@@ -242,6 +242,9 @@ test("Master aprova Story e consumidor chega ao limite de navegação HTTPS do c
   await signIn(consumerPage,"CONSUMER","/hub-product/"+approvedProductId);
   const storyHeading=consumerPage.getByRole("heading",{name:approvedStoryTitle});
   await expect(storyHeading).toBeVisible({timeout:20000});
+  await consumerPage.goto("/hub-shop");
+  const storefrontStoryHeading=consumerPage.getByRole("heading",{name:approvedStoryTitle});
+  await expect(storefrontStoryHeading).toBeVisible({timeout:20000});
 
   const adminContext=await browser.newContext(contextOptions);
   const expiryAdminPage=await adminContext.newPage();
@@ -258,11 +261,15 @@ test("Master aprova Story e consumidor chega ao limite de navegação HTTPS do c
   await deadlineSave.click();
   await expect(expiryAdminPage.locator('[data-sonner-toast][data-type="success"]').filter({hasText:/Expiração do Story atualizada/i})).toBeVisible();
 
-  await consumerPage.reload();
+  await consumerPage.goto("/hub-product/"+approvedProductId);
+  await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toBeVisible({timeout:20000});
+  await consumerPage.goto("/hub-shop");
   await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toBeVisible({timeout:20000});
   // datetime-local has minute precision; wait past the selected minute with a full-minute safety margin before reloading.
   await consumerPage.waitForTimeout(125_000);
   await consumerPage.reload();
+  await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toHaveCount(0,{timeout:20000});
+  await consumerPage.goto("/hub-product/"+approvedProductId);
   await expect(consumerPage.getByRole("heading",{name:approvedStoryTitle})).toHaveCount(0,{timeout:20000});
   await adminContext.close();
   await consumerContext.close();
