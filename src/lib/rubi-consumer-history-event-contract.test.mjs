@@ -172,7 +172,7 @@ test("RUBI Store favorites can be removed directly from the consumer favorites l
   const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
   assert.match(favorites, /removeHubFavorite/);
   assert.doesNotMatch(favorites, /toggleHubFavorite/);
-  assert.match(favorites, /removeHubFavoriteFn\(\{ data: \{ hubProductId \} \}\)/);
+  assert.match(favorites, /removeHubFavoriteFn\(\{ data: \{ hubProductId, expectedUserId: initiatingUserId \} \}\)/);
   assert.match(favorites, /Remover dos favoritos/);
   assert.match(favorites, /const refreshResult = await refetch\(\)/);
   assert.match(favorites, /refreshResult\.isError/);
@@ -183,6 +183,7 @@ test("RUBI Store favorites can be removed directly from the consumer favorites l
   assert.match(favorites, /removeError && <p role="alert"/);
   const remove = engagement.slice(engagement.indexOf("export const removeHubFavorite"), engagement.indexOf("export const getFavorites"));
   assert.match(remove, /requireSupabaseAuth/);
+  assert.match(remove, /userId !== expectedUserId/);
   assert.match(remove, /\.eq\("user_id", userId\)/);
   assert.match(remove, /\.eq\("hub_product_id", hubProductId\)/);
   assert.match(remove, /\.delete\(\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
