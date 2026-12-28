@@ -78,7 +78,7 @@ test("consumer search includes verified RUBI Store offers without merging the le
   assert.match(search, /supabase\.rpc\('search_products_fuzzy'/);
   assert.match(search, /from\("products"\)/);
   assert.doesNotMatch(search, /from\("hub_products"\)/);
-};
+});
 
 test("legacy admin product publication is not misrepresented as RUBI Store publication", () => {
   const legacyAdmin = read("./seller-center.functions.ts");
