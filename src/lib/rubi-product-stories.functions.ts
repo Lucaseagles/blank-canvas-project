@@ -12,7 +12,7 @@ const schema=z.object({
  position:z.number().int().min(0).max(1000),
  revision:z.number().int().positive().optional(),
 });
-const storyFields="id,product_id,title,description,video_url,poster_url,evidence_notes,rights_confirmed,position,status,revision,movement_id,approved_movement_revision";
+const storyFields="id,product_id,title,description,video_url,poster_url,evidence_notes,rights_confirmed,position,status,revision,movement_id,approved_movement_revision,expires_at";
 export const listRubiProductStoriesAdmin=createServerFn({method:"POST"})
  .middleware([requireOwnerRole])
  .validator((input:unknown)=>z.object({productId:uuid}).parse(input))
@@ -40,6 +40,24 @@ export const saveRubiProductStoryAdmin=createServerFn({method:"POST"})
   if(!rows?.[0]?.saved_id)throw new Error("Story e auditoria não registrados.");
   return {id:String(rows[0].saved_id),revision:Number(rows[0].new_revision)};
  });
+export const setRubiProductStoryExpiryAdmin=createServerFn({method:"POST"})
+ .middleware([requireOwnerRole])
+ .validator((input:unknown)=>z.object({
+  id:uuid,productId:uuid,revision:z.number().int().positive(),
+  expiresAt:z.string().datetime().nullable()
+ }).parse(input))
+ .handler(async({data,context})=>{
+  if(data.expiresAt&&Date.parse(data.expiresAt)<=Date.now())
+   throw new Error("A expiração precisa estar no futuro.");
+  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+  const {data:rows,error}=await (supabaseAdmin as any).rpc("rubi_set_story_expiry_audited",{
+   p_story_id:data.id,p_product_id:data.productId,p_expected_revision:data.revision,
+   p_expires_at:data.expiresAt,p_actor:context.userId
+  });
+  if(error)throw error;
+  if(!rows?.[0]?.new_revision)throw new Error("Expiração e auditoria não foram registradas.");
+  return {revision:Number(rows[0].new_revision)};
+ });
 export const setRubiProductStoryApprovalAdmin=createServerFn({method:"POST"})
  .middleware([requireOwnerRole])
  .validator((input:unknown)=>z.object({id:uuid,productId:uuid,revision:z.number().int().positive(),approved:z.boolean(),confirmedEvidence:z.boolean()}).parse(input))
@@ -51,6 +69,7 @@ export const setRubiProductStoryApprovalAdmin=createServerFn({method:"POST"})
   if(error)throw error;
   if(!story||story.revision!==data.revision)throw new Error("Story desatualizada. Recarregue antes de aprovar.");
   if(data.approved){
+   if(story.expires_at&&Date.parse(story.expires_at)<=Date.now())throw new Error("A expiração do Story já passou. Defina uma nova data antes de publicar.");
    if(!data.confirmedEvidence||!canApproveRubiProductStory(story as RubiProductStory))
     throw new Error("Conclua evidências e direitos de uso antes de aprovar.");
    const {data:product,error:productError}=await db.from("hub_products")
@@ -93,8 +112,8 @@ export const listRubiApprovedProductStories=createServerFn({method:"POST"})
   if(productError)throw productError;
   if(!product?.active||Number(product.retail_price)<=0||!approvedRubiCheckout(product))return [];
   const {data:rows,error}=await db.from("rubi_product_stories")
-   .select("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed").eq("product_id",data.productId)
-   .eq("status","approved").eq("rights_confirmed",true).not("movement_id","is",null).order("position").limit(51);
+   .select("id,title,description,video_url,poster_url,movement_id,approved_movement_revision,status,rights_confirmed,expires_at").eq("product_id",data.productId)
+   .eq("status","approved").or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).eq("rights_confirmed",true).not("movement_id","is",null).order("position").limit(51);
   if(error)throw error;
   // Fail closed if an upper bound could conceal a more recently eligible Story.
   if((rows??[]).length>50)return [];
