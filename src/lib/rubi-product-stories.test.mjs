@@ -71,3 +71,10 @@ test("product Stories reuse the shared playback controls instead of independent 
  assert.doesNotMatch(component,/<video/);
  assert.match(component,/aspect-video/);
 });
+
+
+test("Story approval and discovery fail closed for logically archived movements",()=>{
+ const functions=readFileSync(new URL("./rubi-product-stories.functions.ts",import.meta.url),"utf8");
+ assert.equal((functions.match(/\.is\("archived_at",null\)/g)||[]).length,3);
+ assert.match(functions,/\.eq\("status","review"\)\.is\("archived_at",null\)/);
+});
