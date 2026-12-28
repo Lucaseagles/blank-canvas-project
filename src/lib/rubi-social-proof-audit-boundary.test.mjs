@@ -79,3 +79,9 @@ test("aggregated counters use a server-only RPC that applies the Social Proof op
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.rubi_get_aggregated_social_proof_counts/i);
   assert.match(sql, /TO service_role/i);
 });
+
+
+test("consumer Social Proof uses no continuous pulse animation", () => {
+  const component = read("../components/AggregatedSocialProof.tsx");
+  assert.doesNotMatch(component, /animate-pulse/);
+});
