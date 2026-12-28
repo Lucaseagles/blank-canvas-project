@@ -239,3 +239,16 @@ A #549 já tem três workflows verdes no HEAD listado, corrigindo o registro ant
 - Nenhuma migration foi aplicada ao Supabase conectado. Não declarar os requisitos afetados como verdes no ambiente até que a implantação autorizada seja feita e validada.
 
 **Decisão:** preservar as migrations existentes no repositório; não criar tabelas/colunas/RPCs paralelas. A diferença de schema deve ser resolvida por uma janela de implantação controlada, após aprovação/revisão das PRs e replay local completo. Copy 2 permanece aberta.
+
+
+### Nova filha aberta — #550 Pilar 04: sessão de vídeos salvos
+
+- PR #550: https://github.com/Lucaseagles/blank-canvas-project/pull/550
+- Branch: fix/copy2-video-feed-auth-session-20261228
+- HEAD auditado nesta atualização: a24d111d704b31bd3074a576df40af919d331808.
+- Corrige estado de vídeos salvos obsoleto quando a sessão muda sem desmontar a rota /videos; limpa o estado anterior e descarta respostas atrasadas por geração.
+- Também remove o acento rosa do rótulo da biblioteca de vídeos salvos, substituindo-o pela cor primária RUBI, e remove o pulso animado contínuo do botão de play pausado.
+- Testes de contrato adicionados para troca de conta, stale reads, escopo por user_id, ausência de cor rosa e ausência de pulse contínuo.
+- Estado: Draft, sem review formal. Workflows no HEAD a24d111... foram disparados; aguardar resultados. A migration rubi_saved_videos permanece a existente na main; a tabela segue ausente no Supabase conectado e não foi aplicada.
+
+**Observação de release:** #550 corrige isolamento do estado de sessão no frontend; não resolve o schema drift de rubi_saved_videos. O recurso só pode ser homologado integralmente no ambiente conectado após implantação controlada da migration já existente e teste real de salvar/remover/recarregar.
