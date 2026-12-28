@@ -582,7 +582,7 @@ O replay anterior já demonstra que o pipeline consegue inicializar o ambiente d
 - E2E autenticado reportou 23 registros; jornadas consumidor, lojista, parceiro e Master em mobile/desktop; zero falhas inesperadas, skips ou flaky. O teste de expiração real passou em 4,6 min. O SQL smoke de expiração passou: revisão atual aceita, incremento/auditoria únicos, revisão stale rejeitada sem mutação/auditoria adicional.
 - Rehearsal de migration do workflow validou PostgreSQL 17.6, 301 versões locais até `20261228170000`, 144 tabelas, 233 funções, 37 triggers e zero policies irrestritas de escrita para PUBLIC/anon. Também passou o teste positivo/idempotente de aquisição first-touch, janela 90 dias, rejeições e concorrência.
 
-**Inspeção de composição das 11 PRs filhas (#546–#556):** todas abertas em Draft e cada uma reporta mergeable contra a MAIN isoladamente. Os diffs cobrem 46 caminhos distintos, porém há 9 caminhos alterados por mais de uma PR, então a mergeability individual não prova composição sem conflitos nem replay conjunto:
+**Inspeção de composição das 11 PRs filhas (#546–#556):** todas abertas em Draft e cada uma reporta mergeable contra a MAIN isoladamente. Os diffs cobrem 47 caminhos distintos, porém há 9 caminhos alterados por mais de uma PR, então a mergeability individual não prova composição sem conflitos nem replay conjunto:
 - `.github/workflows/rubi-local-authenticated-e2e.yml` — #546 + #549.
 - `scripts/rubi-local-authenticated.e2e.spec.mjs` — #546 + #549.
 - `src/routes/product/$slug.tsx` — #546 + #554.
@@ -603,7 +603,7 @@ A inspeção direta do artefato Browser QA da #555 (run `52347705327`, 25 testes
 
 Correção implementada em #555, commit `74bdc6b991e0b8a89c8928ebdc914766dd9fa8a2`, em `scripts/rubi-browser.e2e.spec.mjs`: aguardar os estados de loading de catálogo, Stories e oportunidades desaparecerem antes da captura; falhar se o catálogo ou Stories retornarem estado de erro. Novo CI iniciado: Browser QA `52372534379`, Hub V1 `52372534344`, Four Profiles E2E `52372534339`, Sprint 33 QA `52372534360`. Todos estavam em execução no último snapshot. Revisar novas capturas e confirmar ausência de skeletons antes de aprovar visualmente.
 
-A auditoria das 11 PRs filhas encontrou gates individuais concluídos com sucesso em seus respectivos HEADs atuais e todas estão mergeable contra MAIN individualmente. As 11 continuam Draft e as 11 sem reviews formais. A composição conjunta continua bloqueada pelas 9 sobreposições de arquivos já listadas; a aprovação por branch não substitui replay de integração.
+A auditoria das 11 PRs filhas encontrou gates individuais concluídos com sucesso em seus respectivos HEADs atuais e todas estão mergeable contra MAIN individualmente. As 11 continuam Draft e as 11 sem reviews formais. A composição conjunta continua bloqueada pelas 10 sobreposições de arquivos já listadas; a aprovação por branch não substitui replay de integração.
 
 
 #### Evidência visual inspecionada e critério corrigido (28/12/2026)
@@ -645,3 +645,16 @@ Artefato sanitizado `rubi-local-e2e-sanitized-evidence` (artifact ID `1808342606
 Com isso, no HEAD da #555, os quatro grupos de workflow consultados estão concluídos com sucesso: Sprint 33 QA, Browser QA, Hub V1 Integration QA e Four Profiles E2E. O estado vazio honesto da vitrine continua aceito como conteúdo válido quando não há produtos elegíveis; não foi tratado como erro.
 
 **Limite mantido:** o E2E prova as jornadas desse HEAD e do banco descartável. Não substitui o replay da composição das 11 PRs no mesmo merge ref, nem a auditoria manual de acessibilidade por teclado/leitor de tela, nem a aprovação formal da Michele. A PR #555 segue Draft, sem review formal e sem merge.
+
+
+#### Revalidação e acessibilidade do Story Viewer — 28/12/2026
+
+A reconsulta dos HEADs das 11 PRs filhas encontrou gates concluídos com sucesso em #546–#556, mas a #555 foi alterada depois desse snapshot e seus quatro workflows estão sendo reexecutados. Novo HEAD #555: 846ed9d35e94a71f471cf98b867ed8a4fe5b6c5a; Four Profiles E2E e Hub V1 estão pending, Browser QA e Sprint 33 estão in progress. Não reutilizar os sucessos do HEAD anterior como aprovação da nova alteração.
+
+Na #555, o player compartilhado foi reforçado: controles Play/Pause e áudio receberam nomes acessíveis dinâmicos; o slider recebeu rótulo; o botão principal de reprodução virou button nativo com foco visível; controles desktop aparecem também ao receber foco por teclado; pulso animado contínuo removido; autoplay respeita prefers-reduced-motion. Foi acrescentado contrato automatizado para esses requisitos.
+
+A lista atualizada das 11 PRs contém 47 caminhos distintos e 10 sobreposições. A décima sobreposição é src/components/video/VideoPlayer.tsx (#550 e #555): #550 remove o pulso animado; #555 adiciona acessibilidade. A árvore integrada deve preservar ambos. Os nove caminhos compartilhados anteriores permanecem.
+
+Pendências de acessibilidade: leitor de tela manual, axe/browser, contraste real, captions/transcrição e navegação manual Tab/Shift+Tab/Escape. Radix Dialog fornece gerenciamento de foco e semântica base, mas não substitui QA real. Critérios de referência: W3C WAI Media Players (https://www.w3.org/WAI/media/av/player/) e Media Accessibility User Requirements (https://www.w3.org/TR/media-accessibility-reqs/).
+
+As 12 PRs continuam Draft e sem reviews formais; nenhuma foi integrada. A composição integrada, replay cross-feature, QA manual e revisão da Michele permanecem pendentes.
