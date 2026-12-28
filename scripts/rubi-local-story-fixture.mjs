@@ -99,6 +99,35 @@ const approvedStoryRows=await rpc("rubi_save_story_draft_audited",{p_actor:maste
 });
 const approvedStoryId=approvedStoryRows?.[0]?.saved_id;
 if(!approvedStoryId)throw new Error("Disposable approved Story draft was not created.");
+// Exercise the audited expiry RPC against the disposable local database, including a stale
+// revision. The stale attempt must neither mutate the Story nor append an audit row.
+const {data:expiryBaseline,error:expiryReadError}=await db.from("rubi_product_stories")
+ .select("revision,expires_at").eq("id",approvedStoryId).single();
+if(expiryReadError||!expiryBaseline)throw new Error("Could not read disposable Story revision for expiry concurrency QA.");
+const {count:expiryAuditBefore,error:expiryAuditReadError}=await db.from("admin_audit_log")
+ .select("id",{count:"exact",head:true}).eq("entity_type","rubi_product_story").eq("entity_id",approvedStoryId)
+ .in("action_type",["RUBI_STORY_EXPIRY_SET","RUBI_STORY_EXPIRY_CLEARED"]);
+if(expiryAuditReadError)throw new Error("Could not read Story expiry audit baseline.");
+const validExpiry=new Date(Date.now()+60*60*1000).toISOString();
+const validExpiryRows=await rpc("rubi_set_story_expiry_audited",{
+ p_story_id:approvedStoryId,p_product_id:approvedProductId,p_expected_revision:Number(expiryBaseline.revision),
+ p_expires_at:validExpiry,p_actor:masterId
+});
+const validExpiryRevision=Number(validExpiryRows?.[0]?.new_revision);
+if(validExpiryRevision!==Number(expiryBaseline.revision)+1)throw new Error("Valid Story expiry did not advance the revision exactly once.");
+const staleExpiryAttempt=await db.rpc("rubi_set_story_expiry_audited",{
+ p_story_id:approvedStoryId,p_product_id:approvedProductId,p_expected_revision:Number(expiryBaseline.revision),
+ p_expires_at:new Date(Date.now()+2*60*60*1000).toISOString(),p_actor:masterId
+});
+if(!staleExpiryAttempt.error)throw new Error("Stale Story expiry revision unexpectedly succeeded.");
+const {data:expiryAfter,error:expiryAfterError}=await db.from("rubi_product_stories")
+ .select("revision,expires_at").eq("id",approvedStoryId).single();
+const {count:expiryAuditAfter,error:expiryAuditAfterError}=await db.from("admin_audit_log")
+ .select("id",{count:"exact",head:true}).eq("entity_type","rubi_product_story").eq("entity_id",approvedStoryId)
+ .in("action_type",["RUBI_STORY_EXPIRY_SET","RUBI_STORY_EXPIRY_CLEARED"]);
+if(expiryAfterError||expiryAuditAfterError||!expiryAfter)throw new Error("Could not verify stale Story expiry outcome.");
+if(Number(expiryAfter.revision)!==validExpiryRevision||expiryAfter.expires_at!==validExpiry)throw new Error("Stale Story expiry attempt changed persisted state.");
+if(expiryAuditAfter!==Number(expiryAuditBefore??0)+1)throw new Error("Stale Story expiry attempt unexpectedly wrote an audit event.");
 await setEnv("RUBI_QA_APPROVED_STORY_PRODUCT_ID",approvedProductId);
 await setEnv("RUBI_QA_APPROVED_STORY_ID",approvedStoryId);
 await setEnv("RUBI_QA_APPROVED_STORY_TITLE","Story aprovado de validação RUBI");
