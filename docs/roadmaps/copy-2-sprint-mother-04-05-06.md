@@ -344,3 +344,11 @@ Objetos usados pela Copy 2 que estão no repositório/main, mas ainda não apare
 **Ação segura necessária:** reconciliar a fila completa de migrations posteriores a 20261118001747 com o snapshot real, dependências, grants e policies antes de qualquer implantação. Não executar db push ou aplicar todas as migrations em lote. A auditoria atual não autorizou escrita em produção.
 
 **Impacto operacional:** as rotas/código estão na main, mas Favoritos HUB, Vídeos salvos, vínculo de vídeos ao catálogo cruzado e submissões de parceiros não funcionam no Supabase conectado enquanto seus objetos estiverem ausentes. As novas PRs acrescentam fallbacks explícitos, mas isso não substitui a implantação segura das migrations.
+
+
+### Auditoria de dados de histórico — 28/12/2026
+
+- public.analytics_events possui 1.933 registros no total.
+- Tipos mais frequentes: POPUP_TIMING_TRIGGER 1.119; SESSION_START 396; banner_view 266; recommendation_view 146; favorite 3; RUBI_CONVERSION_GUIDE_OPEN 2; recommendation_click 1.
+- Não há registros nos tipos que a página de Histórico usa para produto/vídeo/Story: PRODUCT_VIEW, RUBI_STORE_PRODUCT_VIEW, VIDEO_START, VIDEO_PROGRESS, VIDEO_COMPLETE, RUBI_STORY_VIEWED e OUTBOUND_CLICK.
+- Portanto, o código de histórico está presente e os testes locais cobrem a jornada, mas o banco conectado não contém evidência de visitas reais a produtos, vídeos ou Stories para exibir. recommendation_view não foi contado como visualização de produto porque é impressão de recomendação, não abertura confirmada.
