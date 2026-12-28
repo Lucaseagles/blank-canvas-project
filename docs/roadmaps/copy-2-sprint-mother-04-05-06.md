@@ -570,3 +570,29 @@ A execução do head `3e99168aa1feb628609b8f6544ddefce4169e74e` confirmou que o 
 Correção implementada em #551: `test.setTimeout(420_000)` no teste de ciclo de expiração, suficiente para os dois viewports e a janela temporal real. Novo head: `981b2a2f7e5e0c265b4ccbb36986edabe7cddd64`. A nova execução iniciou com quatro workflows: Four Profiles E2E (run `52368333679`), Production Schema Snapshot Audit (`52368333821`), Hub V1 integration QA (`52368333600`) e Sprint 33 QA (`52368333657`). No último snapshot, E2E estava `in_progress` e os outros três `queued`; portanto, ainda sem resultado final. Não promover a PR enquanto não houver conclusão verde no mesmo head.
 
 O replay anterior já demonstra que o pipeline consegue inicializar o ambiente descartável, aplicar migrations e executar smokes de banco. Ainda falta o replay integrado específico das branches #546–#556 em um único merge ref, mais o E2E cross-feature de ponta a ponta e a revisão visual/acessibilidade. A aprovação formal da Michele e os merges para MAIN permanecem gates humanos/operacionais separados.
+
+
+#### Meta seguinte — gates da #551 verdes e mapa de colisões da composição integrada (28/12/2026)
+
+**CI da #551 concluído no mesmo HEAD** `981b2a2f7e5e0c265b4ccbb36986edabe7cddd64`:
+- Four Profiles E2E — run `52368333679`: success.
+- Production Schema Snapshot Audit — run `52368333821`: success.
+- Hub V1 integration QA — run `52368333600`: success.
+- Sprint 33 QA — run `52368333657`: success.
+- E2E autenticado reportou 23 registros; jornadas consumidor, lojista, parceiro e Master em mobile/desktop; zero falhas inesperadas, skips ou flaky. O teste de expiração real passou em 4,6 min. O SQL smoke de expiração passou: revisão atual aceita, incremento/auditoria únicos, revisão stale rejeitada sem mutação/auditoria adicional.
+- Rehearsal de migration do workflow validou PostgreSQL 17.6, 301 versões locais até `20261228170000`, 144 tabelas, 233 funções, 37 triggers e zero policies irrestritas de escrita para PUBLIC/anon. Também passou o teste positivo/idempotente de aquisição first-touch, janela 90 dias, rejeições e concorrência.
+
+**Inspeção de composição das 11 PRs filhas (#546–#556):** todas abertas em Draft e cada uma reporta mergeable contra a MAIN isoladamente. Os diffs cobrem 46 caminhos distintos, porém há 9 caminhos alterados por mais de uma PR, então a mergeability individual não prova composição sem conflitos nem replay conjunto:
+- `.github/workflows/rubi-local-authenticated-e2e.yml` — #546 + #549.
+- `scripts/rubi-local-authenticated.e2e.spec.mjs` — #546 + #549.
+- `src/routes/product/$slug.tsx` — #546 + #554.
+- `src/routes/videos.tsx` — #550 + #552.
+- `scripts/rubi-local-story-offer.e2e.spec.mjs` — #551 + #555.
+- `src/lib/rubi-story-offer-journey.test.mjs` — #551 + #555.
+- `src/components/product/ContinueBrowsing.tsx` — #553 + #555.
+- `src/lib/rubi-consumer-history-event-contract.test.mjs` — #553 + #554.
+- `src/routes/history.tsx` — #553 + #555.
+
+**Decisão:** ainda não foi criado nem validado um merge ref integrado. As nove sobreposições exigem composição explícita dos hunks, resolução de eventuais conflitos e execução do pipeline sobre o resultado conjunto; os workflows verdes por branch e o rehearsal geral de migration não substituem essa prova. Próxima meta: compor um candidato integrado isolado no GitHub, preservar todas as alterações das 11 PRs, rodar build/testes/replay PostgreSQL 17.6 e E2E cross-feature nele. Sem alterar MAIN e sem escrever no Supabase conectado. Após evidência, executar QA visual/acessibilidade mobile/desktop, então Michele review formal; só depois integrar e validar MAIN.
+
+Nenhuma PR filha foi aprovada formalmente ou integrada. #545 continua Draft. Copy 02/09 continua aberta.
