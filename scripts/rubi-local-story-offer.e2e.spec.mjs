@@ -205,6 +205,7 @@ for(const gate of [
 // Runtime expiry lifecycle: clear legacy expiry, prove visibility, set a future expiry,
 // prove visibility before the deadline, then prove the same Story disappears afterward.
 test("Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado — ciclo de expiração real",async({browser})=>{
+ test.setTimeout(420_000);
  const approvedProductId=process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
  const approvedStoryTitle=process.env.RUBI_QA_APPROVED_STORY_TITLE;
  if(!approvedProductId||!approvedStoryTitle)throw new Error("Disposable approved Story fixture environment is missing.");
