@@ -240,6 +240,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
   await signIn(page, "MASTER", "/admin");
   await page.goto("/admin/hub-catalog");
+  await assertPremiumResponsiveShell(page, "Master supplier catalog");
   await expect(page.getByRole("heading", { name: "Catálogo & fornecedores" })).toBeVisible();
 
   const catalogLoadError = page.getByRole("alert").filter({ hasText: "Não foi possível carregar o catálogo." });
