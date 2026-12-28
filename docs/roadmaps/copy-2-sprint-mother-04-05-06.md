@@ -688,3 +688,16 @@ No HEAD atual da #555 (`846ed9d35e94a71f471cf98b867ed8a4fe5b6c5a`), Sprint 33 QA
 **Decisão de gate:** #555 ainda não está tecnicamente pronta para ser promovida a revisão formal: faltam dois workflows no HEAD exato. Mesmo após concluírem, isso não resolverá a composição conjunta das 11 PRs, as dez sobreposições de arquivos, o replay cross-feature nem a validação manual de acessibilidade (teclado, leitor de tela, contraste, captions/transcrição e Escape). Nenhuma PR foi retirada de Draft, nenhum reviewer foi solicitado e nenhum merge foi executado.
 
 **Próxima meta:** obter conclusão dos dois workflows pendentes da #555; em paralelo, avançar a composição candidata isolada das 11 branches com resolução explícita dos dez caminhos compartilhados. A branch MAIN e o Supabase conectado permanecem intocados.
+
+
+#### PR #555 — Four Profiles concluído e composição candidata parcial criada — 28/12/2026
+
+No HEAD `846ed9d35e94a71f471cf98b867ed8a4fe5b6c5a`, os quatro workflows agora concluíram com sucesso: Sprint 33 QA (`52375838964`), Browser QA (`52375838992`), Hub V1 Integration QA (`52375838946`) e Four Profiles E2E (`52375838997`). O artefato sanitizado `18085221067` foi baixado e inspecionado: **22 esperados, 0 inesperados, 0 skipped, 0 flaky**. O job autenticado local também aplicou migrations, executou smokes PostgreSQL, E2E mobile/desktop e descartou o Supabase local. Isso fecha o gate CI da #555 nesse SHA; não substitui leitor de tela/teclado manual nem composição conjunta.
+
+Foi criada a branch isolada `integration/copy-2-11-prs-candidate-20261228`, iniciada exatamente na MAIN `09e4c6f5a2d10db81f1c5145ba282834fd02cb87`. A primeira camada da árvore candidata incorpora **37 caminhos não sobrepostos**, selecionados diretamente das árvores das PRs filhas. O compare GitHub confirma 1 commit à frente, 0 atrás e 37 arquivos alterados. Commit candidato: `b84e651ac79e63da052a1f65c26ff7f297766d01`.
+
+Os **10 caminhos sobrepostos foram deliberadamente retidos**, sem sobrescrita automática: workflow e spec E2E autenticado (#546/#549), detalhe do produto (#546/#554), VideoPlayer (#550/#555), rota de vídeos (#550/#552), E2E e contrato de Story (#551/#555), ContinueBrowsing (#553/#555), contrato de eventos do histórico (#553/#554) e rota History (#553/#555). Eles precisam de merge semântico explícito antes de a árvore poder ser considerada candidata integrada completa.
+
+**Limite do estado:** esta branch é um staging parcial de 37/47 caminhos, não uma integração completa das 11 PRs e não recebeu CI integrado. Não abrir PR de homologação, não solicitar review de Michele e não fazer merge com esta árvore parcial. MAIN e Supabase conectado permanecem intactos.
+
+**Próxima meta:** resolver os 10 arquivos compartilhados em cima da branch candidata, com preservação dos contratos de ambas as PRs em cada arquivo; em seguida, comparar novamente os 47 caminhos e executar os workflows de integração e jornada cross-feature sobre um único HEAD.
