@@ -658,3 +658,22 @@ A lista atualizada das 11 PRs contém 47 caminhos distintos e 10 sobreposições
 Pendências de acessibilidade: leitor de tela manual, axe/browser, contraste real, captions/transcrição e navegação manual Tab/Shift+Tab/Escape. Radix Dialog fornece gerenciamento de foco e semântica base, mas não substitui QA real. Critérios de referência: W3C WAI Media Players (https://www.w3.org/WAI/media/av/player/) e Media Accessibility User Requirements (https://www.w3.org/TR/media-accessibility-reqs/).
 
 As 12 PRs continuam Draft e sem reviews formais; nenhuma foi integrada. A composição integrada, replay cross-feature, QA manual e revisão da Michele permanecem pendentes.
+
+
+#### Matriz de resolução das 10 sobreposições — análise estática
+
+Foi feita leitura dos patches das PRs que compartilham arquivos. A análise define o que a árvore candidata deve preservar, mas não é ainda uma resolução executada nem prova de build integrado:
+
+1. `.github/workflows/rubi-local-authenticated-e2e.yml` (#546/#549): combinar os filtros Playwright para incluir tanto o ciclo de alertas de preço quanto a confirmação de e-mail com partner_ref e retorno ao mesmo produto; preservar comentários de contexto das duas PRs.
+2. `scripts/rubi-local-authenticated.e2e.spec.mjs` (#546/#549): manter o teste completo de ciclo CRUD de alerta e a jornada partner_ref → confirmação → onboarding → retorno ao produto; preservar correção do scrub de e-mail. Revisar variáveis de fixture e cleanup no mesmo contexto.
+3. `src/routes/product/$slug.tsx` (#546/#554): manter a seleção de vídeo compatível com o contrato de `duration_seconds` e também o estado/funções de favorito vinculados ao usuário que iniciou a operação; não descartar a correção de qualquer lado.
+4. `src/components/video/VideoPlayer.tsx` (#550/#555): remover animação de pulso de #550 e preservar botões acessíveis, rótulos, slider nomeado, foco visível e `group-focus-within` de #555.
+5. `src/routes/videos.tsx` (#550/#552): preservar proteção contra refresh público que apaga vídeos já carregados e incorporar rótulos de plataforma/autoria de submissões aprovadas; garantir que estados de erro e autoria não exponham dados privados.
+6. `scripts/rubi-local-story-offer.e2e.spec.mjs` (#551/#555): preservar o ciclo real de expiração (future, visível, expirado, oculto, stale revision) e o cenário com segundo Story/aprovação/visualizador; verificar que o timeout de 420s e o cleanup não sejam perdidos.
+7. `src/lib/rubi-story-offer-journey.test.mjs` (#551/#555): combinar asserts de expiração e filtro público com os contratos do visualizador, navegação, CTA e eventos de histórico; corrigir eventuais imports/fixtures incompatíveis.
+8. `src/components/product/ContinueBrowsing.tsx` (#553/#555): preservar os guardas de sessão/conta de #553 e incluir `RUBI_STORY_VIEWED` e `RUBI_STORE_PRODUCT_VIEW` no filtro de eventos; garantir que nenhum resultado atrasado sobreviva à troca de conta.
+9. `src/lib/rubi-consumer-history-event-contract.test.mjs` (#553/#554): manter testes de isolamento de histórico e sessão de #553, somando contratos de favoritos vinculados à sessão e mutações por `expectedUserId` de #554.
+10. `src/routes/history.tsx` (#553/#555): manter todas as verificações de sessão e fail-closed de #553, acrescentando `RUBI_STORY_VIEWED` à consulta e resolução do Story para produto HUB; validar a identidade novamente antes de retornar dados.
+
+A análise confirma que os patches são semanticamente complementares em vários pontos, mas não autoriza copiar arquivos completos de uma PR sobre a outra. A composição deverá ser feita sobre uma branch candidata, com revisão de cada arquivo final e replay de todos os workflows. Os patches de PR não são substitutos de execução integrada.
+
