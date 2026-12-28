@@ -274,3 +274,34 @@ A #549 já tem três workflows verdes no HEAD listado, corrigindo o registro ant
 - Estado: Draft, sem review formal; workflows aguardando confirmação. Migration não aplicada no Supabase conectado.
 
 **Conclusão provisória de auditoria:** os três pilares continuam abertos. O principal bloqueio não é falta de componentes, mas diferença entre o schema do repositório/main e o Supabase conectado, além de homologação visual/manual ainda pendente. Não iniciar Copy 03.
+
+
+### Snapshot de conteúdo real no Supabase conectado — 28/12/2026
+
+Consulta somente de contagens; nenhum registro foi lido individualmente, criado ou alterado.
+
+| Estrutura | Linhas | Leitura para a Copy 2 |
+|---|---:|---|
+| videos | 0 | Nenhum vídeo real publicado no banco conectado. |
+| video_products | 0 | Nenhuma associação de vídeo-produto disponível. |
+| bridge_videos | 0 | Nenhum vídeo externo cadastrado na ponte. |
+| rubi_product_stories | 0 | Nenhum Story de produto publicado. |
+| hub_products | 0 | Vitrine RUBI Store sem produtos no ambiente conectado. |
+| products | 4 | 1 active, 1 published e 2 draft; todos os 4 têm imagens e link externo. |
+| favorites | 3 | Existem registros; a auditoria não leu identidades ou conteúdo dos registros. |
+| browsing_history | 0 | A tabela legada está vazia; a jornada atual também usa analytics_events/recently_shown. |
+| recently_shown | 480 | Existem registros nessa estrutura; não foram inspecionados dados pessoais. |
+
+- A tabela rubi_partner_creator_submissions não existe no banco consultado; a query de contagem falhou explicitamente com relation does not exist. A migration 20261126130000 existe na main, mas não foi aplicada.
+- Como videos, bridge_videos e rubi_product_stories estão vazios, a experiência de vídeo no ambiente conectado depende do estado vazio/estante demonstrativa identificada; não há conteúdo real para validar reprodução de ponta a ponta nesse ambiente.
+- Como hub_products está vazio, não há produto RUBI Store real para validar detalhes, preço, fornecedor, checkout e cross-sell no ambiente conectado. O código e o workflow local validam a arquitetura com fixture descartável; isso não substitui conteúdo real.
+- Achadinhos possui base real limitada: 1 produto Marketplace active e 1 published com imagem e link externo. A existência de link não prova integração automática com Shopee/TikTok/Instagram/Kwai/SHEIN/Mercado Livre; o código distingue embed oficial e link-out.
+- Não inserir vídeos, Stories, produtos, avaliações, vendas, preços ou cupons fictícios para preencher essas lacunas.
+
+### Atualização de evidências das filhas
+
+- #549: HEAD 7adfc1d... executou Four Profiles E2E com sucesso. O log confirmou o teste “email confirmation preserves partner_ref and installs first-touch acquisition” aprovado, dentro do run 52337035425; o conjunto terminou com 23 testes aprovados e zero inesperados/skipped/flaky. Uma nova revisão do E2E está em andamento no HEAD 0c0a0c3... para também validar onboarding e retorno ao mesmo /hub-product/{productId}, mantendo partner_ref e returnTo.
+- #550: HEAD 42e53af... tem Sprint 33 QA, Hub V1 QA e Browser QA verdes; Four Profiles E2E run 52337576102 concluiu sucesso. O log mostra 22 testes aprovados em mobile/desktop, incluindo quatro perfis, catálogo CRUD, jornada de Story e privacidade do histórico. Os testes novos de isolamento da sessão de vídeos salvos também estão no HEAD validado pelo Sprint 33; nenhuma migration de produção foi aplicada.
+- #551: o primeiro Hub V1 QA falhou apenas por uma asserção de teste sensível a maiúsculas/minúsculas na palavra FOR UPDATE; a asserção foi corrigida para case-insensitive. O código também evita atributo datetime-local dependente do relógio do servidor na hidratação. Novos workflows no HEAD mais recente ainda precisam terminar; não considerar aprovada.
+
+**Classificação de conteúdo/ambiente:** funcionalidades de vídeo, Stories e RUBI Store com código na main, mas sem conteúdo real ou schema necessário no Supabase conectado permanecem AZUIS para homologação operacional. A presença do código não muda esse estado.
