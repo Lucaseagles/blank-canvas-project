@@ -7,7 +7,7 @@ import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniI
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Heart, Share2, ShoppingBag, ArrowLeft, Play, Sparkles, Compass, Bookmark } from "lucide-react";
@@ -22,21 +22,34 @@ const marketplaceProductForVideo = (video: any) =>
 const hubProductForVideo = (video: any) =>
   video.video_products?.find((entry: any) => entry.source_kind === "hub_product")?.hub_products ?? null;
 
+const videoPlatformLabel = (platform: string | undefined): string => ({
+  shopee: "Shopee",
+  tiktok: "TikTok",
+  instagram: "Instagram",
+  kwai: "Kwai",
+  shein: "SHEIN",
+  mercado_livre: "Mercado Livre",
+  youtube: "YouTube",
+}[platform ?? ""] ?? "plataforma externa");
+
 const videoSourceLabel = (video: any): string => {
+  if (video.creator) {
+    return video.creator.contentSource === "social_link"
+      ? `Link externo · ${videoPlatformLabel(video.creator.sourcePlatform)}`
+      : "Vídeo enviado por parceiro";
+  }
   if (video.content_source === "bridge") {
-    const labels: Record<string, string> = {
-      shopee: "Shopee",
-      tiktok: "TikTok",
-      instagram: "Instagram",
-      kwai: "Kwai",
-      shein: "SHEIN",
-      mercado_livre: "Mercado Livre",
-    };
-    return `Origem externa · ${labels[video.source_platform] ?? "plataforma externa"}`;
+    return `Origem externa · ${videoPlatformLabel(video.source_platform)}`;
   }
   return video.external_url && !video.storage_path
     ? "Link externo cadastrado pela RUBI"
     : "Publicado pela RUBI";
+};
+
+const videoAuthorLabel = (video: any): string => {
+  if (video.creator?.name) return `Responsável: ${video.creator.name}`;
+  if (video.content_source === "bridge") return "Responsável: plataforma de origem";
+  return "Responsável: RUBI Eagles";
 };
 
 let publicVideoMemoryCache: { videos: any[]; savedAt: number } | null = null;
@@ -73,7 +86,6 @@ function VideoFeedPage() {
     const load = async () => {
       // Start session lookup alongside the public video request, but never make
       // the public feed wait for profile and saved-video personalization.
-      const userPromise = supabase.auth.getUser();
       const cachedPublicVideos = publicVideoMemoryCache;
       if (cachedPublicVideos && Date.now() - cachedPublicVideos.savedAt < PUBLIC_VIDEO_CACHE_TTL_MS) {
         setVideos(cachedPublicVideos.videos);
@@ -89,41 +101,11 @@ function VideoFeedPage() {
         setLoadError(null);
         setIsLoading(false);
 
-        const { data: { user }, error: userError } = await userPromise;
-        if (userError) throw userError;
-        if (!mounted) return;
-        setUserId(user?.id || null);
-        if (!user?.id) {
-          setIsConsumer(false);
-          setSavedVideoIds(new Set());
-          return;
-        }
 
-        const db = supabase as any;
-        const { data: consumerProfile, error: profileError } = await db
-          .from("commercial_profiles")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("audience", "consumer")
-          .maybeSingle();
-        if (profileError) throw profileError;
-        if (!mounted) return;
-        setIsConsumer(Boolean(consumerProfile));
-        if (!consumerProfile) {
-          setSavedVideoIds(new Set());
-          return;
-        }
-
-        const { data: saved, error: savedError } = await db
-          .from("rubi_saved_videos")
-          .select("video_id")
-          .eq("user_id", user.id);
-        if (savedError) throw savedError;
-        if (mounted) setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
       } catch (error) {
         console.error("Video feed load error:", error);
         if (!mounted) return;
-        // A profile/saved-state failure must not erase videos already loaded.
+        // A failed public-feed refresh must not erase videos already loaded.
         if (!publicVideosLoaded) {
           setLoadError("Não foi possível carregar os vídeos agora. Tente novamente em instantes.");
         } else {
@@ -136,6 +118,65 @@ function VideoFeedPage() {
     void load();
     return () => { mounted = false; };
   }, [fetchVideos]);
+
+  // Keep saved-video state bound to the current account, including in-place account switches.
+  const savedStateGeneration = useRef(0);
+  useEffect(() => {
+    let mounted = true;
+    let authEventSeen = false;
+
+    const syncConsumerState = async (expectedUserId: string | null) => {
+      const generation = ++savedStateGeneration.current;
+      setUserId(expectedUserId);
+      setIsConsumer(false);
+      setSavedVideoIds(new Set());
+      setSavingVideoId(null);
+      if (!expectedUserId) return;
+
+      try {
+        const db = supabase as any;
+        const { data: consumerProfile, error: profileError } = await db
+          .from("commercial_profiles")
+          .select("id")
+          .eq("user_id", expectedUserId)
+          .eq("audience", "consumer")
+          .maybeSingle();
+        if (generation !== savedStateGeneration.current || !mounted) return;
+        if (profileError) throw profileError;
+        if (!consumerProfile) return;
+
+        setIsConsumer(true);
+        const { data: saved, error: savedError } = await db
+          .from("rubi_saved_videos")
+          .select("video_id")
+          .eq("user_id", expectedUserId);
+        if (generation !== savedStateGeneration.current || !mounted) return;
+        if (savedError) throw savedError;
+        setSavedVideoIds(new Set((saved ?? []).map((item: { video_id: string }) => item.video_id)));
+      } catch (error) {
+        if (generation !== savedStateGeneration.current || !mounted) return;
+        console.error("Video personalization load error:", error);
+        setIsConsumer(false);
+        setSavedVideoIds(new Set());
+      }
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      void syncConsumerState(session?.user?.id ?? null);
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted || authEventSeen) return;
+      void syncConsumerState(error ? null : data.session?.user?.id ?? null);
+    });
+
+    return () => {
+      mounted = false;
+      savedStateGeneration.current += 1;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Deep links from history, saved videos and shared URLs must open the exact clip.
   useEffect(() => {
@@ -185,28 +226,35 @@ function VideoFeedPage() {
       toast.info("A biblioteca de vídeos salvos é exclusiva do perfil consumidor.");
       return;
     }
-    if (savingVideoId) return;
+    if (!videoId || savingVideoId) return;
     setSavingVideoId(videoId);
+    const generation = savedStateGeneration.current;
     const db = supabase as any;
     const alreadySaved = savedVideoIds.has(videoId);
-    const result = alreadySaved
-      ? await db.from("rubi_saved_videos").delete().eq("user_id", userId).eq("video_id", videoId)
-      : await db.from("rubi_saved_videos").insert({ user_id: userId, video_id: videoId });
-    if (result.error) {
-      const unavailable = /rubi_saved_videos|schema cache|does not exist/i.test(result.error.message ?? "");
-      toast.error(unavailable
-        ? "A biblioteca de vídeos salvos ainda não está disponível neste ambiente."
-        : "Não foi possível atualizar seus vídeos salvos.");
-    } else {
-      setSavedVideoIds((current) => {
-        const next = new Set(current);
-        if (alreadySaved) next.delete(videoId);
-        else next.add(videoId);
-        return next;
-      });
-      toast.success(alreadySaved ? "Vídeo removido dos salvos." : "Vídeo guardado na sua biblioteca.");
+    try {
+      const result = alreadySaved
+        ? await db.from("rubi_saved_videos").delete().eq("user_id", userId).eq("video_id", videoId)
+        : await db.from("rubi_saved_videos").insert({ user_id: userId, video_id: videoId });
+      if (generation !== savedStateGeneration.current) return;
+      if (result.error) {
+        const unavailable = /rubi_saved_videos|schema cache|does not exist/i.test(result.error.message ?? "");
+        toast.error(unavailable
+          ? "A biblioteca de vídeos salvos ainda não está disponível neste ambiente."
+          : "Não foi possível atualizar seus vídeos salvos.");
+      } else {
+        setSavedVideoIds((current) => {
+          const next = new Set(current);
+          if (alreadySaved) next.delete(videoId);
+          else next.add(videoId);
+          return next;
+        });
+        toast.success(alreadySaved ? "Vídeo removido dos salvos." : "Vídeo guardado na sua biblioteca.");
+      }
+    } catch {
+      if (generation === savedStateGeneration.current) toast.error("Não foi possível atualizar seus vídeos salvos.");
+    } finally {
+      if (generation === savedStateGeneration.current) setSavingVideoId(null);
     }
-    setSavingVideoId(null);
   };
 
   const handleShare = async (video: any) => {
@@ -233,7 +281,7 @@ function VideoFeedPage() {
         {hubProductForVideo(video)?.id && <Link to="/hub-product/$productId" params={{ productId: hubProductForVideo(video).id }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: hubProductForVideo(video).id, destination: "video_hub_product" }); }} aria-label="Ver oferta da RUBI Store"><Button size="icon" variant="ghost" className="w-14 h-14 min-h-touch min-w-touch rounded-full bg-primary text-white shadow-2xl shadow-primary/30 hover:scale-110 transition-all"><ShoppingBag className="w-7 h-7" /></Button></Link>}
       </div>
       <div className="absolute bottom-0 left-0 right-0 p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 bg-gradient-to-t from-black/90 via-black/50 to-transparent"><div className="max-w-xl space-y-4 pr-2">
-        <div className="flex items-center gap-3 flex-wrap"><Badge className="bg-primary/20 text-primary border-primary/30 font-black uppercase tracking-widest text-[10px]">{videoSourceLabel(video)}</Badge>{video.video_products?.length > 0 && <Badge variant="outline" className="text-white border-white/20 glass-surface uppercase text-[9px]">{video.video_products.length} Produtos</Badge>}{video.scheduled_for && new Date(video.scheduled_for) > new Date() && <Badge className="bg-amber-500 text-white border-none font-black uppercase tracking-widest text-[10px] animate-pulse">ESTREIA EM ANDAMENTO</Badge>}</div>
+        <div className="flex items-center gap-3 flex-wrap"><Badge className="bg-primary/20 text-primary border-primary/30 font-black uppercase tracking-widest text-[10px]">{videoSourceLabel(video)}</Badge><Badge variant="outline" className="text-white/80 border-white/20 text-[9px]">{videoAuthorLabel(video)}</Badge>{video.video_products?.length > 0 && <Badge variant="outline" className="text-white border-white/20 glass-surface uppercase text-[9px]">{video.video_products.length} Produtos</Badge>}{video.scheduled_for && new Date(video.scheduled_for) > new Date() && <Badge className="bg-amber-500 text-white border-none font-black uppercase tracking-widest text-[10px]">ESTREIA EM ANDAMENTO</Badge>}</div>
         <h2 className="text-2xl font-black text-white leading-tight italic uppercase tracking-tighter">{video.title}</h2>
         {marketplaceProductForVideo(video)?.slug && <div className="p-4 rounded-2xl bg-white/5 backdrop-blur-2xl border border-white/10 flex items-center justify-between group cursor-pointer hover:bg-white/10 transition-all"><div className="flex items-center gap-4 min-w-0"><div className="w-12 h-12 rounded-xl bg-muted overflow-hidden shrink-0"><img src={marketplaceProductForVideo(video).images?.[0]} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /></div><div className="min-w-0"><p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Produto em Destaque</p><p className="text-sm font-black text-white truncate max-w-[150px]">{marketplaceProductForVideo(video).title}</p></div></div>{formatVideoCatalogPrice(marketplaceProductForVideo(video).current_price) && <div className="text-right shrink-0 ml-3"><p className="text-lg font-black text-primary italic leading-none">{formatVideoCatalogPrice(marketplaceProductForVideo(video).current_price)}</p></div>}</div>}
         {hubProductForVideo(video)?.id && <Link to="/hub-product/$productId" params={{ productId: hubProductForVideo(video).id }} onClick={() => { void trackDiscoveryEvent("recommendation_click", { video_id: video.id, product_id: hubProductForVideo(video).id, destination: "video_hub_product" }); }} className="block p-4 rounded-2xl bg-white/5 backdrop-blur-2xl border border-white/10 hover:bg-white/10 transition-all"><div className="flex items-center justify-between gap-4"><div className="flex items-center gap-4 min-w-0"><div className="w-12 h-12 rounded-xl bg-muted overflow-hidden shrink-0"><img src={hubProductForVideo(video).image_url || ""} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" /></div><div className="min-w-0"><p className="text-[10px] font-bold text-white/50 uppercase tracking-widest">Oferta da RUBI Store</p><p className="text-sm font-black text-white truncate max-w-[150px]">{hubProductForVideo(video).title}</p></div></div>{formatVideoCatalogPrice(hubProductForVideo(video).retail_price) && <div className="text-right shrink-0 ml-3"><p className="text-lg font-black text-primary italic leading-none">{formatVideoCatalogPrice(hubProductForVideo(video).retail_price)}</p></div>}</div></Link>}
