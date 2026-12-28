@@ -172,3 +172,32 @@ A Copy 2 não pode ser considerada concluída apenas com as telas isoladas de co
 - **#549 — teste da fronteira cross-login:** Sprint 33, Hub V1 e Four Profiles E2E ainda em execução no último polling. Não classificar como verde até conclusão.
 
 Estes resultados validam as respectivas PRs nos HEADs listados; não equivalem à aprovação da Michele nem a merge. O teste cross-login #549 protege o comportamento atual; ainda falta E2E específico que prove o fluxo parceiro→consumidor e o checkout direto Admin no mesmo pacote de homologação.
+
+
+## Retificação de evidências e lacunas — 28/12/2026 (auditoria final desta rodada)
+
+### #549 — resultado real do Four Profiles E2E
+- HEAD: `6f0051845d5209010d0fb1415dc6969ffb0dfcbe`.
+- Run Four Profiles E2E `52331718088`: **success**. A inspeção do job `authenticated-local` confirmou sucesso também em inicialização do Supabase local descartável, migrations locais, seed de Master/consumidor/lojista/parceiro, smokes de Story/Video Commerce, aquisição first-touch, privacidade Social Proof, favoritos/histórico, execução Playwright, enforcement do relatório, upload sanitizado e encerramento do banco.
+- Sprint 33 QA `52331718074`: success. Hub V1 Integration QA `52331718093`: success.
+- Isso comprova os cenários selecionados pelo workflow e o teste estático de fronteira adicionado em #549. **Não comprova** a jornada de navegador parceiro→produto→cadastro/confirmação→retorno ao mesmo produto com `partnerCode`, porque o teste de convite existente não está incluído na expressão `--grep` do workflow atual e o fixture `seed-profiles` não cria referral link nem product grant. Não declarar essa jornada E2E concluída.
+- A PR #549 permanece test-only; protege por contrato a separação entre caminho direto e contexto de parceiro, sem alterar runtime. O teste atual é útil, mas não substitui o cenário integrado que ainda falta.
+
+### Situação consolidada das filhas no HEAD auditado
+| PR | HEAD | Gates observados | Resultado / limite |
+|---|---|---|---|
+| [#546](https://github.com/Lucaseagles/blank-canvas-project/pull/546) | `4bbe4e49ee7f60958ae7eedfeeef9d99acf6f59e` | Sprint 33, Hub V1, Four Profiles | Verdes; Playwright 23 passed, zero falhas/skips/flaky. |
+| [#547](https://github.com/Lucaseagles/blank-canvas-project/pull/547) | `c126cc42fd2216b8025ecac0b1c7fcdb63e234e0` | Production Schema Snapshot Audit, Sprint 33, Hub V1, Four Profiles | Verdes; Playwright 22 passed, zero falhas/skips/flaky; smoke SQL valida exclusão de opt-out/anônimo e grants. A leitura do contador usa eventos `PRODUCT_VIEW`/`ADD_FAVORITE` com `product_id`; confirmar compatibilidade dos emissores para ofertas HUB e nomenclatura real antes de ampliar a promessa de cobertura. |
+| [#548](https://github.com/Lucaseagles/blank-canvas-project/pull/548) | `68f80e6ef727e237a7cdcab3b153be252c38c0d0` | Production Schema Snapshot Audit, Sprint 33, Hub V1, Four Profiles | Verdes; Playwright 22 passed, zero falhas/skips/flaky. Migration revoga PUBLIC/anon e concede authenticated; replay somente local. |
+| [#549](https://github.com/Lucaseagles/blank-canvas-project/pull/549) | `6f0051845d5209010d0fb1415dc6969ffb0dfcbe` | Sprint 33, Hub V1, Four Profiles | Verdes; prova de contrato, não E2E integrado parceiro→consumidor. |
+
+### Pendências que continuam impedindo “pronto para Michele”
+1. Construir fixture descartável completo de parceiro aprovado + referral link ativo + grant para o produto HUB e variável de referral code; só então habilitar o teste de navegador de parceiro→autenticação/confirmação→mesmo produto, preservando contexto, e assertar fail-closed sem fallback Admin.
+2. Adicionar prova explícita do caminho direto Owner/Shadow Master sem `partnerCode` usando destino configurado, em contraste com caminho parceiro elegível porém bloqueado por falta de integração oficial de provedor.
+3. Auditar emissores reais de eventos de produto/offer para confirmar que contadores Social Proof agregam apenas os eventos e identificadores que o consumidor realmente emite; não contar visualização de checkout como venda nem alterar nomes globais de eventos.
+4. Executar homologação visual/manual mobile e desktop e revisão de acessibilidade para Pilares 04–06. Os gates automatizados não substituem essa inspeção.
+5. Executar o workflow de staging de Story apenas se houver autorização explícita e ambiente descartável disponível; a execução local já cobre os testes de Story integrados, mas não é round-trip de staging/provedor.
+6. Revalidar todos os gates no HEAD final depois de qualquer correção/fixture e atualizar esta matriz; aprovação formal da Michele ainda não ocorreu.
+
+### Decisão de estado
+A #549 já tem três workflows verdes no HEAD listado, corrigindo o registro anterior que dizia “em execução”. A Copy 2/9, porém, permanece **aberta**: há pendências de jornada transversal e QA visual/manual; nenhuma destas PRs foi aprovada/mergeada por esta atualização. Nenhum write/migration foi executado em produção.
