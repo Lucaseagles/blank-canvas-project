@@ -3,8 +3,16 @@ import {z} from "zod";
 import {requireOwnerRole} from "./auth-guards.server";
 
 const uuid=z.string().uuid();
-const channels=z.array(z.enum(["instagram","tiktok","youtube","whatsapp","telegram","site"])).min(1);
-const audiences=z.array(z.enum(["partner","consumer","merchant"])).min(1);
+const channels=z.array(z.enum(["instagram","tiktok","youtube","whatsapp","telegram","site"])).min(1).max(6);
+const audiences=z.array(z.enum(["partner","consumer","merchant"])).min(1).max(3);
+const licenseDraftSchema=z.object({variantId:uuid,mime:z.enum(["application/pdf","image/png","image/jpeg"]),channels,audiences}).and(licensePeriod);
+/** Reject oversized raw arrays before Zod 3 traverses every supplied element. */
+const validateLicenseDraftInput=(input:unknown)=>{
+ const candidate=typeof input==="object"&&input!==null&&!Array.isArray(input)?input as Record<string,unknown>:null;
+ if(candidate&&Array.isArray(candidate.channels)&&candidate.channels.length>6)throw new Error("Informe no máximo 6 canais.");
+ if(candidate&&Array.isArray(candidate.audiences)&&candidate.audiences.length>3)throw new Error("Informe no máximo 3 públicos.");
+ return licenseDraftSchema.parse(input);
+};
 const licensePeriod=z.object({validFrom:z.string().datetime({offset:true}),validUntil:z.string().datetime({offset:true})})
  .refine(v=>Date.parse(v.validUntil)>Date.parse(v.validFrom)&&Date.parse(v.validUntil)>Date.now(),
   "Informe um período válido com vencimento futuro.");
@@ -29,8 +37,7 @@ export const listRubiCreativeLicensesAdmin=createServerFn({method:"GET"})
 
 export const createRubiCreativeLicenseDraftAdmin=createServerFn({method:"POST"})
  .middleware([requireOwnerRole])
- .validator((input:unknown)=>z.object({variantId:uuid,mime:z.enum(["application/pdf","image/png","image/jpeg"]),
-   channels,audiences}).and(licensePeriod).parse(input))
+ .validator((input:unknown)=>validateLicenseDraftInput(input))
  .handler(async({data,context})=>{
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const db=supabaseAdmin as any;
