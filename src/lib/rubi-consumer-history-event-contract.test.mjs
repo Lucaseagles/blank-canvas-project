@@ -8,11 +8,14 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   for (const path of ["../routes/history.tsx", "../components/product/ContinueBrowsing.tsx"]) {
     const source = read(path);
     assert.match(source, /PRODUCT_VIEW/);
+    assert.match(source, /RUBI_STORE_PRODUCT_VIEW/);
+    assert.match(source, /RUBI_STORY_VIEWED/);
     assert.match(source, /VIDEO_START/);
     assert.match(source, /VIDEO_PROGRESS/);
     assert.match(source, /video_start/);
     assert.match(source, /video_complete/);
   }
+  assert.match(read("../routes/history.tsx"), /RUBI_STORY_VIEWED/);
 });
 
 
@@ -223,4 +226,23 @@ test("personal history and RUBI Store favorites keep their existing scoped migra
   assert.match(favoritesMigration, /favorites_exactly_one_catalog_target/);
   assert.match(savedVideosMigration, /CREATE TABLE IF NOT EXISTS public\.rubi_saved_videos/);
   assert.match(savedVideosMigration, /user_id = \(SELECT auth\.uid\(\)\)/);
+});
+
+
+test("history fails closed on hidden-item lookup errors and discards results after account changes", () => {
+  const source = read("../routes/history.tsx");
+  assert.match(source, /error: hiddenError/);
+  assert.match(source, /if \(hiddenError\) throw hiddenError/);
+  assert.match(source, /async function isCurrentHistoryUser/);
+  assert.match(source, /if \(!\(await isCurrentHistoryUser\(expectedUserId\)\)\) return \[\]/);
+  assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
+  assert.match(source, /subscription\.unsubscribe\(\)/);
+});
+
+
+test("RUBI Story view events resolve to their linked HUB product in consumer history", () => {
+  const history = read("../routes/history.tsx");
+  assert.match(history, /RUBI_STORY_VIEWED/);
+  assert.match(history, /metadataString\(event\.metadata, 'hub_product_id'\)/);
+  assert.match(history, /catalog_type.*hub_product/);
 });

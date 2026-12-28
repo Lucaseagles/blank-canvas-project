@@ -34,7 +34,7 @@ async function getRecent(expectedUserId: string, limit = 8): Promise<RecentItem[
   const hiddenProducts = new Set((hidden || []).map((x: any) => x.product_id).filter(Boolean));
   const hiddenHubProducts = new Set((hidden || []).map((x: any) => x.hub_product_id).filter(Boolean));
   const hiddenVideos = new Set((hidden || []).map((x: any) => x.video_id).filter(Boolean));
-  const { data: events, error } = await supabase.from('analytics_events').select('id,event_type,product_id,created_at,metadata').eq('user_id', auth.user.id).in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete']).order('created_at', { ascending: false }).limit(Math.max(limit * 8, 80));
+  const { data: events, error } = await supabase.from('analytics_events').select('id,event_type,product_id,created_at,metadata').eq('user_id', auth.user.id).in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'RUBI_STORY_VIEWED', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete']).order('created_at', { ascending: false }).limit(Math.max(limit * 8, 80));
   if (error) throw error;
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
   const seen = new Set<string>(); const result: RecentItem[] = [];
