@@ -420,3 +420,12 @@ Consulta read-only de `pg_proc`, grants e `storage.buckets`:
 
 - #553 HEAD `7a5c45b5`: Four Profiles E2E, Sprint 33 QA, Hub V1 Integration QA e Browser QA concluídos com sucesso. A cobertura inclui os eventos HUB/Story e isolamento de sessão.
 - #555 recebeu atualização adicional para que ContinueBrowsing reconheça `RUBI_STORE_PRODUCT_VIEW` e para adicionar contrato de controles do player, redução de movimento e exclusão de reprodução simultânea. Novo HEAD `e4abd785`; CI desse SHA ainda não foi iniciado/concluído. O HEAD anterior `ab8cf022` tinha os quatro gates verdes, mas isso não aprova o novo HEAD.
+
+
+### Integração comercial entre catálogos — resultado da auditoria
+
+- `products` continua sendo o catálogo Marketplace/Achadinhos; `hub_products` é o catálogo da RUBI Store. As páginas e serviços são separados e não foram fundidos.
+- O contrato de arquitetura documenta que o feed personalizado de produtos consulta Marketplace `products`, enquanto `hub_products` aparece em superfícies editoriais/loja e páginas próprias. Não há algoritmo único de recomendação cruzada comprovado.
+- A migration de vídeo multi-catálogo cria a associação `video_products.source_kind` e `hub_product_id`, com leitura filtrada por catálogo; o schema conectado não possui essas colunas. O código do feed tem fallback legado para Marketplace, mas o vínculo de vídeos com RUBI Store não está operacional no banco atual.
+- O componente público ProductCard não deve expor pontuação interna; a auditoria preserva a regra de não mostrar `offer_score`/métricas internas ao consumidor. Reviews só podem mostrar os dados fornecidos pela fonte Marketplace, sem selo de verificação indevido.
+- A arquitetura de oferta complementar/movimentos e administração de bump/cross-sell/down-sell existe no RUBI, mas isso não prova que Kairos executa esses passos. Sem API/webhook/retorno oficial demonstrado, bump/upsell dentro do checkout externo continua fora do controle RUBI.
