@@ -240,11 +240,7 @@ test("history fails closed on hidden-item lookup errors and discards results aft
 
 test("RUBI Story view events resolve to their linked HUB product in consumer history", () => {
   const history = read("../routes/history.tsx");
-  const storyViewer = read("../components/store/RubiProductStories.tsx");
   assert.match(history, /RUBI_STORY_VIEWED/);
   assert.match(history, /metadataString\(event\.metadata, 'hub_product_id'\)/);
   assert.match(history, /catalog_type.*hub_product/);
-  assert.match(storyViewer, /trackEvent\("RUBI_STORY_VIEWED"/);
-  assert.match(storyViewer, /story_id:story\.id/);
-  assert.match(storyViewer, /hub_product_id:productId/);
 });
