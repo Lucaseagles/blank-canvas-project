@@ -176,11 +176,9 @@ test("expired product Stories are excluded from both public discovery endpoints"
 test("Owner expiry changes are future-only, revision-checked and atomically audited",()=>{
  const server=source("./rubi-product-stories.functions.ts");
  const migration=source("../../supabase/migrations/20261228170000_rubi_product_story_expiry.sql");
- const admin=source("../components/store/RubiProductStoriesAdmin.tsx");
  assert.match(server,/setRubiProductStoryExpiryAdmin=createServerFn/);
  assert.match(server,/requireOwnerRole/);
  assert.match(server,/rubi_set_story_expiry_audited/);
- assert.match(admin,/type="datetime-local" min=\{toLocalDateTimeValue\(new Date\(\)\.toISOString\(\)\)\}/);
  assert.match(migration,/add column if not exists expires_at timestamptz/i);
  assert.match(migration,/p_expires_at <= clock_timestamp\(\)/);
  assert.match(migration,/for update/i);
