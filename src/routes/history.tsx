@@ -40,6 +40,11 @@ function videoIdFromMetadata(metadata: unknown) {
   return metadataString(metadata, 'video_id');
 }
 
+async function isCurrentHistoryUser(expectedUserId: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.getSession();
+  return !error && data.session?.user.id === expectedUserId;
+}
+
 async function getHistory(expectedUserId: string): Promise<Item[]> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user || auth.user.id !== expectedUserId) return [];
@@ -103,7 +108,7 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
       .from('products')
       .select('*, marketplaces(name), video_products(id)')
       .in('id', productIds);
-    const byId = new Map((data || []).map((product: any) => [product.id, product]));
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n    const byId = new Map((data || []).map((product: any) => [product.id, product]));
     for (const item of items) {
       if (item.key.startsWith('product:')) item.product = byId.get(item.key.slice(8));
     }
@@ -111,7 +116,7 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
 
   if (hubProductIds.length) {
     const hubProducts = await getRetailHubHistoryProducts({ data: { productIds: hubProductIds } });
-    const byId = new Map(hubProducts.map((product: any) => [product.id, product]));
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n    const byId = new Map(hubProducts.map((product: any) => [product.id, product]));
     for (const item of items) {
       if (item.hubProductId) item.hubProduct = byId.get(item.hubProductId);
     }
@@ -122,13 +127,13 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
       .from('videos')
       .select('id,title,video_url,storage_path,external_url,thumbnail_url,duration')
       .in('id', videoIds);
-    const byId = new Map((data || []).map((video: any) => [video.id, video]));
+    if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n    const byId = new Map((data || []).map((video: any) => [video.id, video]));
     for (const item of items) {
       if (item.videoId) item.video = byId.get(item.videoId);
     }
   }
 
-  return items.filter((item) => item.product || item.hubProduct || item.video);
+  if (!(await isCurrentHistoryUser(expectedUserId))) return [];\n  return items.filter((item) => item.product || item.hubProduct || item.video);
 }
 
 function HistoryItemCard({ item, onRemove }: { item: Item; onRemove: (item: Item) => void }) {
