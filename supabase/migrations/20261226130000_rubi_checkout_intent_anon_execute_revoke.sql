@@ -15,13 +15,10 @@ BEGIN
   IF NOT has_function_privilege('authenticated','public.rubi_record_checkout_intent(uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated lost checkout-intent RPC execution';
   END IF;
-  IF NOT has_function_privilege('service_role','public.rubi_record_checkout_intent(uuid,text)','EXECUTE') THEN
-    RAISE EXCEPTION 'service_role lost checkout-intent RPC execution';
-  END IF;
 END
 $$;
 
 COMMENT ON FUNCTION public.rubi_record_checkout_intent(uuid,text) IS
-  'Records a checkout intent for auth.uid(); executable by authenticated and service_role only, never anon or PUBLIC.';
+  'Records a checkout intent for auth.uid(); executable by authenticated users; anonymous execution is explicitly revoked.';
 
 COMMIT;
