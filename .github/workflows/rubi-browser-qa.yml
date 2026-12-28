@@ -1,6 +1,16 @@
 name: RUBI Browser QA — Public + Guest Guards
 on:
   workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "src/routes/*.tsx"
+      - "src/routes/*.lazy.tsx"
+      - "src/routes/__root__.tsx"
+      - "src/routes/__root.tsx"
+      - "scripts/rubi-navigation.e2e.spec.mjs"
+      - "scripts/rubi-browser-e2e-config.mjs"
+      - "rubi-playwright.config.mjs"
   push:
     branches: [main]
     paths:
