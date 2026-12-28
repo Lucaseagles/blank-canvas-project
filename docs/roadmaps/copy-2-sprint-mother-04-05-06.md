@@ -491,3 +491,32 @@ A comparação nominal também revelou **duas colisões** no diretório de migra
 **Decisão da meta:** não apagar, renomear ou reaplicar migrations nesta etapa. O primeiro nome precisa ser consolidado sem execução duplicada; o segundo precisa de decisão explícita sobre o contrato mínimo de privilégios e a migration canônica. A ordem e o histórico de aplicação devem ser comprovados antes de preparar qualquer alteração.
 
 A constatação foi feita lendo os quatro arquivos SQL e consultando o catálogo remoto somente leitura. Nenhuma migration foi executada.
+
+
+### Mapa de migrations específicas dos Pilares 04–06 — snapshot read-only
+
+Cruzei os nomes lógicos das migrations relevantes com o ledger e consultei os objetos efetivos no schema conectado. Esta matriz separa “nome presente no ledger” de “objeto efetivamente presente”: nenhum dos dois, isoladamente, prova que o código da MAIN e o schema estejam equivalentes.
+
+| Área | Migration/objeto local | Ledger por nome lógico | Schema conectado |
+|---|---|---|---|
+| Creator Studio | `20261126130000_rubi_partner_creator_submissions.sql` | Sem correspondência | tabela e RPC de revisão ausentes |
+| Vídeo multi-catálogo | `20261217193000_rubi_video_multicatalog_foundation.sql` | Sem correspondência | `source_kind` e `hub_product_id` ausentes em `video_products` |
+| Escrita auditada vídeo multi-catálogo | `20261217194500_rubi_video_multicatalog_audited_write.sql` | Sem correspondência | RPC correspondente ausente |
+| Favoritos HUB | `20261221131500_rubi_hub_favorites_support.sql` | Sem correspondência | `favorites.hub_product_id` ausente |
+| Vídeos salvos | `20261221140000_rubi_consumer_saved_videos.sql` | Sem correspondência | `rubi_saved_videos` ausente |
+| Histórico HUB | `20261221130000_rubi_hub_product_history_support.sql` | Sem correspondência | `hidden_from_recently_viewed.hub_product_id` ausente |
+| Social Proof opt-out | `20261202180000_rubi_social_proof_optout_read_boundary.sql` | Sem correspondência | `rubi_get_social_proof_events` ausente |
+| Alertas de preço | `20261223194500_rubi_price_alert_product_update_trigger.sql` | Sem correspondência | função `handle_price_drop_notification()` presente, mas trigger `on_product_price_drop` não encontrado; `price_alerts.triggered_at` presente |
+| Aquisição first-touch | arquivos duplicados de novembro/dezembro | Sem correspondência | tabela e função ausentes |
+| Expiração Stories | migration exclusiva da PR #551 | Não consta na MAIN/ledger | `rubi_product_stories.expires_at` ausente |
+
+**Observações de dependência:**
+- O caminho de Creator Studio depende de tabela de submissão, RPC Owner-only, tabela `videos`, grants server-only e Storage privado. O bucket `videos` também está ausente no projeto conectado; a existência de policies de objetos não cria o bucket.
+- Vídeo multi-catálogo depende primeiro das colunas/restrições/índices de `video_products`; a RPC de escrita auditada depende da fundação e do sanitizer de auditoria compatível. Não aplicar a segunda isoladamente.
+- Favoritos e Histórico HUB dependem de FK/constraints/índices adicionais sem confundir UUID de `hub_products` com `products`.
+- Alertas de preço: a função já existe, mas a migration local que move o disparo para UPDATE de `products.current_price` não está no ledger por nome lógico e o trigger esperado não foi localizado. Isso precisa de replay em banco descartável e revisão de concorrência/idempotência antes de implantação.
+- Social Proof: a função de leitura com opt-out não foi localizada no schema conectado. A PR #547 validada em ambiente local não substitui essa disponibilidade.
+
+**Meta técnica concluída nesta rodada:** foi criado um mapa nominal/efetivo dos recursos críticos dos três pilares e suas dependências, sem tentar executar migrations. A próxima etapa é auditar, em ambiente descartável, o conjunto de migrations da Copy 2 em ordem e comparar o schema resultante com o snapshot conectado; somente depois se pode propor uma sequência mínima, revisada e autorizada de release.
+
+Nenhuma escrita foi realizada no Supabase conectado. Nenhuma PR foi integrada; o baseline MAIN não foi alterado.
