@@ -383,3 +383,14 @@ Objetos usados pela Copy 2 que estão no repositório/main, mas ainda não apare
 6. PRs ainda aguardam revisão formal da Michele. Não marcar Ready, não integrar e não declarar Copy 2 concluída antes de resolver as pendências e os gates do mesmo HEAD.
 
 Nenhuma migration, DDL, DML, escrita em Storage ou mudança de grant/policy foi executada no Supabase conectado.
+
+
+### Auditoria complementar de mídia e página de produto
+
+- Storage remoto: o único bucket encontrado foi `rubi-creative-license-evidence` (privado, 10 MiB, PDF/PNG/JPEG). O bucket `videos` não existe no projeto conectado.
+- O código de upload nativo de vídeos para parceiros existe em `src/lib/rubi-partner-creator-studio.functions.ts` e exige bucket privado `videos`, MP4/WebM e até 50 MiB; ele falha explicitamente quando o bucket não foi configurado. A migration `20261126130000_rubi_partner_creator_submissions.sql` existe na MAIN, mas a tabela correspondente não existe no banco conectado. Assim, upload e submissão de parceiro estão implementados em código, porém indisponíveis no Supabase atual.
+- O fluxo administrativo `src/lib/video.functions.ts` pode provisionar o bucket privado quando o Owner inicia upload, mas nenhuma ação de provisionamento foi executada nesta auditoria. A policy de Storage da migration exige pasta `owner/{uid}` para Owner; o caminho `partner/{uid}` depende do fluxo assinado/server-side. Não abrir bucket publicamente.
+- Vídeos externos: há validação por host permitido e UI que diferencia embed, link para plataforma de origem e URL inválida; um link social não equivale a incorporação automática nem a upload nativo.
+- Reviews: `ProductReviews` apresenta nota/quantidade atribuídas ao marketplace e evita selo “Verificado” sem prova. Comentários individuais só podem ser mostrados quando fornecidos por fonte real.
+- Perguntas/respostas e conversa comprador-vendedor: não foi localizado fluxo de conversa contextual por produto nem CTA “Falar com vendedor” na página de detalhes auditada. O chat de suporte geral não substitui conversa comprador↔vendedor. Requisito permanece vermelho/não iniciado nesta Copy 2 e exige arquitetura própria ou reaproveitamento comprovado antes de implementação.
+- Página de detalhes de marketplace tem eventos `PRODUCT_VIEW` e controles de favoritos/vídeo; HUB usa evento legado `RUBI_STORE_PRODUCT_VIEW`. A rota de Histórico e ContinueBrowsing estão sendo alinhadas para incluir ambos e `RUBI_STORY_VIEWED` (PR #553 em CI).
