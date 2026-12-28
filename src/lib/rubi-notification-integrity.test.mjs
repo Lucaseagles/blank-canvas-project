@@ -124,6 +124,6 @@ test("alert center serializes destructive and read-state actions and exposes pen
   assert.ok(route.includes("disabled={markReadMutation.isPending || markAllReadMutation.isPending}"));
   assert.match(route, /Não foi possível carregar seus monitores de preço/);
   assert.match(route, /Não foi possível carregar suas notificações/);
-  assert.match(route, /refetchAlerts\\(\\)/);
-  assert.match(route, /refetchNotifications\\(\\)/);
+  assert.match(route, /refetchAlerts\(\)/);
+  assert.match(route, /refetchNotifications\(\)/);
 });
