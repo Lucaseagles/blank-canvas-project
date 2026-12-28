@@ -182,7 +182,7 @@ test("Owner expiry changes are future-only, revision-checked and atomically audi
  assert.match(migration,/add column if not exists expires_at timestamptz/i);
  assert.match(migration,/p_expires_at <= clock_timestamp\(\)/);
  assert.match(migration,/for update/i);
- assert.match(migration,/revision is distinct from p_expected_revision/);
+ assert.match(migration,/revision is distinct from p_expected_revision/i);
  assert.match(migration,/RUBI_STORY_EXPIRY_SET/);
  assert.match(migration,/RUBI_STORY_EXPIRY_CLEARED/);
  assert.match(migration,/revoke all on function public\.rubi_set_story_expiry_audited[\s\S]*from public, anon, authenticated/i);
