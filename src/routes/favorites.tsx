@@ -87,7 +87,8 @@ function FavoritesPage() {
   const { data: favorites, isLoading, isError, refetch } = useQuery({
     queryKey: ["favorites", userId],
     queryFn: async () => {
-      const { data: auth } = await supabase.auth.getUser();
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
       if (!auth.user || auth.user.id !== userId) return [];
       return getFavsFn({ data: {} });
     },
