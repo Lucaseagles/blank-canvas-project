@@ -211,6 +211,7 @@ function AlertsPage() {
                         size="icon" 
                         className="w-12 h-12 rounded-xl text-destructive hover:bg-destructive/10 border border-glass-border"
                         aria-label="Excluir alerta de preço"
+                        aria-busy={deleteAlertMutation.isPending}
                         disabled={deleteAlertMutation.isPending}
                         onClick={() => deleteAlertMutation.mutate(alert.id)}
                       >
@@ -245,7 +246,8 @@ function AlertsPage() {
           </div>
           {!!notifications?.some(n => !n.read) && (
             <div className="flex justify-end">
-              <Button variant="outline" size="sm" className="rounded-xl" onClick={() => markAllReadMutation.mutate()} disabled={markAllReadMutation.isPending || markReadMutation.isPending}>
+              <Button variant="outline" size="sm" className="rounded-xl" onClick={() => markAllReadMutation.mutate()} aria-busy={markAllReadMutation.isPending || markReadMutation.isPending}
+                disabled={markAllReadMutation.isPending || markReadMutation.isPending}>
                 <CheckCircle2 className="mr-2 h-4 w-4" />
                 {markAllReadMutation.isPending ? "Atualizando..." : "Marcar todas como lidas"}
               </Button>
@@ -294,7 +296,8 @@ function AlertsPage() {
                       <div className="pt-2 flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-primary" />
                         <span className="text-[8px] font-black uppercase tracking-[0.2em] text-primary">Não lida</span>
-                        <Button type="button" variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs" onClick={() => markReadMutation.mutate(notif.id)} disabled={markReadMutation.isPending}>
+                        <Button type="button" variant="ghost" size="sm" className="h-7 rounded-lg px-2 text-xs" onClick={() => markReadMutation.mutate(notif.id)} aria-busy={markReadMutation.isPending || markAllReadMutation.isPending}
+                          disabled={markReadMutation.isPending || markAllReadMutation.isPending}>
                           Marcar como lida
                         </Button>
                       </div>
