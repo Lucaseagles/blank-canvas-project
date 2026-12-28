@@ -162,7 +162,7 @@ function AlertsPage() {
           <Bell className="w-3.5 h-3.5 mr-2 animate-pulse" />
           SEUS ALERTAS E NOTIFICAÇÕES
         </Badge>
-        <h1 className="text-6xl md:text-7xl font-black italic uppercase tracking-[-0.07em] leading-none">Centro de Alertas</h1>
+        <h1 className="text-4xl sm:text-5xl md:text-7xl font-black italic uppercase tracking-[-0.07em] leading-[0.98] break-words">Centro de Alertas</h1>
         <p className="text-muted-foreground font-medium tracking-tight border-l-2 border-primary/20 pl-6">
           Acompanhe os alertas de preço que você configurou e as notificações da sua conta.
         </p>
