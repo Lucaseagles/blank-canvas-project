@@ -105,7 +105,7 @@ export function RubiPartnerCreatorStudio(){
    <label className="block space-y-1.5 text-sm font-semibold">Produto autorizado relacionado
     <select value={hubProductId} onChange={e=>setHubProductId(e.target.value)} required disabled={products.isLoading||!products.data?.length} className="h-11 w-full rounded-xl border bg-background px-3 text-sm">
      <option value="">{products.isLoading?"Carregando produtos autorizados...":"Selecione um produto da sua vitrine"}</option>
-     {products.data?.map((product:any)=><option key={product.id} value={product.id}>{product.title} · R$ {product.retailPrice.toFixed(2).replace(".",",")}</option>)}
+     {products.data?.map((product:any)=><option key={product.id} value={product.id}>{product.title}</option>)}
     </select>
     {products.isError&&<span role="alert" className="block text-xs font-normal text-destructive">Não foi possível carregar seus produtos autorizados. Atualize a página e tente novamente.</span>}
     {products.data?.length===0&&!products.isLoading&&<span className="block text-xs font-normal text-muted-foreground">Você ainda não tem produto HUB liberado para conteúdo. Solicite a liberação ao administrador.</span>}
