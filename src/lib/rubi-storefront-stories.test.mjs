@@ -9,6 +9,10 @@ test("Story discovery is restricted to approved rights and active validated prod
  assert.match(source,/\.eq\("active",true\)/);
  assert.match(source,/approvedRubiCheckout\(p\)/);
  assert.match(source,/validRubiStoryMediaUrl/);
+ assert.match(source,/canServeVersionedRubiStory/);
+ assert.match(source,/approved_movement_revision/);
+ assert.match(source,/from\("rubi_movements"\)/);
+ assert.doesNotMatch(source,/archived_at/);
  assert.doesNotMatch(source,/supplier_cost|evidence_notes|checkout_url,retail_price/);
 });
 test("Homepage only uses validated public Stories and preserves catalog links",()=>{
@@ -24,4 +28,11 @@ test("Homepage only uses validated public Stories and preserves catalog links",(
 test("Empty editorial inventory never displays fictional Story placeholders",()=>{
  const story=read("../components/store/RubiStorefrontStories.tsx");
  assert.match(story,/if\(!query\.data\?\.length\)return null/);
+});
+
+test("public Story movement validation uses columns available in the connected movement schema", () => {
+ const source=readFileSync(new URL("./rubi-storefront-stories.functions.ts",import.meta.url),"utf8");
+ assert.match(source,/\.in\("id",movementIds\)/);
+ assert.doesNotMatch(source,/archived_at/);
+ assert.match(source,/canServeVersionedRubiStory/);
 });
