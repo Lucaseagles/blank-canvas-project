@@ -1,85 +1,17 @@
-name: RUBI Local Authenticated E2E — Four Profiles
+name: Legacy — Four Profiles E2E (Supabase Local, manual only)
 
-# Revalidate Sprint 307 together with the current main security regressions after branch synchronization.
-# Validate Sprint 307 against the latest documentation and security baseline on main.
-
+# Archived for reference. Copy 2 QA no longer starts a local/isolated Supabase.
+# Use rubi-four-profile-contract-qa.yml plus the existing public Preview Browser QA.
 on:
-  push:
-    branches:
-      - sprint/381-integration
-      - sprint/382-consumer-purchase-declaration
-      - sprint/381-postgres-replay-evidence-child
-      - fix/rubi-store-admin-consumer-catalog-bridge
-      - sprint/integracao-consumidor-video-commerce
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "src/integrations/supabase/client.ts"
-      - "src/routes/**"
-      - "src/components/store/**"
-      - "src/lib/**"
-      - "scripts/rubi-local-auth-fixtures.mjs"
-      - "scripts/rubi-local-video-retention-order-smoke.sql"
-      - "scripts/rubi-local-price-alert-trigger-smoke.sql"
-      - "scripts/rubi-local-authenticated.e2e.spec.mjs"
-      - "scripts/rubi-navigation.e2e.spec.mjs"
-      - "scripts/rubi-migration-release-inventory.mjs"
-      - "scripts/rubi-local-distribution-campaign-concurrency.mjs"
-      - "scripts/rubi-local-distribution-publication-reference-smoke.mjs"
-      - "src/lib/rubi-distribution-campaign-uniqueness.test.mjs"
-      - "scripts/rubi-local-story-fixture.mjs"
-      - "scripts/rubi-local-video-multicatalog-audit-smoke.sql"
-      - "scripts/rubi-local-story-version-history-smoke.sql"
-      - "scripts/rubi-local-story-lifecycle-smoke.sql"
-      - "scripts/rubi-local-smart-collection-grants-smoke.sql"
-      - "scripts/rubi-local-analytics-privacy-smoke.sql"
-      - "scripts/rubi-local-social-proof-optout-smoke.sql"
-      - "supabase/migrations/20261202180000_rubi_social_proof_optout_read_boundary.sql"
-      - "scripts/rubi-local-public-table-privilege-hardening-smoke.sql"
-      - "scripts/rubi-local-strategy-orchestration-pause-audit-smoke.sql"
-      - "scripts/rubi-local-opportunity-refresh-audit-smoke.sql"
-      - "scripts/rubi-local-opportunity-alert-audit-smoke.sql"
-      - "src/lib/opportunity-alert-dml-hardening.test.mjs"
-      - "supabase/migrations/20261127210000_rubi_opportunity_alert_dml_hardening.sql"
-      - "scripts/rubi-local-customer-coupon-audit-smoke.sql"
-      - "scripts/rubi-local-product-media-audit-smoke.sql"
-      - "scripts/rubi-local-support-faq-audit-smoke.sql"
-      - "scripts/rubi-local-admin-user-ban-audit-smoke.sql"
-      - "scripts/rubi-local-telegram-send-outbox-smoke.sql"
-      - "scripts/rubi-local-admin-settings-dml-hardening-smoke.sql"
-      - "scripts/rubi-local-video-content-dml-hardening-smoke.sql"
-      - "scripts/rubi-local-system-owned-legacy-dml-hardening-smoke.sql"
-      - "scripts/rubi-local-marketplace-server-only-writes-smoke.sql"
-      - "scripts/rubi-local-share-studio-audit-smoke.sql"
-      - "scripts/rubi-local-social-channel-dml-hardening-smoke.sql"
-      - "supabase/migrations/20261127180000_rubi_social_channel_dml_hardening.sql"
-      - "scripts/rubi-local-admin-user-ban-concurrency.sh"
-      - "scripts/rubi-local-manual-trending-audit-smoke.sql"
-      - "scripts/rubi-local-admin-audit-catalog.sql"
-      - "scripts/rubi-local-user-data-rls-hardening-smoke.sql"
-      - "scripts/rubi-local-definer-function-grants-smoke.sql"
-      - "supabase/migrations/20261128010000_rubi_definer_function_execute_grants.sql"
-      - "src/lib/rubi-definer-function-execute-grants.test.mjs"
-      - "supabase/migrations/20261127235900_rubi_user_data_rls_policy_hardening.sql"
-      - "src/lib/rubi-user-data-rls-hardening.test.mjs"
-      - "src/lib/rubi-admin-audit-catalog.test.mjs"
-      - "scripts/rubi-local-manual-trending-concurrency.sh"
-      - "scripts/rubi-local-strategy-orchestration-pause-concurrency.sh"
-      - "scripts/rubi-local-partner-academy-progress-smoke.sql"
-      - "scripts/rubi-local-story-offer.e2e.spec.mjs"
-      - "rubi-local-playwright.config.mjs"
-      - "supabase/migrations/**"
-      - ".github/workflows/rubi-local-authenticated-e2e.yml"
-      - ".github/workflows/sprint-33-qa.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # Serialize authenticated E2E attempts per PR/ref; unrelated PRs must not block each other.
+  # A newer commit supersedes stale E2E runs for the same PR; every run uses an isolated disposable Supabase.
   group: rubi-local-authenticated-e2e-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   authenticated-local:
@@ -553,12 +485,60 @@ jobs:
           done
           cat "$RUNNER_TEMP/rubi-vite.log"
           exit 1
+      - name: Verify every local dependency is reachable before browser E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          wait_http() {
+            local label="$1"
+            local url="$2"
+            shift 2
+            local status=""
+            for attempt in $(seq 1 15); do
+              status="$(curl --silent --show-error --max-time 4 --output /dev/null --write-out '%{http_code}' "$@" "$url" 2>/dev/null || true)"
+              if [[ "$status" =~ ^2[0-9][0-9]$ ]]; then
+                echo "READY: $label (HTTP $status, attempt $attempt)"
+                return 0
+              fi
+              echo "WAIT: $label (HTTP ${status:-no-response}, attempt $attempt/15)"
+              sleep 2
+            done
+            echo "::error::BLOCKED ACCESS: $label did not respond successfully at $url (last HTTP ${status:-no-response})"
+            return 1
+          }
+
+          test -n "${SUPABASE_URL:-}" || { echo "::error::SUPABASE_URL is missing"; exit 1; }
+          test -n "${SUPABASE_PUBLISHABLE_KEY:-}" || { echo "::error::SUPABASE_PUBLISHABLE_KEY is missing"; exit 1; }
+          test -n "${SUPABASE_DB_URL:-}" || { echo "::error::SUPABASE_DB_URL is missing"; exit 1; }
+          test -n "${RUBI_LOCAL_MAILPIT_URL:-}" || { echo "::error::RUBI_LOCAL_MAILPIT_URL is missing"; exit 1; }
+
+          wait_http "Vite app /auth" "http://127.0.0.1:4173/auth"
+          wait_http "Supabase Auth API" "${SUPABASE_URL%/}/auth/v1/health" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+          wait_http "Supabase REST API" "${SUPABASE_URL%/}/rest/v1/" -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
+          wait_http "Mailpit API" "${RUBI_LOCAL_MAILPIT_URL%/}/info"
+          db_ready=false
+          for attempt in $(seq 1 15); do
+            if pg_isready -d "$SUPABASE_DB_URL" >/dev/null 2>&1; then
+              echo "READY: PostgreSQL (attempt $attempt)"
+              db_ready=true
+              break
+            fi
+            echo "WAIT: PostgreSQL (attempt $attempt/15)"
+            sleep 2
+          done
+          if [[ "$db_ready" != true ]]; then
+            echo "::error::BLOCKED ACCESS: PostgreSQL did not accept connections through SUPABASE_DB_URL"
+            exit 1
+          fi
+          echo "READY: all browser E2E dependencies are reachable."
+
+      # UI readiness is asserted by Playwright locators; do not wait for networkidle on live Supabase connections.
       - name: Run authenticated E2E gate for all four profiles on mobile and desktop
         env:
           RUBI_E2E_REPORT_PATH: ${{ runner.temp }}/rubi-local-auth-evidence.json
           RUBI_E2E_DIAGNOSTICS: "1"
         run: |
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs --grep "CONSUMER authenticates and reaches its protected journey|MERCHANT authenticates and reaches its protected journey|PARTNER authenticates and reaches its protected journey|MASTER authenticates and reaches its protected journey|MASTER sees the premium evidence state and accessible editorial progress|authenticated non-owner cannot enter the Master dashboard|new consumer confirms email, completes onboarding and returns to Feed on next login|MASTER creates, publishes, edits and unpublishes a product visible in the consumer store|Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado|oculta a revisão obsoleta na experiência autenticada|consumer can filter search by catalog origin without merging results|consumer recent interest stays personal and does not expose global trends"
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-local-playwright.config.mjs --grep "CONSUMER authenticates and reaches its protected journey|MERCHANT authenticates and reaches its protected journey|PARTNER authenticates and reaches its protected journey|MASTER authenticates and reaches its protected journey|MASTER sees the premium evidence state and accessible editorial progress|authenticated non-owner cannot enter the Master dashboard|new consumer confirms email, completes onboarding and returns to Feed on next login|MASTER creates, publishes, edits and unpublishes a product visible in the consumer store|Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado|oculta a revisão obsoleta na experiência autenticada|consumer can filter search by catalog origin without merging results|consumer recent interest stays personal and does not expose global trends|consumer manages price alerts from product detail through pause, edit, resume and deletion|consumer premium shell stays consistent across discovery routes|email confirmation preserves partner_ref and installs first-touch acquisition"
       - name: Enforce complete authenticated E2E report
         if: success()
         run: |
@@ -608,7 +588,8 @@ jobs:
             { title: "new consumer confirms email, completes onboarding and returns to Feed on next login", minimum: 1 },
             { title: "MASTER creates, publishes, edits and unpublishes a product visible in the consumer store", minimum: 1 },
             { title: "Master aprova Story e consumidor chega ao limite de navegação HTTPS do checkout autorizado", minimum: 1 },
-            { title: "oculta a revisão obsoleta na experiência autenticada", minimum: 1 }
+            { title: "oculta a revisão obsoleta na experiência autenticada", minimum: 1 },
+            { title: "consumer premium shell stays consistent across discovery routes", minimum: 2 }
           ];
           for (const scenario of requiredScenarios) {
             const matches = tests.filter(test => test.title.includes(scenario.title));

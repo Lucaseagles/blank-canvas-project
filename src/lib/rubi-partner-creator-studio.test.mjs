@@ -70,3 +70,35 @@ test("partner upload never creates or changes the shared video bucket configurat
  assert.match(upload,/configuração incompatível/);
  assert.doesNotMatch(upload,/createBucket\(|updateBucket\(/);
 });
+
+test("partner Creator Studio lists only active granted HUB products and binds each submission to one",()=>{
+ const server=read("./rubi-partner-creator-studio.functions.ts");
+ const studio=read("../components/partner/RubiPartnerCreatorStudio.tsx");
+ const productReader=server.slice(server.indexOf("export const getMyPartnerCreatorProducts"),server.indexOf("export const createPartnerCreatorUploadUrl"));
+ const submit=server.slice(server.indexOf("export const submitPartnerCreatorContent"),server.indexOf("export const getMyPartnerCreatorSubmissions"));
+ assert.match(productReader,/hub_partner_product_grants/);
+ assert.match(productReader,/eq\("commercial_profile_id",profile\.id\)/);
+ assert.match(productReader,/eq\("active",true\)/);
+ assert.match(productReader,/hub_products\.checkout_verified/);
+ assert.match(submit,/hubProductId:z\.string\(\)\.uuid\(\)/);
+ assert.match(submit,/data\.hubProductId/);
+ assert.match(submit,/hub_product_id:data\.hubProductId/);
+ assert.match(studio,/Produto autorizado relacionado/);
+ assert.match(studio,/getMyPartnerCreatorProducts/);
+ assert.match(studio,/session\.user\.id!==userId/);
+});
+test("Owner approval revalidates the active grant and links the approved video to the exact HUB product",()=>{
+ const migration=read("../../supabase/migrations/20261228180000_rubi_partner_creator_product_association.sql");
+ const review=migration.slice(migration.indexOf("create or replace function public.rubi_review_partner_creator_submission"));
+ assert.match(migration,/add column if not exists hub_product_id uuid/i);
+ assert.match(review,/hub_partner_product_grants/);
+ assert.match(review,/grant_row\.commercial_profile_id=submission\.commercial_profile_id/);
+ assert.match(review,/grant_row\.product_id=submission\.hub_product_id/);
+ assert.match(review,/p\.checkout_verified=true/);
+ assert.match(review,/supplier\.active=true/);
+ assert.match(review,/insert into public\.video_products\(video_id,source_kind,product_id,hub_product_id,position\)/);
+ assert.match(review,/'hub_product',null,submission\.hub_product_id,0/);
+ assert.match(review,/admin_audit_log/);
+ assert.match(migration,/revoke all on function public\.rubi_review_partner_creator_submission[\s\S]*from public,anon,authenticated/);
+ assert.match(migration,/grant execute on function public\.rubi_review_partner_creator_submission[\s\S]*to service_role/);
+});

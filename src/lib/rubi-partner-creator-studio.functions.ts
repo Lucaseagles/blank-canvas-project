@@ -42,6 +42,22 @@ async function verifiedPartner(accessToken:string){
   return {supabaseAdmin,userId,profile};
 }
 
+export const getMyPartnerCreatorProducts=createServerFn({method:"POST"})
+.validator((input:unknown)=>z.object({accessToken:z.string().min(1)}).parse(input))
+.handler(async({data})=>{
+ const {supabaseAdmin,profile}=await verifiedPartner(data.accessToken);
+ const {data:grants,error}=await (supabaseAdmin as any).from("hub_partner_product_grants")
+  .select("product_id,hub_products!inner(id,title,retail_price,active,checkout_verified,hub_suppliers!inner(active))")
+  .eq("commercial_profile_id",profile.id).eq("active",true)
+  .eq("hub_products.active",true).eq("hub_products.checkout_verified",true)
+  .eq("hub_products.hub_suppliers.active",true).gt("hub_products.retail_price",0).limit(100);
+ if(error)throw new Error(error.message);
+ return (grants??[]).map((grant:any)=>({
+  id:grant.hub_products.id,title:grant.hub_products.title,
+  retailPrice:Number(grant.hub_products.retail_price)
+ })).filter((product:any)=>product.id&&product.title&&Number.isFinite(product.retailPrice)&&product.retailPrice>0);
+});
+
 export const createPartnerCreatorUploadUrl=createServerFn({method:"POST"})
 .validator((input:unknown)=>z.object({
   accessToken:z.string().min(1),fileName:z.string().trim().min(1).max(255),
@@ -87,7 +103,7 @@ export const discardPartnerCreatorUpload=createServerFn({method:"POST"})
 
 export const submitPartnerCreatorContent=createServerFn({method:"POST"})
 .validator((input:unknown)=>z.object({
-  accessToken:z.string().min(1),title:z.string().trim().min(1).max(120),
+  accessToken:z.string().min(1),hubProductId:z.string().uuid(),title:z.string().trim().min(1).max(120),
   caption:z.string().trim().max(1200).default(""),
   contentSource:z.enum(["native_upload","social_link"]),
   storagePath:z.string().trim().min(1).max(2000).optional(),
@@ -101,6 +117,13 @@ export const submitPartnerCreatorContent=createServerFn({method:"POST"})
 }).parse(input))
 .handler(async({data})=>{
   const {supabaseAdmin,userId,profile}=await verifiedPartner(data.accessToken);
+  const {data:grant,error:grantError}=await (supabaseAdmin as any).from("hub_partner_product_grants")
+   .select("product_id,hub_products!inner(id,active,checkout_verified,retail_price,hub_suppliers!inner(active))")
+   .eq("commercial_profile_id",profile.id).eq("product_id",data.hubProductId).eq("active",true)
+   .eq("hub_products.active",true).eq("hub_products.checkout_verified",true)
+   .eq("hub_products.hub_suppliers.active",true).gt("hub_products.retail_price",0).maybeSingle();
+  if(grantError)throw new Error(grantError.message);
+  if(!grant)throw new Error("Este produto não está mais autorizado para seu perfil. Atualize a lista de produtos.");
   let externalUrl:string|null=null;
   if(data.contentSource==="native_upload"){
     const expectedPath=new RegExp("^partner/"+userId+"/[0-9a-f-]{36}\\.(mp4|webm)$","i");
@@ -125,7 +148,7 @@ export const submitPartnerCreatorContent=createServerFn({method:"POST"})
   const {data:created,error}=await (supabaseAdmin as any).from("rubi_partner_creator_submissions").insert({
     commercial_profile_id:profile.id,user_id:userId,title:data.title,caption:data.caption,
     content_source:data.contentSource,storage_path:data.storagePath??null,
-    external_url:externalUrl,source_platform:data.sourcePlatform,status:"pending"
+    external_url:externalUrl,source_platform:data.sourcePlatform,hub_product_id:data.hubProductId,status:"pending"
   }).select("id,status,submitted_at").single();
   if(error)throw new Error(error.message);
   return created;
@@ -136,7 +159,7 @@ export const getMyPartnerCreatorSubmissions=createServerFn({method:"POST"})
 .handler(async({data})=>{
   const {supabaseAdmin,userId}=await verifiedPartner(data.accessToken);
   const {data:rows,error}=await (supabaseAdmin as any).from("rubi_partner_creator_submissions")
-    .select("id,title,caption,content_source,source_platform,status,review_notes,video_id,submitted_at,reviewed_at")
+    .select("id,title,caption,content_source,source_platform,status,review_notes,video_id,hub_product_id,hub_products(title),submitted_at,reviewed_at")
     .eq("user_id",userId).order("submitted_at",{ascending:false}).limit(50);
   if(error)throw new Error(error.message);
   return rows??[];
@@ -148,7 +171,7 @@ export const getAdminPartnerCreatorSubmissions=createServerFn({method:"GET"})
 .handler(async({data})=>{
   const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
   const {data:rows,error}=await (supabaseAdmin as any).from("rubi_partner_creator_submissions")
-    .select("id,user_id,title,caption,content_source,source_platform,storage_path,external_url,status,submitted_at,commercial_profiles!inner(display_name,partner_type)")
+    .select("id,user_id,title,caption,content_source,source_platform,storage_path,external_url,hub_product_id,hub_products(title),status,submitted_at,commercial_profiles!inner(display_name,partner_type)")
     .eq("status",data.status).order("submitted_at",{ascending:true}).limit(100);
   if(error)throw new Error(error.message);
   return Promise.all((rows??[]).map(async(row:any)=>{

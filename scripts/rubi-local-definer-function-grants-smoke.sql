@@ -18,5 +18,12 @@ BEGIN
      OR has_function_privilege('authenticated','public.audit_marketplace_mutation()','EXECUTE') THEN
     RAISE EXCEPTION 'browser role can directly execute trigger function';
   END IF;
+
+  IF has_function_privilege('anon','public.rubi_record_checkout_intent(uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'anon unexpectedly executes checkout-intent RPC';
+  END IF;
+  IF NOT has_function_privilege('authenticated','public.rubi_record_checkout_intent(uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated lost checkout-intent RPC execution';
+  END IF;
 END
 $$;

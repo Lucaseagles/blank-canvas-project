@@ -244,6 +244,8 @@ jobs:
         run: node --test src/lib/rubi-secure-hub-vault-search-path.test.mjs
       - name: RUBI partner grants server-only regression
         run: node --test src/lib/rubi-partner-grants-server-only.test.mjs
+      - name: RUBI partner Creator Studio product association and audited moderation
+        run: npm run test:rubi-partner-creator-studio
       - name: Supabase recent migration version uniqueness regression
         run: npm run test:rubi-migration-versions
       - name: RUBI production migration release manifest safety regression

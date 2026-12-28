@@ -172,7 +172,7 @@ test("RUBI Store favorites can be removed directly from the consumer favorites l
   const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
   assert.match(favorites, /removeHubFavorite/);
   assert.doesNotMatch(favorites, /toggleHubFavorite/);
-  assert.match(favorites, /removeHubFavoriteFn\(\{ data: \{ hubProductId \} \}\)/);
+  assert.match(favorites, /removeHubFavoriteFn\(\{ data: \{ hubProductId, expectedUserId: initiatingUserId \} \}\)/);
   assert.match(favorites, /Remover dos favoritos/);
   assert.match(favorites, /const refreshResult = await refetch\(\)/);
   assert.match(favorites, /refreshResult\.isError/);
@@ -183,6 +183,7 @@ test("RUBI Store favorites can be removed directly from the consumer favorites l
   assert.match(favorites, /removeError && <p role="alert"/);
   const remove = engagement.slice(engagement.indexOf("export const removeHubFavorite"), engagement.indexOf("export const getFavorites"));
   assert.match(remove, /requireSupabaseAuth/);
+  assert.match(remove, /userId !== expectedUserId/);
   assert.match(remove, /\.eq\("user_id", userId\)/);
   assert.match(remove, /\.eq\("hub_product_id", hubProductId\)/);
   assert.match(remove, /\.delete\(\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
@@ -223,4 +224,85 @@ test("personal history and RUBI Store favorites keep their existing scoped migra
   assert.match(favoritesMigration, /favorites_exactly_one_catalog_target/);
   assert.match(savedVideosMigration, /CREATE TABLE IF NOT EXISTS public\.rubi_saved_videos/);
   assert.match(savedVideosMigration, /user_id = \(SELECT auth\.uid\(\)\)/);
+});
+
+
+test("RUBI Store favorite state follows the current auth session and never leaks a prior account's state", () => {
+  const source = read("../routes/hub-product.$productId.tsx");
+  assert.match(source, /supabase\.auth\.onAuthStateChange/);
+  assert.match(source, /favoriteGeneration = useRef\(0\)/);
+  assert.match(source, /favoriteUserId = useRef<string \| null>\(null\)/);
+  assert.match(source, /generation !== favoriteGeneration\.current/);
+  assert.match(source, /auth\.user\.id !== favoriteUserId\.current/);
+  assert.match(source, /setIsFavorited\(false\)/);
+  assert.match(source, /favoriteUnavailable/);
+  assert.match(source, /invalidateQueries\(\{ queryKey: \["favorites", auth\.user\.id\] \}\)/);
+  assert.match(source, /Favoritos da RUBI Store aguardam a atualização do banco de dados/);
+});
+
+
+test("favorites page guards initial session races and never caches one account under another account key", () => {
+  const source = read("../routes/favorites.tsx");
+  assert.match(source, /authEventSeen/);
+  assert.match(source, /if \(mounted && !authEventSeen\)/);
+  assert.match(source, /removeQueries\(\{ queryKey: \["favorites", previousUserId\] \}\)/);
+  assert.match(source, /auth\.user\.id !== userId\) return \[\]/);
+  assert.match(source, /auth\.user\.id !== initiatingUserId/);
+  assert.match(source, /currentUserIdRef\.current === initiatingUserId/);
+});
+
+
+test("Marketplace favorite server mutations are bound to the initiating authenticated user", () => {
+  const engagement = read("./engagement.functions.ts");
+  const marketplaceToggle = engagement.slice(engagement.indexOf("export const toggleFavorite"), engagement.indexOf("export const toggleHubFavorite"));
+  const hubToggle = engagement.slice(engagement.indexOf("export const toggleHubFavorite"), engagement.indexOf("export const removeHubFavorite"));
+  const hubRemove = engagement.slice(engagement.indexOf("export const removeHubFavorite"), engagement.indexOf("function isMissingHubProductFavoriteColumn"));
+  assert.match(marketplaceToggle, /expectedUserId/);
+  assert.match(marketplaceToggle, /userId !== expectedUserId/);
+  assert.match(hubToggle, /expectedUserId/);
+  assert.match(hubToggle, /userId !== expectedUserId/);
+  assert.match(hubRemove, /expectedUserId/);
+  assert.match(hubRemove, /userId !== expectedUserId/);
+  const favoritesRead = engagement.slice(engagement.indexOf("export const getFavorites"));
+  assert.match(favoritesRead, /expectedUserId/);
+  assert.match(favoritesRead, /userId !== expectedUserId/);
+  const favoritesPage = read("../routes/favorites.tsx");
+  const navbar = read("../components/layout/Navbar.tsx");
+  assert.match(favoritesPage, /expectedUserId: userId/);
+  assert.match(navbar, /expectedUserId: userId/);
+  assert.match(navbar, /data\.session\.user\.id !== userId/);
+  const hook = read("../hooks/useEngagement.tsx");
+  assert.match(hook, /expectedUserId: userId/);
+  assert.match(hook, /mutationGeneration/);
+  assert.match(hook, /let initialized = false/);
+  assert.match(hook, /generation !== mutationGeneration.current/);
+});
+
+test("Marketplace card and detail favorite state refresh safely when the account changes", () => {
+  const card = read("../components/product/ProductCard.tsx");
+  const detail = read("../routes/product/$slug.tsx");
+  assert.match(card, /authEventSeen/);
+  assert.match(card, /request === generation/); // request generation prevents stale card reads
+  assert.match(detail, /supabase\.auth\.onAuthStateChange/);
+  assert.match(detail, /authEventSeen/);
+  assert.match(detail, /request === generation/);
+});
+
+
+test("history fails closed on hidden-item lookup errors and discards results after account changes", () => {
+  const source = read("../routes/history.tsx");
+  assert.match(source, /error: hiddenError/);
+  assert.match(source, /if \(hiddenError\) throw hiddenError/);
+  assert.match(source, /async function isCurrentHistoryUser/);
+  assert.match(source, /if \(!\(await isCurrentHistoryUser\(expectedUserId\)\)\) return \[\]/);
+  assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
+  assert.match(source, /subscription\.unsubscribe\(\)/);
+});
+
+
+test("RUBI Story view events resolve to their linked HUB product in consumer history", () => {
+  const history = read("../routes/history.tsx");
+  assert.match(history, /RUBI_STORY_VIEWED/);
+  assert.match(history, /metadataString\(event\.metadata, 'hub_product_id'\)/);
+  assert.match(history, /catalog_type.*hub_product/);
 });

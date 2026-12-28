@@ -73,21 +73,21 @@ function Catalog(){
   <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
    <nav aria-label="Trilha de navegação" className="flex items-center gap-2 text-xs text-muted-foreground"><Link to="/" className="hover:text-primary">RUBI Eagles</Link><ChevronRight className="h-3.5 w-3.5"/><span className="font-semibold text-foreground">Loja oficial</span></nav>
    <section className="relative isolate overflow-hidden rounded-[2rem] border border-primary/15 bg-slate-950 text-white shadow-2xl shadow-slate-950/10 dark:bg-slate-900">
-    <div className="pointer-events-none absolute -right-20 -top-32 h-[24rem] w-[24rem] rounded-full bg-violet-500/25 blur-3xl"/>
+    <div className="pointer-events-none absolute -right-20 -top-32 h-[24rem] w-[24rem] rounded-full bg-primary/25 blur-3xl"/>
     <div className="pointer-events-none absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl"/>
     <div className="relative grid gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:p-14">
      <div className="max-w-2xl space-y-6">
-      <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[.18em] text-white/90"><Sparkles className="h-4 w-4 text-violet-300"/> RUBI EAGLES · STORE</p>
-      <h1 className="text-4xl font-black leading-[1.05] tracking-[-.05em] sm:text-5xl lg:text-6xl">Sua próxima descoberta <span className="bg-gradient-to-r from-violet-300 via-fuchsia-200 to-sky-300 bg-clip-text text-transparent">começa aqui.</span></h1>
+      <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[11px] font-black uppercase tracking-[.18em] text-white/90"><Sparkles className="h-4 w-4 text-sky-200"/> RUBI EAGLES · STORE</p>
+      <h1 className="text-4xl font-black leading-[1.05] tracking-[-.05em] sm:text-5xl lg:text-6xl">Sua próxima descoberta <span className="bg-gradient-to-r from-sky-200 via-cyan-100 to-white bg-clip-text text-transparent">começa aqui.</span></h1>
       <p className="max-w-xl text-sm leading-7 text-slate-300 sm:text-base">Uma vitrine feita para explorar, descobrir e conhecer produtos de fornecedores autorizados. Cada oferta tem sua própria história, condições e caminho de compra.</p>
       <div className="flex flex-wrap gap-3">
-       <a href="#rubi-products" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-slate-950 transition hover:bg-violet-100">Explorar produtos <ArrowRight className="ml-2 h-4 w-4"/></a>
+       <a href="#rubi-products" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-slate-950 transition hover:bg-sky-100">Explorar produtos <ArrowRight className="ml-2 h-4 w-4"/></a>
        <Link to="/videos" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"><PlayCircle className="mr-2 h-4 w-4"/> Ver vídeos</Link>
       </div>
      </div>
      <div className="relative flex min-h-[230px] items-center justify-center sm:min-h-[320px]">
-      {featured?.image_url?<Link to={link} params={{productId:featured.id}} className="group relative block w-full max-w-sm overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 shadow-2xl"><img src={featured.image_url} alt={featured.title} className="aspect-square w-full object-cover transition duration-700 group-hover:scale-105"/><div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-5"><p className="text-[10px] font-black uppercase tracking-widest text-violet-200">Explore na vitrine</p><p className="mt-1 line-clamp-2 text-lg font-bold">{featured.title}</p><p className="text-xl font-black">{money(featured.retail_price)}</p></div></Link>:
-       <div className="relative flex aspect-square w-full max-w-xs items-center justify-center rounded-[2.5rem] border border-white/10 bg-gradient-to-br from-violet-400/20 via-sky-400/10 to-transparent shadow-2xl"><ShoppingBag className="h-28 w-28 text-white/70"/><div className="absolute -bottom-5 -left-3 rounded-2xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-black backdrop-blur-xl">Descubra a RUBI Store</div></div>}
+      {featured?.image_url?<Link to={link} params={{productId:featured.id}} className="group relative block w-full max-w-sm overflow-hidden rounded-[2rem] border border-white/20 bg-white/10 shadow-2xl"><img src={featured.image_url} alt={featured.title} className="aspect-square w-full object-cover transition duration-700 group-hover:scale-105"/><div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-5"><p className="text-[10px] font-black uppercase tracking-widest text-sky-200">Explore na vitrine</p><p className="mt-1 line-clamp-2 text-lg font-bold">{featured.title}</p><p className="text-xl font-black">{money(featured.retail_price)}</p></div></Link>:
+       <div className="relative flex aspect-square w-full max-w-xs items-center justify-center rounded-[2.5rem] border border-white/10 bg-gradient-to-br from-sky-300/20 via-cyan-200/10 to-transparent shadow-2xl"><ShoppingBag className="h-28 w-28 text-white/70"/><div className="absolute -bottom-5 -left-3 rounded-2xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-black backdrop-blur-xl">Descubra a RUBI Store</div></div>}
      </div>
     </div>
    </section>

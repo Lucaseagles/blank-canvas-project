@@ -13,6 +13,36 @@ const viewports = [
 
 const scrubSensitive = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
 
+async function assertPremiumResponsiveShell(page, surface) {
+  // The root shell publishes this marker only after its hydration effect runs.
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached({ timeout: 15000 });
+  const metrics = await page.evaluate(() => {
+    const root = document.documentElement;
+    const main = document.querySelector("main");
+    const rect = main?.getBoundingClientRect();
+    const styles = getComputedStyle(root);
+    return {
+      darkTheme: root.classList.contains("dark"),
+      backgroundToken: styles.getPropertyValue("--background").trim(),
+      foregroundToken: styles.getPropertyValue("--foreground").trim(),
+      primaryToken: styles.getPropertyValue("--primary").trim(),
+      viewportWidth: window.innerWidth,
+      documentWidth: root.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      mainLeft: rect?.left ?? null,
+      mainRight: rect?.right ?? null,
+    };
+  });
+  expect(metrics.darkTheme, `${surface}: premium dark theme must remain active`).toBe(true);
+  expect(metrics.backgroundToken, `${surface}: background design token`).not.toBe("");
+  expect(metrics.foregroundToken, `${surface}: foreground design token`).not.toBe("");
+  expect(metrics.primaryToken, `${surface}: primary brand token`).not.toBe("");
+  expect(metrics.documentWidth, `${surface}: document must not overflow horizontally`).toBeLessThanOrEqual(metrics.viewportWidth + 2);
+  expect(metrics.bodyWidth, `${surface}: body must not overflow horizontally`).toBeLessThanOrEqual(metrics.viewportWidth + 2);
+  expect(metrics.mainLeft, `${surface}: main content left edge`).toBeGreaterThanOrEqual(-2);
+  expect(metrics.mainRight, `${surface}: main content right edge`).toBeLessThanOrEqual(metrics.viewportWidth + 2);
+  await expect(page.locator("main").first(), `${surface}: main content must render`).toBeVisible();
+}
 async function signIn(page, key, path, expectedPath = path) {
   const browserDiagnostics = { pageErrors: [], failedRequests: [], consoleErrors: [], httpErrors: [] };
   page.on("pageerror", (error) => browserDiagnostics.pageErrors.push(error.message));
@@ -49,13 +79,15 @@ async function signIn(page, key, path, expectedPath = path) {
   const password = process.env[`RUBI_QA_${key}_PASSWORD`];
   if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
-  // Wait for the Vite-served client modules and React event handlers to hydrate
-  // before interacting; DOM visibility alone does not guarantee hydration.
-  await page.waitForLoadState("networkidle");
-  // Use the login form's own unique placeholder, not a page-wide email selector.
-  await page.getByPlaceholder("operator@system.io").fill(email);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  // Scope controls to the authentication form; the footer also contains an email input.
+  const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(loginForm).toHaveCount(1);
+  const emailInput = loginForm.locator('input[type="email"]');
+  await expect(emailInput).toBeVisible();
+  await emailInput.fill(email);
+  await loginForm.locator('input[type="password"]').fill(password);
+  // Submit semantically; consumer and operator journeys use different visible labels.
+  await loginForm.locator('button[type="submit"]').click();
 
   // Wait for either the expected route or a visible auth error in one bounded poll.
   // This avoids a sequential toast delay and leaves no competing promise running.
@@ -78,11 +110,11 @@ async function signIn(page, key, path, expectedPath = path) {
         text: (toast.textContent ?? "").slice(0, 500),
       })),
       loginButton: (() => {
-        const button = Array.from(document.querySelectorAll("button")).find((item) => /Engajar Sistema|Autenticando/i.test(item.innerText));
+        const button = Array.from(document.querySelectorAll("button")).find((item) => /Entrar na RUBI|Engajar Sistema|Autenticando/i.test(item.innerText));
         return button ? { text: button.innerText, disabled: button.disabled } : null;
       })(),
     }));
-    const scrub = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[EMAIL]");
+    const scrub = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
     throw new Error(`Authentication wait timed out for ${key}. Browser state: ${scrubSensitive(JSON.stringify(diagnostic))}. Runtime diagnostics: ${scrubSensitive(JSON.stringify(browserDiagnostics))}. Original: ${error.message}`);
   }
 
@@ -92,6 +124,7 @@ async function signIn(page, key, path, expectedPath = path) {
     ).trim();
     throw new Error(`Authentication rejected for ${key}: ${feedbackText || "unspecified authentication error"}. Runtime diagnostics: ${scrubSensitive(JSON.stringify(browserDiagnostics))}`);
   }
+  await assertPremiumResponsiveShell(page, `authenticated ${key} journey`);
 }
 
 
@@ -167,7 +200,6 @@ for (const viewport of viewports) {
       page.on("pageerror", (error) => runtimeErrors.push(error.message));
       await signIn(page, "MASTER", "/admin");
       await page.goto("/admin/hub-catalog");
-      await page.waitForLoadState("networkidle");
       await expect(page.getByRole("heading", { name: "Movimentos comerciais por produto" })).toBeVisible();
       const productTitle = process.env.RUBI_QA_AUDIENCE_REVIEW_PRODUCT_TITLE;
       const movementName = process.env.RUBI_QA_AUDIENCE_REVIEW_MOVEMENT_NAME;
@@ -211,7 +243,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
   await signIn(page, "MASTER", "/admin");
   await page.goto("/admin/hub-catalog");
-  await page.waitForLoadState("networkidle");
+  await assertPremiumResponsiveShell(page, "Master supplier catalog");
   await expect(page.getByRole("heading", { name: "Catálogo & fornecedores" })).toBeVisible();
 
   const catalogLoadError = page.getByRole("alert").filter({ hasText: "Não foi possível carregar o catálogo." });
@@ -271,6 +303,17 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
     await signIn(consumerPage, "CONSUMER", `/hub-product/${hubProductId}`);
     await expect(consumerPage.getByLabel("Apresentação do produto").getByRole("heading", { name: title, exact: true })).toBeVisible();
 
+    // Consumer-first pre-checkout: clear product/price/fulfillment/payment boundaries,
+    // without requiring a RUBI account or claiming the supplier has been paid.
+    const precheckout = consumerPage.locator("#rubi-purchase");
+    await precheckout.scrollIntoViewIfNeeded();
+    await expect(precheckout.getByRole("heading", { name: "Pré-compra RUBI · Pagamento no fornecedor" })).toBeVisible();
+    await expect(precheckout.getByRole("heading", { name: "O que conferir antes de finalizar" })).toBeVisible();
+    await expect(precheckout.getByText(/preço informado no catálogo RUBI/)).toBeVisible();
+    await expect(precheckout.getByText(/vendedor, estoque, frete, prazo, cupons e condições de entrega/)).toBeVisible();
+    await expect(precheckout.getByText(/dados de pagamento somente na página oficial do fornecedor/)).toBeVisible();
+    await expect(precheckout.getByRole("button", { name: /Conferi os dados — continuar ao fornecedor/ })).toBeEnabled();
+
     const addFavorite = consumerPage.getByRole("button", { name: "Adicionar aos favoritos", exact: true });
     await expect(addFavorite).toBeVisible();
     await addFavorite.click();
@@ -305,7 +348,7 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 
     // Opening the Hub detail emits product_offer_viewed; the consumer history must persist it.
     await consumerPage.goto(`/hub-product/${hubProductId}`);
-    await consumerPage.waitForLoadState("networkidle");
+    await expect(consumerPage.getByRole("heading", { name: title, exact: true })).toBeVisible();
     await consumerPage.goto("/history");
     const historyLink = consumerPage.getByRole("link", { name: new RegExp(title) });
     const historyCard = historyLink.locator("xpath=..");
@@ -380,24 +423,27 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 // verification link -> /auth callback -> authenticated server-side first-touch binding.
 test("email confirmation preserves partner_ref and installs first-touch acquisition", async ({ page }) => {
   const code = process.env.RUBI_QA_PARTNER_REFERRAL_CODE;
+  const productId = process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
+  if (!productId) throw new Error("Missing isolated partner product fixture.");
+  const productPath = `/hub-product/${productId}`;
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!code || !supabaseUrl || !serviceKey) throw new Error("Missing isolated partner/email QA configuration.");
 
   const email = `rubi-confirm-${Date.now()}@example.test`;
   const password = `Rubi-QA-${Date.now()}-Aa9!`;
-  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=%2Ffeed`);
-  await page.waitForLoadState("networkidle");
+  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=${encodeURIComponent(productPath)}`);
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
-  const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
-  const emailInput = page.getByPlaceholder("operator@system.io");
-  const passwordInput = page.locator('input[type="password"]');
+  const registrationForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(registrationForm).toHaveCount(1);
+  const displayNameInput = registrationForm.locator('input[type="text"]');
+  const emailInput = registrationForm.locator('input[type="email"]');
+  const passwordInput = registrationForm.locator('input[type="password"]');
   await displayNameInput.fill("RUBI Email Confirmation QA");
   await emailInput.fill(email);
   await passwordInput.fill(password);
-  // Verify the hydrated React form retained all controlled input values before
-  // submitting; a premature native form submit would reload with empty state.
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("form input")].map(input => input.value)), { timeout: 10000 }).toEqual(["RUBI Email Confirmation QA", email, password]);
+  // Verify the form's own controlled inputs before submission; ignore the footer newsletter.
+  await expect.poll(() => registrationForm.locator("input").evaluateAll(inputs => inputs.map(input => input.value)), { timeout: 10000 }).toEqual(["RUBI Email Confirmation QA", email, password]);
   const authSignupResponses = [];
   const authSignupRequests = [];
   const pageErrors = [];
@@ -410,7 +456,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   });
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
-  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  await registrationForm.locator('button[type="submit"]').click();
   // Signup must return to /auth with the original partner context before the
   // out-of-band confirmation email is checked in. Capture form/browser state
   // so native validation or a rejected auth request cannot masquerade as a hang.
@@ -427,7 +473,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
       };
     });
     const current = new URL(state.url);
-    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code) return "redirected";
+    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code && current.searchParams.get("returnTo") === productPath) return "redirected";
     const diagnostic = JSON.stringify({ ...state, requests: authSignupRequests, responses: authSignupResponses, pageErrors, consoleErrors });
     if (authSignupResponses.some(item => item.status >= 400)) return `signup HTTP error: ${diagnostic}`;
     if (pageErrors.length) return `browser error: ${diagnostic}`;
@@ -459,7 +505,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   await page.goto(confirmationUrl);
   await expect.poll(() => {
     const current = new URL(page.url());
-    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
+    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code && current.searchParams.get("returnTo") === productPath;
   }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe(true);
 
   let session = null;
@@ -493,6 +539,18 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     const rows = await response.json();
     return rows.length === 1 && rows[0].customer_user_id === customerId;
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+  // Complete the new consumer onboarding and prove the original RUBI Store product is restored.
+  await expect(page).toHaveURL(url =>
+    url.pathname === "/onboarding" &&
+    url.searchParams.get("audience") === "consumer" &&
+    url.searchParams.get("returnTo") === productPath,
+  { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: /Descubra mais\. Encontre melhor\./i })).toBeVisible();
+  await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Partner Return QA");
+  await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
+  await expect(page).toHaveURL(url => url.pathname === productPath, { timeout: 30000 });
+  await expect(page.locator("body")).not.toContainText(/Página não encontrada|Page not found/i);
+
 });
 
 // Complete fresh-consumer journey: signup -> confirmation email -> onboarding
@@ -509,11 +567,12 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 
   await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
-  await page.waitForLoadState("networkidle");
-  await page.getByPlaceholder("Nome do Link Neural").fill(displayName);
-  await page.getByPlaceholder("operator@system.io").fill(email);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  const registrationForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(registrationForm).toHaveCount(1);
+  await registrationForm.locator('input[type="text"]').fill(displayName);
+  await registrationForm.locator('input[type="email"]').fill(email);
+  await registrationForm.locator('input[type="password"]').fill(password);
+  await registrationForm.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/auth\?/, { timeout: 20000 });
   await expect(page).toHaveURL(url => url.searchParams.get("audience") === "consumer" && url.searchParams.get("returnTo") === "/feed");
 
@@ -628,10 +687,12 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     }
   });
   await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
-  await page.waitForLoadState("networkidle");
-  await page.getByPlaceholder("operator@system.io").fill(email);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(loginForm).toHaveCount(1);
+  await expect(loginForm.locator('input[type="email"]')).toBeVisible();
+  await loginForm.locator('input[type="email"]').fill(email);
+  await loginForm.locator('input[type="password"]').fill(password);
+  await loginForm.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(url => url.pathname === "/feed", { timeout: 30000 });
   await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
 
@@ -715,3 +776,168 @@ for (const viewport of viewports) {
     });
   });
 }
+
+
+
+// Premium visual-system and responsive-layout contract across the consumer discovery journey.
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer premium shell — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer premium shell stays consistent across discovery routes", async ({ page }) => {
+      await signIn(page, "CONSUMER", "/feed");
+      const routes = [
+        { path: "/feed", verify: async () => await expect(page.getByRole("navigation", { name: "Explorar RUBI" })).toBeVisible() },
+        { path: "/videos", verify: async () => {
+          const demoShelf = page.locator('section[aria-label="Exemplos de vídeos demonstrativos"]');
+          const publishedClip = page.locator("[id].snap-start").first();
+          await expect(demoShelf.or(publishedClip)).toBeVisible({ timeout: 25000 });
+        } },
+        { path: "/trending", verify: async () => await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible() },
+        { path: "/favorites", verify: async () => await expect(page.getByRole("heading", { name: "Seus favoritos" })).toBeVisible() },
+        { path: "/history", verify: async () => await expect(page.locator("main h1").first()).toBeVisible() },
+        { path: "/hub-shop", verify: async () => await expect(page.locator("main h1").first()).toBeVisible() },
+        { path: "/search", verify: async () => await expect(page.getByPlaceholder("Buscar produtos e ofertas...")).toBeVisible() },
+        { path: "/alerts", verify: async () => await expect(page.getByRole("heading", { name: "Centro de Alertas" })).toBeVisible() },
+      ];
+      for (const route of routes) {
+        await page.goto(route.path);
+        await assertPremiumResponsiveShell(page, `consumer ${route.path} ${viewport.name}`);
+        await route.verify();
+      }
+      const productId = process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
+      const productTitle = process.env.RUBI_QA_APPROVED_STORY_PRODUCT_TITLE;
+      if (!productId || !productTitle) throw new Error("Missing approved disposable RUBI Store product for visual detail QA.");
+      await page.goto(`/hub-product/${productId}`);
+      await assertPremiumResponsiveShell(page, `consumer RUBI Store detail ${viewport.name}`);
+      await expect(page.getByLabel("Apresentação do produto").getByRole("heading", { name: productTitle, exact: true })).toBeVisible();
+      await expect(page.locator("#rubi-purchase")).toBeVisible();
+    });
+  });
+}
+
+// Real consumer price-alert lifecycle against a product isolated in disposable local Supabase.
+test("consumer manages price alerts from product detail through pause, edit, resume and deletion", async ({ page }) => {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) throw new Error("Missing disposable local Supabase admin configuration.");
+  const { createClient } = await import("@supabase/supabase-js");
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const unique = Date.now();
+  const slug = `rubi-qa-price-alert-${unique}`;
+  const title = `RUBI QA Price Alert ${unique}`;
+  // Match the minimum valid shape of a consumer-visible Marketplace product:
+  // the detail query embeds marketplaces(name, slug), so the fixture must carry
+  // a real FK rather than relying on a nullable relationship.
+  const { data: marketplace, error: marketplaceError } = await admin
+    .from("marketplaces")
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+  if (marketplaceError || !marketplace?.id) {
+    throw new Error("Could not resolve a disposable Marketplace for the price-alert product: " + (marketplaceError?.message ?? "no marketplace fixture"));
+  }
+  const { data: product, error: productError } = await admin.from("products").insert({
+    title,
+    description: "Produto temporário de homologação local de alertas de preço.",
+    current_price: 49.9,
+    status: "active",
+    slug,
+    marketplace_id: marketplace.id,
+    affiliate_url: "https://checkout.example.test/qa-price-alert",
+    images: [],
+  }).select("id,slug").single();
+  if (productError || !product) throw new Error("Could not create isolated local price-alert product: " + (productError?.message ?? "missing product"));
+
+  let alertId = null;
+  const productPageDiagnostics = { pageErrors: [], failedResponses: [] };
+  page.on("pageerror", error => productPageDiagnostics.pageErrors.push(error.message));
+  page.on("response", async response => {
+    if (response.status() < 400) return;
+    const url = new URL(response.url());
+    let body = "";
+    try { body = (await response.text()).slice(0, 600); } catch { body = "response body unavailable"; }
+    productPageDiagnostics.failedResponses.push({ status: response.status(), method: response.request().method(), path: url.pathname, body: scrubSensitive(body) });
+  });
+  try {
+    await signIn(page, "CONSUMER", `/product/${slug}`);
+    try {
+      await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    } catch (error) {
+      throw new Error("Disposable Marketplace product did not render on its detail route. " + JSON.stringify({
+        pathname: new URL(page.url()).pathname,
+        body: (await page.locator("body").innerText()).slice(0, 1800),
+        diagnostics: productPageDiagnostics,
+        original: error.message,
+      }));
+    }
+    await page.getByRole("button", { name: /Alerta de Preço/i }).click();
+    await page.getByLabel("Preço alvo").fill("35.50");
+    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await expect(page.getByText("Alerta de preço criado.")).toBeVisible();
+
+    const { data: createdAlert, error: alertLookupError } = await admin
+      .from("price_alerts")
+      .select("id")
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID)
+      .single();
+    if (alertLookupError || !createdAlert) throw new Error("Consumer alert was not persisted in disposable Supabase: " + (alertLookupError?.message ?? "missing alert"));
+    alertId = createdAlert.id;
+
+    // Repeating the create action must explain the existing alert instead of creating a duplicate.
+    await page.getByRole("button", { name: /Alerta de Preço/i }).click();
+    await page.getByLabel("Preço alvo").fill("30.00");
+    await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+    await expect(page.getByText(/Você já acompanha este produto/)).toBeVisible();
+    const { count: duplicateCount, error: duplicateError } = await admin
+      .from("price_alerts")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID);
+    if (duplicateError || duplicateCount !== 1) throw new Error("Duplicate price-alert submission created more than one row.");
+
+    await page.goto("/alerts");
+    await expect(page.getByRole("heading", { name: "Centro de Alertas" })).toBeVisible();
+    const alertCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(alertCard).toBeVisible();
+    await expect(alertCard).toContainText("R$ 35.5");
+
+    await alertCard.getByRole("button", { name: "Editar alvo" }).click();
+    const targetInput = alertCard.getByRole("spinbutton", { name: `Novo preço-alvo para ${title}` });
+    await targetInput.fill("32.75");
+    await alertCard.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(alertCard).toContainText("R$ 32.75");
+    await page.reload();
+    const persistedCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(persistedCard).toContainText("R$ 32.75");
+
+    await persistedCard.getByRole("button", { name: "Pausar" }).click();
+    await expect(persistedCard).toContainText("Inativo");
+    await page.reload();
+    const pausedCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(pausedCard.getByRole("button", { name: "Reativar" })).toBeVisible();
+
+    await pausedCard.getByRole("button", { name: "Reativar" }).click();
+    await expect(pausedCard).toContainText("Ativo");
+    await page.reload();
+    const activeCard = page.locator("div.rounded-3xl").filter({ hasText: title }).first();
+    await expect(activeCard.getByRole("button", { name: "Pausar" })).toBeVisible();
+
+    await activeCard.getByRole("button", { name: "Excluir alerta de preço" }).click();
+    await expect(page.getByText("Nenhum alerta cadastrado")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Nenhum alerta cadastrado")).toBeVisible();
+    const { count: remainingCount, error: remainingError } = await admin
+      .from("price_alerts")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", product.id)
+      .eq("user_id", process.env.RUBI_QA_CONSUMER_USER_ID);
+    if (remainingError || remainingCount !== 0) throw new Error("Deleted price alert remains persisted.");
+  } finally {
+    if (alertId) await admin.from("price_alerts").delete().eq("id", alertId);
+    await admin.from("products").delete().eq("id", product.id);
+  }
+});

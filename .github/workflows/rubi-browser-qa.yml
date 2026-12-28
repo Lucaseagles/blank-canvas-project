@@ -24,9 +24,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: rubi-browser-qa-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
@@ -42,17 +46,25 @@ jobs:
             echo "::error::Configure RUBI_STOREFRONT_URL in repository variables."
             exit 1
           fi
+      - name: Restore Playwright Chromium browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-rubi-browser-playwright-1.57.0-chromium
       - name: Install dependencies and Playwright runner
         run: |
           npm ci
-          npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test
-          npx playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps @playwright/test@1.57.0
+          mkdir -p node_modules/@playwright
+          ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
       - name: Validate source and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
       - name: Execute browser tests (does not buy anything)
         run: |
           mkdir -p artifacts
-          npx playwright test --config=rubi-playwright.config.mjs
+          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
       - name: Generate per-profile evidence matrix
         if: always()
         run: node scripts/rubi-browser-evidence.mjs

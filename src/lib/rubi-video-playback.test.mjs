@@ -69,3 +69,10 @@ test("RUBI Storefront Stories use the shared accessible playback component", () 
   assert.match(stories, /<VideoPlayback/);
   assert.doesNotMatch(stories, /<video controls/);
 });
+
+
+test("paused video play affordance is static and does not run a looping pulse animation", () => {
+  const player = readFileSync(new URL("../components/video/VideoPlayer.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(player, /animate-pulse/);
+  assert.match(player, /transition-transform/);
+});

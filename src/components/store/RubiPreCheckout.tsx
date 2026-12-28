@@ -343,20 +343,33 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
 
   return (
     <div className="space-y-8">
+      <header className="relative overflow-hidden rounded-[2rem] border border-[#8db9ed]/25 bg-gradient-to-br from-[#071a33] via-[#0d2d55] to-[#12477d] p-6 text-white shadow-xl shadow-[#071a33]/10 sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full bg-[#75baff]/15 blur-3xl" />
+        <div className="relative max-w-2xl space-y-3">
+          <p className="text-[10px] font-black uppercase tracking-[.24em] text-[#a9d5ff]">RUBI EAGLES · JORNADA DE COMPRA</p>
+          <h2 className="text-2xl font-black leading-tight sm:text-3xl">Sua escolha, com clareza em cada etapa.</h2>
+          <p className="max-w-xl text-sm leading-6 text-blue-100/90">Revise as informações disponíveis aqui. Depois, você seguirá para o ambiente oficial do fornecedor para confirmar as condições e concluir o pagamento.</p>
+          <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold text-white/90">
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">Transparência na oferta</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">Cadastro não obrigatório</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5">Pagamento no fornecedor</span>
+          </div>
+        </div>
+      </header>
       <RubiPostSignupActivation returnTo={returnTo} />
       <RubiStoreActivityProof productId={product.id} compact />
       <RubiEditorialDeadline productId={product.id} />
-      <article aria-label="Revisão do produto selecionado" className="overflow-hidden rounded-3xl border bg-card lg:grid lg:grid-cols-2">
-        <div className="flex min-h-72 items-center justify-center bg-muted/30">
+      <article aria-label="Revisão do produto selecionado" className="overflow-hidden rounded-[2rem] border border-border/80 bg-card shadow-lg shadow-[#0b2b50]/5 lg:grid lg:grid-cols-2">
+        <div className="relative flex min-h-72 items-center justify-center bg-gradient-to-br from-[#eaf4ff] via-[#f7fbff] to-[#dcecff] p-4 dark:from-[#10243b] dark:via-[#142d49] dark:to-[#0b1b30]">
           {product.image_url ? (
-            <img src={product.image_url} alt={product.title} className="h-full max-h-[520px] w-full object-contain" />
+            <img src={product.image_url} alt={product.title} className="h-full max-h-[520px] w-full object-contain drop-shadow-xl" />
           ) : (
             <ShoppingBag aria-hidden="true" className="h-20 w-20 text-muted-foreground" />
           )}
         </div>
-        <div className="flex flex-col justify-between gap-6 p-6 md:p-9">
+        <div className="flex flex-col justify-between gap-6 p-6 md:p-9 lg:p-10">
           <div className="space-y-4">
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">
+            <p className="inline-flex w-fit items-center rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.18em] text-primary">
               {origin === "partner" ? "Indicação RUBI Partners" : "Seleção oficial RUBI Store"}
             </p>
             <h1 className="text-3xl font-black tracking-tight md:text-4xl">{product.title}</h1>
@@ -364,33 +377,45 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
               Confira os detalhes do produto antes de prosseguir. Você também pode explorar opções relacionadas da nossa loja.
             </p>
             {product.description && <p className="whitespace-pre-line text-sm leading-relaxed">{product.description}</p>}
-            <p className="text-3xl font-black">{brl(product.retail_price)}</p>
+            <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-muted-foreground">Preço informado no catálogo RUBI</p><p className="mt-1 text-3xl font-black tracking-tight text-foreground">{brl(product.retail_price)}</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">O fornecedor confirma o valor final, disponibilidade, frete e condições antes do pagamento.</p></div>
           </div>
-          <div className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold">
+          <section aria-labelledby="rubi-precheckout-heading" className="space-y-4 rounded-2xl border border-[#8db9ed]/40 bg-gradient-to-br from-[#edf6ff] to-[#f8fbff] p-5 shadow-inner dark:from-[#102943] dark:to-[#0c1e33] sm:p-6">
+            <h2 id="rubi-precheckout-heading" className="flex items-center gap-2 text-sm font-semibold">
               <ShieldCheck aria-hidden="true" className="h-5 w-5 text-primary" />
               Pré-compra RUBI · Pagamento no fornecedor
-            </div>
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Esta é uma vitrine anterior ao checkout. A RUBI não coleta dados do cartão nesta página.
-              Frete, entrega e pagamento são informados no checkout principal do fornecedor.
+              Esta é uma etapa de revisão antes da compra, não é o checkout. A RUBI não solicita nem armazena dados do seu cartão nesta página.
+              Você pode continuar sem criar uma conta RUBI.
+            </p>
+            <div aria-labelledby="rubi-before-leaving-heading" className="space-y-2 rounded-xl border bg-background/70 p-4">
+              <h3 id="rubi-before-leaving-heading" className="text-sm font-bold">O que conferir antes de finalizar</h3>
+              <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+                <li><strong className="text-foreground">Produto:</strong> confira nome, imagem e descrição apresentados nesta página.</li>
+                <li><strong className="text-foreground">Preço:</strong> {brl(product.retail_price)} é o preço informado no catálogo RUBI; o fornecedor confirma o preço e a disponibilidade finais no checkout.</li>
+                <li><strong className="text-foreground">Vendedor e entrega:</strong> confira a identificação do vendedor, estoque, frete, prazo, cupons e condições de entrega diretamente no checkout oficial antes de pagar.</li>
+                <li><strong className="text-foreground">Pagamento:</strong> informe dados de pagamento somente na página oficial do fornecedor, depois de conferir o endereço seguro.</li>
+              </ul>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Ao continuar, você sairá da RUBI e abrirá o checkout autorizado do fornecedor. A RUBI pode registrar a saída e, quando observável, seu retorno ao navegador; não recebe automaticamente a confirmação de pedido ou pagamento por esse registro.
             </p>
             {checkoutError && <p role="alert" className="text-xs text-destructive">{checkoutError}</p>}
             {checkoutTrackingWarning && <p role="status" className="text-xs text-muted-foreground">O checkout pode continuar, mas não conseguimos registrar esta tentativa para acompanhamento no RUBI. A compra e o pagamento continuam sendo tratados pelo fornecedor.</p>}
-            {readiness.isLoading && <p role="status" className="text-xs text-muted-foreground">Verificando disponibilidade do checkout...</p>}
+            {readiness.isLoading && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">Verificando disponibilidade do checkout...</p>}
             {readiness.isError && <p role="alert" className="text-xs text-destructive">Não foi possível verificar o checkout. Tente novamente.</p>}
-            <Button className="h-12 w-full" disabled={!ready || redirecting} onClick={() => void continueToSupplier()}>
-              {redirecting ? "Abrindo checkout..." : ready ? "Continuar para pagamento no fornecedor" : "Pagamento ainda não disponível"}
+            <Button className="h-14 w-full rounded-xl bg-[#1769c2] text-sm font-black text-white shadow-lg shadow-[#1769c2]/20 transition hover:bg-[#1259a7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8db9ed] focus-visible:ring-offset-2" aria-busy={redirecting} disabled={!ready || redirecting} onClick={() => void continueToSupplier()}>
+              {redirecting ? "Abrindo checkout..." : ready ? "Continuar para finalizar no fornecedor" : "Checkout ainda não disponível"}
               {ready && !redirecting && <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />}
             </Button>
             {!ready && !readiness.isLoading && !readiness.isError && (
               <p className="text-xs text-muted-foreground">{checkout?.ready === false ? checkout.reason : "Compra indisponível no momento."}</p>
             )}
-            {readiness.isError && <Button variant="outline" size="sm" onClick={() => void readiness.refetch()}>Tentar verificar novamente</Button>}
+            {readiness.isError && <Button variant="outline" size="sm" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" onClick={() => void readiness.refetch()}>Tentar verificar novamente</Button>}
             <p className="text-xs text-muted-foreground">
-              Visualizar este produto ou abrir o checkout não confirma pedido, pagamento ou comissão.
+              Ver o produto, clicar para sair ou retornar ao RUBI não confirma pedido, pagamento, comissão ou entrega. Uma declaração voluntária de compra também aguarda conciliação externa.
             </p>
-          </div>
+          </section>
         </div>
       </article>
 
@@ -400,7 +425,7 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           <p className="text-sm text-muted-foreground">A RUBI encontrou uma tentativa anterior deste produto neste navegador. Se você realizou a compra, pode informar à RUBI para acompanhar a conciliação. Esse retorno observado não comprova que o fornecedor concluiu a compra; a declaração também não confirma pagamento.</p>
         </div>
         {declarationSubmitted ? (
-          <p role="status" className="text-sm font-semibold">Declaração registrada — aguardando conciliação externa.</p>
+          <p role="status" className="text-sm font-black tracking-tight">Declaração registrada — aguardando conciliação externa.</p>
         ) : authenticatedUserId ? (
           <>
           {declarationError && <p role="alert" className="text-sm text-destructive">{declarationError}</p>}
@@ -478,12 +503,17 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
           </div>
           <p className="text-xs leading-5 text-muted-foreground">A conta é opcional. Você pode seguir para a compra sem se cadastrar; pagamento, frete e entrega continuam sendo confirmados no checkout oficial do fornecedor.</p>
           <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button asChild className="w-full">
-              <Link to="/auth" onClick={() => trackInviteAction("continue_to_auth")} search={{ returnTo, audience: "consumer", ref: undefined, campaign_id: undefined, partner_ref: origin === "partner" ? partnerCode : undefined }}>
-                Entrar ou criar minha conta
+            <Button asChild className="h-12 w-full rounded-xl bg-[#1769c2] font-black text-white hover:bg-[#1259a7]">
+              <Link to="/register" onClick={() => trackInviteAction("start_consumer_signup")} search={{ returnTo, audience: "consumer", ref: undefined, campaign_id: undefined, partner_ref: origin === "partner" ? partnerCode : undefined }}>
+                Criar conta grátis e voltar à oferta
               </Link>
             </Button>
-            <Button className="w-full" variant="outline" onClick={() => setInviteOpen(false)}>Continuar sem cadastro</Button>
+            <Button asChild variant="outline" className="h-11 w-full rounded-xl">
+              <Link to="/auth" onClick={() => trackInviteAction("existing_consumer_login")} search={{ returnTo, audience: "consumer", ref: undefined, campaign_id: undefined, partner_ref: origin === "partner" ? partnerCode : undefined }}>
+                Já tenho conta — entrar
+              </Link>
+            </Button>
+            <Button className="h-11 w-full" variant="ghost" onClick={() => { trackInviteAction("continue_without_signup"); setInviteOpen(false); }}>Continuar sem cadastro</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

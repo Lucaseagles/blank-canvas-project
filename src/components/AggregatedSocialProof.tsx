@@ -27,7 +27,8 @@ export function AggregatedSocialProof({
 
   if (isLoading || !stats || (views === 0 && favorites === 0)) return null;
 
-  const timeLabel = (stats.windowHours || 24) <= 24 ? "hoje" : "esta semana";
+  const windowHours = Math.max(1, Math.round(stats.windowHours || 24));
+  const timeLabel = windowHours <= 24 ? "nas últimas 24 horas" : `nos últimos ${Math.ceil(windowHours / 24)} dias`;
 
   if (variant === "compact") {
     return (
@@ -54,7 +55,7 @@ export function AggregatedSocialProof({
     <div className={`space-y-2 ${className}`}>
       {views > 0 && (
         <div className="flex items-center gap-3 p-3 rounded-2xl bg-primary/5 border border-primary/10 group hover:bg-primary/10 transition-all">
-          <TrendingUp className="w-4 h-4 text-primary animate-pulse" />
+          <TrendingUp className="w-4 h-4 text-primary" />
           <p className="text-xs font-bold text-foreground/90 uppercase tracking-tight">
             🔥{" "}
             <span className="text-primary font-black">{views} visualizações</span>{" "}

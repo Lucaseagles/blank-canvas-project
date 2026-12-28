@@ -39,6 +39,7 @@ function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const search = useSearch({ from: '/register' });
+  const isConsumerJourney = (search.audience ?? "consumer") === "consumer";
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,9 +139,9 @@ function RegisterPage() {
             <UserPlus size={32} />
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-4xl font-black tracking-tighter italic uppercase">Novo Operador</CardTitle>
+            <CardTitle className="text-3xl font-black tracking-tight">{isConsumerJourney ? "Crie sua conta RUBI" : "Novo Operador"}</CardTitle>
             <CardDescription className="font-bold text-xs uppercase tracking-[0.2em] text-muted-foreground/60">
-              Junte-se à rede de descoberta
+              {isConsumerJourney ? "É gratuito e leva poucos passos" : "Junte-se à rede de descoberta"}
             </CardDescription>
           </div>
         </CardHeader>
@@ -148,12 +149,12 @@ function RegisterPage() {
           {search.partner_ref && <div className="mb-5 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-6">Você chegou por um convite de parceiro da Hub Eagles. Se concluir seu cadastro, a origem do convite poderá ficar vinculada por até 90 dias para compras elegíveis. Isso não altera o preço dos produtos nem garante comissão ou desconto.</div>}
           <form onSubmit={handleRegister} className="space-y-5">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Alias: Nome de Exibição</Label>
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">{isConsumerJourney ? "Como podemos chamar você?" : "Alias: Nome de Exibição"}</Label>
               <div className="relative group">
                 <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input
                   type="text"
-                  placeholder="Nome do Link Neural"
+                  placeholder={isConsumerJourney ? "Seu nome" : "Nome do Link Neural"}
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   className="h-14 pl-12 rounded-2xl bg-white/5 border-glass-border focus:ring-primary/20 font-medium min-h-touch"
@@ -163,13 +164,13 @@ function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Protocolo: E-mail</Label>
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">{isConsumerJourney ? "Seu e-mail" : "Protocolo: E-mail"}</Label>
               <div className="relative group">
                 <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input
                   type="email"
                   inputMode="email"
-                  placeholder="operator@system.io"
+                  placeholder={isConsumerJourney ? "voce@email.com" : "operator@system.io"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-14 pl-12 rounded-2xl bg-white/5 border-glass-border focus:ring-primary/20 font-medium min-h-touch"
@@ -179,7 +180,7 @@ function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Cifra: Senha</Label>
+              <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">{isConsumerJourney ? "Crie uma senha" : "Cifra: Senha"}</Label>
               <div className="relative group">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input
@@ -198,9 +199,9 @@ function RegisterPage() {
               className="w-full h-16 rounded-2xl text-lg font-black italic uppercase tracking-tight group shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] mt-2"
               disabled={isLoading}
             >
-              {isLoading ? "Criando Identidade..." : (
+              {isLoading ? (isConsumerJourney ? "Criando sua conta..." : "Criando Identidade...") : (
                 <>
-                  Inicializar Acesso
+                  {isConsumerJourney ? "Criar minha conta gratuita" : "Inicializar Acesso"}
                   <ArrowRight className="ml-3 w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </>
               )}
@@ -213,9 +214,9 @@ function RegisterPage() {
 
           <div className="mt-8 pt-8 border-t border-glass-border text-center space-y-4">
             <p className="text-sm text-muted-foreground font-medium">
-              Já registrado?{" "}
+              {isConsumerJourney ? "Já tem uma conta?" : "Já registrado?"}{" "}
               <Link to="/auth" search={{ ref: search.ref, campaign_id: search.campaign_id, partner_ref: search.partner_ref, returnTo: search.returnTo, audience: search.audience }} className="text-primary font-black uppercase tracking-tighter italic hover:underline">
-                Engajar Login
+                {isConsumerJourney ? "Entrar na RUBI" : "Engajar Login"}
               </Link>
             </p>
             <div className="flex items-center justify-center gap-2 text-[9px] font-black uppercase tracking-[0.3em] text-muted-foreground/30">
