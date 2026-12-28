@@ -13,6 +13,35 @@ const viewports = [
 
 const scrubSensitive = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
 
+async function assertPremiumResponsiveShell(page, surface) {
+  await expect(page.locator("body")).toHaveAttribute("data-rubi-shell-hydrated", "true", { timeout: 15000 });
+  const metrics = await page.evaluate(() => {
+    const root = document.documentElement;
+    const main = document.querySelector("main");
+    const rect = main?.getBoundingClientRect();
+    const styles = getComputedStyle(root);
+    return {
+      darkTheme: root.classList.contains("dark"),
+      backgroundToken: styles.getPropertyValue("--background").trim(),
+      foregroundToken: styles.getPropertyValue("--foreground").trim(),
+      primaryToken: styles.getPropertyValue("--primary").trim(),
+      viewportWidth: window.innerWidth,
+      documentWidth: root.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      mainLeft: rect?.left ?? null,
+      mainRight: rect?.right ?? null,
+    };
+  });
+  expect(metrics.darkTheme, `${surface}: premium dark theme must remain active`).toBe(true);
+  expect(metrics.backgroundToken, `${surface}: background design token`).not.toBe("");
+  expect(metrics.foregroundToken, `${surface}: foreground design token`).not.toBe("");
+  expect(metrics.primaryToken, `${surface}: primary brand token`).not.toBe("");
+  expect(metrics.documentWidth, `${surface}: document must not overflow horizontally`).toBeLessThanOrEqual(metrics.viewportWidth + 2);
+  expect(metrics.bodyWidth, `${surface}: body must not overflow horizontally`).toBeLessThanOrEqual(metrics.viewportWidth + 2);
+  expect(metrics.mainLeft, `${surface}: main content left edge`).toBeGreaterThanOrEqual(-2);
+  expect(metrics.mainRight, `${surface}: main content right edge`).toBeLessThanOrEqual(metrics.viewportWidth + 2);
+  await expect(page.locator("main").first(), `${surface}: main content must render`).toBeVisible();
+}
 async function signIn(page, key, path, expectedPath = path) {
   const browserDiagnostics = { pageErrors: [], failedRequests: [], consoleErrors: [], httpErrors: [] };
   page.on("pageerror", (error) => browserDiagnostics.pageErrors.push(error.message));
@@ -92,6 +121,7 @@ async function signIn(page, key, path, expectedPath = path) {
     ).trim();
     throw new Error(`Authentication rejected for ${key}: ${feedbackText || "unspecified authentication error"}. Runtime diagnostics: ${scrubSensitive(JSON.stringify(browserDiagnostics))}`);
   }
+  await assertPremiumResponsiveShell(page, `authenticated ${key} journey`);
 }
 
 
@@ -735,6 +765,45 @@ for (const viewport of viewports) {
       await expect(personalProducts.or(emptyState)).toBeVisible();
       await expect(page.getByText(/não representa um ranking global/)).toBeVisible();
       await expect(page.getByText(/Produtos Mais Buscados|interações globais/)).toHaveCount(0);
+    });
+  });
+}
+
+
+
+// Premium visual-system and responsive-layout contract across the consumer discovery journey.
+for (const viewport of viewports) {
+  test.describe(`RUBI consumer premium shell — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("consumer premium shell stays consistent across discovery routes", async ({ page }) => {
+      await signIn(page, "CONSUMER", "/feed");
+      const routes = [
+        { path: "/feed", verify: async () => await expect(page.getByRole("navigation", { name: "Explorar RUBI" })).toBeVisible() },
+        { path: "/videos", verify: async () => {
+          const demoShelf = page.locator('section[aria-label="Exemplos de vídeos demonstrativos"]');
+          const publishedClip = page.locator("[id].snap-start").first();
+          await expect(demoShelf.or(publishedClip)).toBeVisible({ timeout: 25000 });
+        } },
+        { path: "/trending", verify: async () => await expect(page.getByRole("heading", { name: "Seu interesse recente" })).toBeVisible() },
+        { path: "/favorites", verify: async () => await expect(page.getByRole("heading", { name: "Seus favoritos" })).toBeVisible() },
+        { path: "/history", verify: async () => await expect(page.locator("main h1").first()).toBeVisible() },
+        { path: "/hub-shop", verify: async () => await expect(page.locator("main h1").first()).toBeVisible() },
+        { path: "/search", verify: async () => await expect(page.getByPlaceholder("Buscar produtos e ofertas...")).toBeVisible() },
+        { path: "/alerts", verify: async () => await expect(page.getByRole("heading", { name: "Centro de Alertas" })).toBeVisible() },
+      ];
+      for (const route of routes) {
+        await page.goto(route.path);
+        await assertPremiumResponsiveShell(page, `consumer ${route.path} ${viewport.name}`);
+        await route.verify();
+      }
+      const productId = process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
+      const productTitle = process.env.RUBI_QA_APPROVED_STORY_PRODUCT_TITLE;
+      if (!productId || !productTitle) throw new Error("Missing approved disposable RUBI Store product for visual detail QA.");
+      await page.goto(`/hub-product/${productId}`);
+      await assertPremiumResponsiveShell(page, `consumer RUBI Store detail ${viewport.name}`);
+      await expect(page.getByLabel("Apresentação do produto").getByRole("heading", { name: productTitle, exact: true })).toBeVisible();
+      await expect(page.locator("#rubi-purchase")).toBeVisible();
     });
   });
 }
