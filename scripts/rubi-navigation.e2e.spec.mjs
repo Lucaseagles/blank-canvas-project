@@ -56,7 +56,7 @@ for (const viewport of viewports) {
     test("Categorias responde ao clique e à busca depois da hidratação", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
-      await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
+      await expect(page.locator('main[data-rubi-hydrated="true"]')).toBeAttached();
       const search = page.getByRole("textbox", { name: "Buscar categoria" });
       const sort = page.getByRole("button", { name: /Mais produtos/ });
       await expect(page.getByText(/\d+ de \d+ categorias/)).toBeVisible();
@@ -72,7 +72,7 @@ for (const viewport of viewports) {
     test("Categorias mantém ativação acessível por teclado", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.categories, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Categorias", exact: true })).toBeVisible();
-      await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
+      await expect(page.locator('main[data-rubi-hydrated="true"]')).toBeAttached();
       const sort = page.getByRole("button", { name: /Mais produtos/ });
       await sort.focus();
       await expect(sort).toBeFocused();
@@ -83,7 +83,7 @@ for (const viewport of viewports) {
     test("Busca aceita consulta sem esperar personalização de sessão", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.search, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
-      await expect(page.locator('[data-rubi-hydrated="true"]')).toBeAttached();
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const search = page.getByRole("textbox", { name: "Buscar produtos e ofertas" });
       await search.fill("produto para teste");
       await page.getByRole("button", { name: "Buscar", exact: true }).click();
