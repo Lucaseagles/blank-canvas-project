@@ -300,8 +300,20 @@ Consulta somente de contagens; nenhum registro foi lido individualmente, criado 
 
 ### Atualização de evidências das filhas
 
-- #549: HEAD 7adfc1d... executou Four Profiles E2E com sucesso. O log confirmou o teste “email confirmation preserves partner_ref and installs first-touch acquisition” aprovado, dentro do run 52337035425; o conjunto terminou com 23 testes aprovados e zero inesperados/skipped/flaky. Uma nova revisão do E2E está em andamento no HEAD 0c0a0c3... para também validar onboarding e retorno ao mesmo /hub-product/{productId}, mantendo partner_ref e returnTo.
+- #549: HEAD 7adfc1d... executou Four Profiles E2E com sucesso. O log confirmou o teste “email confirmation preserves partner_ref and installs first-touch acquisition” aprovado, dentro do run 52337035425; o conjunto terminou com 23 testes aprovados e zero inesperados/skipped/flaky. No HEAD ab0bd85d..., o E2E ampliado também passou pelo onboarding e retornou ao mesmo /hub-product/{productId}; partner_ref/returnTo foram preservados. Run 52339425056 concluído com sucesso.
 - #550: HEAD 42e53af... tem Sprint 33 QA, Hub V1 QA e Browser QA verdes; Four Profiles E2E run 52337576102 concluiu sucesso. O log mostra 22 testes aprovados em mobile/desktop, incluindo quatro perfis, catálogo CRUD, jornada de Story e privacidade do histórico. Os testes novos de isolamento da sessão de vídeos salvos também estão no HEAD validado pelo Sprint 33; nenhuma migration de produção foi aplicada.
 - #551: o primeiro Hub V1 QA falhou apenas por uma asserção de teste sensível a maiúsculas/minúsculas na palavra FOR UPDATE; a asserção foi corrigida para case-insensitive. O código também evita atributo datetime-local dependente do relógio do servidor na hidratação. Novos workflows no HEAD mais recente ainda precisam terminar; não considerar aprovada.
 
 **Classificação de conteúdo/ambiente:** funcionalidades de vídeo, Stories e RUBI Store com código na main, mas sem conteúdo real ou schema necessário no Supabase conectado permanecem AZUIS para homologação operacional. A presença do código não muda esse estado.
+
+
+### Atualização das novas filhas — 28/12/2026
+
+- #549 — Cross-login: Sprint 33 e Hub V1 verdes no HEAD ab0bd85d...; Four Profiles E2E 52339425056 verde. O teste de confirmação de e-mail validou first-touch acquisition, onboarding do consumidor e retorno ao mesmo /hub-product/{productId}. A PR segue Draft e sem aprovação formal.
+- #550 — Vídeos salvos: no HEAD 97c3bb66..., Sprint 33 verde, Hub V1 verde e Browser QA verde; Four Profiles E2E 52340993213 ainda em execução. A implementação também passou a preservar o estado de erro da biblioteca quando rubi_saved_videos não existe, proteger remoção contra troca de conta e remover shimmer/pulse contínuo. Não está liberada para review até E2E terminar.
+- #551 — Expiração Stories: HEAD 4ca61510... com Sprint 33, Hub V1, Production Schema Snapshot Audit e Four Profiles E2E todos verdes. A migration é local à PR; Supabase conectado permanece sem alterações. Draft e sem revisão formal.
+- #552 — Autoria dos vídeos: HEAD 8f18fec4... com Sprint 33, Hub V1, Browser QA e Four Profiles E2E todos verdes. Usa o vínculo aprovado submission→video e expõe apenas display_name público. Draft e sem revisão formal.
+- #553 — Histórico: HEAD 350a66c7... com Sprint 33, Hub V1 e Browser QA verdes; Four Profiles E2E 52340229469 ainda em execução. Corrigida falha de transformação causada por newline literal durante edição; build passou no HEAD atual. Draft e sem revisão formal.
+- #554 — Favoritos: HEAD 4634e158... em validação. A PR foi ampliada para proteger favoritos Marketplace e RUBI Store com expectedUserId validado no servidor, estado atualizado em mudanças de conta, invalidação do cache e fallback explícito quando hub_product_id ainda não existe. Workflows ainda em execução. Draft e sem revisão formal.
+
+**Importante:** os HEADs de PRs são independentes e cada status vale somente para o SHA informado. Não somar checks verdes de commits diferentes para declarar um único HEAD aprovado. Nenhuma dessas PRs foi integrada à main.
