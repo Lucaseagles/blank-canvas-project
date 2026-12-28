@@ -352,3 +352,34 @@ Objetos usados pela Copy 2 que estão no repositório/main, mas ainda não apare
 - Tipos mais frequentes: POPUP_TIMING_TRIGGER 1.119; SESSION_START 396; banner_view 266; recommendation_view 146; favorite 3; RUBI_CONVERSION_GUIDE_OPEN 2; recommendation_click 1.
 - Não há registros nos tipos que a página de Histórico usa para produto/vídeo/Story: PRODUCT_VIEW, RUBI_STORE_PRODUCT_VIEW, VIDEO_START, VIDEO_PROGRESS, VIDEO_COMPLETE, RUBI_STORY_VIEWED e OUTBOUND_CLICK.
 - Portanto, o código de histórico está presente e os testes locais cobrem a jornada, mas o banco conectado não contém evidência de visitas reais a produtos, vídeos ou Stories para exibir. recommendation_view não foi contado como visualização de produto porque é impressão de recomendação, não abertura confirmada.
+
+
+### Atualização de auditoria — HEADs reais e divergência do histórico Supabase
+
+**Snapshot verificado em 28/12/2026 (sem alterações em produção):**
+- MAIN: `09e4c6f5a2d10db81f1c5145ba282834fd02cb87`.
+- PRs filhas #546–#555 continuam abertas/Draft; nenhuma recebeu review formal da Michele e nenhuma foi integrada.
+- Gates observados nos HEADs consultados: #546, #548, #549, #550, #551, #552, #554 e #555 passaram nos workflows apresentados; #547 concluiu também o Four Profiles E2E com sucesso. #553 recebeu atualização para incluir o evento `RUBI_STORY_VIEWED`; seu HEAD `b72ad1ad` ainda aguarda novos workflows e não pode ser considerado validado.
+- HEADs atuais: #547 `d89c7aa1`; #550 `97c3bb66`; #551 `4ca61510`; #552 `8f18fec4`; #553 `b72ad1ad`; #554 `3367e9f8`; #555 `ab8cf022`. (As PRs #546, #548 e #549 mantêm os HEADs documentados acima.)
+
+**Supabase — auditoria read-only ampliada:**
+- O repositório MAIN contém 307 arquivos de migration; o ledger remoto contém 219 versões.
+- A comparação literal dos identificadores encontrou somente 34 versões coincidentes, 273 arquivos do repositório sem versão correspondente no ledger remoto e 185 versões remotas sem arquivo com o mesmo identificador na MAIN. Isso é divergência de histórico/identidade de migrations, não prova de que cada arquivo esteja simplesmente “pendente”. É proibido tentar corrigir com `db push`, reset ou aplicação em lote.
+- O banco conectado tem `rubi_product_stories`, `rubi_movements`, `hub_products`, `products`, `favorites`, `video_products` e `analytics_events`. Não tem `rubi_saved_videos` nem `rubi_partner_creator_submissions`.
+- Colunas ausentes confirmadas: `favorites.hub_product_id`, `video_products.source_kind`, `video_products.hub_product_id` e `rubi_product_stories.expires_at`. A existência de tabelas-base não prova que as extensões da MAIN/PRs estejam instaladas.
+- RLS está ativo em `favorites`, `video_products`, `rubi_product_stories` e `analytics_events`. `favorites` tem policy de ownership por `auth.uid()=user_id`; `video_products` tem leitura pública apenas para associações de vídeos publicados e gestão Owner; `rubi_product_stories` não tem policy de cliente e usa acesso server-side/service_role; `analytics_events` tem policies de inserção própria/anônima e leitura Owner. Os grants de tabela são mais amplos do que a superfície de linha; RLS é parte essencial da restrição atual. Nenhum grant/policy foi alterado.
+- A migration de expiração #551 inclui coluna opcional, RPC auditada e filtro de Stories expirados; o schema remoto ainda não tem `expires_at`, então a expiração não está operacional nesse projeto até uma reconciliação aprovada.
+
+**Correção de cobertura de histórico em andamento:**
+- #553 agora inclui `RUBI_STORY_VIEWED` no conjunto de eventos consultados em `/history`; o evento carrega `hub_product_id` e `catalog_type=hub_product`, permitindo recuperar o produto relacionado. O primeiro teste revelou que uma asserção foi aplicada indevidamente também ao componente ContinueBrowsing; a asserção foi restringida à rota Histórico. Novo HEAD `b72ad1ad` precisa de CI verde antes de ser considerado aprovado.
+- A leitura de eventos reais no banco continua sem linhas para PRODUCT_VIEW, RUBI_STORE_PRODUCT_VIEW, VIDEO_START, VIDEO_PROGRESS, VIDEO_COMPLETE, RUBI_STORY_VIEWED ou OUTBOUND_CLICK. A funcionalidade é testável em ambiente descartável, mas não há histórico real desses eventos no projeto conectado no momento da consulta.
+
+**Pendências que impedem 100% e integração:**
+1. Resolver a divergência do migration ledger por reconciliação formal entre snapshot, histórico, objetos, funções, policies, grants e buckets — sem escrita de produção durante esta auditoria.
+2. Habilitar e validar os objetos ausentes necessários a Favoritos HUB, vídeos salvos, vídeo multi-catálogo, Creator Studio e expiração de Stories, por plano de implantação aprovado.
+3. Stories da estrutura atual estão vinculados a `hub_products`; ainda não existe vínculo equivalente de Stories para Marketplace/Achadinhos. O vídeo multi-catálogo não substitui esse requisito.
+4. O E2E cross-login específico parceiro→autenticação→retorno ao mesmo produto preservando `partnerCode`, com referral link e grant reais de fixture, ainda não está comprovado no navegador; o contrato estático #549 não substitui essa prova.
+5. Homologação visual e acessibilidade manual mobile/desktop dos três pilares permanece pendente; CI automatizado não é essa homologação.
+6. PRs ainda aguardam revisão formal da Michele. Não marcar Ready, não integrar e não declarar Copy 2 concluída antes de resolver as pendências e os gates do mesmo HEAD.
+
+Nenhuma migration, DDL, DML, escrita em Storage ou mudança de grant/policy foi executada no Supabase conectado.
