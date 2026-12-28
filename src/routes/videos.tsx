@@ -213,7 +213,7 @@ function VideoFeedPage() {
       toast.info("A biblioteca de vídeos salvos é exclusiva do perfil consumidor.");
       return;
     }
-    if (savingVideoId) return;
+    if (!videoId || savingVideoId) return;
     setSavingVideoId(videoId);
     const generation = savedStateGeneration.current;
     const db = supabase as any;
