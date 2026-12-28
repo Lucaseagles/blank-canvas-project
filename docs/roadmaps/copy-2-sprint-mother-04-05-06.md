@@ -120,3 +120,8 @@ As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependên
 - Pendência: reexecutar Four Profiles E2E no HEAD atual e inspecionar artefato sanitizado; QA visual mobile/desktop ainda pendente. Estado: [~] implementação e contratos presentes, homologação desta sprint pendente.
 
 **Importante:** leitura estática de código/testes em main não equivale à execução nesta sprint. Pilares 04 e 06 não foram declarados concluídos.
+
+### Atualização da homologação local integrada
+- A configuração `rubi-local-playwright.config.mjs` inclui `rubi-local-story-offer.e2e.spec.mjs` junto do E2E autenticado. Portanto, a homologação local Four Profiles cobre também os cenários Story; o workflow de staging separado é uma validação adicional, não deve ser confundido com o gate local.
+- Na execução #547 (run `52329846217`), as etapas de fixture Story, integridade de vídeo, opt-out Social Proof, isolamento de favoritos entre perfis e boundary de grants já concluíram com sucesso. A etapa Playwright autenticada mobile/desktop ainda estava em execução no último polling; nenhuma conclusão E2E foi presumida.
+- Isso reduz a pendência do Pilar 04: aguardar o E2E local terminar e inspecionar artefato. O QA visual/manual continua pendente.
