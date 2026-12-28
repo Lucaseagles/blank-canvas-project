@@ -112,7 +112,7 @@ export function SavedVideosSection() {
     <section aria-labelledby="saved-videos-heading" className="space-y-5">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[.16em] text-[#8a4268]"><Bookmark className="h-3.5 w-3.5" /> Sua biblioteca</span>
+          <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[.16em] text-primary"><Bookmark className="h-3.5 w-3.5" /> Sua biblioteca</span>
           <h2 id="saved-videos-heading" className="mt-2 text-2xl font-black tracking-tight text-foreground">Vídeos salvos</h2>
           <p className="mt-1 text-sm text-muted-foreground">Vídeos que você escolheu guardar para assistir novamente.</p>
         </div>
