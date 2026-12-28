@@ -22,6 +22,7 @@ on:
       - "scripts/rubi-local-video-retention-order-smoke.sql"
       - "scripts/rubi-local-price-alert-trigger-smoke.sql"
       - "scripts/rubi-local-authenticated.e2e.spec.mjs"
+      - "scripts/rubi-navigation.e2e.spec.mjs"
       - "scripts/rubi-migration-release-inventory.mjs"
       - "scripts/rubi-local-distribution-campaign-concurrency.mjs"
       - "scripts/rubi-local-distribution-publication-reference-smoke.mjs"
