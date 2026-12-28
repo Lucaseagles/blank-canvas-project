@@ -78,13 +78,15 @@ async function signIn(page, key, path, expectedPath = path) {
   const password = process.env[`RUBI_QA_${key}_PASSWORD`];
   if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
-  // Wait for the hydrated login control directly; networkidle is unreliable
-  // with the app's live Supabase requests and is not a hydration guarantee.
-  await expect(page.locator('input[type="email"]')).toBeVisible();
-  // Use the login form's own unique placeholder, not a page-wide email selector.
-  await page.locator('input[type="email"]').fill(email);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  // Scope controls to the authentication form; the footer also contains an email input.
+  const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(loginForm).toHaveCount(1);
+  const emailInput = loginForm.locator('input[type="email"]');
+  await expect(emailInput).toBeVisible();
+  await emailInput.fill(email);
+  await loginForm.locator('input[type="password"]').fill(password);
+  // Submit semantically; consumer and operator journeys use different visible labels.
+  await loginForm.locator('button[type="submit"]').click();
 
   // Wait for either the expected route or a visible auth error in one bounded poll.
   // This avoids a sequential toast delay and leaves no competing promise running.
@@ -107,7 +109,7 @@ async function signIn(page, key, path, expectedPath = path) {
         text: (toast.textContent ?? "").slice(0, 500),
       })),
       loginButton: (() => {
-        const button = Array.from(document.querySelectorAll("button")).find((item) => /Engajar Sistema|Autenticando/i.test(item.innerText));
+        const button = Array.from(document.querySelectorAll("button")).find((item) => /Entrar na RUBI|Engajar Sistema|Autenticando/i.test(item.innerText));
         return button ? { text: button.innerText, disabled: button.disabled } : null;
       })(),
     }));
@@ -431,15 +433,16 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   const password = `Rubi-QA-${Date.now()}-Aa9!`;
   await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=${encodeURIComponent(productPath)}`);
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
-  const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
-  const emailInput = page.locator('input[type="email"]');
-  const passwordInput = page.locator('input[type="password"]');
+  const registrationForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(registrationForm).toHaveCount(1);
+  const displayNameInput = registrationForm.locator('input[type="text"]');
+  const emailInput = registrationForm.locator('input[type="email"]');
+  const passwordInput = registrationForm.locator('input[type="password"]');
   await displayNameInput.fill("RUBI Email Confirmation QA");
   await emailInput.fill(email);
   await passwordInput.fill(password);
-  // Verify the hydrated React form retained all controlled input values before
-  // submitting; a premature native form submit would reload with empty state.
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("form input")].map(input => input.value)), { timeout: 10000 }).toEqual(["RUBI Email Confirmation QA", email, password]);
+  // Verify the form's own controlled inputs before submission; ignore the footer newsletter.
+  await expect.poll(() => registrationForm.locator("input").evaluateAll(inputs => inputs.map(input => input.value)), { timeout: 10000 }).toEqual(["RUBI Email Confirmation QA", email, password]);
   const authSignupResponses = [];
   const authSignupRequests = [];
   const pageErrors = [];
@@ -452,7 +455,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   });
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
-  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  await registrationForm.locator('button[type="submit"]').click();
   // Signup must return to /auth with the original partner context before the
   // out-of-band confirmation email is checked in. Capture form/browser state
   // so native validation or a rejected auth request cannot masquerade as a hang.
@@ -563,11 +566,12 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
   const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` };
 
   await page.goto("/register?audience=consumer&returnTo=%2Ffeed");
-  await expect(page.getByPlaceholder("Nome do Link Neural")).toBeVisible();
-  await page.getByPlaceholder("Nome do Link Neural").fill(displayName);
-  await page.locator('input[type="email"]').fill(email);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole("button", { name: "Inicializar Acesso" }).click();
+  const registrationForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(registrationForm).toHaveCount(1);
+  await registrationForm.locator('input[type="text"]').fill(displayName);
+  await registrationForm.locator('input[type="email"]').fill(email);
+  await registrationForm.locator('input[type="password"]').fill(password);
+  await registrationForm.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/auth\?/, { timeout: 20000 });
   await expect(page).toHaveURL(url => url.searchParams.get("audience") === "consumer" && url.searchParams.get("returnTo") === "/feed");
 
@@ -682,10 +686,12 @@ test("new consumer confirms email, completes onboarding and returns to Feed on n
     }
   });
   await page.goto("/auth?audience=consumer&returnTo=%2Ffeed");
-  await expect(page.locator('input[type="email"]')).toBeVisible();
-  await page.locator('input[type="email"]').fill(email);
-  await page.locator('input[type="password"]').fill(password);
-  await page.getByRole("button", { name: "Engajar Sistema" }).click();
+  const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
+  await expect(loginForm).toHaveCount(1);
+  await expect(loginForm.locator('input[type="email"]')).toBeVisible();
+  await loginForm.locator('input[type="email"]').fill(email);
+  await loginForm.locator('input[type="password"]').fill(password);
+  await loginForm.locator('button[type="submit"]').click();
   await expect(page).toHaveURL(url => url.pathname === "/feed", { timeout: 30000 });
   await expect(page.getByRole("heading", { name: /FEED DE DESCOBERTA/i }).first()).toBeVisible();
 
