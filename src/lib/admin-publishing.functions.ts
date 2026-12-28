@@ -18,7 +18,7 @@ const validatePostInput = (input: unknown) => {
   const candidate = typeof input === "object" && input !== null && !Array.isArray(input)
     ? input as Record<string, unknown>
     : null;
-  if (candidate && Array.isArray(candidate.channels) && candidate.channels.length > 1) {
+  if (candidate && Array.isArray(candidate['channels']) && candidate['channels'].length > 1) {
     throw new Error("Somente o canal Telegram está disponível para agendamento.");
   }
   return postSchema.parse(input);
