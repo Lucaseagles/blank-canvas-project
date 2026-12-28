@@ -380,13 +380,16 @@ test("MASTER creates, publishes, edits and unpublishes a product visible in the 
 // verification link -> /auth callback -> authenticated server-side first-touch binding.
 test("email confirmation preserves partner_ref and installs first-touch acquisition", async ({ page }) => {
   const code = process.env.RUBI_QA_PARTNER_REFERRAL_CODE;
+  const productId = process.env.RUBI_QA_APPROVED_STORY_PRODUCT_ID;
+  if (!productId) throw new Error("Missing isolated partner product fixture.");
+  const productPath = `/hub-product/${productId}`;
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!code || !supabaseUrl || !serviceKey) throw new Error("Missing isolated partner/email QA configuration.");
 
   const email = `rubi-confirm-${Date.now()}@example.test`;
   const password = `Rubi-QA-${Date.now()}-Aa9!`;
-  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=%2Ffeed`);
+  await page.goto(`/register?partner_ref=${encodeURIComponent(code)}&returnTo=${encodeURIComponent(productPath)}`);
   await page.waitForLoadState("networkidle");
   await expect(page.getByText(/Você chegou por um convite de parceiro/)).toBeVisible();
   const displayNameInput = page.getByPlaceholder("Nome do Link Neural");
@@ -427,7 +430,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
       };
     });
     const current = new URL(state.url);
-    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code) return "redirected";
+    if (current.pathname === "/auth" && current.searchParams.get("partner_ref") === code && current.searchParams.get("returnTo") === productPath) return "redirected";
     const diagnostic = JSON.stringify({ ...state, requests: authSignupRequests, responses: authSignupResponses, pageErrors, consoleErrors });
     if (authSignupResponses.some(item => item.status >= 400)) return `signup HTTP error: ${diagnostic}`;
     if (pageErrors.length) return `browser error: ${diagnostic}`;
@@ -459,7 +462,7 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
   await page.goto(confirmationUrl);
   await expect.poll(() => {
     const current = new URL(page.url());
-    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code;
+    return current.pathname === "/auth" && current.searchParams.get("partner_ref") === code && current.searchParams.get("returnTo") === productPath;
   }, { timeout: 30000, intervals: [250, 500, 1000] }).toBe(true);
 
   let session = null;
@@ -493,6 +496,18 @@ test("email confirmation preserves partner_ref and installs first-touch acquisit
     const rows = await response.json();
     return rows.length === 1 && rows[0].customer_user_id === customerId;
   }, { timeout: 30000, intervals: [500, 1000, 1500] }).toBe(true);
+  // Complete the new consumer onboarding and prove the original RUBI Store product is restored.
+  await expect(page).toHaveURL(url =>
+    url.pathname === "/onboarding" &&
+    url.searchParams.get("audience") === "consumer" &&
+    url.searchParams.get("returnTo") === productPath,
+  { timeout: 30000 });
+  await expect(page.getByRole("heading", { name: /Descubra mais\\. Encontre melhor\\./i })).toBeVisible();
+  await page.getByPlaceholder("Como podemos chamar você?").fill("RUBI Partner Return QA");
+  await page.getByRole("button", { name: "Continuar com meu perfil" }).click();
+  await expect(page).toHaveURL(url => url.pathname === productPath, { timeout: 30000 });
+  await expect(page.locator("body")).not.toContainText(/Página não encontrada|Page not found/i);
+
 });
 
 // Complete fresh-consumer journey: signup -> confirmation email -> onboarding
