@@ -73,9 +73,8 @@ test("product Stories reuse the shared playback controls instead of independent 
 });
 
 
-test("Story approval and discovery use the current movement schema without archived_at",()=>{
+test("Story approval and discovery fail closed for logically archived movements",()=>{
  const functions=readFileSync(new URL("./rubi-product-stories.functions.ts",import.meta.url),"utf8");
- assert.doesNotMatch(functions,/archived_at/);
- assert.match(functions,/\.select\("id,product_id,status,audience,revision"\)/);
- assert.match(functions,/\.select\("revision"\)/);
+ assert.equal((functions.match(/\.is\("archived_at",null\)/g)||[]).length,3);
+ assert.match(functions,/\.eq\("status","review"\)\.is\("archived_at",null\)/);
 });
