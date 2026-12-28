@@ -317,3 +317,11 @@ Consulta somente de contagens; nenhum registro foi lido individualmente, criado 
 - #554 — Favoritos: HEAD 4634e158... em validação. A PR foi ampliada para proteger favoritos Marketplace e RUBI Store com expectedUserId validado no servidor, estado atualizado em mudanças de conta, invalidação do cache e fallback explícito quando hub_product_id ainda não existe. Workflows ainda em execução. Draft e sem revisão formal.
 
 **Importante:** os HEADs de PRs são independentes e cada status vale somente para o SHA informado. Não somar checks verdes de commits diferentes para declarar um único HEAD aprovado. Nenhuma dessas PRs foi integrada à main.
+
+
+### Novas filhas em validação
+
+- #554 — Favoritos cross-account: HEAD 464742ad... corrige o estado de favoritos HUB/Marketplace e exige expectedUserId validado no servidor, evitando que uma ação iniciada por uma conta altere a conta seguinte. Também limpa caches por usuário e invalida a lista ao alternar favorito na página do produto. A primeira rodada falhou em duas asserções estáticas por ausência de invalidateQueries no detalhe HUB; correção aplicada em 464742ad. Workflows desse HEAD estão em execução; não aprovar até terminar.
+- #555 — Story viewer: HEAD e393f709... adiciona viewer acessível de Stories com navegação anterior/próximo, progress bar, player vertical sem loop, CTA para o produto atual e evento persistido no histórico/Continue Browsing. Fixture local passa a criar dois Stories para o mesmo produto; E2E mobile/desktop agora navega entre ambos e segue para o pré-checkout autorizado sem pagamento. Workflows desse HEAD estão em execução; o HEAD anterior falhou somente porque um teste antigo ainda esperava aspect-video depois da mudança para cards verticais 9:12; assertion atualizada para o layout real.
+
+**Pendência funcional explícita:** a tabela de Stories continua vinculada apenas a hub_products. O viewer desta PR cobre Stories da RUBI Store. Não foi criada associação de Stories para produtos Marketplace/Achadinhos; os vídeos conseguem associar-se ao catálogo cruzado por video_products após a migration existente, mas isso não equivale a Stories de Achadinhos. Manter esse requisito como NÃO CONCLUÍDO até decisão/implementação específica, sem usar um produto HUB fictício para contornar a FK.
