@@ -224,3 +224,14 @@ test("personal history and RUBI Store favorites keep their existing scoped migra
   assert.match(savedVideosMigration, /CREATE TABLE IF NOT EXISTS public\.rubi_saved_videos/);
   assert.match(savedVideosMigration, /user_id = \(SELECT auth\.uid\(\)\)/);
 });
+
+
+test("history fails closed on hidden-item lookup errors and discards results after account changes", () => {
+  const source = read("../routes/history.tsx");
+  assert.match(source, /error: hiddenError/);
+  assert.match(source, /if \(hiddenError\) throw hiddenError/);
+  assert.match(source, /async function isCurrentHistoryUser/);
+  assert.match(source, /if \(!\(await isCurrentHistoryUser\(expectedUserId\)\)\) return \[\]/);
+  assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
+  assert.match(source, /subscription\.unsubscribe\(\)/);
+});
