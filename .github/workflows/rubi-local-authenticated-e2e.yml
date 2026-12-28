@@ -78,9 +78,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize authenticated E2E attempts per PR/ref; unrelated PRs must not block each other.
+  # A newer commit supersedes stale E2E runs for the same PR; every run uses an isolated disposable Supabase.
   group: rubi-local-authenticated-e2e-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   authenticated-local:
