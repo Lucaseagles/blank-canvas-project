@@ -122,6 +122,59 @@ begin
   raise notice 'PASS: Story approval pins movement revision; revocation and edit clear approval; audit events persist; forced audit failure rolls back state and audit together.';
 end;
 $qa$;
+
+-- Run expiry revision/audit checks only after the original lifecycle smoke has
+-- asserted its initial revision-1 fixture, approval, revocation and edit sequence.
+do $expiry$
+declare
+  v_story_id uuid := current_setting('rubi.qa.story_id')::uuid;
+  v_product_id uuid := current_setting('rubi.qa.product_id')::uuid;
+  v_master_id uuid := current_setting('rubi.qa.master_id')::uuid;
+  v_story public.rubi_product_stories%rowtype;
+  v_next_revision integer;
+  v_audit_before integer;
+  v_audit_after integer;
+  v_expected_expiry timestamptz := clock_timestamp() + interval '1 hour';
+  v_failed boolean := false;
+begin
+  select * into v_story from public.rubi_product_stories
+    where id=v_story_id and product_id=v_product_id for update;
+  if not found or v_story.status<>'draft' or v_story.revision<>4 then
+    raise exception 'QA failure: expiry smoke must start after lifecycle assertions at revision 4';
+  end if;
+  select count(*) into v_audit_before from public.admin_audit_log
+    where entity_type='rubi_product_story' and entity_id=v_story_id::text
+      and action_type in ('RUBI_STORY_EXPIRY_SET','RUBI_STORY_EXPIRY_CLEARED');
+  select new_revision into v_next_revision
+    from public.rubi_set_story_expiry_audited(
+      v_story_id,v_product_id,v_story.revision,v_expected_expiry,v_master_id
+    );
+  if v_next_revision<>v_story.revision+1 then
+    raise exception 'QA failure: valid expiry did not advance revision exactly once';
+  end if;
+  begin
+    perform public.rubi_set_story_expiry_audited(
+      v_story_id,v_product_id,v_story.revision,
+      clock_timestamp()+interval '2 hours',v_master_id
+    );
+    raise exception 'QA failure: stale expiry revision unexpectedly succeeded';
+  exception when others then
+    if sqlerrm='QA failure: stale expiry revision unexpectedly succeeded' then raise; end if;
+    if position('Story changed; reload before changing expiry' in sqlerrm)=0 then raise; end if;
+    v_failed:=true;
+  end;
+  if not v_failed then raise exception 'QA failure: stale expiry revision was not rejected'; end if;
+  select * into v_story from public.rubi_product_stories where id=v_story_id;
+  select count(*) into v_audit_after from public.admin_audit_log
+    where entity_type='rubi_product_story' and entity_id=v_story_id::text
+      and action_type in ('RUBI_STORY_EXPIRY_SET','RUBI_STORY_EXPIRY_CLEARED');
+  if v_story.revision<>v_next_revision or v_story.expires_at is distinct from v_expected_expiry
+     or v_audit_after<>v_audit_before+1 then
+    raise exception 'QA failure: stale expiry attempt changed Story state or created an audit event';
+  end if;
+  raise notice 'PASS: Story expiry accepts current revision, increments once, audits once and rejects stale revision without mutation or extra audit.';
+end;
+$expiry$;
 reset role;
 drop trigger rubi_qa_fail_story_approval_audit on public.admin_audit_log;
 rollback;
