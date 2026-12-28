@@ -8,10 +8,21 @@ const db = async () => (await import("@/integrations/supabase/client.server")).s
 const postSchema = z.object({
   content_type: z.enum(["offer", "video", "bundle"]),
   content_id: z.string().uuid(),
-  channels: z.array(z.enum(["telegram"])).min(1),
+  channels: z.array(z.enum(["telegram"])).min(1).max(1),
   scheduled_for: z.string().datetime({ offset: true }),
   message_template: z.string().trim().min(1).max(4000),
 });
+
+/** Reject oversized raw arrays before Zod 3 traverses every supplied element. */
+const validatePostInput = (input: unknown) => {
+  const candidate = typeof input === "object" && input !== null && !Array.isArray(input)
+    ? input as Record<string, unknown>
+    : null;
+  if (candidate && Array.isArray(candidate['channels']) && candidate['channels'].length > 1) {
+    throw new Error("Somente o canal Telegram está disponível para agendamento.");
+  }
+  return postSchema.parse(input);
+};
 
 export { type ScheduledPost };
 
@@ -33,7 +44,7 @@ export const getScheduledPosts = createServerFn({ method: "GET" })
 
 export const createScheduledPost = createServerFn({ method: "POST" })
   .middleware([requireOwnerRole])
-  .validator((value: unknown) => postSchema.parse(value))
+  .validator((value: unknown) => validatePostInput(value))
   .handler(async ({ data, context }) => {
     const scheduledFor = new Date(data.scheduled_for);
     if (scheduledFor.getTime() <= Date.now()) throw new Error("A data de publicação precisa estar no futuro.");

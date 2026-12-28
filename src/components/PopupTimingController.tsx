@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { trackEvent } from "@/lib/analytics";
 
 const KEY = "popup-timing:last-fired";
 const COOLDOWN_MS = 60_000;
@@ -16,11 +16,14 @@ export function PopupTimingController() {
       fired.current = true;
       localStorage.setItem(KEY, String(Date.now()));
       try {
-        await (supabase as any).rpc("track_event", {
-          p_event_type: "POPUP_TIMING_TRIGGER",
-          p_metadata: { timing_trigger, path: window.location.pathname, device: window.innerWidth < 768 ? "mobile" : "desktop" },
-          p_session_id: sessionId,
-          p_anonymous_id: localStorage.getItem("analytics_anonymous_id") ?? undefined,
+        const anonymousId = localStorage.getItem("analytics_anonymous_id");
+        await trackEvent("POPUP_TIMING_TRIGGER", {
+          timing_trigger,
+          path: window.location.pathname,
+          device: window.innerWidth < 768 ? "mobile" : "desktop",
+        }, {
+          sessionId,
+          ...(anonymousId ? { anonymousId } : {}),
         });
       } catch {
         /* telemetria não deve quebrar a UI */

@@ -1,6 +1,8 @@
 import {test,expect} from "@playwright/test";
 import {assertRubiStoryE2EOrigin,resolveRubiCheckoutAllowedHosts} from "./rubi-staging-story-target.mjs";
 
+const scrubSensitive = (value) => value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[EMAIL]");
+
 const allowedCheckoutHosts=resolveRubiCheckoutAllowedHosts();
 const productId=process.env.RUBI_QA_STORY_PRODUCT_ID;
 const storyTitle=process.env.RUBI_QA_STORY_TITLE;
@@ -42,6 +44,8 @@ async function signIn(page, key, path, expectedPath = path) {
   const password = process.env[`RUBI_QA_${key}_PASSWORD`];
   if (!email || !password) throw new Error(`Missing ephemeral credentials for ${key}.`);
   await page.goto(`/auth?returnTo=${encodeURIComponent(path)}`);
+  // Wait for React hydration before using the server-rendered login form.
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached({ timeout: 20000 });
   // Scope controls to the authentication form; the footer also contains an email input.
   const loginForm = page.locator("form").filter({ has: page.locator('input[type="password"]') });
   await expect(loginForm).toHaveCount(1);
@@ -200,7 +204,7 @@ for(const viewport of [{name:"mobile",width:390,height:844},{name:"desktop",widt
    await expect(consumerPage).toHaveURL(new RegExp("/hub-product/"+approvedProductId+"#rubi-purchase$"));
    const checkoutButton=consumerPage.getByRole("button",{name:/Continuar para finalizar no fornecedor/i});
    await expect(checkoutButton).toBeEnabled({timeout:20000});
-   await expect(consumerPage.getByText(/A RUBI não coleta dados do cartão nesta página/i)).toBeVisible();
+   await expect(consumerPage.getByText(/A RUBI não solicita nem armazena dados do seu cartão nesta página/i)).toBeVisible();
 
    // Capture and abort the outbound request: prove the browser attempts the approved
    // provider redirect without sending a request to a real payment page or creating a session.
