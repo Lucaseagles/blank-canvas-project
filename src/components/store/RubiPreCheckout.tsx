@@ -366,31 +366,43 @@ export function RubiPreCheckout({ product, returnTo, partnerCode, visitToken, pu
             {product.description && <p className="whitespace-pre-line text-sm leading-relaxed">{product.description}</p>}
             <p className="text-3xl font-black">{brl(product.retail_price)}</p>
           </div>
-          <div className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold">
+          <section aria-labelledby="rubi-precheckout-heading" className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+            <h2 id="rubi-precheckout-heading" className="flex items-center gap-2 text-sm font-semibold">
               <ShieldCheck aria-hidden="true" className="h-5 w-5 text-primary" />
               Pré-compra RUBI · Pagamento no fornecedor
-            </div>
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Esta é uma vitrine anterior ao checkout. A RUBI não coleta dados do cartão nesta página.
-              Frete, entrega e pagamento são informados no checkout principal do fornecedor.
+              Esta é uma etapa de revisão antes da compra, não é o checkout. A RUBI não solicita nem armazena dados do seu cartão nesta página.
+              Você pode continuar sem criar uma conta RUBI.
+            </p>
+            <div aria-labelledby="rubi-before-leaving-heading" className="space-y-2 rounded-xl border bg-background/70 p-4">
+              <h3 id="rubi-before-leaving-heading" className="text-sm font-bold">O que conferir antes de finalizar</h3>
+              <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+                <li><strong className="text-foreground">Produto:</strong> confira nome, imagem e descrição apresentados nesta página.</li>
+                <li><strong className="text-foreground">Preço:</strong> {brl(product.retail_price)} é o preço informado no catálogo RUBI; o fornecedor confirma o preço e a disponibilidade finais no checkout.</li>
+                <li><strong className="text-foreground">Vendedor e entrega:</strong> confira a identificação do vendedor, estoque, frete, prazo, cupons e condições de entrega diretamente no checkout oficial antes de pagar.</li>
+                <li><strong className="text-foreground">Pagamento:</strong> informe dados de pagamento somente na página oficial do fornecedor, depois de conferir o endereço seguro.</li>
+              </ul>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Ao continuar, você sairá da RUBI e abrirá o checkout autorizado do fornecedor. A RUBI pode registrar a saída e, quando observável, seu retorno ao navegador; não recebe automaticamente a confirmação de pedido ou pagamento por esse registro.
             </p>
             {checkoutError && <p role="alert" className="text-xs text-destructive">{checkoutError}</p>}
             {checkoutTrackingWarning && <p role="status" className="text-xs text-muted-foreground">O checkout pode continuar, mas não conseguimos registrar esta tentativa para acompanhamento no RUBI. A compra e o pagamento continuam sendo tratados pelo fornecedor.</p>}
-            {readiness.isLoading && <p role="status" className="text-xs text-muted-foreground">Verificando disponibilidade do checkout...</p>}
+            {readiness.isLoading && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">Verificando disponibilidade do checkout...</p>}
             {readiness.isError && <p role="alert" className="text-xs text-destructive">Não foi possível verificar o checkout. Tente novamente.</p>}
-            <Button className="h-12 w-full" disabled={!ready || redirecting} onClick={() => void continueToSupplier()}>
-              {redirecting ? "Abrindo checkout..." : ready ? "Continuar para pagamento no fornecedor" : "Pagamento ainda não disponível"}
+            <Button className="h-12 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" aria-busy={redirecting} disabled={!ready || redirecting} onClick={() => void continueToSupplier()}>
+              {redirecting ? "Abrindo checkout..." : ready ? "Conferi os dados — continuar ao fornecedor" : "Pagamento ainda não disponível"}
               {ready && !redirecting && <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />}
             </Button>
             {!ready && !readiness.isLoading && !readiness.isError && (
               <p className="text-xs text-muted-foreground">{checkout?.ready === false ? checkout.reason : "Compra indisponível no momento."}</p>
             )}
-            {readiness.isError && <Button variant="outline" size="sm" onClick={() => void readiness.refetch()}>Tentar verificar novamente</Button>}
+            {readiness.isError && <Button variant="outline" size="sm" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" onClick={() => void readiness.refetch()}>Tentar verificar novamente</Button>}
             <p className="text-xs text-muted-foreground">
-              Visualizar este produto ou abrir o checkout não confirma pedido, pagamento ou comissão.
+              Ver o produto, clicar para sair ou retornar ao RUBI não confirma pedido, pagamento, comissão ou entrega. Uma declaração voluntária de compra também aguarda conciliação externa.
             </p>
-          </div>
+          </section>
         </div>
       </article>
 
