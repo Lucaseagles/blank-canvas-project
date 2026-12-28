@@ -1,4 +1,4 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {Link2,Video,Clock3,CheckCircle2,AlertCircle} from "lucide-react";
@@ -9,7 +9,7 @@ import {Textarea} from "@/components/ui/textarea";
 import {supabase} from "@/integrations/supabase/client";
 import {
  createPartnerCreatorUploadUrl,discardPartnerCreatorUpload,
- submitPartnerCreatorContent,getMyPartnerCreatorSubmissions
+ submitPartnerCreatorContent,getMyPartnerCreatorSubmissions,getMyPartnerCreatorProducts
 } from "@/lib/rubi-partner-creator-studio.functions";
 
 type Source="native_upload"|"social_link";
@@ -23,23 +23,43 @@ const statusLabel:Record<string,string>={pending:"Em análise",approved:"Aprovad
 const statusClass:Record<string,string>={pending:"border-amber-500/40 bg-amber-500/10 text-amber-700",approved:"border-emerald-500/40 bg-emerald-500/10 text-emerald-700",rejected:"border-destructive/40 bg-destructive/10 text-destructive"};
 
 export function RubiPartnerCreatorStudio(){
+ const [userId,setUserId]=useState<string|null>(null);
  const [source,setSource]=useState<Source>("native_upload");
  const [title,setTitle]=useState("");
+ const [hubProductId,setHubProductId]=useState("");
  const [caption,setCaption]=useState("");
  const [externalUrl,setExternalUrl]=useState("");
  const [platform,setPlatform]=useState<Platform>("tiktok");
  const [file,setFile]=useState<File|null>(null);
  const [busy,setBusy]=useState(false);
  const queryClient=useQueryClient();
+ useEffect(()=>{
+  let active=true;
+  void supabase.auth.getUser().then(({data})=>{if(active)setUserId(data.user?.id??null);});
+  const {data:authListener}=supabase.auth.onAuthStateChange((_event,session)=>setUserId(session?.user?.id??null));
+  return ()=>{active=false;authListener.subscription.unsubscribe();};
+ },[]);
+ useEffect(()=>{setHubProductId("");},[userId]);
  const createUpload=useServerFn(createPartnerCreatorUploadUrl);
  const discardUpload=useServerFn(discardPartnerCreatorUpload);
  const submit=useServerFn(submitPartnerCreatorContent);
  const load=useServerFn(getMyPartnerCreatorSubmissions);
- const submissions=useQuery({
-  queryKey:["my-partner-creator-submissions"],
+ const loadProducts=useServerFn(getMyPartnerCreatorProducts);
+ const products=useQuery({
+  queryKey:["my-partner-creator-products",userId],
+  enabled:Boolean(userId),
   queryFn:async()=>{
    const {data:{session}}=await supabase.auth.getSession();
-   if(!session?.access_token)throw new Error("Entre novamente para consultar seus envios.");
+   if(!session?.access_token||session.user.id!==userId)throw new Error("A sessão mudou. Atualize para consultar seus produtos autorizados.");
+   return loadProducts({data:{accessToken:session.access_token}});
+  },retry:false
+ });
+ const submissions=useQuery({
+  queryKey:["my-partner-creator-submissions",userId],
+  enabled:Boolean(userId),
+  queryFn:async()=>{
+   const {data:{session}}=await supabase.auth.getSession();
+   if(!session?.access_token||session.user.id!==userId)throw new Error("A sessão mudou. Atualize para consultar seus envios.");
    return load({data:{accessToken:session.access_token}});
   },retry:false
  });
@@ -60,13 +80,13 @@ export function RubiPartnerCreatorStudio(){
     const {error:uploadError}=await supabase.storage.from("videos").uploadToSignedUrl(signed.path,signed.token,file,{contentType:file.type,upsert:false});
     if(uploadError)throw uploadError;
     uploadedPath=signed.path;
-    await submit({data:{accessToken:session.access_token,title,caption,contentSource:"native_upload",storagePath:uploadedPath,sourcePlatform:"native"}});
+    await submit({data:{accessToken:session.access_token,title,caption,hubProductId,contentSource:"native_upload",storagePath:uploadedPath,sourcePlatform:"native"}});
    }else{
-    await submit({data:{accessToken:session.access_token,title,caption,contentSource:"social_link",externalUrl,sourcePlatform:platform}});
+    await submit({data:{accessToken:session.access_token,title,caption,hubProductId,contentSource:"social_link",externalUrl,sourcePlatform:platform}});
    }
    toast.success("Conteúdo enviado para revisão do Shadow Master.");
    reset();
-   await queryClient.invalidateQueries({queryKey:["my-partner-creator-submissions"]});
+   await queryClient.invalidateQueries({queryKey:["my-partner-creator-submissions",userId]});
   }catch(error){
    if(uploadedPath){
     try{
@@ -92,6 +112,15 @@ export function RubiPartnerCreatorStudio(){
    </button>
   </div>
   <form onSubmit={send} className="space-y-4 rounded-2xl border bg-background p-4">
+   <label className="block space-y-1.5 text-sm font-semibold">Produto autorizado relacionado
+    <select value={hubProductId} onChange={e=>setHubProductId(e.target.value)} required disabled={products.isLoading||!products.data?.length} className="h-11 w-full rounded-xl border bg-background px-3 text-sm">
+     <option value="">{products.isLoading?"Carregando produtos autorizados...":"Selecione um produto da sua vitrine"}</option>
+     {products.data?.map((product:any)=><option key={product.id} value={product.id}>{product.title}</option>)}
+    </select>
+    {products.isError&&<span role="alert" className="block text-xs font-normal text-destructive">Não foi possível carregar seus produtos autorizados. Atualize a página e tente novamente.</span>}
+    {products.data?.length===0&&!products.isLoading&&<span className="block text-xs font-normal text-muted-foreground">Você ainda não tem produto HUB liberado para conteúdo. Solicite a liberação ao administrador.</span>}
+    <span className="block text-xs font-normal text-muted-foreground">O vínculo será revalidado na revisão. A associação não confirma venda nem comissão.</span>
+   </label>
    <label className="block space-y-1.5 text-sm font-semibold">Título do conteúdo
     <Input value={title} onChange={e=>setTitle(e.target.value)} required minLength={1} maxLength={120} placeholder="Ex.: Como esse produto funciona na prática"/>
    </label>
@@ -112,7 +141,7 @@ export function RubiPartnerCreatorStudio(){
     </label>
    </div>}
    <div className="flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0"/> Só envie conteúdo próprio ou com autorização de uso. Links externos abrem/ incorporam conforme os recursos oficiais da plataforma; não copiamos vídeos de terceiros nem contornamos restrições. A equipe revisará direitos, segurança e adequação antes da publicação.</div>
-   <Button type="submit" disabled={busy||!title.trim()||(source==="native_upload"&&!file)||(source==="social_link"&&!externalUrl.trim())}>{busy?"Enviando...":"Enviar para revisão"}</Button>
+   <Button type="submit" disabled={busy||!title.trim()||!hubProductId||products.isLoading||!products.data?.length||(source==="native_upload"&&!file)||(source==="social_link"&&!externalUrl.trim())}>{busy?"Enviando...":"Enviar para revisão"}</Button>
   </form>
   <div className="space-y-3">
    <div className="flex items-center justify-between gap-3"><h3 className="font-black">Meus envios</h3><span className="text-xs text-muted-foreground">Até 50 registros recentes</span></div>
@@ -120,7 +149,7 @@ export function RubiPartnerCreatorStudio(){
    {submissions.isError&&<div role="alert" className="rounded-xl border p-3 text-sm">Não foi possível carregar seus envios. <Button size="sm" variant="outline" onClick={()=>void submissions.refetch()}>Tentar novamente</Button></div>}
    {submissions.data?.length===0&&<p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Você ainda não enviou conteúdo para o feed RUBI.</p>}
    {submissions.data?.map((item:any)=><article key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4">
-    <div className="min-w-0 flex-1"><p className="font-bold">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.content_source==="native_upload"?"Vídeo enviado":item.source_platform+" · link externo"} · {new Date(item.submitted_at).toLocaleString("pt-BR")}</p>{item.review_notes&&<p className="mt-2 text-xs text-muted-foreground">Observação: {item.review_notes}</p>}</div>
+    <div className="min-w-0 flex-1"><p className="font-bold">{item.title}</p><p className="mt-1 text-xs text-muted-foreground">{item.content_source==="native_upload"?"Vídeo enviado":item.source_platform+" · link externo"} · {item.hub_products?.title??"Produto não vinculado"} · {new Date(item.submitted_at).toLocaleString("pt-BR")}</p>{item.review_notes&&<p className="mt-2 text-xs text-muted-foreground">Observação: {item.review_notes}</p>}</div>
     <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${statusClass[item.status]??""}`}>{item.status==="pending"?<Clock3 className="h-3 w-3"/>:item.status==="approved"?<CheckCircle2 className="h-3 w-3"/>:null}{statusLabel[item.status]??item.status}</span>
    </article>)}
   </div>

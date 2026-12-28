@@ -4,9 +4,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export const toggleFavorite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { productId: string }) => z.object({ productId: z.string().uuid() }).parse(data))
-  .handler(async ({ data: { productId }, context }) => {
+  .validator((data: { productId: string; expectedUserId: string }) => z.object({ productId: z.string().uuid(), expectedUserId: z.string().uuid() }).parse(data))
+  .handler(async ({ data: { productId, expectedUserId }, context }) => {
     const { supabase, userId } = context;
+    if (userId !== expectedUserId) throw new Error("Authenticated session changed; reload before changing favorites.");
     const { data: existing, error: lookupError } = await supabase.from("favorites")
       .select("id").eq("user_id", userId).eq("product_id", productId).maybeSingle();
     if (lookupError) throw lookupError;
@@ -29,9 +30,10 @@ export const toggleFavorite = createServerFn({ method: "POST" })
 
 export const toggleHubFavorite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { hubProductId: string }) => z.object({ hubProductId: z.string().uuid() }).parse(data))
-  .handler(async ({ data: { hubProductId }, context }) => {
+  .validator((data: { hubProductId: string; expectedUserId: string }) => z.object({ hubProductId: z.string().uuid(), expectedUserId: z.string().uuid() }).parse(data))
+  .handler(async ({ data: { hubProductId, expectedUserId }, context }) => {
     const { supabase, userId } = context;
+    if (userId !== expectedUserId) throw new Error("Authenticated session changed; reload before changing favorites.");
     const { data: existing, error: lookupError } = await (supabase as any).from("favorites")
       .select("id").eq("user_id", userId).eq("hub_product_id", hubProductId).maybeSingle();
     if (lookupError) throw lookupError;
@@ -49,9 +51,10 @@ export const toggleHubFavorite = createServerFn({ method: "POST" })
 
 export const removeHubFavorite = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { hubProductId: string }) => z.object({ hubProductId: z.string().uuid() }).parse(data))
-  .handler(async ({ data: { hubProductId }, context }) => {
+  .validator((data: { hubProductId: string; expectedUserId: string }) => z.object({ hubProductId: z.string().uuid(), expectedUserId: z.string().uuid() }).parse(data))
+  .handler(async ({ data: { hubProductId, expectedUserId }, context }) => {
     const { supabase, userId } = context;
+    if (userId !== expectedUserId) throw new Error("Authenticated session changed; reload before changing favorites.");
     const { data: deleted, error } = await supabase.from("favorites")
       .delete()
       .eq("user_id", userId)
@@ -73,12 +76,14 @@ function isMissingHubProductFavoriteColumn(error: unknown): boolean {
 
 export const getFavorites = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator((data: { limit?: number, offset?: number }) => z.object({
+  .validator((data: { expectedUserId: string; limit?: number, offset?: number }) => z.object({
+    expectedUserId: z.string().uuid(),
     limit: z.number().int().min(1).max(100).optional().default(20),
     offset: z.number().int().min(0).optional().default(0)
   }).parse(data))
-  .handler(async ({ data: { limit, offset }, context }) => {
+  .handler(async ({ data: { expectedUserId, limit, offset }, context }) => {
     const { supabase, userId } = context;
+    if (userId !== expectedUserId) throw new Error("Authenticated session changed; reload before reading favorites.");
     let favoritesResult: any = await (supabase as any).from("favorites")
       .select("product_id,hub_product_id,products(*, marketplaces(name))")
       .eq("user_id", userId).order("created_at", { ascending: false })

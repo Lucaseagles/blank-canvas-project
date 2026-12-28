@@ -18,6 +18,14 @@ const VIDEO_MIME_TYPES = ["video/mp4", "video/webm"] as const;
 const videoSelect = `*, categories(name, slug), video_products(source_kind, product_id, hub_product_id, position, products(id, title, current_price, slug, images, affiliate_url, category_id, status), hub_products(id, title, retail_price, checkout_url, image_url, active, checkout_verified, supplier_id, hub_suppliers(active)))`;
 const legacyVideoSelect = `*, categories(name, slug), video_products(position, product_id, products(id, title, current_price, slug, images, affiliate_url, category_id, status))`;
 
+function isMissingPartnerCreatorSubmissionTable(error: unknown): boolean {
+  const message = error && typeof error === "object" && "message" in error
+    ? String((error as { message?: unknown }).message ?? "")
+    : String(error ?? "");
+  return /rubi_partner_creator_submissions/i.test(message)
+    && /relation|schema cache|could not find|does not exist/i.test(message);
+}
+
 function isMissingMulticatalogVideoColumn(error: unknown): boolean {
   const message = error && typeof error === "object" && "message" in error
     ? String((error as { message?: unknown }).message ?? "")
@@ -57,6 +65,38 @@ export const getVideos = createServerFn({ method: "GET" })
           })),
         }
       : video);
+    // Approved partner submissions retain their author identity through the existing
+    // submission -> video link. Never expose emails or unapproved profile details.
+    const creatorByVideo = new Map<string, { name: string; contentSource: string; sourcePlatform: string }>();
+    if (nativeRows.length) {
+      const creatorResult = await db.from("rubi_partner_creator_submissions")
+        .select("video_id,commercial_profile_id,content_source,source_platform")
+        .eq("status", "approved")
+        .in("video_id", nativeRows.map((video: any) => video.id));
+      if (creatorResult.error && !isMissingPartnerCreatorSubmissionTable(creatorResult.error)) {
+        throw creatorResult.error;
+      }
+      const submissions = creatorResult.error ? [] : (creatorResult.data ?? []);
+      const profileIds = [...new Set(submissions.map((item: any) => item.commercial_profile_id).filter(Boolean))];
+      if (profileIds.length) {
+        const { data: profiles, error: profilesError } = await db.from("commercial_profiles")
+          .select("id,display_name")
+          .in("id", profileIds)
+          .eq("audience", "partner")
+          .eq("status", "approved");
+        if (profilesError) throw profilesError;
+        const profileNames = new Map<string, string>((profiles ?? []).map((profile: any) => [String(profile.id), String(profile.display_name ?? "").trim()] as [string, string]));
+        for (const submission of submissions) {
+          const name = profileNames.get(String(submission.commercial_profile_id));
+          creatorByVideo.set(submission.video_id, {
+            name: name || "Parceiro aprovado",
+            contentSource: submission.content_source,
+            sourcePlatform: submission.source_platform,
+          });
+        }
+      }
+    }
+
     const nativeVideos = await Promise.all(nativeRows.map(async (video: any) => {
       const playbackUrl = video.storage_path
         ? await supabaseAdmin.storage.from(VIDEO_BUCKET).createSignedUrl(video.storage_path, VIDEO_SIGNED_URL_SECONDS)
@@ -69,6 +109,7 @@ export const getVideos = createServerFn({ method: "GET" })
         storage_path: undefined,
         playback_url: playbackUrl?.data?.signedUrl ?? video.external_url ?? video.video_url,
         content_source: "native" as const,
+        creator: creatorByVideo.get(video.id) ?? null,
         video_products: (video.video_products ?? [])
           .filter((entry: any) => entry.source_kind === "hub_product"
             ? entry.hub_products?.active === true
