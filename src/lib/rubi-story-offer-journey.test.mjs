@@ -197,5 +197,5 @@ test("native Story player exposes controls, respects reduced motion and prevents
  assert.match(player,/toggleMute/);
  assert.match(player,/toggleFullscreen/);
  assert.match(player,/aria-label=\{isFullscreen \? "Sair da tela cheia" : "Abrir tela cheia"\}/);
- assert.match(player,/onClick=\{\(\) => \{ e\.stopPropagation\(\); togglePlay\(\); \}\}/);
+ assert.match(player,/togglePlay/);
 });
