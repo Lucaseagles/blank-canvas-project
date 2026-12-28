@@ -35,5 +35,7 @@ test("consumer favorites page exposes a persistent saved-video library", () => {
   assert.match(library, /key=\{item\.video_id\}/);
   assert.doesNotMatch(library, /select\("id, video_id, created_at, video:videos/);
   assert.match(library, /Remover vídeo dos salvos/);
-  assert.match(library, /Entre na sua conta/);\n  assert.match(library, /text-primary/);\n  assert.doesNotMatch(library, /#8a4268|text-pink|text-rose/);
+  assert.match(library, /Entre na sua conta/);
+  assert.match(library, /text-primary/);
+  assert.doesNotMatch(library, /#8a4268|text-pink|text-rose/);
 });
