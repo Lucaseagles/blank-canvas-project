@@ -40,7 +40,6 @@ const money = (price: number): string =>
 function HubProductDetail() {
   const { productId } = Route.useParams();
   const queryClient = useQueryClient();
-  const queryClient = useQueryClient();
   const getProduct = useServerFn(getRetailHubProduct);
   const fetchProductVideos = useServerFn(getHubProductVideos);
   const videosQuery = useQuery({
