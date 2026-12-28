@@ -5,6 +5,9 @@ import {requireOwnerRole} from "./auth-guards.server";
 const uuid=z.string().uuid();
 const channels=z.array(z.enum(["instagram","tiktok","youtube","whatsapp","telegram","site"])).min(1).max(6);
 const audiences=z.array(z.enum(["partner","consumer","merchant"])).min(1).max(3);
+const licensePeriod=z.object({validFrom:z.string().datetime({offset:true}),validUntil:z.string().datetime({offset:true})})
+ .refine(v=>Date.parse(v.validUntil)>Date.parse(v.validFrom)&&Date.parse(v.validUntil)>Date.now(),
+  "Informe um período válido com vencimento futuro.");
 const licenseDraftSchema=z.object({variantId:uuid,mime:z.enum(["application/pdf","image/png","image/jpeg"]),channels,audiences}).and(licensePeriod);
 /** Reject oversized raw arrays before Zod 3 traverses every supplied element. */
 const validateLicenseDraftInput=(input:unknown)=>{
@@ -13,9 +16,6 @@ const validateLicenseDraftInput=(input:unknown)=>{
  if(candidate&&Array.isArray(candidate.audiences)&&candidate.audiences.length>3)throw new Error("Informe no máximo 3 públicos.");
  return licenseDraftSchema.parse(input);
 };
-const licensePeriod=z.object({validFrom:z.string().datetime({offset:true}),validUntil:z.string().datetime({offset:true})})
- .refine(v=>Date.parse(v.validUntil)>Date.parse(v.validFrom)&&Date.parse(v.validUntil)>Date.now(),
-  "Informe um período válido com vencimento futuro.");
 const bucket="rubi-creative-license-evidence";
 
 export const listRubiCreativeLicensesAdmin=createServerFn({method:"GET"})
