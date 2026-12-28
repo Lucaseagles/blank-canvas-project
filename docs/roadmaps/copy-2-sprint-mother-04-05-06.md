@@ -1,0 +1,97 @@
+# Copy 2/9 — Sprint Mãe de fechamento dos Pilares 04, 05 e 06
+
+**Objetivo:** concluir a Copy 2/9 com evidências verificáveis, sem duplicar rotas, componentes, migrations, tabelas, RPCs ou fluxos existentes. Esta PR é o índice/orquestrador da sprint; implementação funcional permanece nas PRs filhas.
+
+**Baseline inicial:** `main` em `09e4c6f5a2d10db81f1c5145ba282834fd02cb87` (28/12/2026). Toda PR filha deve ser sincronizada/rebaseada sobre a main vigente antes da rodada final de revisão e executar novamente os gates no HEAD exato.
+
+## Regras de execução
+
+1. Desenvolver várias PRs filhas em sequência ou paralelo quando não houver dependência de arquivos/contratos.
+2. Manter PRs filhas em Draft durante desenvolvimento. A revisão da Michele será coordenada por esta Sprint Mãe, com relatório consolidado e links de todas as filhas.
+3. A aprovação da Sprint Mãe não substitui a aprovação formal exigida em cada PR pelo GitHub. Cada filha precisa receber os reviews/checks requeridos; nenhuma proteção será contornada.
+4. Não integrar código antigo só porque seus checks históricos passaram. Rebase/sincronização, revisão de diff e novos checks no mesmo SHA são obrigatórios.
+5. Não fazer alterações ou migrations em produção. Testes de banco somente em Supabase local descartável ou ambiente explicitamente autorizado.
+6. Não enfraquecer testes, ocultar falhas, inventar evidências ou usar `continue-on-error` para transformar falha em sucesso.
+7. Integrar em ordem de dependência, verificando o SHA da main e os workflows pós-merge após cada merge autorizado.
+8. Reaproveitar PRs existentes quando o diff for compatível; fechar/substituir apenas depois de comprovar que não há trabalho exclusivo a perder.
+
+## Escopo e critérios de aceite
+
+### Pilar 04 — Vídeos e Stories
+- Feed/listagem e reprodução responsiva em mobile e desktop.
+- Stories, validade/expiração e visibilidade correta por status de aprovação.
+- Links externos seguros; navegação para produto associado sem simular checkout concluído.
+- Upload/submissão e moderação por perfis autorizados; limites de acesso e armazenamento.
+- Privacidade, RLS, integridade de proprietário e ausência de conteúdo não aprovado.
+- Estados vazios, falhas, acessibilidade, controles de reprodução e ausência de animações/overlaps indevidos.
+
+### Pilar 05 — Produtos e Ofertas
+- Separação explícita entre RUBI Store e Achadinhos/fontes externas.
+- Contratos corretos de `hub_products` e `products`; não confundir aquisição com venda.
+- Cards, busca, detalhes, preço, disponibilidade, cupons e origem sem dados fictícios.
+- Alertas de preço idempotentes: criar, duplicar, editar, pausar, retomar, excluir e persistir após reload.
+- Pré-checkout e limites Kairos: RUBI registra intenção e retorno; redirecionamento não comprova pagamento.
+- Segurança de RPCs, permissões, autenticação e tratamento de concorrência.
+
+### Pilar 06 — Favoritos e Histórico
+- Adicionar/remover favoritos e persistência após reload.
+- Histórico persistente, ordenação e remoção/ocultação coerentes.
+- Isolamento por consumidor, inclusive troca de conta A→B→A e respostas assíncronas atrasadas.
+- Eventos e consultas compatíveis com o contrato de dados existente.
+- RLS, grants, privacidade, estados vazios/erro e responsividade.
+
+### Integridade transversal
+- Nenhuma duplicação de rota, componente, migration, tabela, função ou evento.
+- Nenhuma mudança em produção; sem ledger, comissão ou payout novos.
+- Preservar o modelo de três portas e a prioridade do consumidor final.
+- Identidade visual RUBI: azul, preto/navy, azul-claro, prata e dourado; sem rosa, texto vertical, sobreposição ou loop de animação.
+
+## PRs filhas e inventário inicial
+
+Os itens abaixo são candidatos encontrados no inventário em 28/12/2026. **Nenhum está automaticamente aprovado para merge**; cada diff será classificado como reaproveitar, portar, dividir, supersedido ou fora do escopo.
+
+| PR | Assunto | Estado inicial / ação |
+|---|---|---|
+| [#512](https://github.com/Lucaseagles/blank-canvas-project/pull/512) | Ciclo E2E de alerta de preço | Baseia-se em branch antiga; portar testes/ajustes úteis para branch filha baseada na main atual; não mergear diretamente. |
+| [#516](https://github.com/Lucaseagles/blank-canvas-project/pull/516) | Social Proof respeita opt-out agregado | Draft antigo; auditar contrato, migration, ACL e semântica de eventos; portar somente após confirmar schema atual. |
+| [#517](https://github.com/Lucaseagles/blank-canvas-project/pull/517) | Revogar execução anon do RPC de checkout-intent | Draft antigo; confirmar assinatura e grants atuais; replay local e smoke ACL antes de portar. |
+| [#511](https://github.com/Lucaseagles/blank-canvas-project/pull/511) | Retomar conversa de suporte após reload | Candidato transversal; confirmar aderência ao escopo e compatibilidade atual; revalidar autenticação/troca de conta. |
+| [#518](https://github.com/Lucaseagles/blank-canvas-project/pull/518) | Login existente retorna ao Feed | Draft e branch antiga; avaliar como dependência de jornada, sem misturar se fora dos Pilares 04–06. |
+| [#519](https://github.com/Lucaseagles/blank-canvas-project/pull/519) | Identidade da Navbar/descoberta | Draft e branch antiga; avaliar dependência compartilhada e evitar ampliar escopo sem necessidade. |
+| [#521](https://github.com/Lucaseagles/blank-canvas-project/pull/521) | Browser QA Pilares 01–03 | QA de outra copy; checks anteriores incluem falha; não integrar na Copy 2 sem justificativa. |
+| [#527](https://github.com/Lucaseagles/blank-canvas-project/pull/527) | Reexecução Four Profiles E2E | QA-only; não integrar como funcionalidade. Usar apenas como evidência se SHA/base e escopo forem pertinentes. |
+| [#503](https://github.com/Lucaseagles/blank-canvas-project/pull/503) | Sprint anterior de fechamento 100% | Documento/orquestração anterior; consolidar referências úteis sem duplicar plano ou reabrir escopo já concluído. |
+
+## Organização pretendida das filhas
+
+- **F04 — Vídeos/Stories:** lacunas funcionais, moderação, storage/RLS e QA do Pilar 04.
+- **F05 — Produtos/Ofertas:** contratos do catálogo, detalhes, alertas e pré-checkout do Pilar 05.
+- **F06 — Favoritos/Histórico:** persistência, isolamento entre contas, eventos e UX do Pilar 06.
+- **FSEC — Segurança transversal:** somente correções comprovadas de ACL/RLS/privacidade compartilhadas, agrupadas sem duplicar migrations.
+- **FQA — Homologação integrada:** testes E2E, mobile/desktop, acessibilidade e relatório de evidências. Não deve copiar código de produto.
+
+As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependências; não criar PR vazia ou duplicada apenas para preencher a lista.
+
+## Gates obrigatórios por PR filha
+
+- Sprint 33 QA.
+- Hub V1 Integration QA.
+- RUBI Local Authenticated E2E — Four Profiles.
+- Browser QA público/guest quando a superfície pública ou navegação for alterada.
+- Smokes específicos de RLS/grants/migrations quando aplicável, em banco descartável.
+- Revisão de diff e review formal requerido.
+- Evidência no mesmo SHA: nome do workflow, run, conclusão e artefatos sanitizados.
+
+## Quadro de conclusão
+
+| Pilar | Estado inicial desta sprint | Evidência para fechar |
+|---|---|---|
+| 04 — Vídeos/Stories | A verificar | Matriz funcional + E2E + segurança + visual mobile/desktop |
+| 05 — Produtos/Ofertas | Parcial / a verificar | Catálogo, detalhes, alertas, pré-checkout e limites Kairos testados |
+| 06 — Favoritos/Histórico | Parcial / a verificar | Persistência, privacidade, troca de conta e E2E comprovados |
+
+**Regra de saída da Copy 2/9:** os três pilares devem estar fechados com evidências, PRs integradas na main, workflows pós-merge verdes e pendências explicitamente resolvidas. Só então recomendar iniciar a Copy 3/9. Não atualizar percentuais sem nova auditoria.
+
+## Log de execução
+
+- 28/12/2026 — Sprint Mãe criada a partir da main baseline acima. Inventário inicial das PRs candidatas registrado; nenhuma PR filha foi aprovada ou integrada por presunção.
