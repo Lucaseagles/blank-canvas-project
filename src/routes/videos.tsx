@@ -215,26 +215,33 @@ function VideoFeedPage() {
     }
     if (savingVideoId) return;
     setSavingVideoId(videoId);
+    const generation = savedStateGeneration.current;
     const db = supabase as any;
     const alreadySaved = savedVideoIds.has(videoId);
-    const result = alreadySaved
-      ? await db.from("rubi_saved_videos").delete().eq("user_id", userId).eq("video_id", videoId)
-      : await db.from("rubi_saved_videos").insert({ user_id: userId, video_id: videoId });
-    if (result.error) {
-      const unavailable = /rubi_saved_videos|schema cache|does not exist/i.test(result.error.message ?? "");
-      toast.error(unavailable
-        ? "A biblioteca de vídeos salvos ainda não está disponível neste ambiente."
-        : "Não foi possível atualizar seus vídeos salvos.");
-    } else {
-      setSavedVideoIds((current) => {
-        const next = new Set(current);
-        if (alreadySaved) next.delete(videoId);
-        else next.add(videoId);
-        return next;
-      });
-      toast.success(alreadySaved ? "Vídeo removido dos salvos." : "Vídeo guardado na sua biblioteca.");
+    try {
+      const result = alreadySaved
+        ? await db.from("rubi_saved_videos").delete().eq("user_id", userId).eq("video_id", videoId)
+        : await db.from("rubi_saved_videos").insert({ user_id: userId, video_id: videoId });
+      if (generation !== savedStateGeneration.current) return;
+      if (result.error) {
+        const unavailable = /rubi_saved_videos|schema cache|does not exist/i.test(result.error.message ?? "");
+        toast.error(unavailable
+          ? "A biblioteca de vídeos salvos ainda não está disponível neste ambiente."
+          : "Não foi possível atualizar seus vídeos salvos.");
+      } else {
+        setSavedVideoIds((current) => {
+          const next = new Set(current);
+          if (alreadySaved) next.delete(videoId);
+          else next.add(videoId);
+          return next;
+        });
+        toast.success(alreadySaved ? "Vídeo removido dos salvos." : "Vídeo guardado na sua biblioteca.");
+      }
+    } catch {
+      if (generation === savedStateGeneration.current) toast.error("Não foi possível atualizar seus vídeos salvos.");
+    } finally {
+      if (generation === savedStateGeneration.current) setSavingVideoId(null);
     }
-    setSavingVideoId(null);
   };
 
   const handleShare = async (video: any) => {
