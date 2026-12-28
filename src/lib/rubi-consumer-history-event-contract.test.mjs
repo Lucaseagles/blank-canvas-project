@@ -158,3 +158,69 @@ test("ContinueBrowsing discards delayed history reads after the authenticated id
   assert.match(source, /if \(!error && await isCurrentHistoryUser\(userId\)\)/);
   assert.match(source, /never refresh a stale[\s\S]*?query after an account switch/);
 });
+
+
+test("RUBI Store favorite removal verifies the row was deleted under the authenticated owner", () => {
+  const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
+  const toggle = engagement.slice(engagement.indexOf("export const toggleHubFavorite"), engagement.indexOf("export const removeHubFavorite"));
+  assert.match(toggle, /\.delete\(\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(toggle, /if \(!deleted\) throw new Error\("Favorite not found or access denied\."\)/);
+});
+
+test("RUBI Store favorites can be removed directly from the consumer favorites list", () => {
+  const favorites = readFileSync(new URL("../routes/favorites.tsx", import.meta.url), "utf8");
+  const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
+  assert.match(favorites, /removeHubFavorite/);
+  assert.doesNotMatch(favorites, /toggleHubFavorite/);
+  assert.match(favorites, /removeHubFavoriteFn\(\{ data: \{ hubProductId \} \}\)/);
+  assert.match(favorites, /Remover dos favoritos/);
+  assert.match(favorites, /const refreshResult = await refetch\(\)/);
+  assert.match(favorites, /refreshResult\.isError/);
+  assert.match(favorites, /Favorito removido, mas não foi possível atualizar a lista/);
+  assert.match(favorites, /Não foi possível remover este favorito/);
+  assert.match(favorites, /disabled=\{removingHubId !== null\}/);
+  assert.match(favorites, /aria-busy=\{removingHubId === product\.id\}/);
+  assert.match(favorites, /removeError && <p role="alert"/);
+  const remove = engagement.slice(engagement.indexOf("export const removeHubFavorite"), engagement.indexOf("export const getFavorites"));
+  assert.match(remove, /requireSupabaseAuth/);
+  assert.match(remove, /\.eq\("user_id", userId\)/);
+  assert.match(remove, /\.eq\("hub_product_id", hubProductId\)/);
+  assert.match(remove, /\.delete\(\)[\s\S]*?\.select\("id"\)[\s\S]*?\.maybeSingle\(\)/);
+  assert.match(remove, /if \(!deleted\) throw new Error\("Favorite not found or access denied\."\)/);
+});
+
+test("featured offers use the existing products catalog media and discount columns", () => {
+  const source = readFileSync(new URL("../routes/offers.lazy.tsx", import.meta.url), "utf8");
+  assert.match(source, /discount, images, marketplace_id/);
+  assert.match(source, /p\.images\?\.\[0\]/);
+  assert.match(source, /p\.marketplaces\?\.name/);
+  assert.doesNotMatch(source, /discount_percentage|image_url/);
+});
+
+test("Marketplace favorites remain readable when the connected schema lacks RUBI Store favorite columns", () => {
+  const engagement = readFileSync(new URL("./engagement.functions.ts", import.meta.url), "utf8");
+  const favorites = engagement.slice(engagement.indexOf("export const getFavorites"));
+  assert.match(favorites, /isMissingHubProductFavoriteColumn/);
+  assert.match(favorites, /select\("product_id,products\(\*, marketplaces\(name\)\)"\)/);
+  assert.match(favorites, /Older connected schemas can still serve Marketplace favorites/);
+  assert.match(favorites, /\.eq\("user_id", userId\)/);
+  assert.match(favorites, /if \(favoritesResult\.error\) throw favoritesResult\.error/);
+});
+
+test("featured offers do not expose raw database error messages to consumers", () => {
+  const source = readFileSync(new URL("../routes/offers.lazy.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /error instanceof Error \? error\.message/);
+  assert.match(source, /Tente novamente em instantes/);
+});
+
+test("personal history and RUBI Store favorites keep their existing scoped migrations", () => {
+  const analyticsMigration = readFileSync(new URL("../../supabase/migrations/20261126020000_rubi_analytics_events_owner_scoped_read_and_least_privilege.sql", import.meta.url), "utf8");
+  const favoritesMigration = readFileSync(new URL("../../supabase/migrations/20261221131500_rubi_hub_favorites_support.sql", import.meta.url), "utf8");
+  const savedVideosMigration = readFileSync(new URL("../../supabase/migrations/20261221140000_rubi_consumer_saved_videos.sql", import.meta.url), "utf8");
+  assert.match(analyticsMigration, /CREATE POLICY "Users can view their own events"[\s\S]*?USING \(auth\.uid\(\) = user_id\)/);
+  assert.match(analyticsMigration, /GRANT SELECT, INSERT ON TABLE public\.analytics_events TO authenticated/);
+  assert.match(favoritesMigration, /ADD COLUMN IF NOT EXISTS hub_product_id uuid/);
+  assert.match(favoritesMigration, /favorites_exactly_one_catalog_target/);
+  assert.match(savedVideosMigration, /CREATE TABLE IF NOT EXISTS public\.rubi_saved_videos/);
+  assert.match(savedVideosMigration, /user_id = \(SELECT auth\.uid\(\)\)/);
+});

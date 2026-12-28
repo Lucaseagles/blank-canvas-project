@@ -231,7 +231,7 @@ jobs:
         run: node --test src/lib/rubi-supplier-csv-atomic-audit.test.mjs
       - name: RUBI video and bridge-video atomic audit regression
         run: node --test src/lib/rubi-video-atomic-audit.test.mjs
-      - name: RUBI video playback resolver, fullscreen and Story controls regression
+      - name: RUBI video playback resolver regression
         run: node --test src/lib/rubi-video-playback.test.mjs
       - name: RUBI unified video feed regression
         run: npm run test:rubi-unified-video-feed
@@ -340,6 +340,8 @@ jobs:
         run: node --test src/lib/rubi-admin-audit-catalog.test.mjs
       - name: Sprint 365 per-user engagement RLS hardening regression
         run: node --test src/lib/rubi-user-data-rls-hardening.test.mjs
+      - name: RUBI consumer history, favorites and offers contracts
+        run: node --test src/lib/rubi-consumer-history-event-contract.test.mjs
 
       - name: TypeScript
         run: npx tsc --noEmit
