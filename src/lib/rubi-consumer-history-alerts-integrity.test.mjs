@@ -12,6 +12,17 @@ test("history does not turn authentication failures into a successful empty resu
   assert.match(history, /sessionError/);
 });
 
+
+test("history remains usable when the connected schema lacks the optional hub hide column", () => {
+  const history = read("../routes/history.tsx");
+  assert.match(history, /function isMissingHistoryHubProductColumn/);
+  assert.match(history, /candidate\.code === "42703"/);
+  assert.match(history, /candidate\.code === "PGRST204"/);
+  assert.match(history, /isMissingHistoryHubProductColumn\(hiddenResult\.error\)/);
+  assert.match(history, /hiddenResult = await readHidden\(false\)/);
+  assert.match(history, /select\(includeHubProduct \? 'product_id,hub_product_id,video_id' : 'product_id,video_id'\)/);
+});
+
 test("history propagates product and video lookup errors instead of silently dropping records", () => {
   const history = read("../routes/history.tsx");
   assert.match(history, /error: productsError[\s\S]*if \(productsError\) throw productsError/);
