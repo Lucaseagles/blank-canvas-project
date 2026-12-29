@@ -128,8 +128,11 @@ for (const viewport of viewports) {
       await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
 
-      const menuTrigger = page.getByRole("button", { name: "Abrir menu de navegação" });
+      const menuTrigger = page.locator('button[aria-label="Abrir menu de navegação"]');
+      await expect(menuTrigger).toBeVisible();
       await menuTrigger.click();
+      // Radix marks the page behind its modal dialog aria-hidden; use the DOM locator
+      // to keep verifying the trigger's expanded state while the dialog is open.
       await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
       const navigationMenu = page.getByRole("dialog", { name: "Navegação" });
       await expect(navigationMenu).toBeVisible();
@@ -212,7 +215,9 @@ for (const viewport of viewports) {
       await page.getByRole("button", { name: /Filtros/ }).click();
       const dialog = page.getByRole("dialog", { name: "Filtros avançados" });
       await expect(dialog).toBeVisible();
-      await dialog.getByLabel("Categoria QA").check();
+      const categoryCheckbox = dialog.getByLabel("Categoria QA");
+      await dialog.getByText("Categoria QA", { exact: true }).click();
+      await expect(categoryCheckbox).toBeChecked();
       await dialog.getByRole("button", { name: /Aplicar/ }).click();
       await expect(dialog).toHaveCount(0);
       await expect.poll(() => productResultRequests.length).toBeGreaterThan(1);
