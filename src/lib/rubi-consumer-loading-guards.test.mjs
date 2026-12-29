@@ -95,3 +95,20 @@ test("Deals page bounds the public offers query", () => {
   assert.match(deals, /As ofertas do catálogo demoraram para responder/);
   assert.match(deals, /aria-label="Carregando ofertas do catálogo"/);
 });
+
+test("Categories directory, coupon wallet and bridge videos have bounded requests", () => {
+  const categories = read("../categories/CategoriesPage.tsx");
+  const coupons = read("../routes/my-coupons.tsx");
+  const bridgeVideos = read("../routes/bridge-videos.tsx");
+  const onboarding = read("../routes/onboarding.tsx");
+  assert.match(categories, /withConsumerRequestTimeout\(getMainCategories\(\)/);
+  assert.match(categories, /aria-label="Carregando categorias"/);
+  assert.match(coupons, /withConsumerRequestTimeout\(/);
+  assert.match(coupons, /Seus cupons demoraram para responder/);
+  assert.match(coupons, /aria-label="Carregando seus cupons"/);
+  assert.match(bridgeVideos, /withConsumerRequestTimeout\(\(async/);
+  assert.match(bridgeVideos, /Os vídeos ponte demoraram para responder/);
+  assert.match(bridgeVideos, /aria-label="Carregando vídeos ponte"/);
+  assert.match(onboarding, /withConsumerRequestTimeout\(supabase\.auth\.getUser\(\)/);
+  assert.match(onboarding, /withConsumerRequestTimeout\(supabase\.auth\.getSession\(\)/);
+});
