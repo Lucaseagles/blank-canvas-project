@@ -63,7 +63,7 @@ test("Achadinhos pull-request gate is focused while full browser coverage remain
  const workflow=paths("../../.github/workflows/rubi-browser-qa.yml");
  const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
  assert.match(workflow,/RUBI_QA_SCOPE:.*achadinhos/);
- assert.match(workflow,/scripts/rubi-consumer-loading.e2e.spec.mjs --grep "Consumer loading guards"/);
+ assert.ok(workflow.includes('scripts/rubi-consumer-loading.e2e.spec.mjs --grep "Consumer loading guards"'));
  assert.match(workflow,/RUBI_QA_SCOPE:.*consumer_loading/);
  assert.match(workflow,/else[\s\S]*test --config=rubi-playwright\.config\.mjs/);
  assert.match(evidence,/const prefixes=/);
