@@ -12,11 +12,12 @@ for (const viewport of viewports) {
     test("Video feed loading termina em conteúdo, vazio ou erro recuperável", async ({ page }) => {
       // The public video query is GET-only. Block analytics RPCs so playback
       // telemetry cannot write to the connected project during browser QA.
-      await page.route("**/rest/v1/rpc/**", (route) => route.fulfill({
-        status: 200,
-        headers: { "content-type": "application/json" },
-        body: "null",
-      }));
+      await page.route("**/rest/v1/**", (route) => {
+        if (["POST", "PATCH", "PUT", "DELETE"].includes(route.request().method())) {
+          return route.fulfill({ status: 200, headers: { "content-type": "application/json" }, body: "[]" });
+        }
+        return route.continue();
+      });
 
       await page.goto("/videos", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("status", { name: "Carregando vídeos" })).toHaveCount(0, { timeout: 16_000 });
