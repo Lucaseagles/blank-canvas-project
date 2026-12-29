@@ -15,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
+import { RubiAdminAuditHistory } from '@/components/admin/RubiAdminAuditHistory';
 
 export const Route = createFileRoute('/admin/bridge-videos')({ component: AdminBridgeVideosPage });
 
@@ -80,6 +81,7 @@ function AdminBridgeVideosPage() {
     mutationFn: async (id: string) => deleteFn({ data: { id } }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin-bridge-videos'] });
+      await queryClient.invalidateQueries({ queryKey: ['rubi-admin-audit-history'] });
       toast.success('Vídeo ponte excluído.');
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Não foi possível excluir o vídeo.'),
@@ -139,6 +141,7 @@ function AdminBridgeVideosPage() {
         },
       });
       await queryClient.invalidateQueries({ queryKey: ['admin-bridge-videos'] });
+      await queryClient.invalidateQueries({ queryKey: ['rubi-admin-audit-history'] });
       setOpen(false);
       setForm(emptyForm);
       toast.success(form.id ? 'Vídeo ponte atualizado.' : 'Vídeo ponte criado.');
@@ -308,10 +311,10 @@ function AdminBridgeVideosPage() {
                 <div>
                   <Label className="font-bold">Link externo *</Label>
                   <Input type="url" value={form.link} onChange={(e) => setForm((current) => ({ ...current, link: e.target.value }))} placeholder="https://..." className="mt-2 h-11 rounded-xl" />
-                  <p className="mt-1.5 text-xs text-muted-foreground">O servidor valida se é uma URL válida antes de gravar.</p>
+                  <p className="mt-1.5 text-xs text-muted-foreground">O servidor valida a URL antes de gravar. Este campo é um destino externo: ao abrir, o consumidor é redirecionado para a plataforma; não é um player incorporado no RUBI.</p>
                 </div>
                 <div>
-                  <Label className="font-bold">Thumbnail</Label>
+                  <Label className="font-bold">Thumbnail</Label><p className="text-xs text-muted-foreground">Imagem de capa para a prévia. Não representa reprodução incorporada do vídeo.</p>
                   <Input type="url" value={form.thumbnail} onChange={(e) => setForm((current) => ({ ...current, thumbnail: e.target.value }))} placeholder="https://..." className="mt-2 h-11 rounded-xl" />
                 </div>
                 {hasThumbnail && <div className="overflow-hidden rounded-2xl border border-border/60 bg-muted/30"><img src={form.thumbnail} alt="Prévia da thumbnail" className="aspect-video w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} /></div>}
@@ -330,6 +333,7 @@ function AdminBridgeVideosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <RubiAdminAuditHistory entityTypes={["bridge_video"]} title="Histórico de vídeos ponte" description="Criação, edição, ativação e exclusão de links externos auditados." />
     </div>
   );
 }
