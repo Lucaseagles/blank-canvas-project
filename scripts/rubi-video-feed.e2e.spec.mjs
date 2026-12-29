@@ -27,3 +27,25 @@ for (const viewport of viewports) {
     });
   });
 }
+
+test("Video feed loading also reveals sections mounted after route effects", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
+  await page.evaluate(() => {
+    const lateSection = document.createElement("section");
+    lateSection.id = "qa-late-reveal-section";
+    lateSection.className = "reveal-on-scroll";
+    lateSection.textContent = "Conteúdo dinâmico visível";
+    Object.assign(lateSection.style, {
+      position: "fixed",
+      top: "40px",
+      left: "16px",
+      zIndex: "9999",
+      padding: "16px",
+      background: "white",
+      color: "black",
+    });
+    document.body.append(lateSection);
+  });
+  await expect(page.getByText("Conteúdo dinâmico visível")).toBeVisible({ timeout: 5_000 });
+});
