@@ -1,5 +1,8 @@
 name: RUBI Administrative Security — PostgreSQL 17.6
 on:
+  push:
+    branches:
+      - fix/security-revoke-browser-maintenance-grants-20261229
   pull_request:
     paths:
       - "supabase/migrations/20261229123000_revoke_unsafe_browser_table_privileges.sql"
