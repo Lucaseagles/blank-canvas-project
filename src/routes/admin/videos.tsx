@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RubiPartnerCreatorReviewQueue } from "@/components/partner/RubiPartnerCreatorReviewQueue";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 
 export const Route = createFileRoute("/admin/videos")({
   component: AdminVideosPage,
@@ -31,6 +32,7 @@ function AdminVideosContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVideo, setEditingVideo] = useState<any>(null);
+  const [previewVideo, setPreviewVideo] = useState<any>(null);
   const [selectedProductRefs, setSelectedProductRefs] = useState<Array<{ source_kind: "marketplace_product"; product_id: string } | { source_kind: "hub_product"; hub_product_id: string }>>([]);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [productSearchTerm, setProductSearchTerm] = useState("");
@@ -79,6 +81,7 @@ function AdminVideosContent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
       toast.success("Video status updated");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível alterar o status do vídeo."),
@@ -92,8 +95,9 @@ function AdminVideosContent() {
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
       if (result.storageCleanupPending) toast.warning("Vídeo excluído; o arquivo ficou pendente de limpeza no Storage.");
-      else toast.success("Video deleted");
+      else toast.success("Vídeo excluído.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível excluir o vídeo."),
   });
@@ -149,6 +153,7 @@ function AdminVideosContent() {
       setSelectedProductRefs([]);
       setSelectedVideoFile(null);
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
     } catch (error) {
       if (uploadedPath) {
         try {
@@ -195,14 +200,14 @@ function AdminVideosContent() {
           </div>
           
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <Button type="button" onClick={() => { setEditingVideo(null); setSelectedVideoFile(null); setIsDialogOpen(true); }} className="h-12 px-8 font-black uppercase tracking-tighter italic gap-2 rounded-2xl shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all"><Plus className="w-4 h-4" />New Video</Button>
+            <Button type="button" onClick={() => { setEditingVideo(null); setSelectedVideoFile(null); setIsDialogOpen(true); }} className="h-12 px-8 font-black uppercase tracking-tighter italic gap-2 rounded-2xl shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all"><Plus className="w-4 h-4" />Novo vídeo</Button>
           <Button asChild type="button" variant="outline" className="h-12 px-5 rounded-2xl">
-            <a href="/admin/videos/new">New Bridge Video</a>
+            <a href="/admin/videos/new">Novo vídeo ponte</a>
           </Button>
             <DialogContent className="bg-glass-fallback border-glass-border backdrop-blur-2xl text-foreground max-w-md rounded-[2.5rem] shadow-2xl">
               <DialogHeader>
                 <DialogTitle className="text-2xl font-black tracking-tighter">
-                  {editingVideo ? "EDIT VIDEO" : "ADD NEW VIDEO"}
+                  {editingVideo ? "EDITAR VÍDEO" : "ADICIONAR VÍDEO"}
                 </DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSave} className="space-y-6 pt-4">
@@ -373,7 +378,7 @@ function AdminVideosContent() {
                     </div>
                   </TableCell>
                   <TableCell className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider">
-                    {video.categories?.name || 'Uncategorized'}
+                    {video.categories?.name || 'Sem categoria'}
                   </TableCell>
                   <TableCell className="font-bold tabular-nums">
                     {video.video_products?.length || 0} Products
@@ -477,7 +482,7 @@ function AdminVideosContent() {
               {video.scheduled_for && new Date(video.scheduled_for) > new Date() && (
                 <div className="p-2 rounded-lg bg-primary/5 border border-primary/10 text-[9px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                  Scheduled: {new Date(video.scheduled_for).toLocaleString()}
+                  Agendado: {new Date(video.scheduled_for).toLocaleString("pt-BR")}
                 </div>
               )}
               
@@ -488,10 +493,13 @@ function AdminVideosContent() {
                   </Button>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Button size="icon" variant="ghost" aria-label="Pré-visualizar vídeo" className="h-9 w-9 bg-white/5 border border-white/5" onClick={() => setPreviewVideo(video)}>
+                    <Eye className="w-4 h-4" />
+                  </Button>
                   <Button size="icon" variant="ghost" className="h-9 w-9 bg-white/5 border border-white/5" onClick={() => { setEditingVideo(video); setIsDialogOpen(true); }}>
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-destructive/10 text-destructive border border-destructive/10" onClick={() => { if (confirm("Delete?")) deleteMutation.mutate(video.id); }}>
+                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-destructive/10 text-destructive border border-destructive/10" onClick={() => { if (confirm("Excluir este vídeo?")) deleteMutation.mutate(video.id); }}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
@@ -499,7 +507,15 @@ function AdminVideosContent() {
             </div>
           )) : <div className="p-8 text-center text-sm text-muted-foreground">{searchTerm ? "Nenhum vídeo corresponde à busca." : "Nenhum vídeo cadastrado ainda."}</div>}
         </div>
+        <RubiAdminAuditHistory entityTypes={["video"]} title="Histórico de vídeos" description="Criação, edição, publicação, agendamento, arquivamento e exclusão auditados." />
       </div>
+      <Dialog open={!!previewVideo} onOpenChange={(open) => { if (!open) setPreviewVideo(null); }}>
+        <DialogContent className="max-w-3xl rounded-3xl border-glass-border bg-card/95 backdrop-blur-xl">
+          <DialogHeader><DialogTitle>Prévia do vídeo</DialogTitle></DialogHeader>
+          {previewVideo?.playback_url ? <video key={previewVideo.id} controls playsInline preload="metadata" className="max-h-[65vh] w-full rounded-2xl bg-black" src={previewVideo.playback_url} poster={previewVideo.thumbnail_url || undefined}>Seu navegador não suporta vídeo.</video> : previewVideo?.external_link ? <div className="rounded-2xl border border-primary/15 bg-primary/[0.035] p-6 text-center"><p className="font-bold">Destino externo</p><p className="mt-1 text-sm text-muted-foreground">Este endereço abre a plataforma de origem; não é uma incorporação de player dentro do RUBI.</p><a href={previewVideo.external_link} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex font-bold text-primary underline">Abrir vídeo na plataforma</a></div> : <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Prévia temporária indisponível para este registro.</div>}
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold">{previewVideo?.title}</p><p className="text-xs text-muted-foreground">{previewVideo?.status} · {previewVideo?.scheduled_for ? new Date(previewVideo.scheduled_for).toLocaleString("pt-BR") : "Sem agendamento"}</p></div><Badge variant="outline">{previewVideo?.video_products?.length || 0} vínculos de produto</Badge></div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
