@@ -48,6 +48,7 @@ for (const viewport of viewports) {
         body: JSON.stringify({ status: 400, error: "invalid_grant", msg: "Invalid login credentials" }),
       }));
       await page.goto("/auth?audience=consumer", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       await expect(page.getByText("Entre na sua conta RUBI", { exact: true })).toBeVisible();
       await page.getByPlaceholder("voce@email.com").fill("qa-consumer@example.invalid");
       await page.getByPlaceholder("••••••••").fill("invalid-qa-password");
