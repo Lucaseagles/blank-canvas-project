@@ -25,7 +25,11 @@ function AlgorithmControlPage() {
   const auditQuery = useQuery({ queryKey: ["admin-algorithm-control-audit"], queryFn: () => getAudit({ data: { page: 0, pageSize: 8 } }) });
   const mutation = useMutation({
     mutationFn: (input: { source: string; id: string; patch: Record<string, unknown>; expected: Record<string, unknown> }) => update({ data: input }),
-    onSuccess: () => {
+    onSuccess: (_result, variables) => {
+      if (variables.source === "feed_mix_config") {
+        const changedKey = Object.keys(variables.patch)[0];
+        if (changedKey) setMixDrafts((current) => { const next = { ...current }; delete next[changedKey]; return next; });
+      }
       qc.invalidateQueries({ queryKey: ["admin-algorithm-control"] });
       qc.invalidateQueries({ queryKey: ["admin-settings"] });
       qc.invalidateQueries({ queryKey: ["admin-algorithm-control-audit"] });
@@ -34,21 +38,26 @@ function AlgorithmControlPage() {
     onError: (error) => toast.error(error.message),
   });
 
+  const [mixDrafts, setMixDrafts] = useState<Record<string, string>>({});
   const sources = (query.data ?? []) as SettingSource[];
   const weights = sources.find((source) => source.key === "personalization_weights");
   const feedMix = sources.find((source) => source.key === "feed_mix_config");
   const weightRows = weights?.rows ?? [];
   const mixRow = feedMix?.rows?.[0];
 
-  const mixValues = MIX_KEYS.map((key) => Number(mixRow?.[key] ?? 0));
+  const persistedMixValues = MIX_KEYS.map((key) => Number(mixRow?.[key] ?? 0));
+  const persistedMixIsBalanced = persistedMixValues.every((value) => Number.isFinite(value) && value >= 0 && value <= 100)
+    && Math.abs(persistedMixValues.reduce((sum, value) => sum + value, 0) - 100) < 0.001;
+  const mixValues = MIX_KEYS.map((key) => Number(mixDrafts[key] ?? mixRow?.[key] ?? 0));
   const mixTotal = mixValues.reduce((sum, value) => sum + value, 0);
   const validMixValues = mixValues.every((value) => Number.isFinite(value) && value >= 0 && value <= 100);
   const mixIsBalanced = validMixValues && Math.abs(mixTotal - 100) < 0.001;
+  const hasUnsavedMix = Object.keys(mixDrafts).length > 0;
   const maxWeight = Math.max(...weightRows.map((row) => Math.abs(Number(row["weight"] ?? 0))), 0);
   const availableSources = sources.filter((source) => source.available).length;
   const unavailableSources = sources.length - availableSources;
   const weightsReady = Boolean(weights?.available && weightRows.length > 0);
-  const engineReady = mixIsBalanced && weightsReady && unavailableSources === 0;
+  const engineReady = persistedMixIsBalanced && weightsReady && unavailableSources === 0;
   const auditRows = ((auditQuery.data?.rows ?? []) as Array<Record<string, unknown>>).filter((row) => row["entity_type"] === "personalization_weights" || row["entity_type"] === "feed_mix_config");
 
   const updatedAt = query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : null;
@@ -92,7 +101,7 @@ function AlgorithmControlPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard icon={<SlidersHorizontal className="h-4 w-4" />} label="Sinais configurados" value={weightRows.length} detail="Pesos de personalização" />
-              <MetricCard icon={<Gauge className="h-4 w-4" />} label="Mix do feed" value={`${Math.round(mixTotal)}%`} detail={mixIsBalanced ? "Distribuição equilibrada" : "Requer revisão"} />
+              <MetricCard icon={<Gauge className="h-4 w-4" />} label="Prévia da distribuição do Feed" value={`${Math.round(mixTotal)}%`} detail={mixIsBalanced ? "Distribuição equilibrada" : "Requer revisão"} />
               <MetricCard icon={<Sparkles className="h-4 w-4" />} label="Fontes disponíveis" value={availableSources} detail={unavailableSources ? `${unavailableSources} com erro` : "Todas respondendo"} />
               <MetricCard icon={<BrainCircuit className="h-4 w-4" />} label="Estado do motor" value={mixIsBalanced && unavailableSources === 0 ? "Operacional" : "Atenção"} detail="Baseado nas fontes carregadas" />
             </div>
@@ -146,7 +155,7 @@ function AlgorithmControlPage() {
                         </div>
                       </div>
                       <div className="grid gap-3 sm:grid-cols-3">
-                        {MIX_KEYS.map((key) => <MixRow key={key} label={key.replace("_pct", "")} value={Number(mixRow[key] ?? 0)} pending={mutation.isPending} onSave={(value) => mutation.mutate({ source: "feed_mix_config", id: String(mixRow["id"]), patch: { [key]: value }, expected: { [key]: mixRow[key] ?? null } })} />)}
+                        {MIX_KEYS.map((key) => <MixRow key={key} label={key.replace("_pct", "")} value={Number(mixRow[key] ?? 0)} draftValue={mixDrafts[key]} pending={mutation.isPending} onDraftChange={(value) => setMixDrafts((current) => ({ ...current, [key]: value }))} onSave={(value) => mutation.mutate({ source: "feed_mix_config", id: String(mixRow["id"]), patch: { [key]: value }, expected: { [key]: mixRow[key] ?? null } })} />)}
                       </div>
                       <div className={`mt-5 flex gap-3 rounded-2xl border p-4 text-sm ${mixIsBalanced ? "border-emerald-500/20 bg-emerald-500/5" : "border-amber-500/40 bg-amber-500/5"}`}>
                         {mixIsBalanced ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
@@ -209,10 +218,10 @@ function WeightRow({ row, maxWeight, pending, onSave }: { row: Record<string, un
   return <div className="rounded-2xl border bg-background/70 p-4 transition-colors hover:bg-muted/20"><div className="flex flex-col gap-3 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-3"><p className="truncate font-bold">{String(row["signal_key"] ?? row["name"] ?? row["id"])}</p><span className="text-sm font-black tabular-nums">{Number.isFinite(numericValue) ? numericValue : "—"}</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${ratio}%` }} /></div><p className="mt-2 text-[10px] text-muted-foreground">Peso aplicado ao sinal de comportamento.</p></div><Input className="w-full rounded-xl sm:w-28" type="number" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} /><Button size="sm" disabled={pending || !Number.isFinite(numericValue)} onClick={() => onSave(numericValue)} className="gap-2 rounded-xl"><Save className="h-4 w-4" />Salvar</Button></div></div>;
 }
 
-function MixRow({ label, value, pending, onSave }: { label: string; value: number; pending: boolean; onSave: (value: number) => void }) {
-  const [draft, setDraft] = useState(String(value));
-  const valid = Number.isFinite(Number(draft)) && Number(draft) >= 0 && Number(draft) <= 100;
-  return <div className="rounded-2xl border bg-background/70 p-4"><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{label}</p><span className="text-xs font-bold text-muted-foreground">%</span></div><Input className="mt-2 rounded-xl" type="number" min="0" max="100" step="1" value={draft} onChange={(e) => setDraft(e.target.value)} /><Button size="sm" className="mt-3 w-full gap-2 rounded-xl" disabled={pending || !valid} onClick={() => onSave(Number(draft))}><Save className="h-4 w-4" />Salvar</Button></div>;
+function MixRow({ label, value, draftValue, pending, onDraftChange, onSave }: { label: string; value: number; draftValue?: string; pending: boolean; onDraftChange: (value: string) => void; onSave: (value: number) => void }) {
+  const draft = draftValue ?? String(value);
+  const valid = draft.trim() !== "" && Number.isFinite(Number(draft)) && Number(draft) >= 0 && Number(draft) <= 100;
+  return <div className="rounded-2xl border bg-background/70 p-4"><div className="flex items-center justify-between gap-2"><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{label}</p><span className="text-xs font-bold text-muted-foreground">%</span></div><Input className="mt-2 rounded-xl" type="number" min="0" max="100" step="1" value={draft} onChange={(e) => onDraftChange(e.target.value)} /><Button size="sm" className="mt-3 w-full gap-2 rounded-xl" disabled={pending || !valid} onClick={() => onSave(Number(draft))}><Save className="h-4 w-4" />Salvar</Button></div>;
 }
 
 function CheckItem({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
