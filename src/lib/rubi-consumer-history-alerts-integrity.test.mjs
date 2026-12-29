@@ -39,7 +39,7 @@ test("history has a verified server-side fallback for connected analytics permis
   const engagement = read("./engagement.functions.ts");
   assert.match(history, /analyticsError\.code !== "42501"/);
   assert.match(history, /getPersonalHistoryEvents\(\{ data: \{ expectedUserId \} \}\)/);
-  assert.match(engagement, /getPersonalHistoryEvents = createServerFn\(\{ method: "GET" \}\)/);
+  assert.match(engagement, /getPersonalHistoryEvents = createServerFn\(\{ method: "POST" \}\)/);
   assert.match(engagement, /\.middleware\(\[requireSupabaseAuth\]\)/);
   assert.match(engagement, /if \(userId !== expectedUserId\)/);
   assert.match(engagement, /\.from\("analytics_events"\)[\s\S]*?\.eq\("user_id", userId\)/);
