@@ -205,7 +205,7 @@ as $function$
   from candidates c
   cross join normalized_weights nw
   left join public.marketplaces m on m.id = c.marketplace_id
-  order by final_score desc, c.relevance desc, c.review_count desc nulls last
+  order by (c.relevance * nw.rw + least(greatest(coalesce(c.demand_score, 0), 0), 100) / 100.0 * nw.dw + least(greatest(coalesce(c.offer_score, 0), 0), 100) / 100.0 * nw.ow) desc, c.relevance desc, c.review_count desc nulls last
   limit 100;
 $function$;
 
