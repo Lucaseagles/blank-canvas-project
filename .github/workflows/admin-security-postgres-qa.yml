@@ -28,18 +28,24 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
-    env:
-      POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Seed isolated privilege fixture
-        run: docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/admin-security-postgres-seed.sql
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/admin-security-postgres-seed.sql
       - name: Replay the exact proposed migration
-        run: docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261229123000_revoke_unsafe_browser_table_privileges.sql
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261229123000_revoke_unsafe_browser_table_privileges.sql
       - name: Verify existing and future privilege boundaries
+        env:
+          PGPASSWORD: postgres
         run: |
-          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           create table public.future_postgres_table (id integer primary key);
           alter table public.future_postgres_table enable row level security;
           set role supabase_admin;
@@ -47,4 +53,4 @@ jobs:
           alter table public.future_supabase_admin_table enable row level security;
           reset role;
           SQL
-          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < scripts/admin-security-postgres-verify.sql
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/admin-security-postgres-verify.sql
