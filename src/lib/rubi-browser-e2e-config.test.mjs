@@ -5,6 +5,8 @@ import {readFileSync} from "node:fs";
 
 test("Live-browser target must be verified bare HTTPS origin",()=>{
  assert.equal(browserTarget("https://rubi.example.com/"),"https://rubi.example.com");
+ assert.equal(browserTarget("http://127.0.0.1:4173"),"http://127.0.0.1:4173");
+ assert.equal(browserTarget("http://localhost:4173"),"http://localhost:4173");
  for(const invalid of ["http://rubi.example.com/","https://localhost","https://rubi.example.com/admin","https://rubi.example.com:8080"]){
   assert.throws(()=>browserTarget(invalid));
  }
