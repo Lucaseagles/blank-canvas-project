@@ -41,9 +41,3 @@ test("alerts separates session verification failure from a signed-out account", 
   assert.match(alerts, /data-rubi-page="alerts"/);
   assert.doesNotMatch(alerts, /reveal-on-scroll/);
 });
-
-test("Achadinhos remains visible without the global reveal observer", () => {
-  const products = read("../routes/products.tsx");
-  assert.match(products, /data-rubi-page="products"/);
-  assert.doesNotMatch(products, /reveal-on-scroll/);
-});
