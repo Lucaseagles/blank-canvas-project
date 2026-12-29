@@ -353,6 +353,8 @@ jobs:
       - name: RUBI consumer deals transparency and state contracts
         run: node --test src/lib/rubi-deals-trust-contract.test.mjs
 
+      - name: RUBI administrative meta contract tests
+        run: node --test src/lib/admin-consumer-signals.test.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: ESLint
