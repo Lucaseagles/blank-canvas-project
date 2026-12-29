@@ -42,6 +42,7 @@ function AlertsPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "read">("all");
   
   const getAlertsFn = useServerFn(getPriceAlerts);
@@ -59,16 +60,19 @@ function AlertsPage() {
     let authEventSeen = false;
     void withPageTimeout(supabase.auth.getSession(), "Session check timed out").then(({ data, error }) => {
       if (!active || authEventSeen) return;
+      setSessionError(Boolean(error));
       setUserId(error ? null : data.session?.user?.id ?? null);
       setAuthReady(true);
     }).catch(() => {
       if (active && !authEventSeen) {
+        setSessionError(true);
         setUserId(null);
         setAuthReady(true);
       }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       authEventSeen = true;
+      setSessionError(false);
       setUserId(session?.user?.id ?? null);
       setAuthReady(true);
     });
@@ -148,6 +152,19 @@ function AlertsPage() {
 
   if (!authReady) {
     return <div role="status" aria-label="Verificando sua conta" className="container mx-auto px-4 py-32 text-center text-muted-foreground">Verificando sua sessão…</div>;
+  }
+
+  if (sessionError) {
+    return (
+      <main data-rubi-page="alerts" role="alert" className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <div className="rounded-[2rem] border border-destructive/20 bg-gradient-to-br from-card to-destructive/5 p-8 shadow-xl sm:p-12">
+          <BellOff className="mx-auto mb-5 h-12 w-12 text-destructive/70" />
+          <h1 className="text-2xl font-black tracking-tight">Não foi possível verificar sua sessão</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Sua conta não foi alterada. Tente atualizar a página para restabelecer a conexão.</p>
+          <Button type="button" className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Tentar novamente</Button>
+        </div>
+      </main>
+    );
   }
 
   if (!userId) {
