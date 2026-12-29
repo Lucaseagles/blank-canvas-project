@@ -68,3 +68,8 @@ test("Achadinhos pull-request gate is focused while full browser coverage remain
  assert.match(evidence,/RUBI_QA_SCOPE==="achadinhos"/);
  assert.match(evidence,/completeMatrix\.filter\(item=>item\.id\.startsWith\("products_"\)\)/);
 });
+
+test("Playwright discovers the isolated History and Alerts regression suite", () => {
+ const config=paths("../../rubi-playwright.config.mjs");
+ assert.match(config,/testMatch:.*history-alerts/);
+});
