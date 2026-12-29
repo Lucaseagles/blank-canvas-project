@@ -39,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rubi-browser-qa-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  group: rubi-browser-qa-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
