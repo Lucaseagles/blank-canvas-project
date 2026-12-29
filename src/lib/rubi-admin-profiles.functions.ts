@@ -36,6 +36,9 @@ export const changeRubiAdminProfile = createServerFn({ method: "POST" })
     grant: z.boolean(),
   }).parse(input))
   .handler(async ({ data, context }) => {
+    if (data.grant) {
+      throw new Error("Concessão bloqueada até a matriz de capacidades e permissões de cada módulo ser implementada e homologada.");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await (supabaseAdmin as any).rpc("rubi_manage_admin_profile", {
       p_actor: context.userId,
