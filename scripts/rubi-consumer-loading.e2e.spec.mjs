@@ -184,6 +184,7 @@ for (const viewport of viewports) {
       await expect(page.getByRole("status", { name: "Carregando indicação" })).toHaveCount(0, { timeout: 15_000 });
       await expect(page.getByRole("heading", { name: "RUBI · Produto indicado" })).toBeVisible();
       await expect(page.getByRole("heading", { name: /Não foi possível verificar esta indicação|Indicação indisponível/ }).first()).toBeVisible();
+      await expect(page.getByText("A consulta não foi concluída; esta falha não está sendo tratada como indicação inexistente.")).toBeVisible();
     });
 
     test("Diretório de criadores termina em perfis, vazio ou erro recuperável", async ({ page }) => {
