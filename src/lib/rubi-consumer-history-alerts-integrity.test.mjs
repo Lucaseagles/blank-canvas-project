@@ -64,4 +64,12 @@ test("alerts separates session verification failure from a signed-out account", 
   assert.match(alerts, /Não foi possível verificar sua sessão/);
   assert.match(alerts, /data-rubi-page="alerts"/);
   assert.doesNotMatch(alerts, /reveal-on-scroll/);
+  assert.match(alerts, /function withPageTimeout<T>/);
+  assert.match(alerts, /withPageTimeout\(getAlertsFn\(\)/);
+  assert.match(alerts, /withPageTimeout\(getNotifsFn\(\)/);
+  assert.match(alerts, /retry: false/);
+  assert.match(alerts, /alertsError \?/);
+  assert.match(alerts, /notificationsError \?/);
+  assert.match(alerts, /refetchAlerts\(\)/);
+  assert.match(alerts, /refetchNotifications\(\)/);
 });
