@@ -314,7 +314,7 @@ test("Bundle, smart collection, referral and creator directory have bounded load
   const creators = read("../routes/creators.tsx");
   for (const route of [bundle, collection, referral, creators]) {
     assert.match(route, /withConsumerRequestTimeout/);
-    assert.match(route, /retry: false/);
+    assert.ok(route.includes("retry:false") || route.includes("retry: false"));
   }
   assert.match(bundle, /Não foi possível carregar este combo/);
   assert.match(bundle, /Este combo ainda não possui produtos disponíveis/);
