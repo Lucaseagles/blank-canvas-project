@@ -93,8 +93,8 @@ function VideoFeedPage() {
         publicVideosLoaded = true;
         setIsLoading(false);
       }
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
       try {
-        let timeoutId: ReturnType<typeof setTimeout> | undefined;
         const timeout = new Promise<never>((_, reject) => {
           timeoutId = setTimeout(
             () => reject(new Error("A conexão demorou para carregar os vídeos.")),
@@ -105,7 +105,6 @@ function VideoFeedPage() {
           fetchVideos({ data: { status: "published", limit: 20, includeScheduled: false } }),
           timeout,
         ]);
-        if (timeoutId !== undefined) clearTimeout(timeoutId);
         if (!mounted) return;
         setVideos(data || []);
         publicVideoMemoryCache = { videos: data || [], savedAt: Date.now() };
@@ -126,6 +125,7 @@ function VideoFeedPage() {
           console.warn("Video refresh or personalization failed; previously loaded public videos remain visible.");
         }
       } finally {
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
         if (mounted) setIsLoading(false);
       }
     };
