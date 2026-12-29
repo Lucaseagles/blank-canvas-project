@@ -67,7 +67,10 @@ test("browser QA intercepts session telemetry and cannot write track_event to Su
 test("catalog and filter-option queries have bounded timeouts and abort outstanding requests", () => {
   const hook = read("../filters/useFilters.ts");
   assert.match(hook, /FILTER_QUERY_TIMEOUT_MS = 15_000/);
-  assert.match(hook, /setTimeout\(\(\) => controller\.abort\(\), FILTER_QUERY_TIMEOUT_MS\)/);
+  assert.match(hook, /setTimeout\(\(\) => \{\s*controller\.abort\(\);\s*rejectTimeout\(new Error\("Filter request timed out"\)\);\s*\}, FILTER_QUERY_TIMEOUT_MS\)/);
+  assert.match(hook, /timeoutPromise/);
+  assert.match(hook, /Promise\.race\(\[Promise\.all\(/);
+  assert.match(hook, /request\.timeoutPromise/);
   assert.match(hook, /\.abortSignal\(request\.signal\)/);
   assert.match(hook, /request\.dispose\(\)/);
   assert.match(hook, /A consulta demorou demais para responder/);
