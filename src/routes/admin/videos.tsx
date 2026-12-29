@@ -81,6 +81,7 @@ function AdminVideosContent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
       toast.success("Video status updated");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível alterar o status do vídeo."),
@@ -94,6 +95,7 @@ function AdminVideosContent() {
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
       if (result.storageCleanupPending) toast.warning("Vídeo excluído; o arquivo ficou pendente de limpeza no Storage.");
       else toast.success("Vídeo excluído.");
     },
@@ -151,6 +153,7 @@ function AdminVideosContent() {
       setSelectedProductRefs([]);
       setSelectedVideoFile(null);
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
+      queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
     } catch (error) {
       if (uploadedPath) {
         try {
