@@ -66,6 +66,13 @@ for (const viewport of viewports) {
     });
 
 
+
+    test("Detalhe de categoria encerra carregamento em conteúdo ou erro", async ({ page }) => {
+      await page.goto("/category/rubi-qa-categoria-inexistente-20261229", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando categoria" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
     test("Detalhe de produto encerra skeleton em conteúdo ou erro recuperável", async ({ page }) => {
       await page.goto("/product/rubi-qa-produto-inexistente-20261229", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("status", { name: "Carregando produto" })).toHaveCount(0, { timeout: 15_000 });
