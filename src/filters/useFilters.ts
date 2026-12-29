@@ -21,7 +21,7 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
   const [availableFilters, setAvailableFilters] = useState({ categories: [] as FilterOption[], marketplaces: [] as FilterOption[], minPrice: 0, maxPrice: DEFAULT_MAX_PRICE });
   const [results, setResults] = useState<any[]>([]);
   const [totalResults, setTotalResults] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(pageType === "products");
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
