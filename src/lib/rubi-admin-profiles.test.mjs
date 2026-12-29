@@ -46,3 +46,10 @@ test("limited roles cannot be granted before capability and RLS enforcement", ()
   assert.match(component, /Concessão desativada por segurança/i);
   assert.match(component, /Revogação de atribuições existentes continua disponível/i);
 });
+
+test("limited role governance exposes masked audit history for role changes", () => {
+  assert.match(component, /entityTypes=\{\["user_role"\]\}/);
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.match(history, /maskAdminAuditActor/);
+  assert.match(history, /summarizeAdminAuditValue/);
+});
