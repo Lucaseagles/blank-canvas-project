@@ -57,6 +57,13 @@ test("filter option counts are not presented as real zero counts when counts are
 });
 
  
+test("browser QA intercepts session telemetry and cannot write track_event to Supabase", () => {
+  const browser = read("../../scripts/rubi-navigation.e2e.spec.mjs");
+  assert.match(browser, /test\.beforeEach\(async \(\{ page \}\) => \{/);
+  assert.match(browser, /page\.route\("\*\*\/rest\/v1\/rpc\/track_event\*\*"/);
+  assert.match(browser, /body: "null"/);
+});
+
 test("catalog and filter-option queries have bounded timeouts and abort outstanding requests", () => {
   const hook = read("../filters/useFilters.ts");
   assert.match(hook, /FILTER_QUERY_TIMEOUT_MS = 15_000/);
