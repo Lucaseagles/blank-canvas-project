@@ -24,3 +24,11 @@ test("category route does not depend on reveal-on-scroll to become visible", () 
   const category = read("../routes/category/\$slug.tsx");
   assert.doesNotMatch(category, /reveal-on-scroll/);
 });
+
+test("global reveal observer also watches content mounted after route effects", () => {
+  const root = read("../routes/__root.tsx");
+  assert.match(root, /new MutationObserver/);
+  assert.match(root, /mutations\.observe\(document\.body, \{ childList: true, subtree: true \}\)/);
+  assert.match(root, /observer\.observe\(element\)/);
+  assert.match(root, /mutations\.disconnect\(\)/);
+});
