@@ -140,6 +140,7 @@ test("Bundle, smart collection, referral and creator directory have bounded load
   assert.match(referral, /Não foi possível verificar esta indicação/);
   assert.match(referral, /Indicação indisponível/);
   assert.match(referral, /query\.refetch/);
+  assert.match(referral, /A consulta não foi concluída/);
   assert.match(creators, /Não foi possível carregar os perfis agora/);
   assert.match(creators, /directory\.refetch/);
 });
