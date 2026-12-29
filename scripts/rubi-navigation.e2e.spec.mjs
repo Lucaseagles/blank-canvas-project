@@ -215,7 +215,7 @@ for (const viewport of viewports) {
       await page.getByRole("button", { name: /Filtros/ }).click();
       const dialog = page.getByRole("dialog", { name: "Filtros avançados" });
       await expect(dialog).toBeVisible();
-      await dialog.locator('label[for="qa-category"]').click();
+      await dialog.locator('label[for="filter-qa-category"]').click();
       await expect(dialog.getByRole("button", { name: "Remover Categoria: Categoria QA" })).toBeVisible();
       await dialog.getByRole("button", { name: /Aplicar/ }).click();
       await expect(dialog).toHaveCount(0);
