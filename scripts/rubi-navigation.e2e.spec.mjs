@@ -125,6 +125,7 @@ for (const viewport of viewports) {
     test("clique em Achadinhos abre /products e revela o conteúdo", async ({ page }) => {
       await page.goto(RUBI_BROWSER_PATHS.home, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
 
       const menuTrigger = page.getByRole("button", { name: "Abrir menu de navegação" });
@@ -147,6 +148,7 @@ for (const viewport of viewports) {
 
     test("acesso direto e atualização de /products mantêm o catálogo visível", async ({ page }) => {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toBeVisible();
       await expect(catalog.getByRole("heading", { name: "Achadinhos", exact: true })).toBeVisible();
@@ -214,16 +216,23 @@ for (const viewport of viewports) {
     });
 
     test("estado vazio aparece somente após consulta bem-sucedida sem produtos", async ({ page }) => {
-      await page.route("**/rest/v1/products**", (route) => route.fulfill({
+      let resultQuery: URL | null = null;
+      await page.route("**/rest/v1/products**", (route) => {
+        const requestUrl = new URL(route.request().url());
+        if ((requestUrl.searchParams.get("select") || "").startsWith("*")) resultQuery = requestUrl;
+        return route.fulfill({
         status: 200,
         headers: { "content-type": "application/json", "content-range": "*/0" },
         body: "[]",
-      }));
+      });
+      });
       await page.goto("/products", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
       await expect(catalog.getByRole("alert")).toHaveCount(0);
+      expect(resultQuery?.searchParams.has("current_price")).toBe(false);
     });
 
     test("erro de consulta apresenta alerta e permite tentar novamente", async ({ page }) => {
