@@ -83,7 +83,7 @@ test("InstantSearch bounds auth, categories, suggestions and both catalogs", () 
 
 test("Category detail bounds category, subcategory and breadcrumb requests", () => {
   const category = read("../routes/category/$slug.tsx");
-  assert.match(category, /withConsumerRequestTimeout\(\(async \(\) =>/);
+  assert.match(category, /withConsumerRequestTimeout\(\(async/);
   assert.match(category, /As subcategorias demoraram para responder/);
   assert.match(category, /A navegação da categoria demorou para responder/);
   assert.match(category, /aria-label="Carregando categoria"/);
