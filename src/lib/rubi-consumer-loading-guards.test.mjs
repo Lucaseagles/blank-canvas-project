@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("consumer request guard bounds waits and clears its timer", () => {
+  const guard = read("./consumer-request-guard.ts");
+  assert.match(guard, /DEFAULT_CONSUMER_REQUEST_TIMEOUT_MS = 12_000/);
+  assert.match(guard, /Promise\.race\(\[request, timeout\]\)/);
+  assert.match(guard, /clearTimeout\(timeoutId\)/);
+});
+
+test("Feed has a public-session fallback and a finite personalized request", () => {
+  const feed = read("../routes/feed.lazy.tsx");
+  assert.match(feed, /withConsumerRequestTimeout\(fetchFeed/);
+  assert.match(feed, /O Feed demorou para responder/);
+  assert.match(feed, /authFallback/);
+  assert.match(feed, /void load\(null\)/);
+});
+
+test("Home can continue as anonymous when session lookup stalls and bounds discovery", () => {
+  const home = read("../routes/index.lazy.tsx");
+  assert.match(home, /withConsumerRequestTimeout\(\s*supabase\.auth\.getSession\(\)/);
+  assert.match(home, /withConsumerRequestTimeout\(getPersonalizedFeed/);
+  assert.match(home, /As oportunidades demoraram para responder/);
+  assert.match(home, /retry: false/);
+});
+
+test("Favorites distinguishes session failure from signed-out and bounds list retrieval", () => {
+  const favorites = read("../routes/favorites.tsx");
+  assert.match(favorites, /sessionError/);
+  assert.match(favorites, /withConsumerRequestTimeout\(\s*supabase\.auth\.getSession\(\)/);
+  assert.match(favorites, /withConsumerRequestTimeout\(\(async \(\) =>/);
+  assert.match(favorites, /Seus favoritos demoraram para responder/);
+  assert.match(favorites, /Não foi possível verificar sua conta/);
+});
+
+test("Profile never leaves a rejected or stalled identity lookup as an endless loading label", () => {
+  const profile = read("../routes/profile.tsx");
+  assert.match(profile, /withConsumerRequestTimeout\(\s*supabase\.auth\.getUser\(\)/);
+  assert.match(profile, /authError/);
+  assert.match(profile, /Não foi possível verificar sua sessão/);
+  assert.match(profile, /Verificando sua conta/);
+});
