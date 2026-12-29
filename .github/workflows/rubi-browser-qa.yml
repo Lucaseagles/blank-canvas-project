@@ -49,6 +49,7 @@ jobs:
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
       RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
+      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -102,7 +103,11 @@ jobs:
       - name: Execute browser tests against the exact PR build (does not buy anything)
         run: |
           mkdir -p artifacts
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-navigation.e2e.spec.mjs --grep "Achadinhos SPA"
+          else
+            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
+          fi
       - name: Generate per-profile evidence matrix
         if: always()
         run: node scripts/rubi-browser-evidence.mjs
