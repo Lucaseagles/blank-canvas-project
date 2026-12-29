@@ -12,6 +12,15 @@ const qaUser = {
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
 };
+// Prevent browser QA from writing analytics to the connected Supabase project.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/rest/v1/rpc/track_event**", (route) => route.fulfill({
+    status: 200,
+    headers: { "content-type": "application/json" },
+    body: "null",
+  }));
+});
+
 const qaSession = {
   access_token: "rubi-browser-qa-access-token",
   token_type: "bearer",
