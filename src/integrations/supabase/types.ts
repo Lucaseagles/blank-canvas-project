@@ -2413,6 +2413,45 @@ export type Database = {
           },
         ]
       }
+      consumer_navigation_items: {
+        Row: {
+          created_at: string
+          display_order: number
+          href: string
+          icon_key: string
+          id: string
+          is_enabled: boolean
+          item_key: string
+          label: string
+          show_in_quick_actions: boolean
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          href: string
+          icon_key: string
+          id?: string
+          is_enabled?: boolean
+          item_key: string
+          label: string
+          show_in_quick_actions?: boolean
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          href?: string
+          icon_key?: string
+          id?: string
+          is_enabled?: boolean
+          item_key?: string
+          label?: string
+          show_in_quick_actions?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       search_history: {
         Row: {
           created_at: string
@@ -2434,6 +2473,33 @@ export type Database = {
           query?: string
           result_count?: number
           user_id?: string
+        }
+        Relationships: []
+      }
+      search_synonyms: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          synonym: string
+          term: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          synonym: string
+          term: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          synonym?: string
+          term?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -3854,7 +3920,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "owner" | "admin" | "user"
+      app_role: "owner" | "admin" | "user" | "commercial_admin" | "support_admin"
       automation_action_type:
         | "RECALCULATE_OFFER_SCORE"
         | "SEND_NOTIFICATION"
