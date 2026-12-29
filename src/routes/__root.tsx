@@ -47,6 +47,9 @@ export const Route = createRootRoute({
 function RootComponent() {
   const router = useRouter();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // The admin area owns its own sidebar and mobile menu. Rendering consumer chrome
+  // here places the fixed consumer Navbar above the admin menu and steals its taps.
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const queryClient = (router.options.context as any).queryClient;
   const [deferredChromeReady, setDeferredChromeReady] = React.useState(false);
 
@@ -189,13 +192,13 @@ function RootComponent() {
           />
         </head>
         <body className="antialiased selection:bg-primary selection:text-primary-foreground bg-background">
-          <Navbar />
-          <main className="min-h-[calc(100vh-200px)] pb-[72px] md:pb-0">
+          {!isAdminRoute && <Navbar />}
+          <main className={isAdminRoute ? "min-h-screen" : "min-h-[calc(100vh-200px)] pb-[72px] md:pb-0"}>
             <Outlet />
           </main>
-          <Footer />
-          <BottomNav />
-          {deferredChromeReady && (
+          {!isAdminRoute && <Footer />}
+          {!isAdminRoute && <BottomNav />}
+          {!isAdminRoute && deferredChromeReady && (
             <React.Suspense fallback={null}>
               <PopupTimingController />
               <SocialProofPopup />
