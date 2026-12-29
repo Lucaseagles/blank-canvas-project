@@ -7,6 +7,7 @@ const sidebar = readFileSync(new URL("../components/admin/AdminSidebar.tsx", imp
 const styles = readFileSync(new URL("../admin/admin-premium.css", import.meta.url), "utf8");
 const campaigns = readFileSync(new URL("../routes/admin/campaigns.tsx", import.meta.url), "utf8");
 const homologation = readFileSync(new URL("../routes/admin/consumer-homologation.tsx", import.meta.url), "utf8");
+const videos = readFileSync(new URL("../routes/admin/videos.tsx", import.meta.url), "utf8");
 const premiumStyles = styles.slice(styles.indexOf("/* RUBI Eagles — Administrative Premium 1 shell */"));
 
 test("administrative shell applies one premium visual foundation", () => {
@@ -36,4 +37,5 @@ test("RUBI premium shell uses blue/cyan accents and avoids continuous motion", (
 test("administrative consumer-facing pages avoid the rejected pink accent palette", () => {
   assert.doesNotMatch(campaigns, /rose-|pink-|fuchsia-/i);
   assert.doesNotMatch(homologation, /rose-|pink-|fuchsia-/i);
+  assert.doesNotMatch(videos, /rose-|pink-|fuchsia-/i);
 });
