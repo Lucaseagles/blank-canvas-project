@@ -4,6 +4,7 @@ import { Search, X, SlidersHorizontal, Grid3X3, Play, ShoppingBag, Sparkles, Arr
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getRetailHubCatalog } from "@/lib/hub-catalog.functions";
+import { getPublicSearchSynonyms } from "@/lib/admin-search-synonyms.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/analytics";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -57,6 +58,7 @@ type HubProduct = {
 };
 
 type Category = { id: string; name: string };
+type SearchSynonymPair = { term: string; synonym: string };
 type SearchSource = "all" | "marketplace" | "rubi_store";
 type SearchSort = "relevance" | "price_asc" | "price_desc";
 
@@ -86,6 +88,7 @@ type InstantSearchProps = {
 export function InstantSearch({ initialOpen = false, initialQuery = "" }: InstantSearchProps) {
   const navigate = useNavigate();
   const getHubCatalog = useServerFn(getRetailHubCatalog);
+  const getSearchSynonyms = useServerFn(getPublicSearchSynonyms);
   const [open, setOpen] = React.useState(initialOpen);
   const [input, setInput] = React.useState(initialQuery);
   const [term, setTerm] = React.useState(initialQuery.trim());
@@ -169,6 +172,28 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
     staleTime: 5 * 60_000,
   });
 
+  const { data: searchSynonyms = [] } = useQuery<SearchSynonymPair[]>({
+    queryKey: ["public-search-synonyms"],
+    queryFn: () => withConsumerRequestTimeout(getSearchSynonyms(), "A configuração de busca demorou para responder."),
+    enabled: open,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const expandedSearchTerms = React.useMemo(() => {
+    const query = normalizeSearch(term);
+    const terms = new Set(query ? [query] : []);
+    for (const pair of searchSynonyms) {
+      const primary = normalizeSearch(pair.term);
+      const alternate = normalizeSearch(pair.synonym);
+      if (query && (primary === query || alternate === query)) {
+        terms.add(primary);
+        terms.add(alternate);
+      }
+    }
+    return Array.from(terms).filter(Boolean);
+  }, [term, searchSynonyms]);
+  const synonymCacheKey = expandedSearchTerms.join("|");
+
   const { data: suggestions = [], isError: suggestionsError, refetch: refetchSuggestions } = useQuery<string[]>({
     queryKey: ["instant-search-suggestions", authReady, userId, normalizeSearch(term)],
     queryFn: () => withConsumerRequestTimeout((async () => {
@@ -190,6 +215,11 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
       return Array.from(new Set([
         ...(history || []).map((item: { query: string }) => item.query),
         ...(catalog || []).map((item) => item.title).filter(Boolean),
+        ...searchSynonyms.flatMap((pair) => {
+          const primary = normalizeSearch(pair.term);
+          const alternate = normalizeSearch(pair.synonym);
+          return primary.startsWith(q) || alternate.startsWith(q) ? [pair.term, pair.synonym] : [];
+        }),
       ])).slice(0, 8);
     })(), "As sugestões demoraram para responder."),
     enabled: open && term.length >= 2,
@@ -199,7 +229,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
   });
 
   const { data: marketplaceCatalog = [], isLoading: marketplaceLoading, isFetching: marketplaceFetching, isError: marketplaceError, refetch: refetchMarketplace } = useQuery<SearchProduct[]>({
-    queryKey: ["instant-consumer-search", term],
+    queryKey: ["instant-consumer-search", term, synonymCacheKey],
     enabled: open && term.length >= 2 && source !== "rubi_store",
     staleTime: 60_000,
     gcTime: 5 * 60_000,
@@ -245,7 +275,8 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
     if (source === "marketplace") return [];
     let items = hubCatalog.filter((item) => {
       const q = normalizeSearch(term);
-      return !q || normalizeSearch([item.title, item.description || "", item.category || ""].join(" ")).includes(q);
+      const searchable = normalizeSearch([item.title, item.description || "", item.category || ""].join(" "));
+      return !q || expandedSearchTerms.some((candidate) => searchable.includes(candidate));
     });
     if (category) {
       const categoryName = categories.find((item) => item.id === category)?.name || category;
@@ -256,7 +287,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
     if (sort === "price_asc") items.sort((a, b) => Number(a.retail_price) - Number(b.retail_price));
     if (sort === "price_desc") items.sort((a, b) => Number(b.retail_price) - Number(a.retail_price));
     return items;
-  }, [hubCatalog, term, category, minPrice, maxPrice, sort, source, categories]);
+  }, [hubCatalog, term, category, minPrice, maxPrice, sort, source, categories, expandedSearchTerms]);
 
   const loading = (source !== "rubi_store" && (marketplaceLoading || marketplaceFetching))
     || (source !== "marketplace" && (hubLoading || hubFetching));
