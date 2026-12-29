@@ -91,30 +91,21 @@ test("Playwright discovers the isolated History and Alerts regression suite", ()
  assert.match(config,/testMatch:.*history-alerts/);
 });
 
-test("browser QA serves the exact built revision with Vite preview, never the dev server", () => {
-  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
-  assert.match(workflow, /npx --yes wrangler@4\.177\.0 dev --config \.output\/server\/wrangler\.json --ip 127\.0\.0\.1 --port 4173/);
-  assert.doesNotMatch(workflow, /npm run dev -- --host 127\.0\.0\.1 --port 4173/);
+test("browser QA builds the exact PR revision and validates the published HTTPS deployment before browser tests", () => {
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ const build=workflow.indexOf("name: Build the exact pull request revision");
+ const smoke=workflow.indexOf("name: Validate published HTTPS origin and public DNS");
+ const browser=workflow.indexOf("name: Execute browser tests against the published HTTPS storefront");
+ assert.ok(build>=0&&smoke>build&&browser>smoke,"build, public HTTPS smoke and browser execution must run in order");
+ assert.match(workflow,/RUBI_BROWSER_TEST_URL: \$\{\{ vars\.RUBI_STOREFRONT_URL \|\| 'https:\/\/blank-canvas-creator-8535\.lovable\.app' \}\}/);
+ assert.match(workflow,/RUBI_STOREFRONT_URL: \$\{\{ vars\.RUBI_STOREFRONT_URL \|\| 'https:\/\/blank-canvas-creator-8535\.lovable\.app' \}\}/);
 });
 
-test("production preview readiness request is bounded", () => {
-  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
-  assert.match(workflow, /curl --fail --silent --connect-timeout 2 --max-time 5/);
-  assert.ok(workflow.includes("$RUBI_BROWSER_TEST_URL/robots.txt"));
-  assert.match(workflow, /seq 1 30/);
-});
-
-test("browser QA serves the exact built revision with Vite preview, never the dev server", () => {
-  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
-  assert.match(workflow, /npx --yes wrangler@4\.177\.0 dev --config \.output\/server\/wrangler\.json --ip 127\.0\.0\.1 --port 4173/);
-  assert.doesNotMatch(workflow, /npm run dev -- --host 127\.0\.0\.1 --port 4173/);
-});
-
-test("production preview readiness request is bounded", () => {
-  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
-  assert.match(workflow, /curl --fail --silent --connect-timeout 2 --max-time 5/);
-  assert.ok(workflow.includes("$RUBI_BROWSER_TEST_URL/robots.txt"));
-  assert.match(workflow, /seq 1 30/);
+test("browser QA tests the published HTTPS origin and does not depend on local preview credentials", () => {
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ assert.match(workflow,/Execute browser tests against the published HTTPS storefront/);
+ assert.doesNotMatch(workflow,/wrangler@4\.177\.0 dev|127\.0\.0\.1:4173|SUPABASE_SERVICE_ROLE_KEY/);
+ assert.match(workflow,/node scripts\/rubi-live-storefront-smoke\.mjs/);
 });
 
 test("Achadinhos pull-request gate is focused while full browser coverage remains available outside PRs", () => {
