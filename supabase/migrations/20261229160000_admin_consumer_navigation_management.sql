@@ -78,7 +78,7 @@ begin
     raise exception 'Owner authorization required';
   end if;
 
-  if p_item_key is null or p_label is null
+  if p_item_key is null or p_label is null or p_icon_key is null or p_display_order is null
     or length(btrim(p_label)) not between 2 and 40
     or p_icon_key not in ('shopping-bag','store','search','grid','heart','play','bell','history','tag','user')
     or p_is_enabled is null
