@@ -3854,7 +3854,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "owner" | "admin" | "user"
+      app_role: "owner" | "admin" | "user" | "commercial_admin" | "support_admin"
       automation_action_type:
         | "RECALCULATE_OFFER_SCORE"
         | "SEND_NOTIFICATION"
@@ -4027,7 +4027,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["owner", "admin", "user"],
+      app_role: ["owner", "admin", "user", "commercial_admin", "support_admin"],
       automation_action_type: [
         "RECALCULATE_OFFER_SCORE",
         "SEND_NOTIFICATION",
