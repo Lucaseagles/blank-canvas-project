@@ -26,7 +26,7 @@ export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;ti
  const change=<K extends keyof RubiProductStory>(key:K,value:RubiProductStory[K])=>{setDraft(p=>p?{...p,[key]:value}:p);setDirty(true);};
  const mutation=useMutation({
   mutationFn:async()=>{if(!draft)throw new Error("Selecione um Story.");const {id,revision,status,...rest}=draft;return save({data:{...rest,...(id?{id}:{}),...(revision?{revision}:{})}});},
-  onSuccess:()=>{toast.success("Story salvo como rascunho privado.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-product-stories-admin",productId]});},
+  onSuccess:()=>{toast.success("Story salvo como rascunho privado.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-product-stories-admin",productId]});void client.invalidateQueries({queryKey:["rubi-admin-audit-history"]});},
   onError:(error:Error)=>toast.error(error.message),
  });
  const saveExpiry=async()=>{
