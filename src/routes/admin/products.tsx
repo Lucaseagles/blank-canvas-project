@@ -15,6 +15,8 @@ import { ProductInlineEdit } from "@/admin/products/ProductInlineEdit";
 import { ProductDuplicate } from "@/admin/products/ProductDuplicate";
 import { ProductMediaAdminForm } from "@/components/product/ProductMediaAdminForm";
 import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
+
+// Marketplace catalog is intentionally separate from the HUB/RUBI Store catalog.
 import { addRelationship,getRelatedProducts } from "@/lib/relationships.functions";
 import { getOfferGroups,saveOfferGroup,updateProductOfferGroup } from "@/lib/admin_intel.functions";
 import { useServerFn } from "@tanstack/react-start";
