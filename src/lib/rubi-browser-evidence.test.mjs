@@ -78,7 +78,7 @@ test("Playwright discovers the isolated History and Alerts regression suite", ()
 
 test("browser QA serves the exact built revision with Vite preview, never the dev server", () => {
   const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
-  assert.match(workflow, /npm run preview -- --host 127\.0\.0\.1 --port 4173 --strictPort/);
+  assert.match(workflow, /npx nitro preview --host 127\.0\.0\.1 --port 4173/);
   assert.doesNotMatch(workflow, /npm run dev -- --host 127\.0\.0\.1 --port 4173/);
 });
 
