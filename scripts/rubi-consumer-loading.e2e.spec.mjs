@@ -1,0 +1,56 @@
+import { test, expect } from "@playwright/test";
+
+const viewports = [
+  { name: "mobile", width: 390, height: 844 },
+  { name: "desktop", width: 1366, height: 768 },
+];
+
+for (const viewport of viewports) {
+  test.describe(`Consumer loading guards — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test.beforeEach(async ({ page }) => {
+      // Keep this suite read-only even if a component emits telemetry.
+      await page.route("**/rest/v1/rpc/**", (route) => route.fulfill({
+        status: 200,
+        headers: { "content-type": "application/json" },
+        body: "null",
+      }));
+      await page.route("**/rest/v1/**", (route) => {
+        if (["POST", "PATCH", "PUT", "DELETE"].includes(route.request().method())) {
+          return route.fulfill({ status: 200, headers: { "content-type": "application/json" }, body: "[]" });
+        }
+        return route.continue();
+      });
+    });
+
+    test("Feed encerra o estado de carregamento e mantém a descoberta acessível", async ({ page }) => {
+      await page.goto("/feed", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Produtos para descobrir" })).toBeVisible();
+      await expect(page.getByRole("status", { name: "Carregando descobertas" })).toHaveCount(0, { timeout: 27_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
+    test("Favoritos encerra a verificação de sessão em estado identificável", async ({ page }) => {
+      await page.goto("/favorites", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Seus favoritos" })).toBeVisible();
+      await expect(page.getByRole("status", { name: "Verificando sua conta" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+      const signedOut = page.getByRole("heading", { name: "Seus favoritos acompanham sua conta" });
+      const sessionFailure = page.getByRole("heading", { name: "Não foi possível verificar sua conta" });
+      await expect(signedOut.or(sessionFailure).or(page.getByRole("heading", { name: "Sua seleção começa aqui" })).first()).toBeVisible();
+    });
+
+    test("Perfil redireciona ou apresenta erro recuperável, sem spinner infinito", async ({ page }) => {
+      await page.goto("/profile", { waitUntil: "domcontentloaded" });
+      await expect.poll(() => page.url(), { timeout: 15_000 }).toMatch(/\/auth(?:\?|$)/);
+    });
+
+    test("Home mantém a experiência principal visível mesmo se a descoberta atrasar", async ({ page }) => {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
+      await expect(page.getByRole("status", { name: "Carregando oportunidades" })).toHaveCount(0, { timeout: 27_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+  });
+}
