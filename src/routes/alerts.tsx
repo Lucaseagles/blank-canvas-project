@@ -188,7 +188,7 @@ function AlertsPage() {
     <div className="container mx-auto py-24 px-4 max-w-5xl space-y-12" data-rubi-page="alerts">
       <div className="space-y-4">
         <Badge variant="outline" className="px-5 py-2 rounded-full border-primary/30 bg-primary/5 text-primary glass-surface">
-          <Bell className="w-3.5 h-3.5 mr-2 animate-pulse" />
+          <Bell className="w-3.5 h-3.5 mr-2" />
           SEUS ALERTAS E NOTIFICAÇÕES
         </Badge>
         <h1 className="text-6xl md:text-7xl font-black italic uppercase tracking-[-0.07em] leading-none">Centro de Alertas</h1>
