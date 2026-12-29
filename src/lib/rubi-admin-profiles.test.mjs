@@ -22,7 +22,7 @@ test("adds separate limited roles without assigning users", () => {
 test("only the founding Master can manage limited administrative roles", () => {
   assert.match(rpcMigration, /founding_owner <> p_actor/i);
   assert.match(rpcMigration, /Founding Master authorization required/i);
-  assert.match(migration, /p_role not in[\s\S]*commercial_admin[\s\S]*support_admin/i);
+  assert.match(rpcMigration, /p_role not in[\s\S]*commercial_admin[\s\S]*support_admin/i);
   assert.match(rpcMigration, /Target user must already exist/i);
   assert.match(rpcMigration, /pg_advisory_xact_lock/i);
   assert.match(rpcMigration, /admin_audit_log/i);
@@ -30,8 +30,8 @@ test("only the founding Master can manage limited administrative roles", () => {
 
 test("role mutation RPC is unavailable to browser roles", () => {
   assert.match(rpcMigration, /security invoker/i);
-  assert.match(migration, /revoke all on function public\.rubi_manage_admin_profile[\s\S]*from public, anon, authenticated/i);
-  assert.match(migration, /grant execute on function public\.rubi_manage_admin_profile[\s\S]*to service_role/i);
+  assert.match(rpcMigration, /revoke all on function public\.rubi_manage_admin_profile[\s\S]*from public, anon, authenticated/i);
+  assert.match(rpcMigration, /grant execute on function public\.rubi_manage_admin_profile[\s\S]*to service_role/i);
 });
 
 test("existing owner-only guard remains the default until each capability is deliberately migrated", () => {
