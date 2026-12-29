@@ -29,3 +29,12 @@ test("history avoids displaying actor personal details", () => {
   assert.ok(!history.includes("actor_email"));
   assert.ok(!history.includes("actor_user_id"));
 });
+
+test("external video URLs are not mistaken for embedded playback", () => {
+  assert.ok(videoFunctions.includes("directVideo"));
+  assert.ok(videoFunctions.includes("external_link: external"));
+  assert.ok(videos.includes("Destino externo"));
+  assert.ok(videos.includes("não é uma incorporação de player"));
+  assert.ok(bridge.includes("redirecionado para a plataforma"));
+  assert.ok(bridge.includes("Não representa reprodução incorporada"));
+});
