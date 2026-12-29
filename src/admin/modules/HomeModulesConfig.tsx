@@ -32,5 +32,5 @@ export function HomeModulesConfig() {
           {modules.filter((module) => module.is_enabled).length === 0 ? <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhum módulo está habilitado para exibição.</div> : <div className="space-y-3">{modules.filter((module) => module.is_enabled).map((module, index) => <div key={module.id} className="flex items-center gap-3 rounded-2xl border border-primary/10 bg-primary/[0.035] p-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/10 text-xs font-black text-primary">{index + 1}</span><div className="min-w-0 flex-1"><p className="font-bold">{module.module_name}</p><p className="text-[10px] uppercase tracking-wider text-muted-foreground">{module.module_key}</p></div><Badge variant="secondary">Visível</Badge></div>)}</div>}
         </div>
       </CardContent>
-    </Card></div>;
+    </Card><RubiAdminAuditHistory entityTypes={["home_module"]} title="Histórico dos módulos da Home" description="Ativações, desativações e reordenações auditadas." /></div>;
 }
