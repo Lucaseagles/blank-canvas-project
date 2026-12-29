@@ -175,8 +175,8 @@ for (const viewport of viewports) {
     test("Coleção termina em conteúdo, vazio, inexistente ou erro recuperável", async ({ page }) => {
       await page.goto("/collections/rubi-qa-colecao-inexistente-20261229", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("status", { name: "Carregando coleção" })).toHaveCount(0, { timeout: 15_000 });
-      await expect(page.locator("main")).toBeVisible();
-      await expect(page.locator("main").getByRole("heading").first()).toBeVisible();
+      await expect(page.getByRole("main").last()).toBeVisible();
+      await expect(page.getByRole("main").last().getByRole("heading").first()).toBeVisible();
     });
 
     test("Indicação termina em produto, indisponível ou erro com recuperação", async ({ page }) => {
