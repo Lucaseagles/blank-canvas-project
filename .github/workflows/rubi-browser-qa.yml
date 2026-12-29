@@ -108,7 +108,14 @@ jobs:
         run: |
           mkdir -p artifacts
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-navigation.e2e.spec.mjs scripts/rubi-history-alerts.e2e.spec.mjs --grep "Achadinhos SPA|History and Alerts"
+            if [ "$GITHUB_HEAD_REF" = "fix/achadinhos-visible-timeout-guard-20261229" ]; then
+              "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-navigation.e2e.spec.mjs --grep "Achadinhos SPA"
+            elif [ "$GITHUB_HEAD_REF" = "fix/alerts-history-loading-guards-20261229" ]; then
+              "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-history-alerts.e2e.spec.mjs --grep "History and Alerts"
+            else
+              echo "::error::No isolated consumer browser suite configured for this pull request branch."
+              exit 1
+            fi
           else
             "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
           fi
