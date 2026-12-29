@@ -8,7 +8,7 @@ export function FilterCheckbox({ id, label, count, checked, onChange }: { id: st
         <Check className={`h-3.5 w-3.5 transition-transform duration-200 ${checked ? "scale-100" : "scale-0"}`} />
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {count !== undefined && <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground/80">{count.toLocaleString("pt-BR")}</span>}
+      {count !== undefined && count > 0 && <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground/80">{count.toLocaleString("pt-BR")}</span>}
     </label>
   );
 }

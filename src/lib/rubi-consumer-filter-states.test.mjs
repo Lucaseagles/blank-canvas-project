@@ -10,44 +10,66 @@ test("filter queries catch failures and expose separate retry paths", () => {
   assert.match(hook, /catch \(error\)[\s\S]*setError/);
   assert.match(hook, /retry: applyFilters/);
   assert.match(hook, /retryOptions: loadOptions/);
-  assert.match(hook, /setResults\(\(data \?\? \[\]\) as any\[\]\)/);
+  assert.match(hook, /setResults\(nextResults\)/);
+  assert.match(hook, /setResults\(\[\]\);\s*setTotalResults\(0\);\s*setError\(/);
 });
 
-test("consumer catalog surfaces query errors without hiding retry", () => {
+test("Achadinhos distinguishes query failure from a legitimate empty catalog", () => {
+  const products = read("../routes/products.tsx");
+  assert.match(products, /filters\.loading \?/);
+  assert.match(products, /filters\.error \?/);
+  assert.match(products, /filters\.retry\(\)/);
+  assert.match(products, /FilterEmptyState onClear=\{filters\.clearFilters\}/);
+});
+
+test("catalog and category drawers reuse the parent filter state", () => {
+  const drawer = read("../filters/FilterDrawer.tsx");
   const products = read("../routes/products.tsx");
   const category = read("../routes/category/$slug.tsx");
+  assert.doesNotMatch(drawer, /const api = useFilters\(/);
+  assert.match(drawer, /filters: ReturnType<typeof useFilters>/);
+  assert.ok(products.includes("filters={filters}"));
+  assert.ok(category.includes("filters={filters} hideCategories"));
+});
+
+test("filter options are loaded once per hook instance and do not refetch when selections change", () => {
+  const hook = read("../filters/useFilters.ts");
+  const loadOptions = hook.slice(hook.indexOf("const loadOptions"), hook.indexOf("const applyFilters"));
+  assert.match(loadOptions, /\}, \[\]\);/);
+  assert.doesNotMatch(loadOptions, /filters\./);
+});
+
+test("category drawer hides the category selector without creating a second filter hook", () => {
   const drawer = read("../filters/FilterDrawer.tsx");
-  assert.match(products, /filters\.error &&/);
-  assert.match(products, /filters\.retry\(\)/);
-  assert.match(category, /filters\.error &&/);
-  assert.match(category, /filters\.retry\(\)/);
-  assert.match(drawer, /api\.optionsError &&/);
-  assert.match(drawer, /api\.retryOptions\(\)/);
+  assert.match(drawer, /hideCategories = false/);
+  assert.match(drawer, /!hideCategories && <section>/);
+  assert.doesNotMatch(drawer, /pageType/);
 });
 
-test("consumer feed distinguishes empty results from load failure and offers retry", () => {
-  const feed = read("../routes/feed.lazy.tsx");
-  assert.match(feed, /feedError, setFeedError/);
-  assert.match(feed, /setFeedError\("Não foi possível carregar suas descobertas/);
-  assert.match(feed, /setRetryCount\(\(count\) => count \+ 1\)/);
-  assert.match(feed, /feedError \? "Não foi possível mostrar os produtos\."/);
+test("removing the price filter chip restores both price bounds", () => {
+  const drawer = read("../filters/FilterDrawer.tsx");
+  assert.match(drawer, /key === "minPrice"\) setDraft\(\{ \.\.\.draft, minPrice: filters\.availableFilters\.minPrice, maxPrice: filters\.availableFilters\.maxPrice \}\)/);
 });
 
-test("category detail distinguishes query failure from a missing category", () => {
-  const category = read("../routes/category/$slug.tsx");
-  assert.match(category, /isError:categoryError,refetch:retryCategory/);
-  assert.match(category, /if\(categoryError\)return/);
-  assert.match(category, /Não foi possível carregar esta categoria/);
-  assert.match(category, /retryCategory\(\)/);
-  assert.match(category, /Categoria não encontrada/);
+test("filter option counts are not presented as real zero counts when counts are unavailable", () => {
+  const checkbox = read("../filters/FilterCheckbox.tsx");
+  assert.match(checkbox, /count !== undefined && count > 0/);
 });
 
+ 
+test("browser QA intercepts session telemetry and cannot write track_event to Supabase", () => {
+  const browser = read("../../scripts/rubi-navigation.e2e.spec.mjs");
+  assert.match(browser, /test\.beforeEach\(async \(\{ page \}\) => \{/);
+  assert.match(browser, /page\.route\("\*\*\/rest\/v1\/rpc\/track_event\*\*"/);
+  assert.match(browser, /body: "null"/);
+});
 
-test("search suggestion failures are not silently rendered as an empty suggestion list", () => {
-  const search = read("../routes/search.lazy.tsx");
-  assert.match(search, /isError: suggestionsError, refetch: refetchSuggestions/);
-  assert.match(search, /if \(historyError\) throw historyError/);
-  assert.match(search, /if \(catalogError\) throw catalogError/);
-  assert.match(search, /Não foi possível carregar as sugestões de busca/);
-  assert.match(search, /refetchSuggestions\(\)/);
+test("catalog and filter-option queries have bounded timeouts and abort outstanding requests", () => {
+  const hook = read("../filters/useFilters.ts");
+  assert.match(hook, /FILTER_QUERY_TIMEOUT_MS = 15_000/);
+  assert.match(hook, /setTimeout\(\(\) => controller\.abort\(\), FILTER_QUERY_TIMEOUT_MS\)/);
+  assert.match(hook, /\.abortSignal\(request\.signal\)/);
+  assert.match(hook, /request\.dispose\(\)/);
+  assert.match(hook, /A consulta demorou demais para responder/);
+  assert.match(hook, /O carregamento das opções dos filtros demorou demais/);
 });

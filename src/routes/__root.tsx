@@ -1,4 +1,4 @@
-import { createRootRoute, Outlet, Scripts, HeadContent, useRouter } from "@tanstack/react-router";
+import { createRootRoute, Outlet, Scripts, HeadContent, useRouter, useRouterState } from "@tanstack/react-router";
 import * as React from "react";
 
 const SocialProofPopup = React.lazy(() => import("@/components/SocialProofPopup").then((module) => ({ default: module.SocialProofPopup })));
@@ -46,6 +46,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const router = useRouter();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const queryClient = (router.options.context as any).queryClient;
   const [deferredChromeReady, setDeferredChromeReady] = React.useState(false);
 
@@ -93,6 +94,16 @@ function RootComponent() {
   }, []);
 
   React.useEffect(() => {
+    const elements = document.querySelectorAll(".reveal-on-scroll");
+
+    // Route content is replaced during SPA navigation, after the app shell has
+    // mounted. Re-observe the current route so reveal-on-scroll sections never
+    // remain permanently transparent after an in-app navigation.
+    if (typeof IntersectionObserver === "undefined") {
+      elements.forEach((element) => element.classList.add("is-visible"));
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) =>
         entries.forEach(
@@ -101,8 +112,11 @@ function RootComponent() {
       { threshold: 0.1 },
     );
 
-    document.querySelectorAll(".reveal-on-scroll").forEach((el) => observer.observe(el));
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, [pathname]);
 
+  React.useEffect(() => {
     const key = "analytics_session_id";
     const existing = sessionStorage.getItem(key);
     const sessionId = existing ?? crypto.randomUUID();
@@ -124,7 +138,6 @@ function RootComponent() {
       ).catch(() => undefined);
     }
 
-    return () => observer.disconnect();
   }, []);
 
   return (

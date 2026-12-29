@@ -9,6 +9,18 @@ export const RUBI_TEST_MATRIX=[
  {id:"search_mobile",title:"Pilar 03 — Busca aceita consulta e apresenta seus controles",project:"mobile",area:"Pilar 03 · Busca",kind:"browser_public"},
  {id:"search_desktop",title:"Pilar 03 — Busca aceita consulta e apresenta seus controles",project:"desktop",area:"Pilar 03 · Busca",kind:"browser_public"},
  {id:"categories_mobile",title:"Pilar 03 — Categorias permite buscar, filtrar e limpar filtros",project:"mobile",area:"Pilar 03 · Categorias",kind:"browser_public"},
+ {id:"products_spa_mobile",title:"clique em Achadinhos abre /products e revela o conteúdo",project:"mobile",area:"Pilar 05 · Achadinhos",kind:"browser_public"},
+ {id:"products_spa_desktop",title:"clique em Achadinhos abre /products e revela o conteúdo",project:"desktop",area:"Pilar 05 · Achadinhos",kind:"browser_public"},
+ {id:"products_direct_reload_mobile",title:"acesso direto e atualização de /products mantêm o catálogo visível",project:"mobile",area:"Pilar 05 · Achadinhos",kind:"browser_public"},
+ {id:"products_direct_reload_desktop",title:"acesso direto e atualização de /products mantêm o catálogo visível",project:"desktop",area:"Pilar 05 · Achadinhos",kind:"browser_public"},
+ {id:"products_terminal_mobile",title:"catálogo termina em produtos ou vazio após consulta bem-sucedida",project:"mobile",area:"Pilar 05 · Achadinhos · estado final",kind:"browser_public"},
+ {id:"products_terminal_desktop",title:"catálogo termina em produtos ou vazio após consulta bem-sucedida",project:"desktop",area:"Pilar 05 · Achadinhos · estado final",kind:"browser_public"},
+ {id:"products_empty_mobile",title:"estado vazio aparece somente após consulta bem-sucedida sem produtos",project:"mobile",area:"Pilar 05 · Achadinhos · vazio",kind:"browser_fixture"},
+ {id:"products_empty_desktop",title:"estado vazio aparece somente após consulta bem-sucedida sem produtos",project:"desktop",area:"Pilar 05 · Achadinhos · vazio",kind:"browser_fixture"},
+ {id:"products_error_mobile",title:"erro de consulta apresenta alerta e permite tentar novamente",project:"mobile",area:"Pilar 05 · Achadinhos · erro/retry",kind:"browser_fixture"},
+ {id:"products_error_desktop",title:"erro de consulta apresenta alerta e permite tentar novamente",project:"desktop",area:"Pilar 05 · Achadinhos · erro/retry",kind:"browser_fixture"},
+ {id:"products_filter_mobile",title:"aplicar filtro de categoria atualiza a consulta sem recarregar opções em duplicidade",project:"mobile",area:"Pilar 05 · Achadinhos · filtros",kind:"browser_fixture"},
+ {id:"products_filter_desktop",title:"aplicar filtro de categoria atualiza a consulta sem recarregar opções em duplicidade",project:"desktop",area:"Pilar 05 · Achadinhos · filtros",kind:"browser_fixture"},
  {id:"categories_desktop",title:"Pilar 03 — Categorias permite buscar, filtrar e limpar filtros",project:"desktop",area:"Pilar 03 · Categorias",kind:"browser_public"},
  {id:"categories_keyboard_mobile",title:"Acessibilidade por teclado — controles de Categorias recebem foco e ativação",project:"mobile",area:"Acessibilidade · teclado mobile",kind:"keyboard"},
  {id:"categories_keyboard_desktop",title:"Acessibilidade por teclado — controles de Categorias recebem foco e ativação",project:"desktop",area:"Acessibilidade · teclado desktop",kind:"keyboard"},
@@ -47,7 +59,7 @@ export function summarizeRubiBrowserEvidence(report){
 export function rubiBrowserEvidenceMarkdown(matrix,origin){
  const header=["# RUBI Eagles — Evidências de homologação em navegador",
   `**Origem informada:** ${origin||"não configurada"}`,
-  "**Escopo:** Pilares 01, 02 e 03 em mobile/desktop; teclado básico; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais.",
+  (matrix.length > 0 && matrix.every(item => item.id.startsWith("products_")) ? "**Escopo:** Pilar 05 · Achadinhos em mobile/desktop; navegação SPA, acesso direto, recarga, consulta real, filtros, estado vazio e erro/retry. Sem compras, sem autenticação com usuários reais." : "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais."),
   "| Área | Verificação | Resultado |","|---|---|---|"];
  const body=matrix.map(x=>`| ${x.area} | ${x.id} | ${x.state} |`);
  const footer=["","## Pendências que NÃO podem ser consideradas aprovadas",
@@ -67,7 +79,8 @@ async function main(){
  let raw;
  try{raw=JSON.parse(await readFile(resolve(folder,"rubi-browser-results.json"),"utf8"));}
  catch{raw={suites:[]};}
- const matrix=summarizeRubiBrowserEvidence(raw);
+ const completeMatrix=summarizeRubiBrowserEvidence(raw);
+ const matrix=process.env.RUBI_QA_SCOPE==="achadinhos" ? completeMatrix.filter(item=>item.id.startsWith("products_")) : completeMatrix;
  const origin=process.env.RUBI_STOREFRONT_URL??"";
  const report={checked_at:new Date().toISOString(),origin,results:matrix,
   fully_run:matrix.every(x=>x.state!=="not_run"),

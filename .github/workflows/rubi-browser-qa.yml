@@ -5,11 +5,16 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "src/routes/*.tsx"
+      - "src/routes/category/**"
+      - "src/filters/**"
+      - "src/lib/rubi-consumer-filter-states.test.mjs"
       - "src/routes/*.lazy.tsx"
       - "src/routes/__root__.tsx"
       - "src/routes/__root.tsx"
       - "scripts/rubi-navigation.e2e.spec.mjs"
       - "scripts/rubi-browser-e2e-config.mjs"
+      - "src/lib/rubi-browser-e2e-config.test.mjs"
+      - "src/lib/rubi-browser-evidence.test.mjs"
       - "scripts/rubi-browser.e2e.spec.mjs"
       - "scripts/rubi-browser-evidence.mjs"
       - ".github/workflows/rubi-browser-qa.yml"
@@ -18,6 +23,9 @@ on:
     branches: [main]
     paths:
       - "src/routes/*.tsx"
+      - "src/routes/category/**"
+      - "src/filters/**"
+      - "src/lib/rubi-consumer-filter-states.test.mjs"
       - "src/routes/*.lazy.tsx"
       - "src/routes/__root.tsx"
       - "scripts/rubi-navigation.e2e.spec.mjs"
@@ -31,7 +39,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rubi-browser-qa-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
+  group: rubi-browser-qa-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -40,6 +48,8 @@ jobs:
     timeout-minutes: 20
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
+      RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
+      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,12 +75,39 @@ jobs:
           ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
-      - name: Validate source and public DNS
+      - name: Achadinhos filter and browser evidence regression tests
+        run: node --test src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-browser-evidence.test.mjs
+      - name: Build the exact pull request revision
+        run: npm run build
+      - name: Start local development server for the exact pull request revision
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/rubi-preview.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$RUBI_BROWSER_TEST_URL/" > /dev/null; then
+              echo "Local PR server is ready at $RUBI_BROWSER_TEST_URL"
+              exit 0
+            fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/rubi-preview.pid")" 2>/dev/null; then
+              cat "$RUNNER_TEMP/rubi-preview.log"
+              echo "::error::Local PR server exited before becoming ready"
+              exit 1
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/rubi-preview.log"
+          echo "::error::Local PR server did not become ready"
+          exit 1
+      - name: Validate published HTTPS origin and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
-      - name: Execute browser tests (does not buy anything)
+      - name: Execute browser tests against the exact PR build (does not buy anything)
         run: |
           mkdir -p artifacts
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-navigation.e2e.spec.mjs --grep "Achadinhos SPA"
+          else
+            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
+          fi
       - name: Generate per-profile evidence matrix
         if: always()
         run: node scripts/rubi-browser-evidence.mjs

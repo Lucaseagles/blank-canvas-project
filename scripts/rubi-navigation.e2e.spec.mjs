@@ -1,8 +1,20 @@
 import { test, expect } from "@playwright/test";
 import { browserTarget, RUBI_BROWSER_PATHS, sameOriginNavigation } from "./rubi-browser-e2e-config.mjs";
 
-const origin = browserTarget(process.env.RUBI_STOREFRONT_URL);
+const origin = browserTarget(process.env.RUBI_BROWSER_TEST_URL || process.env.RUBI_STOREFRONT_URL);
 test.use({ baseURL: origin, trace: "retain-on-failure" });
+
+// Browser QA must never write telemetry to the connected Supabase project.
+// Keep the application shell real, but stub this non-product analytics RPC.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/rest/v1/rpc/track_event**", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: "null",
+    }),
+  );
+});
 const viewports = [
   { name: "mobile", width: 390, height: 844 },
   { name: "desktop", width: 1366, height: 768 },
@@ -14,6 +26,7 @@ const routes = [
   { id: "search", path: RUBI_BROWSER_PATHS.search, heading: /Encontre seu próximo achado/i },
   { id: "categories", path: RUBI_BROWSER_PATHS.categories, heading: /^Categorias$/i },
   { id: "offers", path: RUBI_BROWSER_PATHS.deals, heading: /^Ofertas$/i },
+  { id: "products", path: "/products", heading: /^Catálogo$/i },
 ];
 
 for (const viewport of viewports) {
@@ -104,3 +117,136 @@ test("navegação SPA do início para busca não recarrega o documento", async (
   const finalNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
   expect(finalNavigationCount).toBe(initialNavigationCount);
 });
+
+for (const viewport of viewports) {
+  test.describe(`Achadinhos SPA — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("clique em Achadinhos abre /products e revela o conteúdo", async ({ page }) => {
+      await page.goto(RUBI_BROWSER_PATHS.home, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
+      const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+
+      const menuTrigger = page.getByRole("button", { name: "Abrir menu de navegação" });
+      await menuTrigger.click();
+      await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+      const navigationMenu = page.getByRole("dialog", { name: "Navegação" });
+      await expect(navigationMenu).toBeVisible();
+      await navigationMenu.getByRole("link", { name: "Achadinhos", exact: true }).click();
+
+      await expect(page).toHaveURL((url) => url.pathname === "/products");
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(page.locator("body")).toBeVisible();
+      const finalNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+      expect(finalNavigationCount).toBe(initialNavigationCount);
+      expect(sameOriginNavigation(origin, page.url())).toBe(true);
+      await page.screenshot({ path: `artifacts/rubi-products-spa-${viewport.name}.png`, fullPage: true });
+    });
+
+    test("acesso direto e atualização de /products mantêm o catálogo visível", async ({ page }) => {
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(catalog).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      expect(sameOriginNavigation(origin, page.url())).toBe(true);
+    });
+
+    test("catálogo termina em produtos ou vazio após consulta bem-sucedida", async ({ page }) => {
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toBeVisible();
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      const productCards = catalog.locator('a[href^="/product/"]').first();
+      const emptyState = catalog.getByRole("heading", { name: "Nenhum produto encontrado" });
+      await expect(productCards.or(emptyState)).toBeVisible({ timeout: 20000 });
+      await expect(catalog.getByRole("alert")).toHaveCount(0);
+    });
+
+
+    test("aplicar filtro de categoria atualiza a consulta sem recarregar opções em duplicidade", async ({ page }) => {
+      let categoryOptionsRequests = 0;
+      const productResultRequests = [];
+      await page.route("**/rest/v1/categories**", async (route) => {
+        categoryOptionsRequests += 1;
+        await route.fulfill({
+          status: 200,
+          headers: { "content-type": "application/json", "content-range": "*/1" },
+          body: JSON.stringify([{ id: "qa-category", name: "Categoria QA" }]),
+        });
+      });
+      await page.route("**/rest/v1/marketplaces**", (route) => route.fulfill({
+        status: 200,
+        headers: { "content-type": "application/json", "content-range": "*/1" },
+        body: JSON.stringify([{ id: "qa-marketplace", name: "Marketplace QA" }]),
+      }));
+      await page.route("**/rest/v1/products**", async (route) => {
+        const requestUrl = new URL(route.request().url());
+        if ((requestUrl.searchParams.get("select") || "").startsWith("*")) {
+          productResultRequests.push(requestUrl);
+        }
+        await route.fulfill({
+          status: 200,
+          headers: { "content-type": "application/json", "content-range": "*/0" },
+          body: "[]",
+        });
+      });
+
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      await page.getByRole("button", { name: /Filtros/ }).click();
+      const dialog = page.getByRole("dialog", { name: "Filtros avançados" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel("Categoria QA").check();
+      await dialog.getByRole("button", { name: /Aplicar/ }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect.poll(() => productResultRequests.length).toBeGreaterThan(1);
+      expect(productResultRequests.at(-1).searchParams.get("category_id")).toBe("in.(qa-category)");
+      expect(categoryOptionsRequests).toBe(1);
+      await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
+    });
+
+    test("estado vazio aparece somente após consulta bem-sucedida sem produtos", async ({ page }) => {
+      await page.route("**/rest/v1/products**", (route) => route.fulfill({
+        status: 200,
+        headers: { "content-type": "application/json", "content-range": "*/0" },
+        body: "[]",
+      }));
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
+      await expect(catalog.getByRole("alert")).toHaveCount(0);
+    });
+
+    test("erro de consulta apresenta alerta e permite tentar novamente", async ({ page }) => {
+      let productRequestCount = 0;
+      await page.route("**/rest/v1/products**", async (route) => {
+        productRequestCount += 1;
+        await route.fulfill({
+          status: 503,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: "QA_SIMULATED_ERROR", message: "Falha de consulta simulada para homologação" }),
+        });
+      });
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      const queryError = catalog.getByRole("alert");
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      await expect(queryError).toContainText("Não foi possível carregar os produtos");
+      await expect(queryError.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+      const requestsBeforeRetry = productRequestCount;
+      await queryError.getByRole("button", { name: "Tentar novamente" }).click();
+      await expect.poll(() => productRequestCount).toBeGreaterThan(requestsBeforeRetry);
+      await expect(queryError).toContainText("Não foi possível carregar os produtos");
+      await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toHaveCount(0);
+    });
+  });
+}
