@@ -355,6 +355,8 @@ jobs:
 
       - name: RUBI administrative meta contract tests
         run: node --test src/lib/admin-search-synonyms.test.mjs src/lib/admin-consumer-navigation.test.mjs src/lib/admin-home-modules-preview.test.mjs src/lib/admin-feed-configuration-preview.test.mjs src/lib/admin-recommendation-preview-audit.test.mjs src/lib/admin-category-preview-audit.test.mjs src/lib/admin-banner-campaign-audit-history.test.mjs src/lib/rubi-consumer-conversion-onboarding.test.mjs src/lib/rubi-consumer-search-history.test.mjs
+      - name: RUBI Favorites and History privacy contract tests
+        run: node --test src/lib/admin-consumer-signals.test.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: ESLint
