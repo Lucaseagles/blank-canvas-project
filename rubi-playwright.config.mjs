@@ -1,7 +1,7 @@
 import {defineConfig,devices} from "@playwright/test";
 export default defineConfig({
  testDir:"./scripts",
- testMatch:/rubi-(browser|navigation|consumer-loading)\.e2e\.spec\.mjs/,
+ testMatch:/rubi-(browser|navigation|history-alerts|video-feed|consumer-loading)\.e2e\.spec\.mjs/,
  timeout:45000,
  expect:{timeout:20000},
  retries:1,
