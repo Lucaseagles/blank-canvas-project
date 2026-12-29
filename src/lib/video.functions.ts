@@ -198,7 +198,19 @@ export const getAdminVideos = createServerFn({ method: "GET" })
     if (!data.includeScheduled) query = query.or(`scheduled_for.is.null,scheduled_for.lte.${new Date().toISOString()}`);
     const { data: rows, error } = await query.order("created_at", { ascending: false }).limit(data.limit);
     if (error) throw error;
-    return rows ?? [];
+    return await Promise.all((rows ?? []).map(async (video: any) => {
+      if (video.storage_path) {
+        const { data: signed, error: signedError } = await supabaseAdmin.storage
+          .from(VIDEO_BUCKET)
+          .createSignedUrl(video.storage_path, VIDEO_SIGNED_URL_SECONDS);
+        if (signedError || !signed?.signedUrl) throw new Error("Não foi possível gerar prévia temporária para o vídeo enviado.");
+        return { ...video, playback_url: signed.signedUrl };
+      }
+      const external = typeof video.external_url === "string" && video.external_url.startsWith("https://")
+        ? video.external_url
+        : null;
+      return { ...video, playback_url: external };
+    }));
   });
 
 export const getAdminVideoFormOptions = createServerFn({ method: "GET" })
