@@ -143,5 +143,46 @@ for (const viewport of viewports) {
       await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
       expect(sameOriginNavigation(origin, page.url())).toBe(true);
     });
+
+    test("catálogo termina em produtos, vazio legítimo ou erro recuperável", async ({ page }) => {
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toBeVisible();
+      const productCards = catalog.locator('a[href^="/product/"]').first();
+      const emptyState = catalog.getByRole("heading", { name: "Nenhum produto encontrado" });
+      const queryError = catalog.getByRole("alert");
+      await expect(productCards.or(emptyState).or(queryError)).toBeVisible({ timeout: 20000 });
+      if (await queryError.isVisible()) {
+        await expect(queryError.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+      }
+    });
+
+    test("estado vazio aparece somente após consulta bem-sucedida sem produtos", async ({ page }) => {
+      await page.route("**/rest/v1/products**", (route) => route.fulfill({
+        status: 200,
+        headers: { "content-type": "application/json", "content-range": "*/0" },
+        body: "[]",
+      }));
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
+      await expect(catalog.getByRole("alert")).toHaveCount(0);
+    });
+
+    test("erro de consulta apresenta alerta e permite tentar novamente", async ({ page }) => {
+      await page.route("**/rest/v1/products**", (route) => route.fulfill({
+        status: 503,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: "QA_SIMULATED_ERROR", message: "Falha de consulta simulada para homologação" }),
+      }));
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      const queryError = catalog.getByRole("alert");
+      await expect(queryError).toContainText("Não foi possível carregar os produtos");
+      await expect(queryError.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+      await queryError.getByRole("button", { name: "Tentar novamente" }).click();
+      await expect(queryError).toContainText("Não foi possível carregar os produtos");
+      await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toHaveCount(0);
+    });
   });
 }
