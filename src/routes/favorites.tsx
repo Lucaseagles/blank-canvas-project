@@ -70,12 +70,12 @@ function FavoritesPage() {
         setRemovingHubId(null);
         setRemoveError(null);
       }
-      setSessionError(false);
       setUserId(nextUserId);
       setSessionReady(true);
     };
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
       authEventSeen = true;
+      setSessionError(false);
       applySession(session?.user?.id ?? null);
     });
     void withConsumerRequestTimeout(
@@ -83,7 +83,7 @@ function FavoritesPage() {
       "Não foi possível verificar sua sessão. Tente novamente.",
     ).then(({ data, error }) => {
       if (!mounted || authEventSeen) return;
-      if (error) setSessionError(true);
+      setSessionError(Boolean(error));
       applySession(error ? null : data.session?.user?.id ?? null);
     }).catch(() => {
       if (!mounted || authEventSeen) return;
