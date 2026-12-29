@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { GROWTH_PILLARS, GROWTH_STRATEGIES, GROWTH_11X_TARGETS, type GrowthPillar } from "@/lib/rubi-growth-11x";
 import { RubiAdminOfferPreview } from "@/components/store/RubiAdminOfferPreview";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { getRubiGrowthFunnelAdmin } from "@/lib/rubi-growth-funnel.functions";
 import { getRubiCommercialPulseAdmin } from "@/lib/rubi-commercial-pulse.functions";
 import { RubiOrganicLinkBuilder } from "@/components/store/RubiOrganicLinkBuilder";
@@ -567,6 +568,7 @@ function HubCatalogAdmin() {
           </section>
         </>
       )}
+      <RubiAdminAuditHistory entityTypes={["hub_product","rubi_offer_playbook","rubi_complementary_offer","hub_partner_product_grant"]} title="Histórico RUBI Store" description="Cadastro HUB, playbooks, ofertas complementares e permissões de produto auditados." />
     </main>
   );
 }
