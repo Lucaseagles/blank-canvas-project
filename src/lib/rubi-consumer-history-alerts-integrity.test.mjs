@@ -17,6 +17,9 @@ test("history propagates product and video lookup errors instead of silently dro
   assert.match(history, /error: productsError[\s\S]*if \(productsError\) throw productsError/);
   assert.match(history, /error: videosError[\s\S]*if \(videosError\) throw videosError/);
   assert.match(history, /retry: false/);
+  assert.match(history, /function withHistoryTimeout<T>\(request: \(signal: AbortSignal\) => Promise<T>\)/);
+  assert.match(history, /controller\.abort\(\)/);
+  assert.match(history, /\.abortSignal\(signal\)/);
 });
 
 test("a genuinely empty history is a valid premium zero state with explicit counters", () => {
