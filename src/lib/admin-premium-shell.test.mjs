@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const layout = readFileSync(new URL("../routes/admin.tsx", import.meta.url), "utf8");
+const root = readFileSync(new URL("../routes/__root.tsx", import.meta.url), "utf8");
 const sidebar = readFileSync(new URL("../components/admin/AdminSidebar.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../admin/admin-premium.css", import.meta.url), "utf8");
 const campaigns = readFileSync(new URL("../routes/admin/campaigns.tsx", import.meta.url), "utf8");
@@ -12,6 +13,14 @@ const premiumStyles = styles.slice(styles.indexOf("/* RUBI Eagles — Administra
 
 test("administrative shell applies one premium visual foundation", () => {
   assert.match(layout, /admin-shell/);
+  assert.match(layout, /fixed inset-x-0 top-0 z-\[60\]/);
+  assert.match(layout, /pointer-events-auto/);
+  assert.match(layout, /aria-label="Abrir menu administrativo"/);
+  assert.match(root, /const isAdminRoute = pathname === "\/admin" \|\| pathname\.startsWith\("\/admin\/"\)/);
+  assert.match(root, /!isAdminRoute && <Navbar \/>/);
+  assert.match(root, /!isAdminRoute && <Footer \/>/);
+  assert.match(root, /!isAdminRoute && <BottomNav \/>/);
+  assert.match(root, /!isAdminRoute && deferredChromeReady/);
   assert.match(layout, /admin-main/);
   assert.match(sidebar, /RUBI Eagles/);
   assert.match(sidebar, /Central administrativa/);
