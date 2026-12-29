@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RubiPartnerCreatorReviewQueue } from "@/components/partner/RubiPartnerCreatorReviewQueue";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 
 export const Route = createFileRoute("/admin/videos")({
   component: AdminVideosPage,
@@ -31,6 +32,7 @@ function AdminVideosContent() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVideo, setEditingVideo] = useState<any>(null);
+  const [previewVideo, setPreviewVideo] = useState<any>(null);
   const [selectedProductRefs, setSelectedProductRefs] = useState<Array<{ source_kind: "marketplace_product"; product_id: string } | { source_kind: "hub_product"; hub_product_id: string }>>([]);
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
   const [productSearchTerm, setProductSearchTerm] = useState("");
@@ -488,6 +490,9 @@ function AdminVideosContent() {
                   </Button>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Button size="icon" variant="ghost" aria-label="Pré-visualizar vídeo" className="h-9 w-9 bg-white/5 border border-white/5" onClick={() => setPreviewVideo(video)}>
+                    <Eye className="w-4 h-4" />
+                  </Button>
                   <Button size="icon" variant="ghost" className="h-9 w-9 bg-white/5 border border-white/5" onClick={() => { setEditingVideo(video); setIsDialogOpen(true); }}>
                     <Edit2 className="w-4 h-4" />
                   </Button>
@@ -499,7 +504,15 @@ function AdminVideosContent() {
             </div>
           )) : <div className="p-8 text-center text-sm text-muted-foreground">{searchTerm ? "Nenhum vídeo corresponde à busca." : "Nenhum vídeo cadastrado ainda."}</div>}
         </div>
+        <RubiAdminAuditHistory entityTypes={["video"]} title="Histórico de vídeos" description="Criação, edição, publicação, agendamento, arquivamento e exclusão auditados." />
       </div>
+      <Dialog open={!!previewVideo} onOpenChange={(open) => { if (!open) setPreviewVideo(null); }}>
+        <DialogContent className="max-w-3xl rounded-3xl border-glass-border bg-card/95 backdrop-blur-xl">
+          <DialogHeader><DialogTitle>Prévia do vídeo</DialogTitle></DialogHeader>
+          {previewVideo?.playback_url ? <video key={previewVideo.id} controls playsInline preload="metadata" className="max-h-[65vh] w-full rounded-2xl bg-black" src={previewVideo.playback_url} poster={previewVideo.thumbnail_url || undefined}>Seu navegador não suporta vídeo.</video> : <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Prévia temporária indisponível para este registro.</div>}
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold">{previewVideo?.title}</p><p className="text-xs text-muted-foreground">{previewVideo?.status} · {previewVideo?.scheduled_for ? new Date(previewVideo.scheduled_for).toLocaleString("pt-BR") : "Sem agendamento"}</p></div><Badge variant="outline">{previewVideo?.video_products?.length || 0} vínculos de produto</Badge></div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
