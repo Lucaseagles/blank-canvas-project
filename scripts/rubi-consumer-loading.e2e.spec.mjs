@@ -40,6 +40,23 @@ for (const viewport of viewports) {
       await expect(page.locator("body")).toBeVisible();
     });
 
+
+    test("Login do consumidor mantém formulário e libera nova tentativa após falha", async ({ page }) => {
+      await page.route("**/auth/v1/token**", (route) => route.fulfill({
+        status: 400,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: 400, error: "invalid_grant", msg: "Invalid login credentials" }),
+      }));
+      await page.goto("/auth?audience=consumer", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Entre na sua conta RUBI" })).toBeVisible();
+      await page.getByPlaceholder("voce@email.com").fill("qa-consumer@example.invalid");
+      await page.getByPlaceholder("••••••••").fill("invalid-qa-password");
+      const submit = page.getByRole("button", { name: /Entrar na RUBI/ });
+      await submit.click();
+      await expect(submit).toBeEnabled({ timeout: 5_000 });
+      await expect(submit).toHaveAttribute("aria-busy", "false");
+    });
+
     test("Feed encerra o estado de carregamento e mantém a descoberta acessível", async ({ page }) => {
       await page.goto("/feed", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Produtos para descobrir" })).toBeVisible();
