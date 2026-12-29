@@ -785,3 +785,43 @@ A inspeção foi feita comparando patches das PRs filhas com a composição #557
 **Distinção obrigatória:** “incorporada em conteúdo” não significa “revisada individualmente pela Michele”, nem significa que os testes dependentes de Supabase foram reexecutados. A estratégia vigente proíbe Supabase Local/Branching e qualquer escrita no banco conectado. Os resultados históricos de E2E local não são evidência nova e não serão repetidos. Permanecem sem comprovação atual as partes que exigem execução real de PostgreSQL/RLS e jornadas autenticadas que dependam de banco.
 
 **Decisão operacional:** nenhuma das PRs filhas #546–#556 precisa de merge adicional nesta rodada com base no conteúdo já incorporado pela #557. Mantê-las abertas até a decisão humana sobre encerramento/revisão; não fazer merges redundantes. #545 continua sendo a PR de documentação/orquestração e deve receber revisão formal própria. A auditoria de conteúdo desta meta está concluída; a validação sem banco e o pacote de revisão formal são metas separadas.
+
+
+---
+
+## Aditivo de governança e validação — 29/12/2026
+
+Este aditivo é a referência operacional vigente e **substitui qualquer instrução anterior incompatível** registrada no histórico deste documento.
+
+### Política obrigatória de ambiente (vigente)
+- Não iniciar Supabase Local, Supabase Branching ou qualquer banco remoto de teste.
+- Não executar migrations, DDL, DML, grants, policies, alterações de Storage ou qualquer escrita no Supabase conectado/produção.
+- Não executar nem exigir workflows cujo caminho de execução inicialize Supabase Local ou aplique migrations em banco. Resultados históricos desses workflows são somente histórico; não constituem validação nova.
+- Priorizar análise estática, TypeScript, ESLint, build, testes unitários/contratuais sem banco, inspeção de código e auditorias read-only do schema conectado.
+- Toda propriedade que dependa de execução real de PostgreSQL, RLS, grants, Storage ou jornada autenticada com persistência permanece **não comprovada** enquanto não existir método sem banco autorizado ou autorização expressa para outro ambiente.
+- É proibido enfraquecer cenários, reduzir asserções/timeouts, ocultar falhas ou usar `continue-on-error` para obter sinal verde.
+
+### Situação verificada da Sprint Mãe #545
+- PR: https://github.com/Lucaseagles/blank-canvas-project/pull/545
+- Branch: `sprint/copy-2-mother-04-05-06-20261228`
+- HEAD consultado: `692d934fcbbf20626277bbcd9ee4aad63babd762`.
+- Diff atual contra `main`: somente `docs/roadmaps/copy-2-sprint-mother-04-05-06.md` (787 linhas adicionadas no snapshot consultado).
+- Comparação de refs reportou `diverged` (48 commits à frente e 67 atrás), mas a API da PR reportou `mergeable=true`. Não houve sincronização/rebase nesta rodada; não inferir que a divergência histórica foi reconciliada.
+- A PR permanece aberta e Draft. A consulta de reviews retornou zero submissões. Não existe aprovação formal da Michele registrada.
+- No HEAD consultado, o workflow **Sprint 33 QA** (run `52418697263`) concluiu com sucesso: job `qa`, incluindo geração/verificação de rotas, regressões contratuais listadas no workflow, TypeScript, ESLint e production build. Esse resultado valida o pipeline executado nesse SHA, mas não valida runtime PostgreSQL/RLS, Storage, E2E autenticado nem QA visual/manual.
+- O workflow não é evidência de que todos os gates da Copy 2 estejam verdes. Nenhum outro gate deve ser presumido.
+
+### Classificação honesta do estado
+- Rastreabilidade do conteúdo das onze PRs filhas #546–#556 na consolidação #557: concluída na inspeção documental/semântica descrita acima; não equivale a review formal nem a reexecução de testes.
+- CI sem banco disponível no HEAD atual da #545: Sprint 33 QA verde.
+- Validação runtime de PostgreSQL/RLS/grants/Storage e fluxos autenticados persistidos: não comprovada sob a política atual.
+- QA visual e acessibilidade manual mobile/desktop: pendente.
+- Review formal da Michele e decisão humana sobre PRs filhas: pendentes.
+- Aprovação global e conclusão 100% da Copy 2/9: **não aprovadas**.
+
+### Próxima sequência obrigatória
+1. Corrigir a sincronização da branch/documentação sem descartar conteúdo nem fazer force-push; se a ferramenta disponível não permitir sincronização segura, registrar o bloqueio em vez de simular sucesso.
+2. Executar apenas workflows/testes comprovadamente sem Supabase Local/Branching e sem escrita no banco, no HEAD exato após cada alteração.
+3. Preparar matriz por pilar/requisito com evidência, tipo de teste, SHA, limite de prova e pendência.
+4. Encaminhar para revisão formal somente quando a PR estiver sincronizada, diff revisado e gates aplicáveis verdes; não presumir que conta bot represente a Michele humana.
+5. Não fazer merge, fechar PR filha ou declarar a Copy 2 concluída sem aprovação formal e evidências exigidas.
