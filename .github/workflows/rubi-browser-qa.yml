@@ -79,9 +79,9 @@ jobs:
         run: node --test src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-browser-evidence.test.mjs
       - name: Build the exact pull request revision
         run: npm run build
-      - name: Start local development server for the exact pull request revision
+      - name: Start local production preview for the exact pull request build
         run: |
-          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/rubi-preview.pid"
           for attempt in $(seq 1 60); do
             if curl --fail --silent "$RUBI_BROWSER_TEST_URL/" > /dev/null; then
