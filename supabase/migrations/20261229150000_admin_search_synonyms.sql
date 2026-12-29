@@ -208,3 +208,26 @@ $function$;
 
 comment on table public.search_synonyms is
   'Public active search vocabulary. Mutations only through the audited Owner RPC; not consumer search history.';
+
+-- Guard the intended browser boundary after creating the source and RPC.
+do $verify$
+begin
+  if not (select relrowsecurity from pg_class where oid = 'public.search_synonyms'::regclass) then
+    raise exception 'search_synonyms must keep RLS enabled';
+  end if;
+  if not has_table_privilege('anon', 'public.search_synonyms', 'SELECT')
+     or not has_table_privilege('authenticated', 'public.search_synonyms', 'SELECT') then
+    raise exception 'Active public synonym reads must remain available to search';
+  end if;
+  if has_table_privilege('anon', 'public.search_synonyms', 'INSERT')
+     or has_table_privilege('anon', 'public.search_synonyms', 'UPDATE')
+     or has_table_privilege('anon', 'public.search_synonyms', 'DELETE')
+     or has_table_privilege('authenticated', 'public.search_synonyms', 'INSERT')
+     or has_table_privilege('authenticated', 'public.search_synonyms', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.search_synonyms', 'DELETE')
+     or has_table_privilege('anon', 'public.search_synonyms', 'TRUNCATE')
+     or has_table_privilege('authenticated', 'public.search_synonyms', 'TRUNCATE') then
+    raise exception 'Browser write privileges must not exist on search_synonyms';
+  end if;
+end
+$verify$;
