@@ -51,7 +51,7 @@ jobs:
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
       RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
-      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-session-and-feed-loading-20261229' && 'consumer_loading' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
+      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && (github.head_ref == 'fix/consumer-session-and-feed-loading-20261229' || github.head_ref == 'fix/consumer-bundle-collection-referral-states-20261229') && 'consumer_loading' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -106,7 +106,7 @@ jobs:
         run: |
           mkdir -p artifacts
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            if [ "$GITHUB_HEAD_REF" = "fix/consumer-session-and-feed-loading-20261229" ]; then
+            if [ "$GITHUB_HEAD_REF" = "fix/consumer-session-and-feed-loading-20261229" ] || [ "$GITHUB_HEAD_REF" = "fix/consumer-bundle-collection-referral-states-20261229" ]; then
               "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-consumer-loading.e2e.spec.mjs --grep "Consumer loading guards"
             else
               echo "::error::No isolated consumer browser suite configured for this pull request branch."
