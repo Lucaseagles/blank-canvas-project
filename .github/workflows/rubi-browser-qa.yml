@@ -74,6 +74,8 @@ jobs:
           ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
+      - name: Achadinhos filter state and error regression tests
+        run: node --test src/lib/rubi-consumer-filter-states.test.mjs
       - name: Build the exact pull request revision
         run: npm run build
       - name: Start local development server for the exact pull request revision
