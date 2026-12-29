@@ -81,3 +81,9 @@ test("browser QA serves the exact built revision with Vite preview, never the de
   assert.match(workflow, /npm run preview -- --host 127\.0\.0\.1 --port 4173 --strictPort/);
   assert.doesNotMatch(workflow, /npm run dev -- --host 127\.0\.0\.1 --port 4173/);
 });
+
+test("production preview readiness request is bounded", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
+  assert.match(workflow, /curl --fail --silent --connect-timeout 2 --max-time 5/);
+  assert.match(workflow, /seq 1 30/);
+});
