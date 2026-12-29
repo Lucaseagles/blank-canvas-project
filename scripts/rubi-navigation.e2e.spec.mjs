@@ -170,17 +170,23 @@ for (const viewport of viewports) {
     });
 
     test("erro de consulta apresenta alerta e permite tentar novamente", async ({ page }) => {
-      await page.route("**/rest/v1/products**", (route) => route.fulfill({
-        status: 503,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code: "QA_SIMULATED_ERROR", message: "Falha de consulta simulada para homologação" }),
-      }));
+      let productRequestCount = 0;
+      await page.route("**/rest/v1/products**", async (route) => {
+        productRequestCount += 1;
+        await route.fulfill({
+          status: 503,
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ code: "QA_SIMULATED_ERROR", message: "Falha de consulta simulada para homologação" }),
+        });
+      });
       await page.goto("/products", { waitUntil: "domcontentloaded" });
       const catalog = page.locator("main.reveal-on-scroll");
       const queryError = catalog.getByRole("alert");
       await expect(queryError).toContainText("Não foi possível carregar os produtos");
       await expect(queryError.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+      const requestsBeforeRetry = productRequestCount;
       await queryError.getByRole("button", { name: "Tentar novamente" }).click();
+      await expect.poll(() => productRequestCount).toBeGreaterThan(requestsBeforeRetry);
       await expect(queryError).toContainText("Não foi possível carregar os produtos");
       await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toHaveCount(0);
     });
