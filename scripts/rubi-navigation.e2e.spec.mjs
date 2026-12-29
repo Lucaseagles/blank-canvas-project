@@ -135,7 +135,7 @@ for (const viewport of viewports) {
       await navigationMenu.getByRole("link", { name: "Achadinhos", exact: true }).click();
 
       await expect(page).toHaveURL((url) => url.pathname === "/products");
-      const catalog = page.locator("main[data-rubi-page="products"]");
+      const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toBeVisible();
       await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
       await expect(page.locator("body")).toBeVisible();
@@ -147,7 +147,7 @@ for (const viewport of viewports) {
 
     test("acesso direto e atualização de /products mantêm o catálogo visível", async ({ page }) => {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
-      const catalog = page.locator("main[data-rubi-page="products"]");
+      const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toBeVisible();
       await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
@@ -160,7 +160,7 @@ for (const viewport of viewports) {
 
     test("catálogo termina em produtos ou vazio após consulta bem-sucedida", async ({ page }) => {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
-      const catalog = page.locator("main[data-rubi-page="products"]");
+      const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toBeVisible();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       const productCards = catalog.locator('a[href^="/product/"]').first();
@@ -199,7 +199,7 @@ for (const viewport of viewports) {
       });
 
       await page.goto("/products", { waitUntil: "domcontentloaded" });
-      const catalog = page.locator("main[data-rubi-page="products"]");
+      const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       await page.getByRole("button", { name: /Filtros/ }).click();
       const dialog = page.getByRole("dialog", { name: "Filtros avançados" });
@@ -220,7 +220,7 @@ for (const viewport of viewports) {
         body: "[]",
       }));
       await page.goto("/products", { waitUntil: "domcontentloaded" });
-      const catalog = page.locator("main[data-rubi-page="products"]");
+      const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
       await expect(catalog.getByRole("alert")).toHaveCount(0);
@@ -237,7 +237,7 @@ for (const viewport of viewports) {
         });
       });
       await page.goto("/products", { waitUntil: "domcontentloaded" });
-      const catalog = page.locator("main[data-rubi-page="products"]");
+      const catalog = page.locator('main[data-rubi-page="products"]');
       const queryError = catalog.getByRole("alert");
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       await expect(queryError).toContainText("Não foi possível carregar os produtos");
