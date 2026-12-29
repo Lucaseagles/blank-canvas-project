@@ -26,7 +26,7 @@ const routes = [
   { id: "search", path: RUBI_BROWSER_PATHS.search, heading: /Encontre seu próximo achado/i },
   { id: "categories", path: RUBI_BROWSER_PATHS.categories, heading: /^Categorias$/i },
   { id: "offers", path: RUBI_BROWSER_PATHS.deals, heading: /^Ofertas$/i },
-  { id: "products", path: "/products", heading: /^Catálogo$/i },
+  { id: "products", path: "/products", heading: /^Achadinhos$/i },
 ];
 
 for (const viewport of viewports) {
@@ -137,7 +137,7 @@ for (const viewport of viewports) {
       await expect(page).toHaveURL((url) => url.pathname === "/products");
       const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toBeVisible();
-      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Achadinhos", exact: true })).toBeVisible();
       await expect(page.locator("body")).toBeVisible();
       const finalNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
       expect(finalNavigationCount).toBe(initialNavigationCount);
@@ -149,11 +149,11 @@ for (const viewport of viewports) {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
       const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toBeVisible();
-      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Achadinhos", exact: true })).toBeVisible();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(catalog).toBeVisible();
-      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Achadinhos", exact: true })).toBeVisible();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       expect(sameOriginNavigation(origin, page.url())).toBe(true);
     });
