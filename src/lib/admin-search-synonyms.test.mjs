@@ -23,7 +23,7 @@ test("Marketplace search preserves weighted ranking while expanding active synon
 });
 
 test("admin page supports create, edit, activation, deletion and audit history", () => {
-  for (const value of ["Nova equivalência", "Editar equivalência", "Ativo na busca", "Excluir esta equivalência", "Histórico de alterações", "getAdminAuditLog"]) {
+  for (const value of ["Nova equivalência", "Editar equivalência", "Ativo na busca", "Excluir esta equivalência", "Histórico de equivalências", "RubiAdminAuditHistory"]) {
     assert.ok(page.includes(value), `missing admin search capability: ${value}`);
   }
 });
@@ -39,4 +39,11 @@ test("synonym table remains RLS-protected and browser read-only", () => {
   assert.match(migration, /to_tsvector\('portuguese', s\.synonym\)/i);
   assert.match(migration, /Browser write privileges must not exist on search_synonyms/i);
   assert.match(migration, /Active public synonym reads must remain available/i);
+});
+
+test("search synonym audit history masks actor identity and limits before-after fields", () => {
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.match(history, /maskAdminAuditActor/);
+  assert.match(history, /summarizeAdminAuditValue/);
+  assert.doesNotMatch(page, /actor_email|actor_user_id/);
 });
