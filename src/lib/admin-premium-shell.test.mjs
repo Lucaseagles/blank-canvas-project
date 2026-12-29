@@ -27,6 +27,6 @@ test("premium navigation has accessible states and responsive surfaces", () => {
 test("RUBI premium shell uses blue/cyan accents and avoids continuous motion", () => {
   assert.match(premiumStyles, /--admin-blue/);
   assert.match(premiumStyles, /--admin-cyan/);
-  assert.doesNotMatch(styles, /animation:\s*[^;]*infinite/i);
+  assert.doesNotMatch(premiumStyles, /animation:\s*[^;]*infinite/i);
   assert.doesNotMatch(premiumStyles, /pink|rose/i);
 });
