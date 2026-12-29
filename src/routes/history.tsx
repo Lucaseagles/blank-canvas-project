@@ -345,6 +345,21 @@ function HistoryPage() {
           </div>
         </header>
 
+        <section aria-label="Resumo do histórico" className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Card className="border-primary/15 bg-gradient-to-br from-primary/10 to-transparent p-4 sm:p-5">
+            <p className="text-xs font-semibold text-muted-foreground">Descobertas salvas</p>
+            <p className="mt-1 text-2xl font-black tracking-tight">{items.length}</p>
+          </Card>
+          <Card className="border-primary/15 bg-gradient-to-br from-primary/10 to-transparent p-4 sm:p-5">
+            <p className="text-xs font-semibold text-muted-foreground">Produtos</p>
+            <p className="mt-1 text-2xl font-black tracking-tight">{items.filter((item) => item.product || item.hubProduct).length}</p>
+          </Card>
+          <Card className="col-span-2 border-primary/15 bg-gradient-to-br from-primary/10 to-transparent p-4 sm:col-span-1 sm:p-5">
+            <p className="text-xs font-semibold text-muted-foreground">Vídeos</p>
+            <p className="mt-1 text-2xl font-black tracking-tight">{items.filter((item) => item.video).length}</p>
+          </Card>
+        </section>
+
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <Button variant="ghost" size="sm" asChild className="mb-4 -ml-3">
@@ -364,7 +379,7 @@ function HistoryPage() {
         </div>
 
         {items.length === 0 ? (
-          <Card className="border-dashed border-white/10 bg-white/5 p-16 text-center">
+          <Card className="border-dashed border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 p-8 text-center shadow-xl shadow-primary/5 sm:p-12">
             <Clock3 className="mx-auto mb-5 h-12 w-12 text-muted-foreground/40" />
             <h2 className="text-xl font-black uppercase">Seu histórico está vazio</h2>
             <p className="mt-2 text-muted-foreground">
