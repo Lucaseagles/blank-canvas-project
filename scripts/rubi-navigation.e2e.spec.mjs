@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { browserTarget, RUBI_BROWSER_PATHS, sameOriginNavigation } from "./rubi-browser-e2e-config.mjs";
 
-const origin = browserTarget(process.env.RUBI_STOREFRONT_URL);
+const origin = browserTarget(process.env.RUBI_BROWSER_TEST_URL || process.env.RUBI_STOREFRONT_URL);
 test.use({ baseURL: origin, trace: "retain-on-failure" });
 const viewports = [
   { name: "mobile", width: 390, height: 844 },
