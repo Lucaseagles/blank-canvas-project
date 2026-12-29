@@ -26,8 +26,10 @@ test("audiovisual management exposes audit history for each canonical source", (
 
 test("history avoids displaying actor personal details", () => {
   assert.ok(history.includes("ação registrada"));
-  assert.ok(!history.includes("actor_email"));
-  assert.ok(!history.includes("actor_user_id"));
+  assert.ok(history.includes("maskAdminAuditActor"));
+  assert.ok(history.includes("summarizeAdminAuditValue"));
+  assert.ok(!history.includes("{entry.actor_email}"));
+  assert.ok(!history.includes("{entry.actor_user_id}"));
 });
 
 test("external video URLs are not mistaken for embedded playback", () => {
