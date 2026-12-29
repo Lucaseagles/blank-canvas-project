@@ -6,6 +6,7 @@ import { Tag } from 'lucide-react';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 
 export const Route = createLazyFileRoute("/deals")({ component: DealsPage });
 
@@ -14,7 +15,7 @@ function DealsPage() {
     queryKey: ['deals'],
     staleTime: 60_000,
     gcTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: () => withConsumerRequestTimeout((async () => {
       const { data, error } = await supabase
         .from('products')
         .select('id,slug,category_id,title,current_price,previous_price,discount,images,marketplaces(name),video_products(id),rating,review_count,affiliate_url,is_best_offer,offer_score')
@@ -43,8 +44,8 @@ function DealsPage() {
         isBestOffer: p.is_best_offer,
         offerScore: p.offer_score
       }));
-
-    },
+    })(), "As ofertas do catálogo demoraram para responder."),
+    retry: false,
   });
 
   if (error) {
@@ -73,7 +74,7 @@ function DealsPage() {
 
       <section aria-label="Ofertas disponíveis" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {isLoading
-          ? [...Array(8)].map((_, i) => <Skeleton key={i} className="aspect-[4/5] rounded-[2rem]" />)
+          ? <div role="status" aria-label="Carregando ofertas do catálogo" className="contents">{[...Array(8)].map((_, i) => <Skeleton key={i} className="aspect-[4/5] rounded-[2rem]" />)}</div>
           : data?.length
             ? data.map((p) => <ProductCard key={p.id} {...p} />)
             : <div className="col-span-full rounded-3xl border border-dashed bg-card px-6 py-14 text-center">
