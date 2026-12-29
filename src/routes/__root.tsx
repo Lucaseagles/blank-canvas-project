@@ -94,14 +94,23 @@ function RootComponent() {
   }, []);
 
   React.useEffect(() => {
-    const elements = document.querySelectorAll(".reveal-on-scroll");
+    const selector = ".reveal-on-scroll";
 
-    // Route content is replaced during SPA navigation, after the app shell has
-    // mounted. Re-observe the current route so reveal-on-scroll sections never
-    // remain permanently transparent after an in-app navigation.
+    // Observe current content and later-mounted descendants. Lazy data sections
+    // can enter the DOM after the route effect has already run.
     if (typeof IntersectionObserver === "undefined") {
-      elements.forEach((element) => element.classList.add("is-visible"));
-      return;
+      const revealAll = (root: ParentNode) => {
+        if (root instanceof Element && root.matches(selector)) root.classList.add("is-visible");
+        root.querySelectorAll(selector).forEach((element) => element.classList.add("is-visible"));
+      };
+      revealAll(document);
+      const fallbackMutations = new MutationObserver((records) => {
+        records.forEach((record) => record.addedNodes.forEach((node) => {
+          if (node instanceof Element) revealAll(node);
+        }));
+      });
+      fallbackMutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      return () => fallbackMutations.disconnect();
     }
 
     const observer = new IntersectionObserver(
@@ -111,9 +120,32 @@ function RootComponent() {
         ),
       { threshold: 0.1 },
     );
+    const observeWithin = (root: ParentNode) => {
+      if (root instanceof Element && root.matches(selector) && !root.classList.contains("is-visible")) {
+        observer.observe(root);
+      }
+      root.querySelectorAll(`${selector}:not(.is-visible)`).forEach((element) => observer.observe(element));
+    };
 
-    elements.forEach((element) => observer.observe(element));
-    return () => observer.disconnect();
+    observeWithin(document);
+    const mutations = new MutationObserver((records) => {
+      records.forEach((record) => {
+        if (record.type === "attributes" && record.target instanceof Element) {
+          const target = record.target;
+          if (target.matches(selector) && !target.classList.contains("is-visible")) observer.observe(target);
+          return;
+        }
+        record.addedNodes.forEach((node) => {
+          if (node instanceof Element) observeWithin(node);
+        });
+      });
+    });
+    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+
+    return () => {
+      mutations.disconnect();
+      observer.disconnect();
+    };
   }, [pathname]);
 
   React.useEffect(() => {
