@@ -30,3 +30,9 @@ test("admin manager edits labels, icons, visibility, order and shortcut placemen
   assert.match(page, /updateAdminConsumerNavigation/);
   assert.match(sidebar, /\/admin\/navigation/);
 });
+
+test("navigation seed preserves the canonical route inventory", () => {
+  assert.match(migration, /Consumer navigation seed must contain all 14 canonical destinations/i);
+  assert.match(migration, /from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.rubi_update_consumer_navigation_item_audited[\s\S]*?to service_role/i);
+});
