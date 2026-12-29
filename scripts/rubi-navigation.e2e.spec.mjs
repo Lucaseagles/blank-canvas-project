@@ -216,7 +216,7 @@ for (const viewport of viewports) {
     });
 
     test("estado vazio aparece somente após consulta bem-sucedida sem produtos", async ({ page }) => {
-      let resultQuery: URL | null = null;
+      let resultQuery = null;
       await page.route("**/rest/v1/products**", (route) => {
         const requestUrl = new URL(route.request().url());
         if ((requestUrl.searchParams.get("select") || "").startsWith("*")) resultQuery = requestUrl;
