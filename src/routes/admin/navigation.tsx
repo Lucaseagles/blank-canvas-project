@@ -79,8 +79,8 @@ function AdminNavigationPage() {
     const index = keys.indexOf(row.item_key);
     const nextIndex = index + direction;
     if (nextIndex < 0 || nextIndex >= keys.length) return;
-    const currentKey = keys[index];
-    const nextKey = keys[nextIndex];
+    const currentKey = keys[index] as string;
+    const nextKey = keys[nextIndex] as string;
     if (!currentKey || !nextKey) return;
     keys[index] = nextKey;
     keys[nextIndex] = currentKey;
