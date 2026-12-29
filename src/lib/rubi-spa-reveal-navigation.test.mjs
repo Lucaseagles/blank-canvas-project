@@ -13,7 +13,8 @@ test("SPA route changes re-observe reveal-on-scroll content", () => {
   assert.match(root, /return \(\) => observer\.disconnect\(\)/);
 });
 
-test("Achadinhos keeps its route content eligible for SPA reveal handling", () => {
+test("Achadinhos is visible without depending on the global reveal observer", () => {
   assert.match(products, /createFileRoute\('\/products'\)/);
-  assert.match(products, /reveal-on-scroll/);
+  assert.match(products, /data-rubi-page="products"/);
+  assert.doesNotMatch(products, /reveal-on-scroll/);
 });
