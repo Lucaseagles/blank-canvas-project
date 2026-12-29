@@ -35,6 +35,7 @@ for (const viewport of viewports) {
       await page.goto("/favorites", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Seus favoritos" })).toBeVisible();
       await expect(page.getByRole("status", { name: "Verificando sua conta" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.getByRole("status", { name: "Carregando vídeos salvos" })).toHaveCount(0, { timeout: 15_000 });
       await expect(page.locator("body")).toBeVisible();
       const signedOut = page.getByRole("heading", { name: "Seus favoritos acompanham sua conta" });
       const sessionFailure = page.getByRole("heading", { name: "Não foi possível verificar sua conta" });
