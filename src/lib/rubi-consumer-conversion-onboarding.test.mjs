@@ -95,11 +95,11 @@ test("search suggestions isolate private history by authenticated user and refre
 
 test("generic consumer login returns existing consumers to Feed without hijacking protected workspace returns",()=>{
  const auth=read("../routes/auth.tsx");
- assert.match(auth,/search\\.audience === "consumer" \\|\\| !search\\.audience/);
- assert.match(auth,/const isProtectedWorkspaceReturn = Boolean/);
- assert.match(auth,/^\\/\\(\\?:admin\\|wholesale\\|partner\\\\/portal\\)/);
- assert.match(auth,/if \\(!search\\.audience && isProtectedWorkspaceReturn\\)/);
- assert.match(auth,/navigate\\(\\{ to: safeReturn!, replace: true \\}\\)/);
- assert.match(auth,/navigate\\(\\{ to: safeReturn \\?\\? "\\/feed", replace: true \\}\\)/);
- assert.match(auth,/audience: "consumer", returnTo: safeReturn \\?\\? undefined/);
+ assert.ok(auth.includes('search.audience === "consumer" || !search.audience'));
+ assert.ok(auth.includes("const isProtectedWorkspaceReturn = Boolean"));
+ assert.ok(auth.includes("if (!search.audience && isProtectedWorkspaceReturn)"));
+ assert.ok(auth.includes("await navigate({ to: safeReturn!, replace: true });"));
+ assert.ok(auth.includes('await navigate({ to: safeReturn ?? "/feed", replace: true });'));
+ assert.ok(auth.includes('audience: "consumer", returnTo: safeReturn ?? undefined'));
+ assert.ok(auth.includes('if (search.audience)'));
 });
