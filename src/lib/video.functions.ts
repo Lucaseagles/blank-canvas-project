@@ -203,8 +203,7 @@ export const getAdminVideos = createServerFn({ method: "GET" })
         const { data: signed, error: signedError } = await supabaseAdmin.storage
           .from(VIDEO_BUCKET)
           .createSignedUrl(video.storage_path, VIDEO_SIGNED_URL_SECONDS);
-        if (signedError || !signed?.signedUrl) throw new Error("Não foi possível gerar prévia temporária para o vídeo enviado.");
-        return { ...video, playback_url: signed.signedUrl };
+        return { ...video, playback_url: signedError ? null : signed?.signedUrl ?? null, preview_error: Boolean(signedError) };
       }
       const external = typeof video.external_url === "string" && video.external_url.startsWith("https://")
         ? video.external_url
