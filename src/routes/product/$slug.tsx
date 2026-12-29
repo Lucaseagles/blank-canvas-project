@@ -25,6 +25,7 @@ import { RatingStars } from '@/components/product/RatingStars';
 import { CustomBreadcrumbs } from '@/components/layout/Breadcrumbs';
 import { SocialChannels } from '@/components/SocialChannels';
 import { VideoBridge, type BridgeVideo, type BridgeVideoPlatform } from '@/components/video/VideoBridge';
+import { withConsumerRequestTimeout } from '@/lib/consumer-request-guard';
 
 export const Route = createFileRoute('/product/$slug')({
   head: ({ params }) => { const name = params.slug.replace(/-/g, ' '); return { meta: [{ title: `${name} — Melhor Oferta e Histórico de Preço` }, { name: 'description', content: `Compare preços e encontre a melhor oferta de ${name} entre os marketplaces.` }, { property: 'og:title', content: `${name} — Melhor Oferta e Histórico de Preço` }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }; },
@@ -35,7 +36,7 @@ function ProductDetailPage() {
   const { slug } = Route.useParams();
   const [targetPrice, setTargetPrice] = useState(''); const [alertOpen, setAlertOpen] = useState(false); const [showDownsell, setShowDownsell] = useState(false); const [postAffiliateOpen, setPostAffiliateOpen] = useState(false); const [videoResumeAt, setVideoResumeAt] = useState(0);
   const createAlertFn = useServerFn(createPriceAlert); const validateLink = useServerFn(validateAffiliateLink); const trackInterestFn = useServerFn(updateInterestScore); const fetchRelatedFn = useServerFn(getRelatedProducts);
-  const { data: product, isLoading, isError, refetch } = useQuery({ queryKey: ['product', slug], queryFn: async () => { const { data, error } = await supabase.from('products').select(`*, marketplaces(name, slug), offer_groups(id, canonical_title, products(id, slug, current_price, discount, rating, is_best_offer, images, marketplaces(name, slug), affiliate_url)), video_products(video_id, videos(id, title, video_url, storage_path, external_url, thumbnail_url, duration_seconds, caption, subtitle_url, subtitle_text))`).eq('slug', slug).single(); if (error) throw error; return data as any; } });
+  const { data: product, isLoading, isError, refetch } = useQuery({ queryKey: ['product', slug], queryFn: () => withConsumerRequestTimeout((async () => { const { data, error } = await supabase.from('products').select(`*, marketplaces(name, slug), offer_groups(id, canonical_title, products(id, slug, current_price, discount, rating, is_best_offer, images, marketplaces(name, slug), affiliate_url)), video_products(video_id, videos(id, title, video_url, storage_path, external_url, thumbnail_url, duration_seconds, caption, subtitle_url, subtitle_text))`).eq('slug', slug).single(); if (error) throw error; return data as any; })(), "Este produto demorou para responder. Tente novamente."), retry: false });
   const { data: relatedProducts } = useQuery({ queryKey: ['related-products', product?.id], queryFn: () => fetchRelatedFn({ data: { productId: product!.id, limit: 4 } }), enabled: Boolean(product?.id) });
   const { data: bridgeVideos = [] } = useQuery({
     queryKey: ['product-bridge-videos', product?.id],
