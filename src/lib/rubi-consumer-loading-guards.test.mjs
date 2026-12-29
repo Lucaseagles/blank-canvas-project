@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("consumer request guard bounds waits and clears its timer", () => {
   const guard = read("./consumer-request-guard.ts");
   assert.match(guard, /DEFAULT_CONSUMER_REQUEST_TIMEOUT_MS = 12_000/);
-  assert.match(guard, /Promise\.race\(\[request, timeout\]\)/);
+  assert.match(guard, /Promise\.race\(\[Promise\.resolve\(request\), timeout\]\)/);
   assert.match(guard, /clearTimeout\(timeoutId\)/);
 });
 
