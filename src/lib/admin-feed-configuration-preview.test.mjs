@@ -19,3 +19,8 @@ test("feed preview uses the canonical three mix dimensions and retains audited s
   assert.ok(source.includes("Prévia da distribuição do Feed"));
   assert.ok(source.includes("Parâmetro atualizado e auditado"));
 });
+
+test("Feed audit history masks actor identifiers", () => {
+  assert.ok(source.includes("maskAdminAuditActor"));
+  assert.ok(!source.includes('String(row["actor_email"]'));
+});
