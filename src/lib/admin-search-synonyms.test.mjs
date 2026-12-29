@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(new URL("../../supabase/migrations/20261229150000_admin_search_synonyms.sql", import.meta.url), "utf8");
+const page = readFileSync(new URL("../routes/admin/search-synonyms.tsx", import.meta.url), "utf8");
+const search = readFileSync(new URL("../components/search/InstantSearch.tsx", import.meta.url), "utf8");
+
+test("search synonym source is public-read only and audited for writes", () => {
+  assert.match(migration, /alter table public\.search_synonyms enable row level security/i);
+  assert.match(migration, /revoke all privileges on table public\.search_synonyms from public, anon, authenticated/i);
+  assert.match(migration, /grant select on table public\.search_synonyms to anon, authenticated/i);
+  assert.match(migration, /using \(is_active\)/i);
+  assert.match(migration, /rubi_manage_search_synonym_audited/i);
+  assert.match(migration, /revoke all on function public\.rubi_manage_search_synonym_audited[\s\S]*?to service_role/i);
+});
+
+test("Marketplace search preserves weighted ranking while expanding active synonyms", () => {
+  assert.match(migration, /create or replace function public\.search_products_fuzzy\(search_query text\)/i);
+  assert.match(migration, /personalization_weights[\s\S]*?search_relevance[\s\S]*?demand_score[\s\S]*?offer_score/i);
+  assert.match(migration, /expanded_queries[\s\S]*?lower\(btrim\(s\.term\)\)[\s\S]*?lower\(btrim\(s\.synonym\)\)/i);
+  assert.match(migration, /limit 100/i);
+});
+
+test("admin page supports create, edit, activation, deletion and audit history", () => {
+  for (const value of ["Nova equivalência", "Editar equivalência", "Ativo na busca", "Excluir esta equivalência", "Histórico de alterações", "getAdminAuditLog"]) {
+    assert.ok(page.includes(value), `missing admin search capability: ${value}`);
+  }
+});
+
+test("consumer search expands RUBI Store terms using the same active synonym pairs", () => {
+  assert.match(search, /getPublicSearchSynonyms/);
+  assert.match(search, /expandedSearchTerms/);
+  assert.match(search, /instant-rubi-store-catalog/);
+});
