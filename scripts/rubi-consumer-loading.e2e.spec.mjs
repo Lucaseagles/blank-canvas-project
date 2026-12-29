@@ -48,6 +48,38 @@ for (const viewport of viewports) {
       { timeout: 15_000 }).toBe(true);
     });
 
+
+    test("Detalhe de produto encerra skeleton em conteúdo ou erro recuperável", async ({ page }) => {
+      await page.goto("/product/rubi-qa-produto-inexistente-20261229", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando produto" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
+    test("RUBI Store encerra carregamento do catálogo em conteúdo, vazio ou erro", async ({ page }) => {
+      await page.goto("/hub-shop", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando catálogo RUBI Store" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
+    test("Ofertas encerra carregamento em conteúdo, vazio ou erro recuperável", async ({ page }) => {
+      await page.goto("/offers", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando ofertas" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
+    test("Produto oficial encerra carregamento em produto não encontrado ou erro", async ({ page }) => {
+      await page.goto("/hub-product/00000000-0000-4000-8000-000000000001", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando produto RUBI Store" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
+    test("Interesse recente encerra verificação de sessão e apresenta entrada ou estado final", async ({ page }) => {
+      await page.goto("/trending", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Verificando sua sessão" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.getByRole("status", { name: "Carregando seu interesse recente" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
     test("Home mantém a experiência principal visível mesmo se a descoberta atrasar", async ({ page }) => {
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
