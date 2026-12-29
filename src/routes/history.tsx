@@ -333,6 +333,19 @@ function HistoryPage() {
     );
   }
 
+  if (authReady && !sessionError && !userId) {
+    return (
+      <main className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <Card className="border border-primary/15 bg-gradient-to-br from-card to-primary/5 p-8 shadow-xl sm:p-12">
+          <Clock3 className="mx-auto mb-5 h-12 w-12 text-primary/60" />
+          <h1 className="text-2xl font-black tracking-tight">Seu histórico começa com sua conta</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Entre ou crie sua conta para consultar suas descobertas salvas com segurança.</p>
+          <Button asChild className="mt-6 rounded-xl"><Link to="/auth">Entrar ou criar conta</Link></Button>
+        </Card>
+      </main>
+    );
+  }
+
   if (history.error) {
     return (
       <div className="container mx-auto max-w-3xl px-4 py-20 text-center">
