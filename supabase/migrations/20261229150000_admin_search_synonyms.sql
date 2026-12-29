@@ -11,8 +11,11 @@ create table if not exists public.search_synonyms (
   constraint search_synonyms_not_identical check (lower(btrim(term)) <> lower(btrim(synonym)))
 );
 
-create unique index if not exists search_synonyms_term_synonym_lower_uidx
-  on public.search_synonyms (lower(btrim(term)), lower(btrim(synonym)));
+create unique index if not exists search_synonyms_unordered_pair_lower_uidx
+  on public.search_synonyms (
+    least(lower(btrim(term)), lower(btrim(synonym))),
+    greatest(lower(btrim(term)), lower(btrim(synonym)))
+  );
 create index if not exists search_synonyms_active_term_idx
   on public.search_synonyms (lower(btrim(term))) where is_active;
 create index if not exists search_synonyms_active_synonym_idx
