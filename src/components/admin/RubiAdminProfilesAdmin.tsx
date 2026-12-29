@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { toast } from "sonner";
 import { ShieldCheck, UserPlus, UserRoundX } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ export function RubiAdminProfilesAdmin() {
       toast.success("Perfil administrativo atualizado e auditado.");
       setTargetId("");
       void cache.invalidateQueries({ queryKey: ["rubi-limited-admin-profiles"] });
+      void cache.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -87,6 +89,7 @@ export function RubiAdminProfilesAdmin() {
         </div>
       )}
       <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs leading-5 text-muted-foreground">Concessão desativada por segurança. A migration apenas cria os tipos de papel; nenhuma conta recebe acesso. A ativação exige matriz de capacidades, guards de servidor, RLS/grants e testes por módulo. Revogação de atribuições existentes continua disponível.</p>
+      <RubiAdminAuditHistory entityTypes={["user_role"]} title="Histórico de perfis administrativos" description="Revogações e alterações de perfil registradas, com autor mascarado e resumo seguro antes/depois." />
     </section>
   );
 }
