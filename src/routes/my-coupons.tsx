@@ -21,7 +21,7 @@ function MyCouponsPage() {
     const now = new Date().toISOString();
     try {
       const { data, error } = await withConsumerRequestTimeout(
-        client.from("customer_coupons").select("*, marketplaces:marketplace_id(name, icon), products:product_id(title, slug), categories:category_id(name)").eq("is_active", true).eq("is_real", true).lte("valid_from", now).or(`valid_until.is.null,valid_until.gte.${now}`).order("valid_until", { ascending: true, nullsFirst: false }),
+        (async () => await client.from("customer_coupons").select("*, marketplaces:marketplace_id(name, icon), products:product_id(title, slug), categories:category_id(name)").eq("is_active", true).eq("is_real", true).lte("valid_from", now).or(`valid_until.is.null,valid_until.gte.${now}`).order("valid_until", { ascending: true, nullsFirst: false }))(),
         "Seus cupons demoraram para responder. Tente novamente.",
       );
       if (error) throw error;
