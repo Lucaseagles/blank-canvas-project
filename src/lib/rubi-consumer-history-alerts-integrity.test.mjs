@@ -22,6 +22,19 @@ test("history propagates product and video lookup errors instead of silently dro
   assert.match(history, /\.abortSignal\(signal\)/);
 });
 
+
+test("history has a verified server-side fallback for connected analytics permission drift", () => {
+  const history = read("../routes/history.tsx");
+  const engagement = read("../engagement.functions.ts");
+  assert.match(history, /analyticsError\.code !== "42501"/);
+  assert.match(history, /getPersonalHistoryEvents\(\{ data: \{ expectedUserId \} \}\)/);
+  assert.match(engagement, /getPersonalHistoryEvents = createServerFn\(\{ method: "GET" \}\)/);
+  assert.match(engagement, /\.middleware\(\[requireSupabaseAuth\]\)/);
+  assert.match(engagement, /if \(userId !== expectedUserId\)/);
+  assert.match(engagement, /\.from\("analytics_events"\)[\s\S]*?\.eq\("user_id", userId\)/);
+  assert.match(engagement, /if \(error\) throw error/);
+});
+
 test("a genuinely empty history is a valid premium zero state with explicit counters", () => {
   const history = read("../routes/history.tsx");
   assert.match(history, /items\.length === 0/);
