@@ -118,7 +118,7 @@ for (const viewport of viewports) {
       await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
       await page.getByRole("link", { name: "Achadinhos", exact: true }).click();
 
-      await expect(page).toHaveURL(/\\/products(?:\\?|$)/);
+      await expect(page).toHaveURL((url) => url.pathname === "/products");
       const catalog = page.locator("main.reveal-on-scroll");
       await expect(catalog).toBeVisible();
       await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
