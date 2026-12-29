@@ -52,11 +52,13 @@ function videoIdFromMetadata(metadata: unknown) {
 
 async function isCurrentHistoryUser(expectedUserId: string): Promise<boolean> {
   const { data, error } = await supabase.auth.getSession();
-  return !error && data.session?.user.id === expectedUserId;
+  if (error) throw error;
+  return data.session?.user.id === expectedUserId;
 }
 
 async function getHistory(expectedUserId: string): Promise<Item[]> {
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
   if (!auth.user || auth.user.id !== expectedUserId) return [];
 
   const db = supabase as any;
@@ -117,10 +119,11 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
   const videoIds = items.flatMap((item) => (item.videoId ? [item.videoId] : []));
 
   if (productIds.length) {
-    const { data } = await supabase
+    const { data, error: productsError } = await supabase
       .from('products')
       .select('*, marketplaces(name), video_products(id)')
       .in('id', productIds);
+    if (productsError) throw productsError;
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((product: any) => [product.id, product]));
     for (const item of items) {
@@ -138,10 +141,11 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
   }
 
   if (videoIds.length) {
-    const { data } = await supabase
+    const { data, error: videosError } = await supabase
       .from('videos')
       .select('id,title,video_url,storage_path,external_url,thumbnail_url,duration')
       .in('id', videoIds);
+    if (videosError) throw videosError;
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((video: any) => [video.id, video]));
     for (const item of items) {
@@ -272,6 +276,7 @@ function HistoryPage() {
     queryFn: () => withHistoryTimeout(getHistory(userId!)),
     enabled: authReady && !!userId,
     staleTime: 30_000,
+    retry: false,
     retry: false,
   });
 
