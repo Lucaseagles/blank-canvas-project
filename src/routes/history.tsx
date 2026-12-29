@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 import { getRetailHubHistoryProducts } from "@/lib/hub-catalog.functions";
+import { getPersonalHistoryEvents } from "@/lib/engagement.functions";
 
 export const Route = createFileRoute('/history')({
   head: () => ({
@@ -78,16 +79,7 @@ async function getHistory(expectedUserId: string, signal: AbortSignal): Promise<
   const hiddenHubProducts = new Set((hidden || []).map((item: any) => item.hub_product_id).filter(Boolean));
   const hiddenVideos = new Set((hidden || []).map((item: any) => item.video_id).filter(Boolean));
 
-  const { data: events, error } = await supabase
-    .from('analytics_events')
-    .select('id,event_type,event_name,product_id,created_at,metadata')
-    .eq('user_id', auth.user.id)
-    .in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'RUBI_STORY_VIEWED', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
-    .order('created_at', { ascending: false })
-    .limit(500)
-    .abortSignal(signal);
-
-  if (error) throw error;
+  const events = await getPersonalHistoryEvents({ data: { expectedUserId } });
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
 
   const seen = new Set<string>();
