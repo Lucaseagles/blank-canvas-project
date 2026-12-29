@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {RUBI_TEST_MATRIX,summarizeRubiBrowserEvidence,rubiBrowserEvidenceMarkdown} from "../../scripts/rubi-browser-evidence.mjs";
+import {RUBI_TEST_MATRIX,summarizeRubiBrowserEvidence,rubiBrowserEvidenceMarkdown,filterRubiBrowserEvidenceForScope} from "../../scripts/rubi-browser-evidence.mjs";
 const paths=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("Empty report must not claim a passed browser test",()=>{
  const result=summarizeRubiBrowserEvidence({suites:[]});
@@ -106,6 +106,16 @@ test("browser QA tests the published HTTPS origin and does not depend on local p
  assert.match(workflow,/Execute browser tests against the published HTTPS storefront/);
  assert.doesNotMatch(workflow,/wrangler@4\.177\.0 dev|127\.0\.0\.1:4173|SUPABASE_SERVICE_ROLE_KEY/);
  assert.match(workflow,/node scripts\/rubi-live-storefront-smoke\.mjs/);
+});
+
+
+test("Public-entry evidence excludes Pillar 04 loading cases outside this browser scope",()=>{
+ const scoped=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"public_entry");
+ assert.equal(scoped.length,18);
+ assert.ok(scoped.some(item=>item.id==="video_mobile"));
+ assert.ok(scoped.some(item=>item.id==="video_desktop"));
+ assert.ok(scoped.every(item=>!item.id.startsWith("video_loading_")&&!item.id.startsWith("video_dynamic_reveal_")));
+ assert.ok(scoped.every(item=>item.id.startsWith("home_")||item.id.startsWith("feed_")||item.id.startsWith("search_")||item.id.startsWith("categories_")||item.id.startsWith("store_")||item.id==="video_mobile"||item.id==="video_desktop"||item.id.startsWith("guest_")));
 });
 
 test("Achadinhos pull-request gate is focused while full browser coverage remains available outside PRs", () => {
