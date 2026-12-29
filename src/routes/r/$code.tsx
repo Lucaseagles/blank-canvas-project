@@ -61,6 +61,8 @@ function ReferralLanding() {
       <p className="text-sm text-muted-foreground">Este link pode ter expirado, ter sido revogado ou o produto não está disponível. Explore outras ofertas da RUBI.</p>
       <Button asChild variant="outline"><a href="/hub-shop">Explorar RUBI Store</a></Button>
     </div>}
-    {product && <RubiPreCheckout product={product} returnTo={`/r/${code}${pub ? `?pub=${encodeURIComponent(pub)}` : ""}`} partnerCode={code} {...(visitToken ? {visitToken} : {})} {...(pub ? {publicationId:pub} : {})} origin="partner" />}
+    {product && (
+      <RubiPreCheckout product={product} returnTo={`/r/${code}${pub ? `?pub=${encodeURIComponent(pub)}` : ""}`} partnerCode={code} {...(visitToken ? {visitToken} : {})} {...(pub ? {publicationId:pub} : {})} origin="partner" />
+    )}
   </main>;
 }
