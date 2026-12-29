@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { maskAdminAuditActor } from "@/components/admin/RubiAdminAuditHistory";
 import { useMemo, useState, type ReactNode } from "react";
 import { BrainCircuit, CheckCircle2, Clock3, Gauge, History, Info, RefreshCw, Save, Settings2, SlidersHorizontal, Sparkles, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -234,7 +235,7 @@ function AuditItem({ row }: { row: Record<string, unknown> }) {
   const after = (row["new_value"] ?? {}) as Record<string, unknown>;
   const changedKey = Object.keys(after).find((key) => String(before[key] ?? "") !== String(after[key] ?? "")) ?? "configuração";
   const createdAt = String(row["created_at"] ?? "");
-  return <div className="flex gap-3 rounded-xl border bg-background/60 p-3"><div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Clock3 className="h-4 w-4" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold">{label}</p><span className="text-[10px] text-muted-foreground">{createdAt ? new Date(createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}</span></div><p className="mt-1 text-[10px] text-muted-foreground">{changedKey}: {String(before[changedKey] ?? "—")} → {String(after[changedKey] ?? "—")} · {String(row["actor_email"] ?? "Usuário autenticado")}</p></div></div>;
+  return <div className="flex gap-3 rounded-xl border bg-background/60 p-3"><div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Clock3 className="h-4 w-4" /></div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold">{label}</p><span className="text-[10px] text-muted-foreground">{createdAt ? new Date(createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}</span></div><p className="mt-1 text-[10px] text-muted-foreground">{changedKey}: {String(before[changedKey] ?? "—")} → {String(after[changedKey] ?? "—")} · {maskAdminAuditActor({ actor_email: row["actor_email"], actor_user_id: row["actor_user_id"] })}</p></div></div>;
 }
 
 function Empty({ text, icon }: { text: string; icon: ReactNode }) {
