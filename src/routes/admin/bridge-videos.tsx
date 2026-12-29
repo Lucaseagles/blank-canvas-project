@@ -81,6 +81,7 @@ function AdminBridgeVideosPage() {
     mutationFn: async (id: string) => deleteFn({ data: { id } }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['admin-bridge-videos'] });
+      await queryClient.invalidateQueries({ queryKey: ['rubi-admin-audit-history'] });
       toast.success('Vídeo ponte excluído.');
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Não foi possível excluir o vídeo.'),
@@ -140,6 +141,7 @@ function AdminBridgeVideosPage() {
         },
       });
       await queryClient.invalidateQueries({ queryKey: ['admin-bridge-videos'] });
+      await queryClient.invalidateQueries({ queryKey: ['rubi-admin-audit-history'] });
       setOpen(false);
       setForm(emptyForm);
       toast.success(form.id ? 'Vídeo ponte atualizado.' : 'Vídeo ponte criado.');
