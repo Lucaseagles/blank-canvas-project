@@ -24,7 +24,7 @@ test("consumer Navbar renders database-managed menu and quick actions with a saf
 });
 
 test("admin manager edits labels, icons, visibility, order and shortcut placement with audit", () => {
-  for (const feature of ["Rótulo", "Ícone", "Exibir no menu", "Atalho do cabeçalho", "Prévia do menu", "Histórico de alterações", "updated_at"]) {
+  for (const feature of ["Rótulo", "Ícone", "Exibir no menu", "Atalho do cabeçalho", "Prévia do menu", "Histórico da navegação", "updated_at"]) {
     assert.ok(page.includes(feature), `missing navigation management feature: ${feature}`);
   }
   assert.match(page, /updateAdminConsumerNavigation/);
@@ -35,4 +35,11 @@ test("navigation seed preserves the canonical route inventory", () => {
   assert.match(migration, /Consumer navigation seed must contain all 14 canonical destinations/i);
   assert.match(migration, /from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.rubi_update_consumer_navigation_item_audited[\s\S]*?to service_role/i);
+});
+
+test("navigation history masks authors and exposes safe before-after summaries", () => {
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.match(history, /maskAdminAuditActor/);
+  assert.match(history, /summarizeAdminAuditValue/);
+  assert.doesNotMatch(page, /actor_email|actor_user_id/);
 });
