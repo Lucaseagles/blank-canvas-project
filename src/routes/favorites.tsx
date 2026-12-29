@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Heart, LockKeyhole, Search, Sparkles, Trash2 } from "lucide-react";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 
 export const Route = createFileRoute("/favorites")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/favorites")({
 function FavoritesPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
   const getFavsFn = useServerFn(getFavorites);
   const removeHubFavoriteFn = useServerFn(removeHubFavoriteAction);
   const [removingHubId, setRemovingHubId] = useState<string | null>(null);
@@ -68,15 +70,25 @@ function FavoritesPage() {
         setRemovingHubId(null);
         setRemoveError(null);
       }
+      setSessionError(false);
       setUserId(nextUserId);
       setSessionReady(true);
     };
-    void supabase.auth.getSession().then(({ data, error }) => {
-      if (mounted && !authEventSeen) applySession(error ? null : data.session?.user?.id ?? null);
-    });
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
       authEventSeen = true;
       applySession(session?.user?.id ?? null);
+    });
+    void withConsumerRequestTimeout(
+      supabase.auth.getSession(),
+      "Não foi possível verificar sua sessão. Tente novamente.",
+    ).then(({ data, error }) => {
+      if (!mounted || authEventSeen) return;
+      if (error) setSessionError(true);
+      applySession(error ? null : data.session?.user?.id ?? null);
+    }).catch(() => {
+      if (!mounted || authEventSeen) return;
+      setSessionError(true);
+      applySession(null);
     });
     return () => {
       mounted = false;
@@ -86,12 +98,13 @@ function FavoritesPage() {
 
   const { data: favorites, isLoading, isError, refetch } = useQuery({
     queryKey: ["favorites", userId],
-    queryFn: async () => {
+    queryFn: () => withConsumerRequestTimeout((async () => {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
       if (!auth.user || auth.user.id !== userId) return [];
       return getFavsFn({ data: { expectedUserId: userId } });
-    },
+    })(), "Seus favoritos demoraram para responder. Tente novamente."),
+    retry: false,
     staleTime: 30_000,
     gcTime: 5 * 60_000,
     enabled: !!userId,
@@ -125,6 +138,12 @@ function FavoritesPage() {
           <div role="status" aria-label="Verificando sua conta" className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {Array.from({ length: 4 }).map((_, index) => <div key={index} className="aspect-[4/5] animate-pulse rounded-3xl border bg-muted/50" />)}
           </div>
+        ) : sessionError ? (
+          <section role="alert" className="mx-auto max-w-2xl rounded-3xl border border-destructive/30 bg-destructive/5 p-8 text-center">
+            <h2 className="text-xl font-black">Não foi possível verificar sua conta</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Sua seleção não foi alterada. Tente novamente para carregar seus favoritos.</p>
+            <Button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-xl">Tentar novamente</Button>
+          </section>
         ) : !userId ? (
           <section className="mx-auto max-w-2xl rounded-3xl border border-dashed border-primary/30 bg-card p-8 text-center sm:p-12">
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-primary/10 text-primary"><LockKeyhole className="h-7 w-7" /></div>
