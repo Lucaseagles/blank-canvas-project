@@ -29,7 +29,14 @@ for (const viewport of viewports) {
       await page.goto("/search", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
       await page.getByRole("textbox", { name: "Buscar produtos e ofertas" }).fill("rubi-qa-termo-inexistente-20261229");
-      await expect(page.getByRole("status", { name: "Carregando resultados da busca" })).toHaveCount(0, { timeout: 15_000 });
+      await page.waitForTimeout(250);
+      await expect.poll(async () => {
+        const loading = await page.getByRole("status", { name: "Carregando resultados da busca" }).count();
+        const results = await page.getByText(/resultado\(s\) para/).count();
+        const empty = await page.getByText(/Nenhum produto encontrado para/).count();
+        const failure = await page.getByRole("alert").filter({ hasText: "Não foi possível concluir sua busca agora." }).count();
+        return loading === 0 && (results > 0 || empty > 0 || failure > 0);
+      }, { timeout: 15_000 }).toBe(true);
       await expect(page.locator("body")).toBeVisible();
     });
 
