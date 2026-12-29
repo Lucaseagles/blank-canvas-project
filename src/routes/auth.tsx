@@ -180,14 +180,24 @@ function LoginPage() {
 
       toast.success("Login realizado com sucesso. Acessando sistema...");
       const safeReturn = safeInternalReturn(search.returnTo);
-      if (search.audience === "consumer" && data.user) {
+      // A generic login from the consumer Home/Navbar has no audience query.
+      // Treat it as consumer-first so an existing consumer returns to Feed instead
+      // of being sent through onboarding again.
+      const isProtectedWorkspaceReturn = Boolean(
+        safeReturn && /^\/(?:admin|wholesale|partner\/portal)(?:\/|$)/.test(safeReturn),
+      );
+      if ((search.audience === "consumer" || !search.audience) && data.user) {
         const { data: consumerProfile, error: profileError } = await supabase
           .from("commercial_profiles" as any)
           .select("id")
           .eq("user_id", data.user.id)
           .eq("audience", "consumer")
           .maybeSingle();
-        if (!profileError && consumerProfile) {
+        // A plain login must not hijack a protected workspace deep link.
+        // The destination keeps its existing server-side authorization guard.
+        if (!search.audience && isProtectedWorkspaceReturn) {
+          await navigate({ to: safeReturn!, replace: true });
+        } else if (!profileError && consumerProfile) {
           await navigate({ to: safeReturn ?? "/feed", replace: true });
         } else {
           await navigate({ to: "/onboarding", search: { audience: "consumer", returnTo: safeReturn ?? undefined }, replace: true });
