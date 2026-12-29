@@ -146,18 +146,15 @@ for (const viewport of viewports) {
       expect(sameOriginNavigation(origin, page.url())).toBe(true);
     });
 
-    test("catálogo termina em produtos, vazio legítimo ou erro recuperável", async ({ page }) => {
+    test("catálogo termina em produtos ou vazio após consulta bem-sucedida", async ({ page }) => {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
       const catalog = page.locator("main.reveal-on-scroll");
       await expect(catalog).toBeVisible();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       const productCards = catalog.locator('a[href^="/product/"]').first();
       const emptyState = catalog.getByRole("heading", { name: "Nenhum produto encontrado" });
-      const queryError = catalog.getByRole("alert");
-      await expect(productCards.or(emptyState).or(queryError)).toBeVisible({ timeout: 20000 });
-      if (await queryError.isVisible()) {
-        await expect(queryError.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
-      }
+      await expect(productCards.or(emptyState)).toBeVisible({ timeout: 20000 });
+      await expect(catalog.getByRole("alert")).toHaveCount(0);
     });
 
 
