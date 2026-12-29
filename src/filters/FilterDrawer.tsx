@@ -15,7 +15,7 @@ export function FilterDrawer({ isOpen, onClose, filters, hideCategories = false 
 
   const active = useMemo(() => [draft.categories.length > 0, draft.marketplaces.length > 0, draft.minPrice > filters.availableFilters.minPrice, draft.maxPrice < filters.availableFilters.maxPrice, draft.minDiscount > 0, draft.minRating > 0, draft.freeShipping, draft.bestOffer].filter(Boolean).length, [filters.availableFilters.maxPrice, filters.availableFilters.minPrice, draft]);
   const reset: FilterState = { categories: [], minPrice: filters.availableFilters.minPrice, maxPrice: filters.availableFilters.maxPrice, minDiscount: 0, minRating: 0, marketplaces: [], freeShipping: false, bestOffer: false };
-  const remove = (key: keyof FilterState, value?: string) => { if (key === "categories" || key === "marketplaces") setDraft({ ...draft, [key]: draft[key].filter((x) => x !== value) }); else setDraft({ ...draft, [key]: key === "minPrice" ? filters.availableFilters.minPrice : key === "maxPrice" ? filters.availableFilters.maxPrice : key === "minDiscount" || key === "minRating" ? 0 : false }); };
+  const remove = (key: keyof FilterState, value?: string) => { if (key === "categories" || key === "marketplaces") setDraft({ ...draft, [key]: draft[key].filter((x) => x !== value) }); else if (key === "minPrice") setDraft({ ...draft, minPrice: filters.availableFilters.minPrice, maxPrice: filters.availableFilters.maxPrice }); else setDraft({ ...draft, [key]: key === "maxPrice" ? filters.availableFilters.maxPrice : key === "minDiscount" || key === "minRating" ? 0 : false }); };
   const apply = () => { filters.setFilters(draft); onClose(); };
   const clear = () => setDraft(reset);
 
