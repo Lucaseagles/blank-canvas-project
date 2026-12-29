@@ -16,3 +16,11 @@ test("campaign administration displays both legacy campaign and master campaign 
   assert.ok(campaigns.includes('entityTypes={["campaign","rubi_master_campaign_plan"]}'));
   assert.ok(campaigns.includes("Histórico de campanhas"));
 });
+
+test("shared audit panel masks actor identifiers and summarizes safe before-after fields", () => {
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.ok(history.includes("maskAdminAuditActor"));
+  assert.ok(history.includes("summarizeAdminAuditValue"));
+  assert.ok(history.includes("Antes"));
+  assert.ok(history.includes("Depois"));
+});
