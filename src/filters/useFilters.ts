@@ -10,8 +10,20 @@ const FILTER_QUERY_TIMEOUT_MS = 15_000;
 
 function createFilterRequestGuard() {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FILTER_QUERY_TIMEOUT_MS);
-  return { signal: controller.signal, abort: () => controller.abort(), dispose: () => clearTimeout(timeout) };
+  let rejectTimeout!: (reason: Error) => void;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    rejectTimeout = reject;
+  });
+  const timeout = setTimeout(() => {
+    controller.abort();
+    rejectTimeout(new Error("Filter request timed out"));
+  }, FILTER_QUERY_TIMEOUT_MS);
+  return {
+    signal: controller.signal,
+    timeoutPromise,
+    abort: () => controller.abort(),
+    dispose: () => clearTimeout(timeout),
+  };
 }
 let filterOptionsCache: { categories: any[]; marketplaces: any[]; minPrice: number; maxPrice: number; savedAt: number } | null = null;
 const filterResultsCache = new Map<string, { results: any[]; totalResults: number; savedAt: number }>();
@@ -64,12 +76,12 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
     setOptionsLoading(true);
     const request = createFilterRequestGuard();
     try {
-      const [cats, mps, minPriceQuery, maxPriceQuery] = await Promise.all([
+      const [cats, mps, minPriceQuery, maxPriceQuery] = await Promise.race([Promise.all([
         supabase.from("categories").select("id,name").eq("is_active", true).order("name").abortSignal(request.signal),
         supabase.from("marketplaces").select("id,name").order("name").abortSignal(request.signal),
         supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: true }).limit(1).abortSignal(request.signal),
         supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: false }).limit(1).abortSignal(request.signal),
-      ]);
+      ]), request.timeoutPromise]);
       if (cats.error) throw cats.error;
       if (mps.error) throw mps.error;
       if (minPriceQuery.error) throw minPriceQuery.error;
@@ -124,7 +136,10 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (filters.minRating > 0) q = q.gte("rating", filters.minRating);
       if (filters.freeShipping) q = q.eq("free_shipping" as never, true);
       if (filters.bestOffer) q = q.eq("is_best_offer", true);
-      const { data, error, count } = await q.abortSignal(request.signal).order("created_at", { ascending: false }).range(0, 49);
+      const { data, error, count } = await Promise.race([
+        q.abortSignal(request.signal).order("created_at", { ascending: false }).range(0, 49),
+        request.timeoutPromise,
+      ]);
       if (error) throw error;
       const nextResults = (data ?? []) as any[];
       const nextTotalResults = count ?? 0;
