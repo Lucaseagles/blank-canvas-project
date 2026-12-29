@@ -5,7 +5,7 @@ import {RUBI_TEST_MATRIX,summarizeRubiBrowserEvidence,rubiBrowserEvidenceMarkdow
 const paths=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("Empty report must not claim a passed browser test",()=>{
  const result=summarizeRubiBrowserEvidence({suites:[]});
- assert.equal(result.length,8);
+ assert.equal(result.length,18);
  assert.equal(result.every(item=>item.state==="not_run"),true);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/não configurada/);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/NÃO podem ser consideradas aprovadas/);
@@ -43,4 +43,16 @@ test("Nested Playwright JSON suites retain actual browser results",()=>{
   {title:"RUBI loja pública — mobile",specs:[{title:"vitrine HTTPS renderiza e permite descobrir produtos sem pagamento",tests:[{results:[{status:"passed"}]}]}]}
  ]}]};
  assert.equal(summarizeRubiBrowserEvidence(report).find(x=>x.id==="store_mobile")?.state,"passed");
+});
+
+test("Pillars 01 to 03 are represented separately in the Preview evidence matrix",()=>{
+ const ids=new Set(RUBI_TEST_MATRIX.map(item=>item.id));
+ for(const id of ["home_mobile","home_desktop","feed_mobile","feed_desktop","search_mobile","search_desktop","categories_mobile","categories_desktop","categories_keyboard_mobile","categories_keyboard_desktop"]) {
+  assert.ok(ids.has(id), `missing browser evidence item: ${id}`);
+ }
+ const spec=paths("../../scripts/rubi-browser.e2e.spec.mjs");
+ assert.ok(spec.includes('main[data-rubi-hydrated="true"]'));
+ const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
+ assert.match(evidence,/manual_accessibility_reviewed:false/);
+ assert.match(rubiBrowserEvidenceMarkdown(summarizeRubiBrowserEvidence({suites:[]}),""),/Acessibilidade manual completa/);
 });
