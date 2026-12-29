@@ -54,8 +54,7 @@ function AdminRecommendationsPage() {
           </div>}
         </CardContent>
       </Card>
-      <Card className="rounded-3xl border-glass-border bg-card/90">
-        <CardHeader><RubiAdminAuditHistory entityTypes={["category_highlight"]} title="Histórico de recomendações" description="Overrides manuais, remoções e recálculos auditados." />
+<RubiAdminAuditHistory entityTypes={["category_highlight"]} title="Histórico de recomendações" description="Overrides manuais, remoções e recálculos auditados." />
     </div>
     </div>
   </div>;
