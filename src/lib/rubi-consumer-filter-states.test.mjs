@@ -67,7 +67,9 @@ test("catalog and category drawers reuse the parent filter state instead of firi
 test("filter options are loaded once per hook instance and do not refetch when selections change", () => {
   const hook = read("../filters/useFilters.ts");
   assert.match(hook, /const loadOptions = useCallback\(async \(\) =>/);
-  assert.match(hook, /\}, \[\]\);\s*\n\s*const applyFilters/);
+  const loadOptions = hook.slice(hook.indexOf("const loadOptions"), hook.indexOf("const applyFilters"));
+  assert.match(loadOptions, /\}, \[\]\);/);
+  assert.doesNotMatch(loadOptions, /filters\./);
   assert.match(hook, /setResults\(\[\]\);\s*setTotalResults\(0\);\s*setError\(/);
 });
 
@@ -78,4 +80,15 @@ test("category drawer hides the category selector without creating a second filt
   assert.match(drawer, /!hideCategories && <section>/);
   assert.match(category, /filters=\{filters\} hideCategories/);
   assert.doesNotMatch(drawer, /pageType/);
+});
+
+ 
+test("removing the price filter chip restores both price bounds", () => {
+  const drawer = read("../filters/FilterDrawer.tsx");
+  assert.match(drawer, /key === "minPrice"\) setDraft\(\{ \.\.\.draft, minPrice: filters\.availableFilters\.minPrice, maxPrice: filters\.availableFilters\.maxPrice \}\)/);
+});
+
+test("filter option counts are not presented as real zero counts when counts are unavailable", () => {
+  const checkbox = read("../filters/FilterCheckbox.tsx");
+  assert.match(checkbox, /count !== undefined && count > 0/);
 });
