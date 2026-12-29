@@ -21,12 +21,16 @@ export const Route = createFileRoute('/history')({
 
 const HISTORY_REQUEST_TIMEOUT_MS = 15_000;
 
-function withHistoryTimeout<T>(request: Promise<T>): Promise<T> {
+function withHistoryTimeout<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
   let timeoutId: ReturnType<typeof setTimeout>;
   const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error("O histórico demorou demais para responder.")), HISTORY_REQUEST_TIMEOUT_MS);
+    timeoutId = setTimeout(() => {
+      controller.abort();
+      reject(new Error("O histórico demorou demais para responder."));
+    }, HISTORY_REQUEST_TIMEOUT_MS);
   });
-  return Promise.race([request, timeout]).finally(() => clearTimeout(timeoutId));
+  return Promise.race([request(controller.signal), timeout]).finally(() => clearTimeout(timeoutId));
 }
 
 type Item = {
@@ -56,7 +60,7 @@ async function isCurrentHistoryUser(expectedUserId: string): Promise<boolean> {
   return data.session?.user.id === expectedUserId;
 }
 
-async function getHistory(expectedUserId: string): Promise<Item[]> {
+async function getHistory(expectedUserId: string, signal: AbortSignal): Promise<Item[]> {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError) throw authError;
   if (!auth.user || auth.user.id !== expectedUserId) return [];
@@ -65,7 +69,8 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
   const { data: hidden, error: hiddenError } = await db
     .from('hidden_from_recently_viewed')
     .select('product_id,hub_product_id,video_id')
-    .eq('user_id', auth.user.id);
+    .eq('user_id', auth.user.id)
+    .abortSignal(signal);
   if (hiddenError) throw hiddenError;
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
 
@@ -79,7 +84,8 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
     .eq('user_id', auth.user.id)
     .in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'RUBI_STORY_VIEWED', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
     .order('created_at', { ascending: false })
-    .limit(500);
+    .limit(500)
+    .abortSignal(signal);
 
   if (error) throw error;
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
@@ -122,7 +128,8 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
     const { data, error: productsError } = await supabase
       .from('products')
       .select('*, marketplaces(name), video_products(id)')
-      .in('id', productIds);
+      .in('id', productIds)
+      .abortSignal(signal);
     if (productsError) throw productsError;
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((product: any) => [product.id, product]));
@@ -144,7 +151,8 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
     const { data, error: videosError } = await supabase
       .from('videos')
       .select('id,title,video_url,storage_path,external_url,thumbnail_url,duration')
-      .in('id', videoIds);
+      .in('id', videoIds)
+      .abortSignal(signal);
     if (videosError) throw videosError;
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((video: any) => [video.id, video]));
@@ -258,7 +266,7 @@ function HistoryPage() {
       authEventSeen = true;
       applySession(session?.user?.id ?? null);
     });
-    void withHistoryTimeout(supabase.auth.getSession()).then(({ data, error }) => {
+    void withHistoryTimeout(() => supabase.auth.getSession()).then(({ data, error }) => {
       if (active && !authEventSeen) {
         if (!error) applySession(data.session?.user?.id ?? null);
         else {
@@ -281,7 +289,7 @@ function HistoryPage() {
 
   const history = useQuery({
     queryKey: ['analytics-history', userId],
-    queryFn: () => withHistoryTimeout(getHistory(userId!)),
+    queryFn: () => withHistoryTimeout((signal) => getHistory(userId!, signal)),
     enabled: authReady && !!userId,
     staleTime: 30_000,
     retry: false,
