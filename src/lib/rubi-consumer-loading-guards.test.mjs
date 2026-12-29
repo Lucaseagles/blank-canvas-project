@@ -43,3 +43,21 @@ test("Profile never leaves a rejected or stalled identity lookup as an endless l
   assert.match(profile, /Não foi possível verificar sua sessão/);
   assert.match(profile, /Verificando sua conta/);
 });
+
+test("Product detail, RUBI Store, offers and recent interest have bounded loading states", () => {
+  const product = read("../routes/product/$slug.tsx");
+  const hubShop = read("../routes/hub-shop.tsx");
+  const offers = read("../routes/offers.lazy.tsx");
+  const hubProduct = read("../routes/hub-product.$productId.tsx");
+  const trending = read("../routes/trending.tsx");
+  assert.match(product, /withConsumerRequestTimeout\(\(async \(\) =>/);
+  assert.match(product, /aria-label="Carregando produto"/);
+  assert.match(hubShop, /withConsumerRequestTimeout\(load\(\)/);
+  assert.match(hubShop, /aria-label="Carregando catálogo RUBI Store"/);
+  assert.match(offers, /withConsumerRequestTimeout\(\(async \(\) =>/);
+  assert.match(offers, /aria-label="Carregando ofertas"/);
+  assert.match(hubProduct, /withConsumerRequestTimeout\(getProduct/);
+  assert.match(hubProduct, /withConsumerRequestTimeout\(fetchProductVideos/);
+  assert.match(trending, /withConsumerRequestTimeout\(\s*supabase\.auth\.getSession\(\)/);
+  assert.match(trending, /Seu interesse recente demorou para responder/);
+});
