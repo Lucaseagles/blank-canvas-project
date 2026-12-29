@@ -40,6 +40,9 @@ export const RUBI_TEST_MATRIX=[
  {id:"guest_master",title:"área Master não libera painel para sessão anônima",project:null,area:"Shadow Master",kind:"guest_guard"},
  {id:"guest_merchant",title:"atacado não mostra valores B2B sem login aprovado",project:null,area:"Business",kind:"guest_guard"},
  {id:"guest_partner",title:"portal de parceiros não mostra comissões sem autenticação",project:null,area:"Partners",kind:"guest_guard"},
+ {id:"video_loading_mobile",title:"Video feed loading termina em conteúdo, vazio ou erro recuperável",project:"mobile",area:"Pilar 04 · Vídeos · carregamento",kind:"browser_fixture"},
+ {id:"video_loading_desktop",title:"Video feed loading termina em conteúdo, vazio ou erro recuperável",project:"desktop",area:"Pilar 04 · Vídeos · carregamento",kind:"browser_fixture"},
+ {id:"video_dynamic_reveal_desktop",title:"Video feed loading also reveals sections mounted after route effects",project:null,area:"Pilar 04 · observer dinâmico",kind:"browser_fixture"},
  {id:"consumer_loading_feed_mobile",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"mobile",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
  {id:"consumer_loading_feed_desktop",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"desktop",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
  {id:"consumer_loading_favorites_mobile",title:"Favoritos encerra a verificação de sessão em estado identificável",project:"mobile",area:"Consumidor · Favoritos · sessão",kind:"browser_fixture"},
@@ -121,7 +124,7 @@ async function main(){
  catch{raw={suites:[]};}
  const completeMatrix=summarizeRubiBrowserEvidence(raw);
  const scope=process.env.RUBI_QA_SCOPE??"full";
- const prefixes={achadinhos:["products_"],history_alerts:["history_alerts_"],consumer_loading:["consumer_loading_"]};
+ const prefixes={achadinhos:["products_"],history_alerts:["history_alerts_"],video_feed:["video_loading_","video_dynamic_reveal_"],consumer_loading:["consumer_loading_"]};
  const matrix=prefixes[scope] ? completeMatrix.filter(item=>prefixes[scope].some(prefix=>item.id.startsWith(prefix))) : completeMatrix;
  const origin=process.env.RUBI_STOREFRONT_URL??"";
  const report={checked_at:new Date().toISOString(),origin,results:matrix,
