@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getCategoryHighlightsAdmin, saveManualHighlight, deleteHighlight, recalculateCategoryHighlights } from "@/lib/highlights.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,10 +27,12 @@ function AdminRecommendationsPage() {
   const categories = q.data?.categories ?? [];
   const highlights = q.data?.highlights ?? [];
   const products = q.data?.products ?? [];
+  const selectedProduct = products.find((product: any) => product.id === productId);
+  const selectedCategory = categories.find((category: any) => category.id === categoryId);
   const visibleProducts = products.filter((p: any) => !search || p.title.toLowerCase().includes(search.toLowerCase())).slice(0, 20);
-  const recalcMutation = useMutation({ mutationFn: () => recalc({ data: undefined }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); toast.success("Recomendações recalculadas."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao recalcular.") });
-  const saveMutation = useMutation({ mutationFn: () => save({ data: { categoryId, productId, rank: Number(rank) } }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); setProductId(""); toast.success("Destaque manual aplicado."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao salvar.") });
-  const deleteMutation = useMutation({ mutationFn: (id: string) => remove({ data: { id } }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); toast.success("Destaque removido."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao remover.") });
+  const recalcMutation = useMutation({ mutationFn: () => recalc({ data: undefined }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); qc.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] }); toast.success("Recomendações recalculadas."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao recalcular.") });
+  const saveMutation = useMutation({ mutationFn: () => save({ data: { categoryId, productId, rank: Number(rank) } }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); qc.invalidateQueries({ queryKey: ["admin-highlights-audit"] }); setProductId(""); toast.success("Destaque manual aplicado."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao salvar.") });
+  const deleteMutation = useMutation({ mutationFn: (id: string) => remove({ data: { id } }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); qc.invalidateQueries({ queryKey: ["admin-highlights-audit"] }); toast.success("Destaque removido."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao remover.") });
   return <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><Badge variant="outline">Recommendation Engine</Badge><h1 className="mt-2 text-3xl font-black uppercase italic tracking-tight sm:text-5xl">Offer Intelligence</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Controle os destaques por categoria e mantenha o ranking automático baseado em dados reais.</p></div><Button onClick={() => recalcMutation.mutate()} disabled={recalcMutation.isPending} className="w-full sm:w-auto"><RefreshCcw className={`mr-2 h-4 w-4 ${recalcMutation.isPending ? "animate-spin" : ""}`}/>Recalcular</Button></div>
     <div className="grid gap-6 lg:grid-cols-3">
@@ -41,6 +44,18 @@ function AdminRecommendationsPage() {
         <Button className="w-full" disabled={!categoryId||!productId||saveMutation.isPending} onClick={()=>saveMutation.mutate()}><Plus className="mr-2 h-4 w-4"/>{saveMutation.isPending?"Salvando...":"Aplicar destaque"}</Button>
       </CardContent></Card>
       <Card className="lg:col-span-2"><CardHeader><CardTitle className="flex items-center gap-2 text-lg"><ShieldCheck className="h-5 w-5"/>Destaques atuais</CardTitle></CardHeader><CardContent>{q.isLoading?<div className="py-12 text-center text-muted-foreground">Carregando...</div>:q.isError?<div className="py-12 text-center text-destructive">Não foi possível carregar as recomendações.</div>:highlights.length===0?<div className="py-12 text-center text-muted-foreground">Nenhum destaque cadastrado. Execute o recálculo ou aplique um override.</div>:<div className="space-y-3">{highlights.map((h:any)=><div key={h.id} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="font-bold">{categories.find((c:any)=>c.id===h.category_id)?.name??"Categoria"}</p><p className="truncate text-sm text-muted-foreground">#{h.rank} · {h.products?.title??"Produto removido"}</p></div><Badge variant={h.is_manual_override?"default":"secondary"}>{h.is_manual_override?"Manual":"Automático"}</Badge><Button variant="ghost" size="icon" aria-label="Excluir destaque" disabled={deleteMutation.isPending} onClick={()=>window.confirm("Remover este destaque?")&&deleteMutation.mutate(h.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button></div>)}</div>}</CardContent></Card>
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card className="overflow-hidden rounded-3xl border-primary/15 bg-card/90 shadow-sm">
+        <CardHeader className="border-b bg-primary/[0.035]"><CardTitle className="text-lg">Prévia do destaque</CardTitle><p className="text-sm text-muted-foreground">Confira a categoria, posição e produto real antes de aplicar o override.</p></CardHeader>
+        <CardContent className="p-5">
+          {!selectedProduct || !selectedCategory ? <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">Selecione uma categoria e um produto para visualizar a prévia.</div> : <div className="overflow-hidden rounded-2xl border bg-background">
+            {Array.isArray(selectedProduct.images) && selectedProduct.images[0] ? <img src={selectedProduct.images[0]} alt={selectedProduct.title} className="aspect-[16/9] w-full object-cover" /> : <div className="grid aspect-[16/9] place-items-center bg-muted text-sm text-muted-foreground">Imagem não cadastrada</div>}
+            <div className="space-y-2 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><Badge variant="outline">{selectedCategory.name}</Badge><Badge>Prévia local · não aplicada</Badge></div><p className="font-black">{selectedProduct.title}</p><p className="text-xs text-muted-foreground">Posição #{rank} · produto do catálogo Marketplace</p>{Number.isFinite(Number(selectedProduct.current_price)) && Number(selectedProduct.current_price) > 0 && <p className="text-lg font-black text-primary">{Number(selectedProduct.current_price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>}</div>
+          </div>}
+        </CardContent>
+      </Card>
+<RubiAdminAuditHistory entityTypes={["category_highlight"]} title="Histórico de recomendações" description="Overrides manuais, remoções e recálculos auditados." />
+    </div>
     </div>
   </div>;
 }
