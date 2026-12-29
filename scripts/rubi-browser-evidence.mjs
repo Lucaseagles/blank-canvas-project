@@ -39,7 +39,7 @@ export const RUBI_TEST_MATRIX=[
  {id:"guest_consumer",title:"feed público do consumidor mantém entrada da loja sem exigir login",project:null,area:"Eclipse consumidor",kind:"guest_public"},
  {id:"guest_master",title:"área Master não libera painel para sessão anônima",project:null,area:"Shadow Master",kind:"guest_guard"},
  {id:"guest_merchant",title:"atacado não mostra valores B2B sem login aprovado",project:null,area:"Business",kind:"guest_guard"},
- {id:"guest_partner",title:"portal de parceiros não mostra comissões sem autenticação",project:null,area:"Partners",kind:"guest_guard"}
+ {id:"guest_partner",title:"portal de parceiros não mostra comissões sem autenticação",project:null,area:"Partners",kind:"guest_guard"},
  {id:"consumer_loading_feed_mobile",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"mobile",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
  {id:"consumer_loading_feed_desktop",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"desktop",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
  {id:"consumer_loading_favorites_mobile",title:"Favoritos encerra a verificação de sessão em estado identificável",project:"mobile",area:"Consumidor · Favoritos · sessão",kind:"browser_fixture"},
