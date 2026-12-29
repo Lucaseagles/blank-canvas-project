@@ -11,6 +11,8 @@ test("search synonym source is public-read only and audited for writes", () => {
   assert.match(migration, /revoke all privileges on table public\.search_synonyms from public, anon, authenticated/i);
   assert.match(migration, /grant select on table public\.search_synonyms to anon, authenticated/i);
   assert.match(migration, /using \(is_active\)/i);
+  assert.match(migration, /search_synonyms_unordered_pair_lower_uidx/i);
+  assert.match(migration, /least\(lower\(btrim\(term\)\), lower\(btrim\(synonym\)\)\)/i);
   assert.match(migration, /rubi_manage_search_synonym_audited/i);
   assert.match(migration, /revoke all on function public\.rubi_manage_search_synonym_audited[\s\S]*?to service_role/i);
 });
