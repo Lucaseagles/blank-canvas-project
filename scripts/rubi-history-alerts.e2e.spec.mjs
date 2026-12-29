@@ -92,7 +92,7 @@ for (const viewport of [
       }));
       await page.goto("/history", { waitUntil: "domcontentloaded" });
 
-      await expect(page.getByText("Não foi possível carregar seu histórico.")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Não foi possível carregar seu histórico" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Seu histórico está vazio" })).toHaveCount(0);
     });
