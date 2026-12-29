@@ -65,7 +65,8 @@ export function Navbar() {
     if (!userId) return () => { active = false; };
     const load = async () => {
       const { data, error } = await supabase.auth.getSession();
-      if (!active || error || currentUserIdRef.current !== userId || data.session?.user?.id !== userId || !data.session?.access_token) return;
+      if (!active || error || currentUserIdRef.current !== userId || !data.session?.access_token) return;
+      if (data.session.user.id !== userId) return;
       try {
         const [nextNotifications, nextFavorites] = await Promise.all([
           getNotifsFn(),
