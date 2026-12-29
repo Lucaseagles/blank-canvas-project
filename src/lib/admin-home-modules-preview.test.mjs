@@ -21,6 +21,7 @@ test("Home modules expose a structural preview of enabled modules without invent
   assert.ok(route.includes("HomeModulesConfig"));
   assert.ok(route.includes("BadgeConfig"));
   assert.ok(route.includes('createFileRoute("/admin/modules")'));
+  assert.ok(sidebar.includes("/admin/modules"));
   assert.ok(!sidebar.includes("/admin/home-modules"));
   assert.ok(!route.includes("admin/home-modules"));
 });
