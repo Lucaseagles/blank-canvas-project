@@ -14,6 +14,7 @@ const routes = [
   { id: "search", path: RUBI_BROWSER_PATHS.search, heading: /Encontre seu próximo achado/i },
   { id: "categories", path: RUBI_BROWSER_PATHS.categories, heading: /^Categorias$/i },
   { id: "offers", path: RUBI_BROWSER_PATHS.deals, heading: /^Ofertas$/i },
+  { id: "products", path: "/products", heading: /^Catálogo$/i },
 ];
 
 for (const viewport of viewports) {
@@ -104,3 +105,39 @@ test("navegação SPA do início para busca não recarrega o documento", async (
   const finalNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
   expect(finalNavigationCount).toBe(initialNavigationCount);
 });
+
+for (const viewport of viewports) {
+  test.describe(`Achadinhos SPA — ${viewport.name}`, () => {
+    test.use({ viewport: { width: viewport.width, height: viewport.height } });
+
+    test("clique em Achadinhos abre /products e revela o conteúdo", async ({ page }) => {
+      await page.goto(RUBI_BROWSER_PATHS.home, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
+      const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+
+      await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
+      await page.getByRole("link", { name: "Achadinhos", exact: true }).click();
+
+      await expect(page).toHaveURL(/\\/products(?:\\?|$)/);
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(page.locator("body")).toBeVisible();
+      const finalNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
+      expect(finalNavigationCount).toBe(initialNavigationCount);
+      expect(sameOriginNavigation(origin, page.url())).toBe(true);
+      await page.screenshot({ path: `artifacts/rubi-products-spa-${viewport.name}.png`, fullPage: true });
+    });
+
+    test("acesso direto e atualização de /products mantêm o catálogo visível", async ({ page }) => {
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(catalog).toBeVisible();
+      await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      expect(sameOriginNavigation(origin, page.url())).toBe(true);
+    });
+  });
+}
