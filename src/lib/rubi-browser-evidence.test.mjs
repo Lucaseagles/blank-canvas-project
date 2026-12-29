@@ -85,5 +85,6 @@ test("browser QA serves the exact built revision with Vite preview, never the de
 test("production preview readiness request is bounded", () => {
   const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
   assert.match(workflow, /curl --fail --silent --connect-timeout 2 --max-time 5/);
+  assert.match(workflow, /RUBI_BROWSER_TEST_URL\\/robots\\.txt/);
   assert.match(workflow, /seq 1 30/);
 });
