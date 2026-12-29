@@ -164,6 +164,40 @@ for (const viewport of viewports) {
       await expect(page.locator("body")).toBeVisible();
     });
 
+
+    test("Combo termina em conteúdo, vazio, inexistente ou erro recuperável", async ({ page }) => {
+      await page.goto("/bundle/rubi-qa-combo-inexistente-20261229", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando combo" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.getByRole("main").last()).toBeVisible();
+      await expect(page.getByRole("main").last().getByRole("heading").first()).toBeVisible();
+    });
+
+    test("Coleção termina em conteúdo, vazio, inexistente ou erro recuperável", async ({ page }) => {
+      await page.goto("/collections/rubi-qa-colecao-inexistente-20261229", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando coleção" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.getByRole("main").last()).toBeVisible();
+      await expect(page.getByRole("main").last().getByRole("heading").first()).toBeVisible();
+    });
+
+    test("Indicação termina em produto, indisponível ou erro com recuperação", async ({ page }) => {
+      await page.goto("/r/00000000-0000-4000-8000-000000000001", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando indicação" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.getByRole("heading", { name: "RUBI · Produto indicado" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Não foi possível verificar esta indicação|Indicação indisponível/ }).first()).toBeVisible();
+      await expect(page.getByText("A consulta não foi concluída; esta falha não está sendo tratada como indicação inexistente.")).toBeVisible();
+    });
+
+    test("Diretório de criadores termina em perfis, vazio ou erro recuperável", async ({ page }) => {
+      await page.goto("/creators", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: /Você entende do seu nicho/ })).toBeVisible();
+      await expect(page.getByRole("status", { name: "Carregando criadores" })).toHaveCount(0, { timeout: 15_000 });
+      await expect.poll(async () => {
+        return await page.getByRole("alert").count()
+          + await page.getByText(/Novos criadores serão apresentados aqui/).count()
+          + await page.locator("article h3").count();
+      }, { timeout: 15_000 }).toBeGreaterThan(0);
+    });
+
     test("Home mantém a experiência principal visível mesmo se a descoberta atrasar", async ({ page }) => {
       await page.goto("/", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();

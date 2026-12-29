@@ -6,6 +6,7 @@ import {Input} from "@/components/ui/input";
 import {getPublicRubiCreatorDirectory} from "@/lib/rubi-public-creator-directory.functions";
 import {ArrowRight,BadgeCheck,BookOpen,Clapperboard,Handshake,ShieldCheck,Users} from "lucide-react";
 import {Button} from "@/components/ui/button";
+import {withConsumerRequestTimeout} from "@/lib/consumer-request-guard";
 
 export const Route=createFileRoute("/creators")({component:RubiCreatorsLanding});
 
@@ -19,7 +20,7 @@ const niches=[
 function RubiCreatorsLanding(){
  const loadDirectory=useServerFn(getPublicRubiCreatorDirectory);
  const [search,setSearch]=useState("");
- const directory=useQuery({queryKey:["public-rubi-creator-directory"],queryFn:()=>loadDirectory(),retry:false});
+ const directory=useQuery({queryKey:["public-rubi-creator-directory"],queryFn:()=>withConsumerRequestTimeout(loadDirectory(),"A lista de criadores demorou para responder. Tente novamente."),retry:false});
  const creators=useMemo(()=>{
   const query=search.trim().toLocaleLowerCase("pt-BR");
   return (directory.data??[]).filter((creator:any)=>!query||creator.displayName.toLocaleLowerCase("pt-BR").includes(query)||(creator.partnerType??"").toLocaleLowerCase("pt-BR").includes(query));
@@ -65,7 +66,7 @@ function RubiCreatorsLanding(){
      <div className="w-full sm:max-w-xs"><Input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar criador ou tipo de parceria" aria-label="Buscar criador"/></div>
     </div>
     {directory.isLoading&&<p role="status" className="text-sm text-muted-foreground">Carregando criadores...</p>}
-    {directory.isError&&<div role="alert" className="rounded-2xl border p-4 text-sm">Não foi possível carregar os perfis agora.</div>}
+    {directory.isError&&<div role="alert" className="rounded-2xl border p-4 text-sm"><p>Não foi possível carregar os perfis agora.</p><Button type="button" size="sm" variant="outline" className="mt-3" onClick={()=>void directory.refetch()}>Tentar novamente</Button></div>}
     {!directory.isLoading&&!directory.isError&&creators.length===0&&<p className="rounded-2xl border border-dashed p-6 text-sm text-muted-foreground">{search?"Nenhum criador corresponde à busca.":"Novos criadores serão apresentados aqui quando seus perfis estiverem disponíveis."}</p>}
     {!!creators.length&&<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
      {creators.map((creator:any)=><article key={creator.storeCode} className="space-y-4 rounded-3xl border bg-card p-5">
