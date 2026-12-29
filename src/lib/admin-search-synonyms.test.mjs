@@ -33,3 +33,10 @@ test("consumer search expands RUBI Store terms using the same active synonym pai
   assert.match(search, /expandedSearchTerms/);
   assert.match(search, /instant-rubi-store-catalog/);
 });
+
+test("synonym table remains RLS-protected and browser read-only", () => {
+  assert.match(migration, /to_tsvector\('portuguese', s\.term\)/i);
+  assert.match(migration, /to_tsvector\('portuguese', s\.synonym\)/i);
+  assert.match(migration, /Browser write privileges must not exist on search_synonyms/i);
+  assert.match(migration, /Active public synonym reads must remain available/i);
+});
