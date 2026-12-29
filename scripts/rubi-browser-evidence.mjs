@@ -28,6 +28,14 @@ export const RUBI_TEST_MATRIX=[
  {id:"store_desktop",title:"vitrine HTTPS renderiza e permite descobrir produtos sem pagamento",project:"desktop",area:"RUBI Store",kind:"browser_public"},
  {id:"video_mobile",title:"feed de vídeos pode ser aberto sem confirmar pedidos",project:"mobile",area:"RUBI Story",kind:"browser_public"},
  {id:"video_desktop",title:"feed de vídeos pode ser aberto sem confirmar pedidos",project:"desktop",area:"RUBI Story",kind:"browser_public"},
+ {id:"consumer_loading_feed_mobile",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"mobile",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_feed_desktop",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"desktop",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_favorites_mobile",title:"Favoritos encerra a verificação de sessão em estado identificável",project:"mobile",area:"Consumidor · Favoritos · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_favorites_desktop",title:"Favoritos encerra a verificação de sessão em estado identificável",project:"desktop",area:"Consumidor · Favoritos · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_profile_mobile",title:"Perfil redireciona ou apresenta erro recuperável, sem spinner infinito",project:"mobile",area:"Consumidor · Perfil · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_profile_desktop",title:"Perfil redireciona ou apresenta erro recuperável, sem spinner infinito",project:"desktop",area:"Consumidor · Perfil · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_home_mobile",title:"Home mantém a experiência principal visível mesmo se a descoberta atrasar",project:"mobile",area:"Consumidor · Home · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_home_desktop",title:"Home mantém a experiência principal visível mesmo se a descoberta atrasar",project:"desktop",area:"Consumidor · Home · carregamento",kind:"browser_fixture"},
  {id:"guest_consumer",title:"feed público do consumidor mantém entrada da loja sem exigir login",project:null,area:"Eclipse consumidor",kind:"guest_public"},
  {id:"guest_master",title:"área Master não libera painel para sessão anônima",project:null,area:"Shadow Master",kind:"guest_guard"},
  {id:"guest_merchant",title:"atacado não mostra valores B2B sem login aprovado",project:null,area:"Business",kind:"guest_guard"},
@@ -59,7 +67,7 @@ export function summarizeRubiBrowserEvidence(report){
 export function rubiBrowserEvidenceMarkdown(matrix,origin){
  const header=["# RUBI Eagles — Evidências de homologação em navegador",
   `**Origem informada:** ${origin||"não configurada"}`,
-  (matrix.length > 0 && matrix.every(item => item.id.startsWith("products_")) ? "**Escopo:** Pilar 05 · Achadinhos em mobile/desktop; navegação SPA, acesso direto, recarga, consulta real, filtros, estado vazio e erro/retry. Sem compras, sem autenticação com usuários reais." : "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais."),
+  (matrix.length > 0 && matrix.every(item => item.id.startsWith("consumer_loading_")) ? "**Escopo:** Home, Feed, Favoritos e Perfil em mobile/desktop; prazo máximo de sessão e consultas, visitante e erro recuperável. Sem compras nem escrita no Supabase." : matrix.length > 0 && matrix.every(item => item.id.startsWith("products_")) ? "**Escopo:** Pilar 05 · Achadinhos em mobile/desktop; navegação SPA, acesso direto, recarga, consulta real, filtros, estado vazio e erro/retry. Sem compras, sem autenticação com usuários reais." : "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais."),
   "| Área | Verificação | Resultado |","|---|---|---|"];
  const body=matrix.map(x=>`| ${x.area} | ${x.id} | ${x.state} |`);
  const footer=["","## Pendências que NÃO podem ser consideradas aprovadas",
@@ -80,7 +88,9 @@ async function main(){
  try{raw=JSON.parse(await readFile(resolve(folder,"rubi-browser-results.json"),"utf8"));}
  catch{raw={suites:[]};}
  const completeMatrix=summarizeRubiBrowserEvidence(raw);
- const matrix=process.env.RUBI_QA_SCOPE==="achadinhos" ? completeMatrix.filter(item=>item.id.startsWith("products_")) : completeMatrix;
+ const scope=process.env.RUBI_QA_SCOPE??"full";
+ const prefixes={achadinhos:["products_"],consumer_loading:["consumer_loading_"]};
+ const matrix=prefixes[scope] ? completeMatrix.filter(item=>prefixes[scope].some(prefix=>item.id.startsWith(prefix))) : completeMatrix;
  const origin=process.env.RUBI_STOREFRONT_URL??"";
  const report={checked_at:new Date().toISOString(),origin,results:matrix,
   fully_run:matrix.every(x=>x.state!=="not_run"),
