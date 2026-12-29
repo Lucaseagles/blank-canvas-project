@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../../supabase/migrations/20261229160000_admin_consumer_navigation_management.sql", import.meta.url), "utf8");
+const reorderMigration = readFileSync(new URL("../../supabase/migrations/20261229160100_admin_consumer_navigation_reorder.sql", import.meta.url), "utf8");
 const navbar = readFileSync(new URL("../components/layout/Navbar.tsx", import.meta.url), "utf8");
 const page = readFileSync(new URL("../routes/admin/navigation.tsx", import.meta.url), "utf8");
 const sidebar = readFileSync(new URL("../components/admin/AdminSidebar.tsx", import.meta.url), "utf8");
@@ -28,7 +29,13 @@ test("admin manager edits labels, icons, visibility, order and shortcut placemen
     assert.ok(page.includes(feature), `missing navigation management feature: ${feature}`);
   }
   assert.match(page, /updateAdminConsumerNavigation/);
-  assert.match(sidebar, /\/admin\/navigation/);
+  assert.match(page, /reorderAdminConsumerNavigation/);
+  assert.ok(page.includes("Salvar ordem"));
+  assert.match(reorderMigration, /rubi_reorder_consumer_navigation_audited/i);
+  assert.match(reorderMigration, /for update of nav/i);
+  assert.match(reorderMigration, /RUBI_CONSUMER_NAVIGATION_REORDERED/i);
+  assert.match(reorderMigration, /revoke all on function[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(sidebar, /\\/admin\\/navigation/);
 });
 
 test("navigation seed preserves the canonical route inventory", () => {
