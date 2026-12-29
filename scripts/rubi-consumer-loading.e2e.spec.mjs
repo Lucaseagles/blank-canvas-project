@@ -43,7 +43,9 @@ for (const viewport of viewports) {
 
     test("Perfil redireciona ou apresenta erro recuperável, sem spinner infinito", async ({ page }) => {
       await page.goto("/profile", { waitUntil: "domcontentloaded" });
-      await expect.poll(() => page.url(), { timeout: 15_000 }).toMatch(/\/auth(?:\?|$)/);
+      await expect.poll(async () => page.url().includes("/auth")
+        || await page.getByRole("heading", { name: "Não foi possível verificar sua sessão" }).isVisible(),
+      { timeout: 15_000 }).toBe(true);
     });
 
     test("Home mantém a experiência principal visível mesmo se a descoberta atrasar", async ({ page }) => {
