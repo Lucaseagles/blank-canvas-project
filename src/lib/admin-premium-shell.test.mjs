@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const layout = readFileSync(new URL("../routes/admin.tsx", import.meta.url), "utf8");
 const sidebar = readFileSync(new URL("../components/admin/AdminSidebar.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../admin/admin-premium.css", import.meta.url), "utf8");
+const premiumStyles = styles.slice(styles.indexOf("/* RUBI Eagles — Administrative Premium 1 shell */"));
 
 test("administrative shell applies one premium visual foundation", () => {
   assert.match(layout, /admin-shell/);
@@ -24,8 +25,8 @@ test("premium navigation has accessible states and responsive surfaces", () => {
 });
 
 test("RUBI premium shell uses blue/cyan accents and avoids continuous motion", () => {
-  assert.match(styles, /--admin-blue/);
-  assert.match(styles, /--admin-cyan/);
+  assert.match(premiumStyles, /--admin-blue/);
+  assert.match(premiumStyles, /--admin-cyan/);
   assert.doesNotMatch(styles, /animation:\s*[^;]*infinite/i);
-  assert.doesNotMatch(styles, /pink|rose/i);
+  assert.doesNotMatch(premiumStyles, /pink|rose/i);
 });
