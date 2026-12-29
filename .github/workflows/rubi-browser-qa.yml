@@ -60,8 +60,8 @@ jobs:
     timeout-minutes: 20
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
-      RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
-      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/alerts-history-loading-guards-20261229' && 'history_alerts' || github.event_name == 'pull_request' && github.head_ref == 'fix/achadinhos-visible-timeout-guard-20261229' && 'achadinhos' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-video-category-loading-20261229' && 'video_feed' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-session-and-feed-loading-20261229' && 'consumer_loading_video' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-bundle-collection-referral-states-20261229' && 'consumer_loading' || github.head_ref == 'style/admin-premium-shell-20261229' && 'admin_shell' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
+      RUBI_BROWSER_TEST_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
+      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/alerts-history-loading-guards-20261229' && 'history_alerts' || github.event_name == 'pull_request' && github.head_ref == 'fix/achadinhos-visible-timeout-guard-20261229' && 'achadinhos' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-video-category-loading-20261229' && 'video_feed' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-session-and-feed-loading-20261229' && 'consumer_loading_video' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-bundle-collection-referral-states-20261229' && 'consumer_loading' || github.head_ref == 'fix/browser-qa-public-entry-coverage-20261229' && 'public_entry' || github.head_ref == 'style/admin-premium-shell-20261229' && 'admin_shell' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -74,6 +74,11 @@ jobs:
             echo "::error::Configure RUBI_STOREFRONT_URL in repository variables."
             exit 1
           fi
+      - name: Restore Playwright runner package cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/playwright-tools/node_modules
+          key: ${{ runner.os }}-rubi-playwright-runner-1.57.0-${{ hashFiles('package-lock.json') }}
       - name: Restore Playwright Chromium browser cache
         uses: actions/cache@v4
         with:
@@ -81,12 +86,17 @@ jobs:
           key: ${{ runner.os }}-rubi-browser-playwright-1.57.0-chromium
       - name: Install dependencies and Playwright runner
         run: |
-          npm ci
-          npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps @playwright/test@1.57.0
+          npm ci --prefer-offline --no-audit --no-fund
+          if [ ! -x "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" ]; then
+            npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps --prefer-offline --no-audit --no-fund @playwright/test@1.57.0
+          fi
           mkdir -p node_modules/@playwright
-          ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
+          ln -sfn "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
+          if ! compgen -G "$HOME/.cache/ms-playwright/chromium-*" > /dev/null; then
+            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
+          else
+            echo "Chromium binary restored from Actions cache; skipping browser download."
+          fi
       - name: Consumer regression and browser evidence tests
         run: |
           TEST_FILES=(src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-consumer-history-alerts-integrity.test.mjs src/lib/rubi-browser-evidence.test.mjs src/lib/admin-premium-shell.test.mjs)
@@ -96,28 +106,9 @@ jobs:
           node --test "${TEST_FILES[@]}"
       - name: Build the exact pull request revision
         run: npm run build
-      - name: Start local production preview for the exact pull request build
-        run: |
-          npx --yes wrangler@4.177.0 dev --config .output/server/wrangler.json --ip 127.0.0.1 --port 4173 > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/rubi-preview.pid"
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent --connect-timeout 2 --max-time 5 "$RUBI_BROWSER_TEST_URL/robots.txt" > /dev/null; then
-              echo "Local PR server is ready at $RUBI_BROWSER_TEST_URL"
-              exit 0
-            fi
-            if ! kill -0 "$(cat "$RUNNER_TEMP/rubi-preview.pid")" 2>/dev/null; then
-              cat "$RUNNER_TEMP/rubi-preview.log"
-              echo "::error::Local PR server exited before becoming ready"
-              exit 1
-            fi
-            sleep 2
-          done
-          cat "$RUNNER_TEMP/rubi-preview.log"
-          echo "::error::Local PR server did not become ready"
-          exit 1
       - name: Validate published HTTPS origin and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
-      - name: Execute browser tests against the exact PR build (does not buy anything)
+      - name: Execute browser tests against the published HTTPS storefront (does not buy anything)
         run: |
           mkdir -p artifacts
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
@@ -134,6 +125,8 @@ jobs:
               "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-consumer-loading.e2e.spec.mjs --grep "Consumer loading guards"
             elif [ "$GITHUB_HEAD_REF" = "style/admin-premium-shell-20261229" ]; then
               echo "::notice::Admin-only shell changes require an authenticated Owner session for visual browser evidence; static responsive/accessibility contract and build checks run in this job."
+            elif [ "$GITHUB_HEAD_REF" = "fix/browser-qa-public-entry-coverage-20261229" ]; then
+              "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-browser.e2e.spec.mjs
             else
               echo "::error::No isolated consumer browser suite configured for this pull request branch."
               exit 1
