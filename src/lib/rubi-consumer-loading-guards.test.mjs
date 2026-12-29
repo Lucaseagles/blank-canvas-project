@@ -61,3 +61,12 @@ test("Product detail, RUBI Store, offers and recent interest have bounded loadin
   assert.match(trending, /withConsumerRequestTimeout\(\s*supabase\.auth\.getSession\(\)/);
   assert.match(trending, /Seu interesse recente demorou para responder/);
 });
+
+test("saved video library bounds auth, profile and list queries", () => {
+  const savedVideos = read("../components/video/SavedVideosSection.tsx");
+  assert.match(savedVideos, /withConsumerRequestTimeout\(\s*supabase\.auth\.getUser\(\)/);
+  assert.match(savedVideos, /A verificação do perfil consumidor demorou/);
+  assert.match(savedVideos, /Seus vídeos salvos demoraram/);
+  assert.match(savedVideos, /Carregando vídeos salvos/);
+  assert.match(savedVideos, /authError \? \(/);
+});
