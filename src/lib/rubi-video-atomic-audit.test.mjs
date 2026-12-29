@@ -64,7 +64,7 @@ test("legacy native editor is retired while audited native and bridge entry poin
   assert.ok(editRoute.includes('redirect({ to: "/admin/videos" })'));
   assert.match(adminVideos, /setIsDialogOpen\(true\)/);
   assert.match(adminVideos, /saveVideoFn\(\{ data \}\)/);
-  assert.match(adminVideos, /New Bridge Video/);
+  assert.match(adminVideos, /Novo vídeo ponte/);
   assert.equal(existsSync(new URL("../admin/videos/NativeVideoForm.tsx", import.meta.url)), false);
   assert.equal(existsSync(new URL("../admin/videos/VideoForm.tsx", import.meta.url)), false);
   assert.equal(existsSync(new URL("./supabase/videos.ts", import.meta.url)), false);
