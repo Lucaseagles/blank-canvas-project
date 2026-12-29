@@ -3,6 +3,18 @@ import { browserTarget, RUBI_BROWSER_PATHS, sameOriginNavigation } from "./rubi-
 
 const origin = browserTarget(process.env.RUBI_BROWSER_TEST_URL || process.env.RUBI_STOREFRONT_URL);
 test.use({ baseURL: origin, trace: "retain-on-failure" });
+
+// Browser QA must never write telemetry to the connected Supabase project.
+// Keep the application shell real, but stub this non-product analytics RPC.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/rest/v1/rpc/track_event**", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: "null",
+    }),
+  );
+});
 const viewports = [
   { name: "mobile", width: 390, height: 844 },
   { name: "desktop", width: 1366, height: 768 },
