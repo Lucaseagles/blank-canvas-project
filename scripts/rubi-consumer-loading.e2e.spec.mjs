@@ -168,8 +168,8 @@ for (const viewport of viewports) {
     test("Combo termina em conteúdo, vazio, inexistente ou erro recuperável", async ({ page }) => {
       await page.goto("/bundle/rubi-qa-combo-inexistente-20261229", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("status", { name: "Carregando combo" })).toHaveCount(0, { timeout: 15_000 });
-      await expect(page.locator("main")).toBeVisible();
-      await expect(page.locator("main").getByRole("heading").first()).toBeVisible();
+      await expect(page.getByRole("main").last()).toBeVisible();
+      await expect(page.getByRole("main").last().getByRole("heading").first()).toBeVisible();
     });
 
     test("Coleção termina em conteúdo, vazio, inexistente ou erro recuperável", async ({ page }) => {
