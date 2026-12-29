@@ -79,6 +79,13 @@ test("Pull-request QA preserves History, Video Feed and Consumer Loading suites 
  assert.match(config,/consumer-loading/);
 });
 
+test("Combined consumer loading and video evidence reports both scopes accurately", () => {
+ const matrix=RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("consumer_loading_") || item.id.startsWith("video_loading_") || item.id.startsWith("video_dynamic_reveal_"));
+ const markdown=rubiBrowserEvidenceMarkdown(matrix,"https://example.invalid");
+ assert.match(markdown,/Pilar 04 · Vídeos/);
+ assert.match(markdown,/carregamento\/sessão do consumidor/);
+});
+
 test("Playwright discovers the isolated History and Alerts regression suite", () => {
  const config=paths("../../rubi-playwright.config.mjs");
  assert.match(config,/testMatch:.*history-alerts/);
