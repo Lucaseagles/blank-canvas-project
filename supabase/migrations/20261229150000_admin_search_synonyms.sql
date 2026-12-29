@@ -168,10 +168,10 @@ as $function$
     select q.raw as query_text, q.tsq from q
     union
     select s.synonym, plainto_tsquery('portuguese', s.synonym)
-    from q join public.search_synonyms s on s.is_active and lower(btrim(s.term)) = lower(btrim(q.raw))
+    from q join public.search_synonyms s on s.is_active and (lower(btrim(s.term)) = lower(btrim(q.raw)) or to_tsvector('portuguese', s.term) @@ plainto_tsquery('portuguese', q.raw))
     union
     select s.term, plainto_tsquery('portuguese', s.term)
-    from q join public.search_synonyms s on s.is_active and lower(btrim(s.synonym)) = lower(btrim(q.raw))
+    from q join public.search_synonyms s on s.is_active and (lower(btrim(s.synonym)) = lower(btrim(q.raw)) or to_tsvector('portuguese', s.synonym) @@ plainto_tsquery('portuguese', q.raw))
   ),
   candidates as (
     select p.*,
