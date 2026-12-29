@@ -6,7 +6,7 @@ const DEFAULT_CONSUMER_REQUEST_TIMEOUT_MS = 12_000;
  * leave its loading state and present a recoverable error.
  */
 export function withConsumerRequestTimeout<T>(
-  request: PromiseLike<T>,
+  request: Promise<T>,
   message: string,
   timeoutMs = DEFAULT_CONSUMER_REQUEST_TIMEOUT_MS,
 ): Promise<T> {
@@ -14,7 +14,7 @@ export function withConsumerRequestTimeout<T>(
   const timeout = new Promise<never>((_, reject) => {
     timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
   });
-  return Promise.race([Promise.resolve(request), timeout]).finally(() => {
+  return Promise.race([request, timeout]).finally(() => {
     if (timeoutId !== undefined) clearTimeout(timeoutId);
   });
 }
