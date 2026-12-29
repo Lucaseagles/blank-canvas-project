@@ -56,3 +56,30 @@ export const updateAdminConsumerNavigation = createServerFn({ method: "POST" })
     if (!result?.row?.item_key) throw new Error("Menu e auditoria não foram confirmados.");
     return result.row;
   });
+
+const reorderSchema = z.object({
+  orderedItemKeys: z.array(z.string().regex(/^[a-z_]+$/)).min(1).max(100),
+  expectedUpdatedAt: z.array(z.string().datetime({ offset: true })).min(1).max(100),
+}).refine((value) => value.orderedItemKeys.length === value.expectedUpdatedAt.length, {
+  message: "A ordem e os timestamps precisam ter o mesmo tamanho.",
+}).refine((value) => new Set(value.orderedItemKeys).size === value.orderedItemKeys.length, {
+  message: "A ordem não pode repetir itens.",
+});
+
+export const reorderAdminConsumerNavigation = createServerFn({ method: "POST" })
+  .middleware([requireOwnerRole])
+  .validator((input: unknown) => reorderSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: result, error } = await (supabaseAdmin as any).rpc("rubi_reorder_consumer_navigation_audited", {
+      p_ordered_item_keys: data.orderedItemKeys,
+      p_expected_updated_at: data.expectedUpdatedAt,
+      p_actor: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    const savedCount = Number(result?.saved_count);
+    if (!Number.isInteger(savedCount) || savedCount < 0) {
+      throw new Error("A ordenação e a auditoria não foram confirmadas.");
+    }
+    return { savedCount };
+  });
