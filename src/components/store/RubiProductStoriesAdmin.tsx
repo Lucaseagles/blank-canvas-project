@@ -6,6 +6,7 @@ import {Button} from "@/components/ui/button";
 import {emptyRubiProductStory,canApproveRubiProductStory,type RubiProductStory} from "@/lib/rubi-product-stories";
 import {listRubiMovementsAdmin} from "@/lib/rubi-movements.functions";
 import {listRubiProductStoriesAdmin,saveRubiProductStoryAdmin,setRubiProductStoryApprovalAdmin,setRubiProductStoryExpiryAdmin} from "@/lib/rubi-product-stories.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 const toLocalDateTimeValue=(value:string|null|undefined)=>{if(!value)return "";const date=new Date(value);return Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;title:string}>}){
  const [productId,setProductId]=useState("");
@@ -104,5 +105,6 @@ export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;ti
    </div>
    <p className="text-xs text-muted-foreground">Qualquer edição salva volta o Story para rascunho. Pagamentos e preços de fornecedor nunca são alterados.</p>
   </div>}
+  <RubiAdminAuditHistory entityTypes={["rubi_product_story"]} title="Histórico de Stories" description="Rascunhos, aprovações, revogações, edições e expirações auditadas." />
  </section>;
 }
