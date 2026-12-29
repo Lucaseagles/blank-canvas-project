@@ -115,8 +115,12 @@ for (const viewport of viewports) {
       await expect(page.getByRole("heading", { name: /O futuro das ofertas começa com uma descoberta melhor/i })).toBeVisible();
       const initialNavigationCount = await page.evaluate(() => performance.getEntriesByType("navigation").length);
 
-      await page.getByRole("button", { name: "Abrir menu de navegação" }).click();
-      await page.getByRole("link", { name: "Achadinhos", exact: true }).click();
+      const menuTrigger = page.getByRole("button", { name: "Abrir menu de navegação" });
+      await menuTrigger.click();
+      await expect(menuTrigger).toHaveAttribute("aria-expanded", "true");
+      const navigationMenu = page.getByRole("dialog", { name: "Navegação" });
+      await expect(navigationMenu).toBeVisible();
+      await navigationMenu.getByRole("link", { name: "Achadinhos", exact: true }).click();
 
       await expect(page).toHaveURL((url) => url.pathname === "/products");
       const catalog = page.locator("main.reveal-on-scroll");
