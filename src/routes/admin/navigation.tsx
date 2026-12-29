@@ -79,7 +79,11 @@ function AdminNavigationPage() {
     const index = keys.indexOf(row.item_key);
     const nextIndex = index + direction;
     if (nextIndex < 0 || nextIndex >= keys.length) return;
-    [keys[index], keys[nextIndex]] = [keys[nextIndex], keys[index]];
+    const currentKey = keys[index];
+    const nextKey = keys[nextIndex];
+    if (!currentKey || !nextKey) return;
+    keys[index] = nextKey;
+    keys[nextIndex] = currentKey;
     setOrderKeysDraft(keys);
   };
   const preview = ordered
