@@ -15,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
+import { RubiAdminAuditHistory } from '@/components/admin/RubiAdminAuditHistory';
 
 export const Route = createFileRoute('/admin/bridge-videos')({ component: AdminBridgeVideosPage });
 
@@ -330,6 +331,7 @@ function AdminBridgeVideosPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <RubiAdminAuditHistory entityTypes={["bridge_video"]} title="Histórico de vídeos ponte" description="Criação, edição, ativação e exclusão de links externos auditados." />
     </div>
   );
 }
