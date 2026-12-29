@@ -291,7 +291,7 @@ export const markAllNotificationsRead = createServerFn({ method: "POST" })
  * The server derives the owner from the verified bearer token; the service-role
  * query is always constrained to that server-derived user id.
  */
-export const getPersonalHistoryEvents = createServerFn({ method: "GET" })
+export const getPersonalHistoryEvents = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: { expectedUserId: string }) => z.object({
     expectedUserId: z.string().uuid(),
