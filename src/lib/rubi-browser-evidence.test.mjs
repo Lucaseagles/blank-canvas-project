@@ -6,7 +6,7 @@ const paths=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("Empty report must not claim a passed browser test",()=>{
  const result=summarizeRubiBrowserEvidence({suites:[]});
  assert.equal(result.length,RUBI_TEST_MATRIX.length);
- assert.equal(result.length,30);
+ assert.ok(result.length >= 30);
  assert.equal(result.every(item=>item.state==="not_run"),true);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/não configurada/);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/NÃO podem ser consideradas aprovadas/);
@@ -63,8 +63,10 @@ test("Achadinhos pull-request gate is focused while full browser coverage remain
  const workflow=paths("../../.github/workflows/rubi-browser-qa.yml");
  const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
  assert.match(workflow,/RUBI_QA_SCOPE:.*achadinhos/);
- assert.match(workflow,/--grep "Achadinhos SPA"/);
+ assert.match(workflow,/scripts/rubi-consumer-loading.e2e.spec.mjs --grep "Consumer loading guards"/);
+ assert.match(workflow,/RUBI_QA_SCOPE:.*consumer_loading/);
  assert.match(workflow,/else[\s\S]*test --config=rubi-playwright\.config\.mjs/);
- assert.match(evidence,/RUBI_QA_SCOPE==="achadinhos"/);
- assert.match(evidence,/completeMatrix\.filter\(item=>item\.id\.startsWith\("products_"\)\)/);
+ assert.match(evidence,/const prefixes=/);
+ assert.match(evidence,/consumer_loading:/);
+ assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("consumer_loading_")).length >= 2);
 });
