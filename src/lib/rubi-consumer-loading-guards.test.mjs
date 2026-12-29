@@ -70,3 +70,13 @@ test("saved video library bounds auth, profile and list queries", () => {
   assert.match(savedVideos, /Carregando vídeos salvos/);
   assert.match(savedVideos, /authError \? \(/);
 });
+
+test("InstantSearch bounds auth, categories, suggestions and both catalogs", () => {
+  const search = read("../components/search/InstantSearch.tsx");
+  assert.match(search, /withConsumerRequestTimeout\(\s*supabase\.auth\.getUser\(\)/);
+  assert.match(search, /As categorias demoraram para responder/);
+  assert.match(search, /As sugestões demoraram para responder/);
+  assert.match(search, /A busca do Marketplace demorou para responder/);
+  assert.match(search, /A busca da RUBI Store demorou para responder/);
+  assert.match(search, /aria-label="Carregando resultados da busca"/);
+});
