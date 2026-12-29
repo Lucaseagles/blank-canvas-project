@@ -77,8 +77,8 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       };
       setOptionsError(null);
       setAvailableFilters({
-        categories: (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, count: 0, checked: filters.categories.includes(c.id) })),
-        marketplaces: (mps.data ?? []).map((m) => ({ id: m.id, name: m.name, count: 0, checked: filters.marketplaces.includes(m.id) })),
+        categories: (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, count: 0, checked: false })),
+        marketplaces: (mps.data ?? []).map((m) => ({ id: m.id, name: m.name, count: 0, checked: false })),
         minPrice: Number.isFinite(min) ? Math.floor(min) : 0,
         maxPrice: Number.isFinite(max) && max >= min ? Math.ceil(max) : DEFAULT_MAX_PRICE,
       });
