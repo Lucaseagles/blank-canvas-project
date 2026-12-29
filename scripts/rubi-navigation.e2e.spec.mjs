@@ -138,9 +138,11 @@ for (const viewport of viewports) {
       const catalog = page.locator("main.reveal-on-scroll");
       await expect(catalog).toBeVisible();
       await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(catalog).toBeVisible();
       await expect(catalog.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible();
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
       expect(sameOriginNavigation(origin, page.url())).toBe(true);
     });
 
@@ -148,6 +150,7 @@ for (const viewport of viewports) {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
       const catalog = page.locator("main.reveal-on-scroll");
       await expect(catalog).toBeVisible();
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
       const productCards = catalog.locator('a[href^="/product/"]').first();
       const emptyState = catalog.getByRole("heading", { name: "Nenhum produto encontrado" });
       const queryError = catalog.getByRole("alert");
@@ -165,6 +168,7 @@ for (const viewport of viewports) {
       }));
       await page.goto("/products", { waitUntil: "domcontentloaded" });
       const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
       await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
       await expect(catalog.getByRole("alert")).toHaveCount(0);
     });
@@ -182,6 +186,7 @@ for (const viewport of viewports) {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
       const catalog = page.locator("main.reveal-on-scroll");
       const queryError = catalog.getByRole("alert");
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
       await expect(queryError).toContainText("Não foi possível carregar os produtos");
       await expect(queryError.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
       const requestsBeforeRetry = productRequestCount;
