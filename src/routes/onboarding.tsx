@@ -61,8 +61,13 @@ function CommercialOnboarding() {
   useEffect(() => {
     let active = true;
     void withConsumerRequestTimeout(supabase.auth.getUser(), "A verificação da sua sessão demorou para responder.")
-      .then(({ data }) => {
-        if (active && !data.user) void navigate({ to: "/auth", search: { returnTo: search.returnTo, audience: (search.audience ?? audience) as Audience, ref: undefined, campaign_id: undefined } });
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          toast.error("Não foi possível verificar sua sessão. Tente novamente.");
+          return;
+        }
+        if (!data.user) void navigate({ to: "/auth", search: { returnTo: search.returnTo, audience: (search.audience ?? audience) as Audience, ref: undefined, campaign_id: undefined } });
       })
       .catch(() => { if (active) toast.error("Não foi possível verificar sua sessão. Tente novamente."); });
     return () => { active = false; };
