@@ -52,12 +52,12 @@ export function SavedVideosSection() {
         return;
       }
       const db = supabase as any;
-      const { data: consumerProfile, error: profileError } = await withConsumerRequestTimeout(db
+      const { data: consumerProfile, error: profileError } = await withConsumerRequestTimeout((async () => await db
         .from("commercial_profiles")
         .select("id")
         .eq("user_id", id)
         .eq("audience", "consumer")
-        .maybeSingle(), "A verificação do perfil consumidor demorou para responder.");
+        .maybeSingle())(), "A verificação do perfil consumidor demorou para responder.");
       if (generation !== loadGeneration.current) return;
       if (profileError) throw profileError;
       if (!consumerProfile) {
@@ -66,11 +66,11 @@ export function SavedVideosSection() {
         return;
       }
       setIsConsumer(true);
-      const { data, error: queryError } = await withConsumerRequestTimeout(db
+      const { data, error: queryError } = await withConsumerRequestTimeout((async () => await db
         .from("rubi_saved_videos")
         .select("video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
         .eq("user_id", id)
-        .order("created_at", { ascending: false }), "Seus vídeos salvos demoraram para responder.");
+        .order("created_at", { ascending: false }))(), "Seus vídeos salvos demoraram para responder.");
       if (generation !== loadGeneration.current) return;
       if (queryError) throw queryError;
       setItems((data ?? []) as SavedVideo[]);
