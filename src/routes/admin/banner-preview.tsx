@@ -139,6 +139,7 @@ function BannerPreviewPage() {
 
       <BannerEditor open={editorOpen} banner={editing} pending={saveMutation.isPending} onOpenChange={setEditorOpen} onSave={(payload) => saveMutation.mutate(payload)} />
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}><DialogContent className="rounded-[2rem]"><DialogHeader><DialogTitle>Excluir este banner?</DialogTitle><DialogDescription>Essa ação remove o registro real de <b>{String(selected?.["title"] ?? "banner")}</b> da tabela de banners e é registrada na auditoria administrativa.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" className="rounded-xl" onClick={() => setDeleteOpen(false)}>Cancelar</Button><Button variant="destructive" className="gap-2 rounded-xl" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate()}><Trash2 className="h-4 w-4" /> {deleteMutation.isPending ? "Excluindo…" : "Excluir definitivamente"}</Button></DialogFooter></DialogContent></Dialog>
+    <RubiAdminAuditHistory entityTypes={["banners"]} title="Histórico de banners" description="Criação, edição, agendamento, ativação e remoção registrados no log administrativo." />
     </div>
   );
 }
