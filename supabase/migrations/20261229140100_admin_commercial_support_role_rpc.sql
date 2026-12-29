@@ -32,6 +32,10 @@ begin
     raise exception 'Invalid administrative profile target';
   end if;
 
+  if p_grant then
+    raise exception 'Administrative role grants remain disabled until the capability matrix and module guards are approved';
+  end if;
+
   if p_role not in (
     'commercial_admin'::public.app_role,
     'support_admin'::public.app_role
@@ -50,24 +54,22 @@ begin
     where user_id = p_target and role = p_role
   ) into had_role;
 
-  if p_grant then
-    insert into public.user_roles(user_id, role)
-    values (p_target, p_role)
-    on conflict (user_id, role) do nothing;
-  else
-    delete from public.user_roles
-    where user_id = p_target and role = p_role;
+  if not had_role then
+    return;
   end if;
+
+  delete from public.user_roles
+  where user_id = p_target and role = p_role;
 
   insert into public.admin_audit_log(
     actor_user_id, actor_email, action_type, entity_type, entity_id,
     previous_value, new_value
   ) values (
     p_actor, null,
-    case when p_grant then 'RUBI_ADMIN_PROFILE_GRANTED' else 'RUBI_ADMIN_PROFILE_REVOKED' end,
+    'RUBI_ADMIN_PROFILE_REVOKED',
     'user_role', p_target,
     jsonb_build_object('role', p_role::text, 'granted', had_role),
-    jsonb_build_object('role', p_role::text, 'granted', p_grant)
+    jsonb_build_object('role', p_role::text, 'granted', false)
   );
 end;
 $$;
