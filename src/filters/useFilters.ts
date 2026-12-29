@@ -45,8 +45,8 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
     const cached = filterOptionsCache;
     if (cached && Date.now() - cached.savedAt < FILTER_CACHE_TTL_MS) {
       setAvailableFilters({
-        categories: cached.categories.map((c) => ({ id: c.id, name: c.name, count: 0, checked: filters.categories.includes(c.id) })),
-        marketplaces: cached.marketplaces.map((m) => ({ id: m.id, name: m.name, count: 0, checked: filters.marketplaces.includes(m.id) })),
+        categories: cached.categories.map((c) => ({ id: c.id, name: c.name, count: 0, checked: false })),
+        marketplaces: cached.marketplaces.map((m) => ({ id: m.id, name: m.name, count: 0, checked: false })),
         minPrice: cached.minPrice,
         maxPrice: cached.maxPrice,
       });
@@ -88,7 +88,7 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
     } finally {
       setOptionsLoading(false);
     }
-  }, [filters.categories, filters.marketplaces]);
+  }, []);
 
   const applyFilters = useCallback(async () => {
     const cacheKey = JSON.stringify([pageType, categoryId ?? null, filters]);
@@ -126,6 +126,8 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       setError(null);
     } catch (error) {
       console.error("Filtered products load failed:", error);
+      setResults([]);
+      setTotalResults(0);
       setError("Não foi possível carregar os produtos. Verifique sua conexão e tente novamente.");
     } finally {
       setLoading(false);
