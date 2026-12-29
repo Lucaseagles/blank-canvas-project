@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Compass, Play, Heart, User } from "lucide-react";
+import { Home, Compass, ShoppingBag, Play, Heart, User } from "lucide-react";
 
 const items = [
   { to: "/", label: "Início", icon: Home },
   { to: "/feed", label: "Feed", icon: Compass },
+  { to: "/products", label: "Achadinhos", icon: ShoppingBag },
   { to: "/videos", label: "Vídeos", icon: Play },
   { to: "/favorites", label: "Favoritos", icon: Heart },
   { to: "/profile", label: "Perfil", icon: User },
@@ -15,7 +16,7 @@ export function BottomNav() {
       aria-label="Navegação principal mobile"
       className="md:hidden fixed bottom-0 inset-x-0 z-50 border-t border-glass-border bg-background/90 backdrop-blur-2xl pb-safe"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-6">
         {items.map(({ to, label, icon: Icon }) => (
           <li key={to} className="min-w-0">
             <Link

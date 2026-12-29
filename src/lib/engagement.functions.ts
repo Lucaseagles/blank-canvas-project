@@ -285,3 +285,36 @@ export const markAllNotificationsRead = createServerFn({ method: "POST" })
     if (error) throw error;
     return { success: true, updated: data?.length ?? 0 };
   });
+
+/**
+ * Read only the authenticated consumer's own navigation events.
+ * The server derives the owner from the verified bearer token; the service-role
+ * query is always constrained to that server-derived user id.
+ */
+export const getPersonalHistoryEvents = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: { expectedUserId: string }) => z.object({
+    expectedUserId: z.string().uuid(),
+  }).parse(data))
+  .handler(async ({ data: { expectedUserId }, context }) => {
+    const { userId } = context;
+    if (userId !== expectedUserId) {
+      throw new Error("Authenticated session changed; reload before reading history.");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("analytics_events")
+      .select("id,event_type,event_name,product_id,created_at,metadata")
+      .eq("user_id", userId)
+      .in("event_type", [
+        "PRODUCT_VIEW", "PRODUCT_OFFER_VIEWED", "product_offer_viewed",
+        "RUBI_STORE_PRODUCT_VIEW", "RUBI_STORY_VIEWED", "VIDEO_START",
+        "VIDEO_PROGRESS", "video_start", "video_complete",
+      ])
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (error) throw error;
+    return data ?? [];
+  });

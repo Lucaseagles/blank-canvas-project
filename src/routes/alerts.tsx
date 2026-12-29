@@ -14,6 +14,16 @@ import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, Externa
 import { formatDistanceToNow } from "date-fns";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
+const PAGE_REQUEST_TIMEOUT_MS = 12_000;
+
+function withPageTimeout<T>(request: Promise<T>, message: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(message)), PAGE_REQUEST_TIMEOUT_MS);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timeoutId));
+}
+
 export const Route = createFileRoute("/alerts")({
   head: () => ({
     meta: [
@@ -32,6 +42,7 @@ function AlertsPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "read">("all");
   
   const getAlertsFn = useServerFn(getPriceAlerts);
@@ -47,18 +58,21 @@ function AlertsPage() {
   useEffect(() => {
     let active = true;
     let authEventSeen = false;
-    supabase.auth.getSession().then(({ data, error }) => {
+    void withPageTimeout(supabase.auth.getSession(), "Session check timed out").then(({ data, error }) => {
       if (!active || authEventSeen) return;
+      setSessionError(Boolean(error));
       setUserId(error ? null : data.session?.user?.id ?? null);
       setAuthReady(true);
     }).catch(() => {
       if (active && !authEventSeen) {
+        setSessionError(true);
         setUserId(null);
         setAuthReady(true);
       }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       authEventSeen = true;
+      setSessionError(false);
       setUserId(session?.user?.id ?? null);
       setAuthReady(true);
     });
@@ -67,14 +81,16 @@ function AlertsPage() {
 
   const { data: alerts, isLoading: loadingAlerts, isError: alertsError, refetch: refetchAlerts } = useQuery({
     queryKey: ["price-alerts", userId],
-    queryFn: () => getAlertsFn(),
+    queryFn: () => withPageTimeout(getAlertsFn(), "Price alerts request timed out"),
     enabled: authReady && !!userId,
+    retry: false,
   });
 
   const { data: notifications, isLoading: loadingNotifs, isError: notificationsError, refetch: refetchNotifications } = useQuery({
     queryKey: ["notifications", userId],
-    queryFn: () => getNotifsFn(),
+    queryFn: () => withPageTimeout(getNotifsFn(), "Notifications request timed out"),
     enabled: authReady && !!userId,
+    retry: false,
   });
 
   const deleteAlertMutation = useMutation({
@@ -138,6 +154,19 @@ function AlertsPage() {
     return <div role="status" aria-label="Verificando sua conta" className="container mx-auto px-4 py-32 text-center text-muted-foreground">Verificando sua sessão…</div>;
   }
 
+  if (sessionError) {
+    return (
+      <main data-rubi-page="alerts" role="alert" className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <div className="rounded-[2rem] border border-destructive/20 bg-gradient-to-br from-card to-destructive/5 p-8 shadow-xl sm:p-12">
+          <BellOff className="mx-auto mb-5 h-12 w-12 text-destructive/70" />
+          <h1 className="text-2xl font-black tracking-tight">Não foi possível verificar sua sessão</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Sua conta não foi alterada. Tente atualizar a página para restabelecer a conexão.</p>
+          <Button type="button" className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Tentar novamente</Button>
+        </div>
+      </main>
+    );
+  }
+
   if (!userId) {
     return (
       <div className="container mx-auto py-32 px-4 text-center space-y-8">
@@ -156,10 +185,10 @@ function AlertsPage() {
   }
 
   return (
-    <div className="container mx-auto py-24 px-4 max-w-5xl space-y-12 reveal-on-scroll">
+    <div className="container mx-auto py-24 px-4 max-w-5xl space-y-12" data-rubi-page="alerts">
       <div className="space-y-4">
         <Badge variant="outline" className="px-5 py-2 rounded-full border-primary/30 bg-primary/5 text-primary glass-surface">
-          <Bell className="w-3.5 h-3.5 mr-2 animate-pulse" />
+          <Bell className="w-3.5 h-3.5 mr-2" />
           SEUS ALERTAS E NOTIFICAÇÕES
         </Badge>
         <h1 className="text-6xl md:text-7xl font-black italic uppercase tracking-[-0.07em] leading-none">Centro de Alertas</h1>

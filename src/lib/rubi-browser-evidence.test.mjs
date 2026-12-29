@@ -105,3 +105,15 @@ test("production preview readiness request is bounded", () => {
   assert.ok(workflow.includes("$RUBI_BROWSER_TEST_URL/robots.txt"));
   assert.match(workflow, /seq 1 30/);
 });
+
+test("Achadinhos pull-request gate is focused while full browser coverage remains available outside PRs", () => {
+ const workflow=paths("../../.github/workflows/rubi-browser-qa.yml");
+ const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
+ assert.match(workflow,/RUBI_QA_SCOPE:.*achadinhos/);
+ assert.match(workflow,/--grep "Achadinhos SPA"/);
+ assert.match(workflow,/else[\s\S]*test --config=rubi-playwright\.config\.mjs/);
+ assert.match(evidence,/const prefixes=/);
+ assert.match(evidence,/achadinhos:/);
+ assert.match(evidence,/history_alerts:/);
+ assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("history_alerts_")).length >= 8);
+});

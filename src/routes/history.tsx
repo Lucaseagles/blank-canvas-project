@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 import { getRetailHubHistoryProducts } from "@/lib/hub-catalog.functions";
+import { getPersonalHistoryEvents } from "@/lib/engagement.functions";
 
 export const Route = createFileRoute('/history')({
   head: () => ({
@@ -18,6 +19,20 @@ export const Route = createFileRoute('/history')({
   }),
   component: HistoryPage,
 });
+
+const HISTORY_REQUEST_TIMEOUT_MS = 15_000;
+
+function withHistoryTimeout<T>(request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      controller.abort();
+      reject(new Error("O histórico demorou demais para responder."));
+    }, HISTORY_REQUEST_TIMEOUT_MS);
+  });
+  return Promise.race([request(controller.signal), timeout]).finally(() => clearTimeout(timeoutId));
+}
 
 type Item = {
   key: string;
@@ -40,20 +55,39 @@ function videoIdFromMetadata(metadata: unknown) {
   return metadataString(metadata, 'video_id');
 }
 
-async function isCurrentHistoryUser(expectedUserId: string): Promise<boolean> {
-  const { data, error } = await supabase.auth.getSession();
-  return !error && data.session?.user.id === expectedUserId;
+function isMissingHistoryHubProductColumn(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  const message = String(candidate.message ?? "");
+  return /hub_product_id/i.test(message)
+    && (candidate.code === "42703" || candidate.code === "PGRST204"
+      || /(?:column|schema cache|could not find|does not exist)/i.test(message));
 }
 
-async function getHistory(expectedUserId: string): Promise<Item[]> {
-  const { data: auth } = await supabase.auth.getUser();
+async function isCurrentHistoryUser(expectedUserId: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session?.user.id === expectedUserId;
+}
+
+async function getHistory(expectedUserId: string, signal: AbortSignal): Promise<Item[]> {
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
   if (!auth.user || auth.user.id !== expectedUserId) return [];
 
   const db = supabase as any;
-  const { data: hidden, error: hiddenError } = await db
+  const readHidden = (includeHubProduct: boolean) => db
     .from('hidden_from_recently_viewed')
-    .select('product_id,hub_product_id,video_id')
-    .eq('user_id', auth.user.id);
+    .select(includeHubProduct ? 'product_id,hub_product_id,video_id' : 'product_id,video_id')
+    .eq('user_id', auth.user.id)
+    .abortSignal(signal);
+  let hiddenResult = await readHidden(true);
+  if (isMissingHistoryHubProductColumn(hiddenResult.error)) {
+    // The connected schema can lag the existing hub-history migration.
+    // Keep Marketplace/video history usable without pretending hub hide-state exists.
+    hiddenResult = await readHidden(false);
+  }
+  const { data: hidden, error: hiddenError } = hiddenResult;
   if (hiddenError) throw hiddenError;
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
 
@@ -61,15 +95,22 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
   const hiddenHubProducts = new Set((hidden || []).map((item: any) => item.hub_product_id).filter(Boolean));
   const hiddenVideos = new Set((hidden || []).map((item: any) => item.video_id).filter(Boolean));
 
-  const { data: events, error } = await supabase
+  const { data: clientEvents, error: analyticsError } = await supabase
     .from('analytics_events')
     .select('id,event_type,event_name,product_id,created_at,metadata')
     .eq('user_id', auth.user.id)
     .in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'RUBI_STORY_VIEWED', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
     .order('created_at', { ascending: false })
-    .limit(500);
+    .limit(500)
+    .abortSignal(signal);
 
-  if (error) throw error;
+  let events = clientEvents ?? [];
+  if (analyticsError) {
+    // Older connected projects may not yet have the personal SELECT grant/policy.
+    // Fall back only for PostgreSQL permission failures; all other query errors stay visible.
+    if (analyticsError.code !== "42501") throw analyticsError;
+    events = await getPersonalHistoryEvents({ data: { expectedUserId } });
+  }
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
 
   const seen = new Set<string>();
@@ -107,10 +148,12 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
   const videoIds = items.flatMap((item) => (item.videoId ? [item.videoId] : []));
 
   if (productIds.length) {
-    const { data } = await supabase
+    const { data, error: productsError } = await supabase
       .from('products')
       .select('*, marketplaces(name), video_products(id)')
-      .in('id', productIds);
+      .in('id', productIds)
+      .abortSignal(signal);
+    if (productsError) throw productsError;
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((product: any) => [product.id, product]));
     for (const item of items) {
@@ -128,10 +171,12 @@ async function getHistory(expectedUserId: string): Promise<Item[]> {
   }
 
   if (videoIds.length) {
-    const { data } = await supabase
+    const { data, error: videosError } = await supabase
       .from('videos')
       .select('id,title,video_url,storage_path,external_url,thumbnail_url,duration')
-      .in('id', videoIds);
+      .in('id', videoIds)
+      .abortSignal(signal);
+    if (videosError) throw videosError;
     if (!(await isCurrentHistoryUser(expectedUserId))) return [];
     const byId = new Map((data || []).map((video: any) => [video.id, video]));
     for (const item of items) {
@@ -227,6 +272,7 @@ function HistoryPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -234,6 +280,7 @@ function HistoryPage() {
     const applySession = (nextUserId: string | null) => {
       if (!active) return;
       void queryClient.removeQueries({ queryKey: ['analytics-history'] });
+      setSessionError(false);
       setUserId(nextUserId);
       setAuthReady(true);
     };
@@ -242,10 +289,18 @@ function HistoryPage() {
       authEventSeen = true;
       applySession(session?.user?.id ?? null);
     });
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void withHistoryTimeout(() => supabase.auth.getSession()).then(({ data, error }) => {
       if (active && !authEventSeen) {
         if (!error) applySession(data.session?.user?.id ?? null);
-        else applySession(null);
+        else {
+          setSessionError(true);
+          setAuthReady(true);
+        }
+      }
+    }).catch(() => {
+      if (active && !authEventSeen) {
+        setSessionError(true);
+        setAuthReady(true);
       }
     });
 
@@ -257,9 +312,10 @@ function HistoryPage() {
 
   const history = useQuery({
     queryKey: ['analytics-history', userId],
-    queryFn: () => getHistory(userId!),
+    queryFn: () => withHistoryTimeout((signal) => getHistory(userId!, signal)),
     enabled: authReady && !!userId,
     staleTime: 30_000,
+    retry: false,
   });
 
   const remove = async (item: Item) => {
@@ -283,6 +339,19 @@ function HistoryPage() {
     }
   };
 
+  if (authReady && sessionError) {
+    return (
+      <main role="alert" className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <Card className="border border-destructive/20 bg-gradient-to-br from-card to-destructive/5 p-8 shadow-xl sm:p-12">
+          <Clock3 className="mx-auto mb-5 h-12 w-12 text-destructive/70" />
+          <h1 className="text-2xl font-black tracking-tight">Não foi possível verificar sua sessão</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Não vamos mostrar um histórico vazio enquanto a conexão da sua conta não for confirmada. Atualize a página e tente novamente.</p>
+          <Button className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Tentar novamente</Button>
+        </Card>
+      </main>
+    );
+  }
+
   if (!authReady || history.isLoading) {
     return (
       <div className="container mx-auto max-w-7xl px-4 py-16">
@@ -295,14 +364,29 @@ function HistoryPage() {
     );
   }
 
+  if (authReady && !sessionError && !userId) {
+    return (
+      <main className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <Card className="border border-primary/15 bg-gradient-to-br from-card to-primary/5 p-8 shadow-xl sm:p-12">
+          <Clock3 className="mx-auto mb-5 h-12 w-12 text-primary/60" />
+          <h1 className="text-2xl font-black tracking-tight">Seu histórico começa com sua conta</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Entre ou crie sua conta para consultar suas descobertas salvas com segurança.</p>
+          <Button asChild className="mt-6 rounded-xl"><Link to="/auth">Entrar ou criar conta</Link></Button>
+        </Card>
+      </main>
+    );
+  }
+
   if (history.error) {
     return (
-      <div className="container mx-auto max-w-3xl px-4 py-20 text-center">
-        <p className="text-muted-foreground">Não foi possível carregar seu histórico.</p>
-        <Button className="mt-6" onClick={() => void history.refetch()}>
-          Tentar novamente
-        </Button>
-      </div>
+      <main role="alert" className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <Card className="border border-destructive/20 bg-gradient-to-br from-card to-destructive/5 p-8 shadow-xl shadow-destructive/5 sm:p-12">
+          <Clock3 className="mx-auto mb-5 h-12 w-12 text-destructive/70" />
+          <h1 className="text-2xl font-black tracking-tight">Não foi possível carregar seu histórico</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">A consulta não foi concluída. Seus registros continuam preservados; tente novamente quando a conexão estiver estável.</p>
+          <Button className="mt-6 rounded-xl" onClick={() => void history.refetch()}>Tentar novamente</Button>
+        </Card>
+      </main>
     );
   }
 
@@ -327,6 +411,21 @@ function HistoryPage() {
           </div>
         </header>
 
+        <section aria-label="Resumo do histórico" className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Card className="border-primary/15 bg-gradient-to-br from-primary/10 to-transparent p-4 sm:p-5">
+            <p className="text-xs font-semibold text-muted-foreground">Descobertas salvas</p>
+            <p className="mt-1 text-2xl font-black tracking-tight">{items.length}</p>
+          </Card>
+          <Card className="border-primary/15 bg-gradient-to-br from-primary/10 to-transparent p-4 sm:p-5">
+            <p className="text-xs font-semibold text-muted-foreground">Produtos</p>
+            <p className="mt-1 text-2xl font-black tracking-tight">{items.filter((item) => item.product || item.hubProduct).length}</p>
+          </Card>
+          <Card className="col-span-2 border-primary/15 bg-gradient-to-br from-primary/10 to-transparent p-4 sm:col-span-1 sm:p-5">
+            <p className="text-xs font-semibold text-muted-foreground">Vídeos</p>
+            <p className="mt-1 text-2xl font-black tracking-tight">{items.filter((item) => item.video).length}</p>
+          </Card>
+        </section>
+
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <Button variant="ghost" size="sm" asChild className="mb-4 -ml-3">
@@ -346,7 +445,7 @@ function HistoryPage() {
         </div>
 
         {items.length === 0 ? (
-          <Card className="border-dashed border-white/10 bg-white/5 p-16 text-center">
+          <Card className="border-dashed border-primary/20 bg-gradient-to-br from-card via-card to-primary/5 p-8 text-center shadow-xl shadow-primary/5 sm:p-12">
             <Clock3 className="mx-auto mb-5 h-12 w-12 text-muted-foreground/40" />
             <h2 className="text-xl font-black uppercase">Seu histórico está vazio</h2>
             <p className="mt-2 text-muted-foreground">
