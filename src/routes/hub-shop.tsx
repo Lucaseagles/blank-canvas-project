@@ -10,6 +10,7 @@ import {RubiStorefrontStories} from "@/components/store/RubiStorefrontStories";
 import {ConsumerDemoShelf} from "@/components/store/ConsumerDemoShelf";
 import {RubiStorefrontSections} from "@/components/store/RubiStorefrontSections";
 import {Button} from "@/components/ui/button";
+import {withConsumerRequestTimeout} from "@/lib/consumer-request-guard";
 import {ArrowRight,ArrowUpRight,CheckCircle2,ChevronRight,PlayCircle,Search,ShoppingBag,SlidersHorizontal,Sparkles,Store,Truck,Users,Video} from "lucide-react";
 
 export const Route=createFileRoute("/hub-shop")({
@@ -52,7 +53,7 @@ function Catalog(){
  const interests=useQuery({queryKey:["rubi-store-interests",identity?.userId??"anonymous"],
   queryFn:()=>loadInterests({data:{accessToken:identity!.accessToken}}),
   enabled:identity!==null,retry:false,staleTime:60000});
- const {data=[],isLoading,error,refetch}=useQuery({queryKey:["hub-catalog","retail"],queryFn:()=>load(),retry:false,staleTime:30_000,gcTime:5*60_000});
+ const {data=[],isLoading,error,refetch}=useQuery({queryKey:["hub-catalog","retail"],queryFn:()=>withConsumerRequestTimeout(load(),"A RUBI Store demorou para responder. Tente novamente."),retry:false,staleTime:30_000,gcTime:5*60_000});
  const products=data as Product[];
  const [search,setSearch]=useState("");
  const [category,setCategory]=useState("");
@@ -110,7 +111,7 @@ function Catalog(){
      <div><p className="text-[10px] font-black uppercase tracking-[.22em] text-primary">RUBI EDIT · SUA VITRINE</p><h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Explore a coleção</h2><p className="mt-2 text-sm text-muted-foreground">Produtos com fornecedor ativo, preço cadastrado e checkout oficial validado. Quem escolheu categorias no perfil vê primeiro opções relacionadas, com espaço para descobrir novidades.</p></div>
      <span className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-primary"/> Conferência de disponibilidade por produto</span>
     </div>
-    {isLoading&&<div role="status" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{[0,1,2,3,4,5,6,7].map(i=><div key={i} className="animate-pulse overflow-hidden rounded-3xl border bg-card"><div className="aspect-[4/4.3] bg-muted"/><div className="space-y-3 p-4"><div className="h-5 w-4/5 rounded bg-muted"/><div className="h-4 w-1/2 rounded bg-muted"/></div></div>)}</div>}
+    {isLoading&&<div role="status" aria-label="Carregando catálogo RUBI Store" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{[0,1,2,3,4,5,6,7].map(i=><div key={i} className="animate-pulse overflow-hidden rounded-3xl border bg-card"><div className="aspect-[4/4.3] bg-muted"/><div className="space-y-3 p-4"><div className="h-5 w-4/5 rounded bg-muted"/><div className="h-4 w-1/2 rounded bg-muted"/></div></div>)}</div>}
     {error&&<div role="alert" className="rounded-2xl border p-6"><p className="font-bold">Não foi possível carregar a vitrine.</p><p className="mt-2 text-sm text-muted-foreground">{error instanceof Error?error.message:"Falha ao consultar o catálogo."}</p><Button className="mt-4" onClick={()=>void refetch()}>Tentar novamente</Button></div>}
     {!isLoading&&!error&&products.length===0&&<div className="rounded-3xl border border-dashed bg-card p-10 text-center sm:p-16"><ShoppingBag className="mx-auto h-12 w-12 text-primary/70"/><h3 className="mt-5 text-2xl font-black">A vitrine está sendo preparada</h3><p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">Os produtos aparecerão aqui depois do cadastro e da aprovação dos fornecedores e dos links oficiais de compra. Nenhum preço ou estoque fictício será exibido.</p><Button className="mt-6" asChild variant="outline"><Link to="/videos">Conhecer o feed de vídeos</Link></Button></div>}
     {!isLoading&&!error&&products.length>0&&<>

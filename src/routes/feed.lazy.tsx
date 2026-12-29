@@ -11,6 +11,7 @@ import { RubiAffiliateMiniInvite } from "@/components/profile/RubiAffiliateMiniI
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { createRubiFeedRequestCoordinator } from "@/lib/rubi-feed-request-coordinator.mjs";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 
 const feedMemoryCache = new Map<string, { products: any[]; savedAt: number }>();
 const FEED_CACHE_TTL_MS = 30_000;
@@ -57,13 +58,13 @@ function FeedPage() {
       }
 
       try {
-        const data = await fetchFeed({
+        const data = await withConsumerRequestTimeout(fetchFeed({
           data: {
             userId: nextUserId,
             accessToken: session?.access_token ?? null,
             limit: 12,
           },
-        });
+        }), "O Feed demorou para responder. Tente novamente.");
         if (!mounted || !coordinator.isCurrent(ticket.version)) return;
         hasFeedProductsRef.current = Boolean(data?.length);
         const nextProducts = data || [];
@@ -85,12 +86,21 @@ function FeedPage() {
       void load(currentSessionRef.current);
     };
 
+    let authEventSeen = false;
+    const authFallback = window.setTimeout(() => {
+      if (!mounted || authEventSeen) return;
+      // Keep the public Feed usable if auth initialization itself is stalled.
+      void load(null);
+    }, 12_000);
     const { data: authSubscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventSeen = true;
+      window.clearTimeout(authFallback);
       void load(session as { user: { id: string }; access_token: string } | null);
     });
 
     return () => {
       mounted = false;
+      window.clearTimeout(authFallback);
       retryFeedRef.current = null;
       coordinator.invalidate();
       authSubscription.subscription.unsubscribe();

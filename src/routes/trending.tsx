@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Clock3, Heart, RefreshCw, Search } from "lucide-react";
 import { CustomBreadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Button } from "@/components/ui/button";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 
 export const Route = createFileRoute("/trending")({
   head: () => ({
@@ -36,7 +37,10 @@ function RecentInterestPage() {
       setUserId(session?.user.id ?? null);
       setAuthReady(true);
     });
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void withConsumerRequestTimeout(
+      supabase.auth.getSession(),
+      "Não foi possível verificar sua sessão.",
+    ).then(({ data, error }) => {
       if (!active || authEventSeen) return;
       if (error) {
         setUserId(null);
@@ -59,7 +63,7 @@ function RecentInterestPage() {
   const { data: products = [], isPending, isError, refetch } = useQuery({
     queryKey: ["consumer-recent-interest", userId],
     enabled: authReady && Boolean(userId),
-    queryFn: async () => {
+    queryFn: () => withConsumerRequestTimeout((async () => {
       if (!userId) return [];
       const seventyTwoHoursAgo = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
       const { data: events, error: eventsError } = await supabase
@@ -112,7 +116,8 @@ function RecentInterestPage() {
           isBestOffer: product.is_best_offer,
         }];
       });
-    },
+    })(), "Seu interesse recente demorou para responder. Tente novamente."),
+    retry: false,
     staleTime: 30_000,
   });
 

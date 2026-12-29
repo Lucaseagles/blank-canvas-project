@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/onboarding")({ validateSearch: (search: Record<string, unknown>) => ({ audience: search['audience'] === "merchant" || search['audience'] === "partner" || search['audience'] === "consumer" ? search['audience'] : "consumer", returnTo: typeof search['returnTo'] === "string" ? search['returnTo'] : undefined, ...(search["partnerType"] === "affiliate" ? { partnerType: "affiliate" as const } : {}) }), component: CommercialOnboarding });
@@ -46,23 +47,36 @@ function CommercialOnboarding() {
   useEffect(() => {
     if (displayName.trim()) return;
     let active = true;
-    void supabase.auth.getUser().then(({ data, error }) => {
+    void withConsumerRequestTimeout(supabase.auth.getUser(), "A verificação do seu perfil demorou para responder.").then(({ data, error }) => {
       if (!active || error || !data.user) return;
       const metadata = data.user.user_metadata ?? {};
       const candidate = metadata['display_name'] ?? metadata['full_name'] ?? metadata['name'];
       if (typeof candidate === "string" && candidate.trim().length >= 2) setDisplayName(candidate.trim().slice(0, 120));
-    });
+    }).catch(() => { /* Name prefill is optional; keep onboarding usable. */ });
     return () => { active = false; };
   }, [displayName]);
-  useEffect(()=>{let active=true;void supabase.from("categories").select("id,name").eq("is_active",true).order("name").then(({data})=>{
+  useEffect(()=>{let active=true;void withConsumerRequestTimeout((async () => await supabase.from("categories").select("id,name").eq("is_active",true).order("name"))(),"As categorias demoraram para responder.").then(({data})=>{
    if(active)setCategories((data??[]).filter(c=>typeof c.name==="string") as Array<{id:string;name:string}>);
-  });return()=>{active=false;};},[]);
-  useEffect(() => { void supabase.auth.getUser().then(({ data }) => { if (!data.user) navigate({ to: "/auth", search: { returnTo: search.returnTo, audience: (search.audience ?? audience) as Audience, ref: undefined, campaign_id: undefined } }); }); }, [navigate, search.returnTo, search.audience, audience]);
+  }).catch(()=>{if(active)setCategories([]);});return()=>{active=false;};},[]);
+  useEffect(() => {
+    let active = true;
+    void withConsumerRequestTimeout(supabase.auth.getUser(), "A verificação da sua sessão demorou para responder.")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          toast.error("Não foi possível verificar sua sessão. Tente novamente.");
+          return;
+        }
+        if (!data.user) void navigate({ to: "/auth", search: { returnTo: search.returnTo, audience: (search.audience ?? audience) as Audience, ref: undefined, campaign_id: undefined } });
+      })
+      .catch(() => { if (active) toast.error("Não foi possível verificar sua sessão. Tente novamente."); });
+    return () => { active = false; };
+  }, [navigate, search.returnTo, search.audience, audience]);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
     try {
-      const {data:{session}}=await supabase.auth.getSession();
+      const {data:{session}}=await withConsumerRequestTimeout(supabase.auth.getSession(),"A verificação da sua sessão demorou para responder.");
       if(!session?.access_token)throw new Error("Entre na sua conta para continuar.");
       const answers=audience==="consumer"?{}:audience==="merchant"?{
        merchant_segment:merchantSegment,restock_frequency:restockFrequency,batch_size:batchSize

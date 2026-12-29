@@ -16,7 +16,7 @@ test("consumer search keeps catalogs separate and reports the combined successfu
   assert.match(search, /aria-label="Preço máximo"/);
   assert.match(search, /aria-label="Ordenar resultados"/);
   assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
-  assert.match(search, /queryFn: \(\) => getHubCatalog\(\)/);
+  assert.match(search, /queryFn: \(\) => withConsumerRequestTimeout\(getHubCatalog\(\)/);
   assert.match(search, /const filteredHub = React\.useMemo\(\(\) =>/);
   assert.match(search, /hubCatalog\.filter\(/);
   assert.match(search, /placeholder="Buscar produtos, marcas e ofertas\.\.\."\s+readOnly\s+onFocus=\{openSearch\}/);

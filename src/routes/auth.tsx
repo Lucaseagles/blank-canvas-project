@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 import { Sparkles, ArrowRight, Mail, Lock, ShieldCheck } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { processReferral } from "@/lib/referral.functions";
@@ -62,10 +63,13 @@ function LoginPage() {
     if (search.partner_ref) callback.searchParams.set("partner_ref", search.partner_ref);
     if (search.ref) callback.searchParams.set("ref", search.ref);
     if (search.campaign_id) callback.searchParams.set("campaign_id", search.campaign_id);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: callback.toString() },
-    });
+    const { error } = await withConsumerRequestTimeout(
+      supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callback.toString() },
+      }),
+      "O acesso com Google demorou para responder. Tente novamente.",
+    );
     if (error) throw error;
   } catch (error: any) {
     toast.error(error.message || "Não foi possível iniciar o acesso com Google.");
@@ -78,7 +82,8 @@ function LoginPage() {
   useEffect(() => {
     if (!search.partner_ref && !search.ref && !search.returnTo && !search.audience) return;
     let active = true;
-    void supabase.auth.getSession().then(async ({ data, error }) => {
+    void withConsumerRequestTimeout(supabase.auth.getSession(), "A verificação da sessão demorou para responder.")
+      .then(async ({ data, error }) => {
       const session = data.session;
       if (!active || error || !session?.access_token || !session.user?.id) return;
       if (search.partner_ref) {
@@ -113,12 +118,15 @@ function LoginPage() {
       if (!active) return;
       const safeReturn = safeInternalReturn(search.returnTo);
       if (search.audience === "consumer") {
-        const { data: consumerProfile, error: profileError } = await (supabase as any)
-          .from("commercial_profiles" as any)
-          .select("id")
-          .eq("user_id", session.user.id)
-          .eq("audience", "consumer")
-          .maybeSingle();
+        const { data: consumerProfile, error: profileError } = await withConsumerRequestTimeout(
+          (async () => await (supabase as any)
+            .from("commercial_profiles" as any)
+            .select("id")
+            .eq("user_id", session.user.id)
+            .eq("audience", "consumer")
+            .maybeSingle())(),
+          "A confirmação do seu perfil demorou para responder.",
+        );
         if (!active) return;
         if (!profileError && consumerProfile) {
           await navigate({ to: safeReturn ?? "/feed", replace: true });
@@ -130,8 +138,9 @@ function LoginPage() {
       } else if (safeReturn) {
         await navigate({ to: safeReturn, replace: true });
       }
-    });
-  return () => { active = false; };
+      })
+      .catch(() => { if (active) toast.error("Não foi possível verificar sua sessão. Tente novamente."); });
+    return () => { active = false; };
   }, [search.partner_ref, search.ref, search.campaign_id, search.returnTo, search.audience, bindPartnerAcquisition, trackReferral, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -139,10 +148,10 @@ function LoginPage() {
     setIsLoading(true);
     
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const { data, error } = await withConsumerRequestTimeout(
+        supabase.auth.signInWithPassword({ email, password }),
+        "O acesso demorou para responder. Tente novamente.",
+      );
 
       if (error) throw error;
       
@@ -183,12 +192,15 @@ function LoginPage() {
       // A generic login without an explicit destination is consumer-first.
       // If a safe deep link exists, preserve it exactly as the previous flow did.
       if ((search.audience === "consumer" || (!search.audience && !safeReturn)) && data.user) {
-        const { data: consumerProfile, error: profileError } = await supabase
-          .from("commercial_profiles" as any)
-          .select("id")
-          .eq("user_id", data.user.id)
-          .eq("audience", "consumer")
-          .maybeSingle();
+        const { data: consumerProfile, error: profileError } = await withConsumerRequestTimeout(
+          (async () => await supabase
+            .from("commercial_profiles" as any)
+            .select("id")
+            .eq("user_id", data.user.id)
+            .eq("audience", "consumer")
+            .maybeSingle())(),
+          "A confirmação do seu perfil demorou para responder.",
+        );
         if (!profileError && consumerProfile) {
           await navigate({ to: safeReturn ?? "/feed", replace: true });
         } else {
@@ -268,6 +280,7 @@ function LoginPage() {
               className="w-full h-16 rounded-2xl text-lg font-black italic uppercase tracking-tight group shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98] min-h-[44px]"
 
               disabled={isLoading}
+              aria-busy={isLoading}
             >
               {isLoading ? "Autenticando..." : (
                 <>

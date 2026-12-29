@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Bookmark, Play, Trash2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 
 type SavedVideo = {
   video_id: string;
@@ -22,6 +23,7 @@ export function SavedVideosSection() {
   const [items, setItems] = useState<SavedVideo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [authError, setAuthError] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const loadGeneration = useRef(0);
 
@@ -29,13 +31,19 @@ export function SavedVideosSection() {
     const generation = ++loadGeneration.current;
     setLoading(true);
     setError(false);
+    setAuthError(false);
     setUserId(null);
     setIsConsumer(false);
     setItems([]);
     setRemoving(null);
+    let sessionVerified = false;
     try {
-      const { data: auth, error: authError } = await supabase.auth.getUser();
-      if (authError) throw authError;
+      const { data: auth, error: authLookupError } = await withConsumerRequestTimeout(
+        supabase.auth.getUser(),
+        "A verificação da sua conta demorou para responder.",
+      );
+      if (authLookupError) throw authLookupError;
+      sessionVerified = true;
       const id = auth.user?.id ?? null;
       setUserId(id);
       if (!id) {
@@ -44,12 +52,12 @@ export function SavedVideosSection() {
         return;
       }
       const db = supabase as any;
-      const { data: consumerProfile, error: profileError } = await db
+      const { data: consumerProfile, error: profileError } = await withConsumerRequestTimeout((async () => await db
         .from("commercial_profiles")
         .select("id")
         .eq("user_id", id)
         .eq("audience", "consumer")
-        .maybeSingle();
+        .maybeSingle())(), "A verificação do perfil consumidor demorou para responder.");
       if (generation !== loadGeneration.current) return;
       if (profileError) throw profileError;
       if (!consumerProfile) {
@@ -58,11 +66,11 @@ export function SavedVideosSection() {
         return;
       }
       setIsConsumer(true);
-      const { data, error: queryError } = await db
+      const { data, error: queryError } = await withConsumerRequestTimeout((async () => await db
         .from("rubi_saved_videos")
         .select("video_id, created_at, video:videos(id, title, thumbnail_url, caption)")
         .eq("user_id", id)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }))(), "Seus vídeos salvos demoraram para responder.");
       if (generation !== loadGeneration.current) return;
       if (queryError) throw queryError;
       setItems((data ?? []) as SavedVideo[]);
@@ -70,6 +78,7 @@ export function SavedVideosSection() {
       if (generation !== loadGeneration.current) return;
       console.error("Saved videos load error:", loadError);
       setError(true);
+      if (!sessionVerified) setAuthError(true);
       setItems([]);
     } finally {
       if (generation === loadGeneration.current) setLoading(false);
@@ -120,7 +129,7 @@ export function SavedVideosSection() {
     }
   };
 
-  if (userId && !isConsumer && !loading) return null;
+  if (userId && !isConsumer && !loading && !error) return null;
 
   return (
     <section aria-labelledby="saved-videos-heading" className="space-y-5">
@@ -133,7 +142,12 @@ export function SavedVideosSection() {
         <Button asChild variant="outline" className="shrink-0 rounded-xl"><Link to="/videos">Explorar vídeos</Link></Button>
       </div>
 
-      {!userId && !loading ? (
+      {authError ? (
+        <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+          <p className="text-sm text-muted-foreground">Não foi possível verificar sua conta para abrir os vídeos salvos.</p>
+          <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>Tentar novamente</Button>
+        </div>
+      ) : !userId && !loading ? (
         <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
           Entre na sua conta para manter seus vídeos salvos entre dispositivos.
           <div className="mt-3"><Button asChild size="sm"><Link to="/auth" search={{ audience: "consumer", returnTo: "/favorites" }}>Entrar</Link></Button></div>

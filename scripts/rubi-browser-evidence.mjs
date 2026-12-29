@@ -43,6 +43,38 @@ export const RUBI_TEST_MATRIX=[
  {id:"video_loading_mobile",title:"Video feed loading termina em conteúdo, vazio ou erro recuperável",project:"mobile",area:"Pilar 04 · Vídeos · carregamento",kind:"browser_fixture"},
  {id:"video_loading_desktop",title:"Video feed loading termina em conteúdo, vazio ou erro recuperável",project:"desktop",area:"Pilar 04 · Vídeos · carregamento",kind:"browser_fixture"},
  {id:"video_dynamic_reveal_desktop",title:"Video feed loading also reveals sections mounted after route effects",project:null,area:"Pilar 04 · observer dinâmico",kind:"browser_fixture"},
+ {id:"consumer_loading_feed_mobile",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"mobile",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_feed_desktop",title:"Feed encerra o estado de carregamento e mantém a descoberta acessível",project:"desktop",area:"Consumidor · Feed · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_favorites_mobile",title:"Favoritos encerra a verificação de sessão em estado identificável",project:"mobile",area:"Consumidor · Favoritos · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_favorites_desktop",title:"Favoritos encerra a verificação de sessão em estado identificável",project:"desktop",area:"Consumidor · Favoritos · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_profile_mobile",title:"Perfil redireciona ou apresenta erro recuperável, sem spinner infinito",project:"mobile",area:"Consumidor · Perfil · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_profile_desktop",title:"Perfil redireciona ou apresenta erro recuperável, sem spinner infinito",project:"desktop",area:"Consumidor · Perfil · sessão",kind:"browser_fixture"},
+ {id:"consumer_loading_home_mobile",title:"Home mantém a experiência principal visível mesmo se a descoberta atrasar",project:"mobile",area:"Consumidor · Home · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_home_desktop",title:"Home mantém a experiência principal visível mesmo se a descoberta atrasar",project:"desktop",area:"Consumidor · Home · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_product_mobile",title:"Detalhe de produto encerra skeleton em conteúdo ou erro recuperável",project:"mobile",area:"Consumidor · Produto · detalhe",kind:"browser_fixture"},
+ {id:"consumer_loading_product_desktop",title:"Detalhe de produto encerra skeleton em conteúdo ou erro recuperável",project:"desktop",area:"Consumidor · Produto · detalhe",kind:"browser_fixture"},
+ {id:"consumer_loading_hub_shop_mobile",title:"RUBI Store encerra carregamento do catálogo em conteúdo, vazio ou erro",project:"mobile",area:"Consumidor · RUBI Store · catálogo",kind:"browser_fixture"},
+ {id:"consumer_loading_hub_shop_desktop",title:"RUBI Store encerra carregamento do catálogo em conteúdo, vazio ou erro",project:"desktop",area:"Consumidor · RUBI Store · catálogo",kind:"browser_fixture"},
+ {id:"consumer_loading_offers_mobile",title:"Ofertas encerra carregamento em conteúdo, vazio ou erro recuperável",project:"mobile",area:"Consumidor · Ofertas",kind:"browser_fixture"},
+ {id:"consumer_loading_offers_desktop",title:"Ofertas encerra carregamento em conteúdo, vazio ou erro recuperável",project:"desktop",area:"Consumidor · Ofertas",kind:"browser_fixture"},
+ {id:"consumer_loading_hub_product_mobile",title:"Produto oficial encerra carregamento em produto não encontrado ou erro",project:"mobile",area:"Consumidor · RUBI Store · produto",kind:"browser_fixture"},
+ {id:"consumer_loading_hub_product_desktop",title:"Produto oficial encerra carregamento em produto não encontrado ou erro",project:"desktop",area:"Consumidor · RUBI Store · produto",kind:"browser_fixture"},
+ {id:"consumer_loading_trending_mobile",title:"Interesse recente encerra verificação de sessão e apresenta entrada ou estado final",project:"mobile",area:"Consumidor · Interesse recente",kind:"browser_fixture"},
+ {id:"consumer_loading_trending_desktop",title:"Interesse recente encerra verificação de sessão e apresenta entrada ou estado final",project:"desktop",area:"Consumidor · Interesse recente",kind:"browser_fixture"},
+ {id:"consumer_loading_search_mobile",title:"Busca instantânea encerra resultados em conteúdo, vazio ou erro recuperável",project:"mobile",area:"Consumidor · Busca · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_search_desktop",title:"Busca instantânea encerra resultados em conteúdo, vazio ou erro recuperável",project:"desktop",area:"Consumidor · Busca · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_category_mobile",title:"Detalhe de categoria encerra carregamento em conteúdo ou erro",project:"mobile",area:"Consumidor · Categoria · detalhe",kind:"browser_fixture"},
+ {id:"consumer_loading_category_desktop",title:"Detalhe de categoria encerra carregamento em conteúdo ou erro",project:"desktop",area:"Consumidor · Categoria · detalhe",kind:"browser_fixture"},
+ {id:"consumer_loading_deals_mobile",title:"Achadinhos encerra carregamento em produtos, vazio ou erro recuperável",project:"mobile",area:"Consumidor · Achadinhos · Ofertas",kind:"browser_fixture"},
+ {id:"consumer_loading_deals_desktop",title:"Achadinhos encerra carregamento em produtos, vazio ou erro recuperável",project:"desktop",area:"Consumidor · Achadinhos · Ofertas",kind:"browser_fixture"},
+ {id:"consumer_loading_categories_mobile",title:"Categorias encerra carregamento em lista, vazio ou erro",project:"mobile",area:"Consumidor · Categorias",kind:"browser_fixture"},
+ {id:"consumer_loading_categories_desktop",title:"Categorias encerra carregamento em lista, vazio ou erro",project:"desktop",area:"Consumidor · Categorias",kind:"browser_fixture"},
+ {id:"consumer_loading_coupons_mobile",title:"Meus Cupons encerra carregamento em cupons, vazio ou erro",project:"mobile",area:"Consumidor · Cupons",kind:"browser_fixture"},
+ {id:"consumer_loading_coupons_desktop",title:"Meus Cupons encerra carregamento em cupons, vazio ou erro",project:"desktop",area:"Consumidor · Cupons",kind:"browser_fixture"},
+ {id:"consumer_loading_bridge_videos_mobile",title:"Vídeos Ponte encerra carregamento em vídeos, vazio ou erro",project:"mobile",area:"Consumidor · Vídeos Ponte",kind:"browser_fixture"},
+ {id:"consumer_loading_bridge_videos_desktop",title:"Vídeos Ponte encerra carregamento em vídeos, vazio ou erro",project:"desktop",area:"Consumidor · Vídeos Ponte",kind:"browser_fixture"},
+ {id:"consumer_loading_auth_mobile",title:"Login do consumidor mantém formulário e libera nova tentativa após falha",project:"mobile",area:"Consumidor · Login · erro recuperável",kind:"browser_fixture"},
+ {id:"consumer_loading_auth_desktop",title:"Login do consumidor mantém formulário e libera nova tentativa após falha",project:"desktop",area:"Consumidor · Login · erro recuperável",kind:"browser_fixture"},
 ];
 const outcomes=new Set(["passed","failed","skipped","timedOut","interrupted"]);
 function collect(specs,results=[],prefix=""){
@@ -70,7 +102,7 @@ export function summarizeRubiBrowserEvidence(report){
 export function rubiBrowserEvidenceMarkdown(matrix,origin){
  const header=["# RUBI Eagles — Evidências de homologação em navegador",
   `**Origem informada:** ${origin||"não configurada"}`,
-  (matrix.length > 0 && matrix.every(item => item.id.startsWith("history_alerts_")) ? "**Escopo:** Histórico e Alertas em mobile/desktop; estado vazio, incompatibilidade de schema, erro recuperável e entrada de visitante. Sem compras nem escrita no Supabase." : matrix.length > 0 && matrix.every(item => item.id.startsWith("video_loading_") || item.id.startsWith("video_dynamic_reveal_")) ? "**Escopo:** Pilar 04 · Vídeos em mobile/desktop; carregamento, estado vazio/erro recuperável e revelação de seções dinâmicas. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("consumer_loading_")) ? "**Escopo:** Carregamento e sessão do consumidor em mobile/desktop; Feed, Favoritos, Perfil, Categorias, Cupons, Vídeos Ponte e autenticação. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("products_")) ? "**Escopo:** Pilar 05 · Achadinhos em mobile/desktop; navegação SPA, acesso direto, recarga, consulta real, filtros, estado vazio e erro/retry. Sem compras, sem autenticação com usuários reais." : "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais."),
+  (matrix.length > 0 && matrix.some(item => item.id.startsWith("consumer_loading_")) && matrix.some(item => item.id.startsWith("video_loading_") || item.id.startsWith("video_dynamic_reveal_")) ? "**Escopo:** Pilar 04 · Vídeos em mobile/desktop e carregamento/sessão do consumidor em Feed, Favoritos, Perfil, Categorias, Cupons, Vídeos Ponte e autenticação. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("history_alerts_")) ? "**Escopo:** Histórico e Alertas em mobile/desktop; estado vazio, incompatibilidade de schema, erro recuperável e entrada de visitante. Sem compras nem escrita no Supabase." : matrix.length > 0 && matrix.every(item => item.id.startsWith("video_loading_") || item.id.startsWith("video_dynamic_reveal_")) ? "**Escopo:** Pilar 04 · Vídeos em mobile/desktop; carregamento, estado vazio/erro recuperável e revelação de seções dinâmicas. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("consumer_loading_")) ? "**Escopo:** Carregamento e sessão do consumidor em mobile/desktop; Feed, Favoritos, Perfil, Categorias, Cupons, Vídeos Ponte e autenticação. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("products_")) ? "**Escopo:** Pilar 05 · Achadinhos em mobile/desktop; navegação SPA, acesso direto, recarga, consulta real, filtros, estado vazio e erro/retry. Sem compras, sem autenticação com usuários reais." : "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais."),
   "| Área | Verificação | Resultado |","|---|---|---|"];
  const body=matrix.map(x=>`| ${x.area} | ${x.id} | ${x.state} |`);
  const footer=["","## Pendências que NÃO podem ser consideradas aprovadas",
@@ -92,7 +124,7 @@ async function main(){
  catch{raw={suites:[]};}
  const completeMatrix=summarizeRubiBrowserEvidence(raw);
  const scope=process.env.RUBI_QA_SCOPE??"full";
- const prefixes={achadinhos:["products_"],history_alerts:["history_alerts_"],video_feed:["video_loading_","video_dynamic_reveal_"]};
+ const prefixes={achadinhos:["products_"],history_alerts:["history_alerts_"],video_feed:["video_loading_","video_dynamic_reveal_"],consumer_loading:["consumer_loading_"]};
  const matrix=prefixes[scope] ? completeMatrix.filter(item=>prefixes[scope].some(prefix=>item.id.startsWith(prefix))) : completeMatrix;
  const origin=process.env.RUBI_STOREFRONT_URL??"";
  const report={checked_at:new Date().toISOString(),origin,results:matrix,

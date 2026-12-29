@@ -14,6 +14,7 @@ import { RubiApprovedMovementShelf } from "@/components/store/RubiApprovedMoveme
 import { SeasonalMerchandising } from "@/components/store/SeasonalMerchandising";
 import { ArrowRight, BadgeCheck, Heart, Search, Sparkles, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 
 export const Route = createLazyFileRoute("/")({ component: ConsumerHome });
 
@@ -29,7 +30,10 @@ export function ConsumerHome() {
         accessToken: (session as { access_token?: string } | null)?.access_token ?? null,
       });
     };
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void withConsumerRequestTimeout(
+      supabase.auth.getSession(),
+      "Não foi possível verificar sua sessão.",
+    ).then(({ data, error }) => {
       if (error) throw error;
       applySession(data.session);
     }).catch(() => applySession(null));
@@ -52,13 +56,14 @@ export function ConsumerHome() {
   const { data: products = [], isPending: productsPending, isError: productsFailed, refetch: retryProducts } = useQuery({
     enabled: identity !== null,
     queryKey: ["personalizedFeed", identity?.userId ?? null, 8],
-    queryFn: () => getPersonalizedFeed({
+    queryFn: () => withConsumerRequestTimeout(getPersonalizedFeed({
       data: {
         userId: identity?.userId ?? null,
         accessToken: identity?.accessToken ?? null,
         limit: 8,
       },
-    }),
+    }), "As oportunidades demoraram para responder."),
+    retry: false,
     staleTime: 30_000,
     gcTime: 5 * 60_000,
   });
