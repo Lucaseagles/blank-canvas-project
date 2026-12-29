@@ -8,5 +8,5 @@ export default defineConfig({
  workers:1,
  reporter:[["list"],["html",{outputFolder:"artifacts/rubi-playwright-report",open:"never"}],["json",{outputFile:"artifacts/rubi-browser-results.json"}]],
  outputDir:"artifacts/rubi-browser-test-results",
- use:{...devices["Desktop Chrome"],ignoreHTTPSErrors:false},
+ use:{...devices["Desktop Chrome"],baseURL:process.env.RUBI_BROWSER_TEST_URL ?? "http://127.0.0.1:4173",ignoreHTTPSErrors:false},
 });

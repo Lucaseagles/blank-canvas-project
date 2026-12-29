@@ -10,8 +10,20 @@ const FILTER_QUERY_TIMEOUT_MS = 15_000;
 
 function createFilterRequestGuard() {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FILTER_QUERY_TIMEOUT_MS);
-  return { signal: controller.signal, abort: () => controller.abort(), dispose: () => clearTimeout(timeout) };
+  let rejectTimeout!: (reason: Error) => void;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    rejectTimeout = reject;
+  });
+  const timeout = setTimeout(() => {
+    controller.abort();
+    rejectTimeout(new Error("Filter request timed out"));
+  }, FILTER_QUERY_TIMEOUT_MS);
+  return {
+    signal: controller.signal,
+    timeoutPromise,
+    abort: () => controller.abort(),
+    dispose: () => clearTimeout(timeout),
+  };
 }
 let filterOptionsCache: { categories: any[]; marketplaces: any[]; minPrice: number; maxPrice: number; savedAt: number } | null = null;
 const filterResultsCache = new Map<string, { results: any[]; totalResults: number; savedAt: number }>();
@@ -19,16 +31,19 @@ const filterResultsCache = new Map<string, { results: any[]; totalResults: numbe
 function readUrl(): FilterState {
   if (typeof window === "undefined") return defaults;
   const p = new URLSearchParams(window.location.search);
-  const num = (key: string, fallback: number) => { const n = Number(p.get(key)); return Number.isFinite(n) && n >= 0 ? n : fallback; };
+  const num = (key: string, fallback: number) => { const raw = p.get(key); if (raw === null || raw.trim() === "") return fallback; const n = Number(raw); return Number.isFinite(n) && n >= 0 ? n : fallback; };
   return { categories: p.get("categories")?.split(",").filter(Boolean) ?? [], minPrice: num("min_price", 0), maxPrice: num("max_price", DEFAULT_MAX_PRICE), minDiscount: Math.min(100, num("min_discount", 0)), minRating: Math.min(5, num("min_rating", 0)), marketplaces: p.get("marketplaces")?.split(",").filter(Boolean) ?? [], freeShipping: p.get("free_shipping") === "true", bestOffer: p.get("best_offer") === "true" };
 }
 
 export function useFilters(pageType: "search" | "products" | "category" | "deals", categoryId?: string) {
-  const [filters, setFiltersState] = useState<FilterState>(() => readUrl());
+  // Start from the same defaults on the server and client; apply URL filters
+  // only after hydration so query parameters cannot mismatch the first render.
+  const [filters, setFiltersState] = useState<FilterState>(defaults);
+  const [urlReady, setUrlReady] = useState(false);
   const [availableFilters, setAvailableFilters] = useState({ categories: [] as FilterOption[], marketplaces: [] as FilterOption[], minPrice: 0, maxPrice: DEFAULT_MAX_PRICE });
   const [results, setResults] = useState<any[]>([]);
   const [totalResults, setTotalResults] = useState(0);
-  const [loading, setLoading] = useState(pageType === "products");
+  const [loading, setLoading] = useState(pageType !== "search");
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
@@ -64,12 +79,12 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
     setOptionsLoading(true);
     const request = createFilterRequestGuard();
     try {
-      const [cats, mps, minPriceQuery, maxPriceQuery] = await Promise.all([
+      const [cats, mps, minPriceQuery, maxPriceQuery] = await Promise.race([Promise.all([
         supabase.from("categories").select("id,name").eq("is_active", true).order("name").abortSignal(request.signal),
         supabase.from("marketplaces").select("id,name").order("name").abortSignal(request.signal),
         supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: true }).limit(1).abortSignal(request.signal),
         supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: false }).limit(1).abortSignal(request.signal),
-      ]);
+      ]), request.timeoutPromise]);
       if (cats.error) throw cats.error;
       if (mps.error) throw mps.error;
       if (minPriceQuery.error) throw minPriceQuery.error;
@@ -124,7 +139,10 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (filters.minRating > 0) q = q.gte("rating", filters.minRating);
       if (filters.freeShipping) q = q.eq("free_shipping" as never, true);
       if (filters.bestOffer) q = q.eq("is_best_offer", true);
-      const { data, error, count } = await q.abortSignal(request.signal).order("created_at", { ascending: false }).range(0, 49);
+      const { data, error, count } = await Promise.race([
+        q.abortSignal(request.signal).order("created_at", { ascending: false }).range(0, 49),
+        request.timeoutPromise,
+      ]);
       if (error) throw error;
       const nextResults = (data ?? []) as any[];
       const nextTotalResults = count ?? 0;
@@ -149,8 +167,12 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
     }
   }, [categoryId, filters, pageType]);
 
+  useEffect(() => {
+    setFiltersState(readUrl());
+    setUrlReady(true);
+  }, []);
   useEffect(() => { void loadOptions(); }, [loadOptions]);
-  useEffect(() => { void applyFilters(); }, [applyFilters]);
+  useEffect(() => { if (urlReady) void applyFilters(); }, [applyFilters, urlReady]);
   useEffect(() => { const onPopState = () => setFiltersState(readUrl()); window.addEventListener("popstate", onPopState); return () => window.removeEventListener("popstate", onPopState); }, []);
 
   const setFilters = useCallback((patch: Partial<FilterState> | FilterState) => {
