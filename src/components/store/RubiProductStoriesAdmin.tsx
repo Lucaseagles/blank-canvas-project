@@ -6,6 +6,7 @@ import {Button} from "@/components/ui/button";
 import {emptyRubiProductStory,canApproveRubiProductStory,type RubiProductStory} from "@/lib/rubi-product-stories";
 import {listRubiMovementsAdmin} from "@/lib/rubi-movements.functions";
 import {listRubiProductStoriesAdmin,saveRubiProductStoryAdmin,setRubiProductStoryApprovalAdmin,setRubiProductStoryExpiryAdmin} from "@/lib/rubi-product-stories.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 const toLocalDateTimeValue=(value:string|null|undefined)=>{if(!value)return "";const date=new Date(value);return Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;title:string}>}){
  const [productId,setProductId]=useState("");
@@ -25,7 +26,7 @@ export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;ti
  const change=<K extends keyof RubiProductStory>(key:K,value:RubiProductStory[K])=>{setDraft(p=>p?{...p,[key]:value}:p);setDirty(true);};
  const mutation=useMutation({
   mutationFn:async()=>{if(!draft)throw new Error("Selecione um Story.");const {id,revision,status,...rest}=draft;return save({data:{...rest,...(id?{id}:{}),...(revision?{revision}:{})}});},
-  onSuccess:()=>{toast.success("Story salvo como rascunho privado.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-product-stories-admin",productId]});},
+  onSuccess:()=>{toast.success("Story salvo como rascunho privado.");setDraft(null);setDirty(false);void client.invalidateQueries({queryKey:["rubi-product-stories-admin",productId]});void client.invalidateQueries({queryKey:["rubi-admin-audit-history"]});},
   onError:(error:Error)=>toast.error(error.message),
  });
  const saveExpiry=async()=>{
@@ -104,5 +105,6 @@ export function RubiProductStoriesAdmin({products}:{products:Array<{id:string;ti
    </div>
    <p className="text-xs text-muted-foreground">Qualquer edição salva volta o Story para rascunho. Pagamentos e preços de fornecedor nunca são alterados.</p>
   </div>}
+  <RubiAdminAuditHistory entityTypes={["rubi_product_story"]} title="Histórico de Stories" description="Rascunhos, aprovações, revogações, edições e expirações auditadas." />
  </section>;
 }
