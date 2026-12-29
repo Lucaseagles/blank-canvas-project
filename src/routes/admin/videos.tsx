@@ -95,7 +95,7 @@ function AdminVideosContent() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["admin-videos"] });
       if (result.storageCleanupPending) toast.warning("Vídeo excluído; o arquivo ficou pendente de limpeza no Storage.");
-      else toast.success("Video deleted");
+      else toast.success("Vídeo excluído.");
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível excluir o vídeo."),
   });
@@ -204,7 +204,7 @@ function AdminVideosContent() {
             <DialogContent className="bg-glass-fallback border-glass-border backdrop-blur-2xl text-foreground max-w-md rounded-[2.5rem] shadow-2xl">
               <DialogHeader>
                 <DialogTitle className="text-2xl font-black tracking-tighter">
-                  {editingVideo ? "EDIT VIDEO" : "ADD NEW VIDEO"}
+                  {editingVideo ? "EDITAR VÍDEO" : "ADICIONAR VÍDEO"}
                 </DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSave} className="space-y-6 pt-4">
@@ -375,7 +375,7 @@ function AdminVideosContent() {
                     </div>
                   </TableCell>
                   <TableCell className="font-medium text-muted-foreground uppercase text-[10px] tracking-wider">
-                    {video.categories?.name || 'Uncategorized'}
+                    {video.categories?.name || 'Sem categoria'}
                   </TableCell>
                   <TableCell className="font-bold tabular-nums">
                     {video.video_products?.length || 0} Products
@@ -496,7 +496,7 @@ function AdminVideosContent() {
                   <Button size="icon" variant="ghost" className="h-9 w-9 bg-white/5 border border-white/5" onClick={() => { setEditingVideo(video); setIsDialogOpen(true); }}>
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-rose-500/10 text-rose-500 border border-rose-500/10" onClick={() => { if (confirm("Delete?")) deleteMutation.mutate(video.id); }}>
+                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-rose-500/10 text-rose-500 border border-rose-500/10" onClick={() => { if (confirm("Excluir este vídeo?")) deleteMutation.mutate(video.id); }}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
