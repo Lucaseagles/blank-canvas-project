@@ -68,15 +68,16 @@ test("the consumer Store page loads the canonical RUBI Store catalog", () => {
 });
 
 test("consumer search includes verified RUBI Store offers without merging the legacy products catalog", () => {
-  const search = read("../routes/search.lazy.tsx");
+  // The route is intentionally a thin shell; catalog behavior lives in InstantSearch.
+  const search = read("../components/search/InstantSearch.tsx");
   assert.match(search, /useServerFn\(getRetailHubCatalog\)/);
-  assert.match(search, /queryKey: \['search-hub-catalog'/);
+  assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
   assert.match(search, /to="\/hub-product\/\$productId"/);
   assert.match(search, /product\.retail_price/);
   assert.match(search, /aria-label="Resultados da RUBI Store"/);
-  assert.match(search, /supabase\.rpc\('search_products_fuzzy'/);
-  assert.match(search, /from\('products'\)/);
-  assert.doesNotMatch(search, /from\('hub_products'\)/);
+  assert.match(search, /supabase\.rpc\(["']search_products_fuzzy["']/);
+  assert.match(search, /from\("products"\)/);
+  assert.doesNotMatch(search, /from\("hub_products"\)/);
 });
 
 test("legacy admin product publication is not misrepresented as RUBI Store publication", () => {

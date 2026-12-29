@@ -1,0 +1,109 @@
+name: RUBI Dependency Lockfile Remediation
+
+on:
+  push:
+    branches:
+      - security/dependency-remediation-runner-20261228
+    paths:
+      - '.github/workflows/rubi-dependency-lockfile-remediation.yml'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rubi-dependency-lockfile-remediation
+  cancel-in-progress: false
+
+jobs:
+  refresh-lockfile:
+    name: Refresh vulnerable npm dependencies without force
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout remediation branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js and npm cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Apply semver-compatible security fixes to lockfile
+        id: lockfix
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          result=$?
+          echo "npm_audit_fix_exit_code=$result" >> "$GITHUB_OUTPUT"
+          set -e
+          echo "npm audit fix exit code: $result"
+
+      - name: Capture post-remediation audit
+        id: audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > npm-audit-after.json
+          audit_exit=$?
+          set -e
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit-after.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const summary = [
+            '## npm audit after semver-compatible lockfile remediation',
+            '',
+            '| Severity | Count |',
+            '|---|---:|',
+            ...['critical','high','moderate','low','info'].map(k => `| ${k} | ${counts[k] ?? 0} |`),
+            '',
+            'The report is retained as a workflow artifact. Zod 3 to 4 is intentionally not forced by this workflow.'
+          ].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+          fs.writeFileSync('npm-audit-counts.json', JSON.stringify(counts, null, 2));
+          console.log(JSON.stringify(counts));
+          NODE
+          echo "npm_audit_exit_code=$audit_exit" >> "$GITHUB_OUTPUT"
+
+      - name: Commit regenerated lockfile when changed
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "No lockfile changes to commit."
+          else
+            git commit -m "chore(security): apply semver-compatible npm audit fixes"
+            git push origin HEAD:security/dependency-remediation-runner-20261228
+          fi
+
+      - name: Preserve npm audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-npm-audit-remediation
+          path: |
+            npm-audit-after.json
+            npm-audit-counts.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Enforce critical and high vulnerability gate
+        if: steps.audit.outcome == 'success'
+        shell: bash
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const c = JSON.parse(fs.readFileSync('npm-audit-counts.json', 'utf8'));
+          const critical = c.critical ?? 0;
+          const high = c.high ?? 0;
+          console.log(`Remaining critical: ${critical}; high: ${high}`);
+          if (critical > 0 || high > 0) process.exit(1);
+          NODE

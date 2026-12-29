@@ -15,7 +15,7 @@ const marketplaceInput = z.object({ marketplaceId: z.string().uuid() });
 
 export const updateMarketplaceCredentials = createServerFn({ method: "POST" })
   .middleware([requireOwnerRole])
-  .inputValidator((data) => z.object({ marketplaceId: z.string().uuid(), credentials: z.record(z.unknown()) }).parse(data))
+  .inputValidator((data) => z.object({ marketplaceId: z.string().uuid(), credentials: z.record(z.string(), z.unknown()) }).parse(data))
   .handler(async ({ data, context }) => {
     const db = await getDb();
     const { error } = await db.rpc("rubi_manage_marketplace_audited", {

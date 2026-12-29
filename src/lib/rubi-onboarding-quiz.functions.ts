@@ -1,7 +1,7 @@
 import {createServerFn} from "@tanstack/react-start";
 import {z} from "zod";
 
-const answers=z.record(z.string().max(100)).refine(v=>Object.keys(v).length<=5,"Excesso de respostas.");
+const answers=z.record(z.string(), z.string().max(100)).refine(v=>Object.keys(v).length<=5,"Excesso de respostas.");
 const schema=z.object({
  accessToken:z.string().min(20).max(8192),
  audience:z.enum(["consumer","merchant","partner"]),
