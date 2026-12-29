@@ -88,7 +88,7 @@ test("search suggestions isolate private history by authenticated user and refre
  assert.match(search, /setUserId\(session\?\.user\.id \?\? null\)/);
  assert.match(search, /eq\("user_id", userId\)/);
  assert.doesNotMatch(search, /queryKey: \["instant-search-suggestions", term\]/);
- assert.match(search, /queryKey: \["instant-consumer-search", term\]/);
+ assert.match(search, /queryKey: \["instant-consumer-search", term, synonymCacheKey\]/);
  assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
  assert.match(search, /const filteredMarketplace = React.useMemo\(\(\) =>/);
 });
