@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { getAdminAuditLog } from "@/lib/admin-settings.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { deleteAdminSearchSynonym, getAdminSearchSynonyms, saveAdminSearchSynonym } from "@/lib/admin-search-synonyms.functions";
 
 export const Route = createFileRoute("/admin/search-synonyms")({ component: AdminSearchSynonymsPage });
@@ -21,9 +21,7 @@ function AdminSearchSynonymsPage() {
   const load = useServerFn(getAdminSearchSynonyms);
   const save = useServerFn(saveAdminSearchSynonym);
   const remove = useServerFn(deleteAdminSearchSynonym);
-  const audit = useServerFn(getAdminAuditLog);
   const query = useQuery({ queryKey: ["admin-search-synonyms"], queryFn: () => load(), retry: false });
-  const auditQuery = useQuery({ queryKey: ["admin-search-synonyms-audit"], queryFn: () => audit({ data: { page: 0, pageSize: 12, entityType: "search_synonyms" } }), retry: false });
   const [term, setTerm] = useState("");
   const [synonym, setSynonym] = useState("");
   const [active, setActive] = useState(true);
@@ -33,7 +31,7 @@ function AdminSearchSynonymsPage() {
   const visible = useMemo(() => rows.filter((row) => !filter.trim() || `${row.term} ${row.synonym}`.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR"))), [rows, filter]);
   const mutation = useMutation({
     mutationFn: () => save({ data: { id: editing?.id, term: term.trim(), synonym: synonym.trim(), isActive: active, expectedUpdatedAt: editing?.updated_at } }),
-    onSuccess: () => { toast.success(editing ? "Sinônimo atualizado e auditado." : "Sinônimo criado e auditado."); reset(); void cache.invalidateQueries({ queryKey: ["admin-search-synonyms"] }); void cache.invalidateQueries({ queryKey: ["admin-search-synonyms-audit"] }); void cache.invalidateQueries({ queryKey: ["public-search-synonyms"] }); },
+    onSuccess: () => { toast.success(editing ? "Sinônimo atualizado e auditado." : "Sinônimo criado e auditado."); reset(); void cache.invalidateQueries({ queryKey: ["admin-search-synonyms"] }); void cache.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] }); void cache.invalidateQueries({ queryKey: ["public-search-synonyms"] }); },
     onError: (error: Error) => toast.error(error.message),
   });
   const deleteMutation = useMutation({
@@ -57,7 +55,7 @@ function AdminSearchSynonymsPage() {
               <h1 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">Termos e sinônimos</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">Organize equivalências de busca para Marketplace e RUBI Store. O mecanismo lexical e o ranking atual são preservados; apenas os termos ativos ampliam a consulta.</p>
             </div>
-            <Button variant="outline" className="gap-2 rounded-xl" onClick={() => { void query.refetch(); void auditQuery.refetch(); }} disabled={query.isFetching || auditQuery.isFetching}><RefreshCw className="h-4 w-4" /> Atualizar</Button>
+            <Button variant="outline" className="gap-2 rounded-xl" onClick={() => { void query.refetch(); }} disabled={query.isFetching}><RefreshCw className="h-4 w-4" /> Atualizar</Button>
           </div>
         </header>
 
@@ -94,11 +92,7 @@ function AdminSearchSynonymsPage() {
         </Card>
 
         <Card className="rounded-3xl border-glass-border bg-card/90">
-          <CardHeader><CardTitle className="text-lg">Histórico de alterações</CardTitle></CardHeader>
-          <CardContent className="space-y-2">
-            {auditQuery.isLoading ? <p className="text-sm text-muted-foreground">Carregando histórico...</p> : auditQuery.isError ? <p className="text-sm text-destructive">Não foi possível carregar o histórico.</p> : (auditQuery.data?.rows ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há alterações registradas.</p> : (auditQuery.data?.rows ?? []).map((entry: any) => <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"><div><p className="text-sm font-semibold">{entry.action_type}</p><p className="text-xs text-muted-foreground">{entry.actor_email || entry.actor_user_id || "Ator não identificado"}</p></div><time className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("pt-BR")}</time></div>)}
-          </CardContent>
-        </Card>
+          <CardHeader><RubiAdminAuditHistory entityTypes={["search_synonyms"]} title="Histórico de equivalências" description="Criação, edição, ativação e remoção de termos auditadas." />
       </div>
     </main>
   );
