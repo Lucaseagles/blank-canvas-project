@@ -14,6 +14,16 @@ import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, Externa
 import { formatDistanceToNow } from "date-fns";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
+const PAGE_REQUEST_TIMEOUT_MS = 12_000;
+
+function withPageTimeout<T>(request: Promise<T>, message: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(message)), PAGE_REQUEST_TIMEOUT_MS);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timeoutId));
+}
+
 export const Route = createFileRoute("/alerts")({
   head: () => ({
     meta: [
@@ -47,7 +57,7 @@ function AlertsPage() {
   useEffect(() => {
     let active = true;
     let authEventSeen = false;
-    supabase.auth.getSession().then(({ data, error }) => {
+    void withPageTimeout(supabase.auth.getSession(), "Session check timed out").then(({ data, error }) => {
       if (!active || authEventSeen) return;
       setUserId(error ? null : data.session?.user?.id ?? null);
       setAuthReady(true);
@@ -67,14 +77,16 @@ function AlertsPage() {
 
   const { data: alerts, isLoading: loadingAlerts, isError: alertsError, refetch: refetchAlerts } = useQuery({
     queryKey: ["price-alerts", userId],
-    queryFn: () => getAlertsFn(),
+    queryFn: () => withPageTimeout(getAlertsFn(), "Price alerts request timed out"),
     enabled: authReady && !!userId,
+    retry: false,
   });
 
   const { data: notifications, isLoading: loadingNotifs, isError: notificationsError, refetch: refetchNotifications } = useQuery({
     queryKey: ["notifications", userId],
-    queryFn: () => getNotifsFn(),
+    queryFn: () => withPageTimeout(getNotifsFn(), "Notifications request timed out"),
     enabled: authReady && !!userId,
+    retry: false,
   });
 
   const deleteAlertMutation = useMutation({
@@ -156,7 +168,7 @@ function AlertsPage() {
   }
 
   return (
-    <div className="container mx-auto py-24 px-4 max-w-5xl space-y-12 reveal-on-scroll">
+    <div className="container mx-auto py-24 px-4 max-w-5xl space-y-12" data-rubi-page="alerts">
       <div className="space-y-4">
         <Badge variant="outline" className="px-5 py-2 rounded-full border-primary/30 bg-primary/5 text-primary glass-surface">
           <Bell className="w-3.5 h-3.5 mr-2 animate-pulse" />
