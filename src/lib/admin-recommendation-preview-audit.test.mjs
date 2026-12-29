@@ -15,7 +15,14 @@ test("manual recommendation override has a local preview backed by a real select
 
 test("recommendation actions remain Owner-only and their history is displayed", () => {
   assert.ok(functions.includes("middleware([requireOwnerRole])"));
-  assert.ok(page.includes('entityType: "category_highlight"'));
-  assert.ok(page.includes("Histórico de alterações"));
+  assert.ok(page.includes('entityTypes={["category_highlight"]}'));
+  assert.ok(page.includes("Histórico de recomendações"));
   assert.ok(functions.includes("rubi_manage_category_highlights_audited"));
+});
+
+test("recommendation audit history masks actor identity and summarizes safe fields", () => {
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.ok(history.includes("maskAdminAuditActor"));
+  assert.ok(history.includes("summarizeAdminAuditValue"));
+  assert.ok(!page.includes("actor_email"));
 });
