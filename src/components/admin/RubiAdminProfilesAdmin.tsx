@@ -33,7 +33,6 @@ export function RubiAdminProfilesAdmin() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  const validId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId);
   const manage = (userId: string, selectedRole: LimitedRole, grant: boolean) => {
     const action = grant ? "conceder" : "revogar";
     if (!window.confirm(`Confirmar ${action} o perfil ${roleLabel[selectedRole]} para esta conta?`)) return;
