@@ -66,7 +66,7 @@ function AdminLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="admin-shell flex min-h-screen bg-background">
       <AdminSidebar authorized={true} />
 
       <div className="lg:hidden fixed inset-x-0 top-0 z-[60] pointer-events-none">
@@ -95,7 +95,7 @@ function AdminLayout() {
         </div>
       </div>
 
-      <main className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto pt-16 lg:pt-0 pb-safe">
+      <main className="admin-main flex-1 min-w-0 overflow-x-hidden overflow-y-auto pt-16 lg:pt-0 pb-safe">
         <Outlet />
       </main>
     </div>

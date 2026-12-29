@@ -61,7 +61,7 @@ jobs:
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
       RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
-      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/alerts-history-loading-guards-20261229' && 'history_alerts' || github.event_name == 'pull_request' && github.head_ref == 'fix/achadinhos-visible-timeout-guard-20261229' && 'achadinhos' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-video-category-loading-20261229' && 'video_feed' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-session-and-feed-loading-20261229' && 'consumer_loading_video' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-bundle-collection-referral-states-20261229' && 'consumer_loading' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
+      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/alerts-history-loading-guards-20261229' && 'history_alerts' || github.event_name == 'pull_request' && github.head_ref == 'fix/achadinhos-visible-timeout-guard-20261229' && 'achadinhos' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-video-category-loading-20261229' && 'video_feed' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-session-and-feed-loading-20261229' && 'consumer_loading_video' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-bundle-collection-referral-states-20261229' && 'consumer_loading' || github.head_ref == 'style/admin-premium-shell-20261229' && 'admin_shell' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,7 +89,7 @@ jobs:
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
       - name: Consumer regression and browser evidence tests
         run: |
-          TEST_FILES=(src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-consumer-history-alerts-integrity.test.mjs src/lib/rubi-browser-evidence.test.mjs)
+          TEST_FILES=(src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-consumer-history-alerts-integrity.test.mjs src/lib/rubi-browser-evidence.test.mjs src/lib/admin-premium-shell.test.mjs)
           for candidate in src/lib/rubi-consumer-video-loading.test.mjs src/lib/rubi-consumer-loading-guards.test.mjs; do
             if [ -f "$candidate" ]; then TEST_FILES+=("$candidate"); fi
           done
@@ -132,6 +132,8 @@ jobs:
               "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-video-feed.e2e.spec.mjs --grep "Video feed loading"
             elif [ "$GITHUB_HEAD_REF" = "fix/consumer-bundle-collection-referral-states-20261229" ]; then
               "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-consumer-loading.e2e.spec.mjs --grep "Consumer loading guards"
+            elif [ "$GITHUB_HEAD_REF" = "style/admin-premium-shell-20261229" ]; then
+              echo "::notice::Admin-only shell changes require an authenticated Owner session for visual browser evidence; static responsive/accessibility contract and build checks run in this job."
             else
               echo "::error::No isolated consumer browser suite configured for this pull request branch."
               exit 1
