@@ -136,3 +136,28 @@ grant execute on function public.rubi_update_consumer_navigation_item_audited(te
 
 comment on table public.consumer_navigation_items is
   'Canonical consumer account/mobile navigation and desktop quick-action configuration; route targets are allowlisted and immutable.';
+
+do $verify$
+begin
+  if not (select relrowsecurity from pg_class where oid = 'public.consumer_navigation_items'::regclass) then
+    raise exception 'Consumer navigation must keep RLS enabled';
+  end if;
+  if not has_table_privilege('anon','public.consumer_navigation_items','SELECT')
+     or not has_table_privilege('authenticated','public.consumer_navigation_items','SELECT') then
+    raise exception 'Public consumer navigation reads must remain available';
+  end if;
+  if has_table_privilege('anon','public.consumer_navigation_items','INSERT')
+     or has_table_privilege('anon','public.consumer_navigation_items','UPDATE')
+     or has_table_privilege('anon','public.consumer_navigation_items','DELETE')
+     or has_table_privilege('authenticated','public.consumer_navigation_items','INSERT')
+     or has_table_privilege('authenticated','public.consumer_navigation_items','UPDATE')
+     or has_table_privilege('authenticated','public.consumer_navigation_items','DELETE')
+     or has_table_privilege('anon','public.consumer_navigation_items','TRUNCATE')
+     or has_table_privilege('authenticated','public.consumer_navigation_items','TRUNCATE') then
+    raise exception 'Consumer navigation must remain read-only for browser roles';
+  end if;
+  if (select count(*) from public.consumer_navigation_items) <> 14 then
+    raise exception 'Consumer navigation seed must contain all 14 canonical destinations';
+  end if;
+end
+$verify$;
