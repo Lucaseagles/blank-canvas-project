@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getCategoryHighlightsAdmin, saveManualHighlight, deleteHighlight, recalculateCategoryHighlights } from "@/lib/highlights.functions";
-import { getAdminAuditLog } from "@/lib/admin-settings.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,20 +19,18 @@ function AdminRecommendationsPage() {
   const save = useServerFn(saveManualHighlight);
   const remove = useServerFn(deleteHighlight);
   const recalc = useServerFn(recalculateCategoryHighlights);
-  const getAudit = useServerFn(getAdminAuditLog);
   const [categoryId, setCategoryId] = useState("");
   const [productId, setProductId] = useState("");
   const [rank, setRank] = useState("1");
   const [search, setSearch] = useState("");
   const q = useQuery({ queryKey: ["admin-highlights-data"], queryFn: () => getData({ data: undefined }) });
-  const auditQuery = useQuery({ queryKey: ["admin-highlights-audit"], queryFn: () => getAudit({ data: { page: 0, pageSize: 10, entityType: "category_highlight" } }), retry: false });
   const categories = q.data?.categories ?? [];
   const highlights = q.data?.highlights ?? [];
   const products = q.data?.products ?? [];
   const selectedProduct = products.find((product: any) => product.id === productId);
   const selectedCategory = categories.find((category: any) => category.id === categoryId);
   const visibleProducts = products.filter((p: any) => !search || p.title.toLowerCase().includes(search.toLowerCase())).slice(0, 20);
-  const recalcMutation = useMutation({ mutationFn: () => recalc({ data: undefined }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); qc.invalidateQueries({ queryKey: ["admin-highlights-audit"] }); toast.success("Recomendações recalculadas."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao recalcular.") });
+  const recalcMutation = useMutation({ mutationFn: () => recalc({ data: undefined }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); qc.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] }); toast.success("Recomendações recalculadas."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao recalcular.") });
   const saveMutation = useMutation({ mutationFn: () => save({ data: { categoryId, productId, rank: Number(rank) } }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); qc.invalidateQueries({ queryKey: ["admin-highlights-audit"] }); setProductId(""); toast.success("Destaque manual aplicado."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao salvar.") });
   const deleteMutation = useMutation({ mutationFn: (id: string) => remove({ data: { id } }), onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-highlights-data"] }); qc.invalidateQueries({ queryKey: ["admin-highlights-audit"] }); toast.success("Destaque removido."); }, onError: e => toast.error(e instanceof Error ? e.message : "Falha ao remover.") });
   return <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
@@ -57,11 +55,7 @@ function AdminRecommendationsPage() {
         </CardContent>
       </Card>
       <Card className="rounded-3xl border-glass-border bg-card/90">
-        <CardHeader><CardTitle className="text-lg">Histórico de alterações</CardTitle><p className="text-sm text-muted-foreground">Overrides manuais, remoções e recálculos auditados.</p></CardHeader>
-        <CardContent className="space-y-2">
-          {auditQuery.isLoading ? <p className="text-sm text-muted-foreground">Carregando histórico...</p> : auditQuery.isError ? <p className="text-sm text-destructive">Não foi possível carregar o histórico.</p> : (auditQuery.data?.rows ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há alterações registradas.</p> : (auditQuery.data?.rows ?? []).map((entry: any) => <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"><div><p className="text-sm font-semibold">{entry.action_type}</p><p className="text-xs text-muted-foreground">{entry.actor_email || entry.actor_user_id || "Ator não identificado"}</p></div><time className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("pt-BR")}</time></div>)}
-        </CardContent>
-      </Card>
+        <CardHeader><RubiAdminAuditHistory entityTypes={["category_highlight"]} title="Histórico de recomendações" description="Overrides manuais, remoções e recálculos auditados." />
     </div>
     </div>
   </div>;
