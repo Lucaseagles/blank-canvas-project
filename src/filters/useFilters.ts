@@ -31,7 +31,7 @@ const filterResultsCache = new Map<string, { results: any[]; totalResults: numbe
 function readUrl(): FilterState {
   if (typeof window === "undefined") return defaults;
   const p = new URLSearchParams(window.location.search);
-  const num = (key: string, fallback: number) => { const n = Number(p.get(key)); return Number.isFinite(n) && n >= 0 ? n : fallback; };
+  const num = (key: string, fallback: number) => { const raw = p.get(key); if (raw === null || raw.trim() === "") return fallback; const n = Number(raw); return Number.isFinite(n) && n >= 0 ? n : fallback; };
   return { categories: p.get("categories")?.split(",").filter(Boolean) ?? [], minPrice: num("min_price", 0), maxPrice: num("max_price", DEFAULT_MAX_PRICE), minDiscount: Math.min(100, num("min_discount", 0)), minRating: Math.min(5, num("min_rating", 0)), marketplaces: p.get("marketplaces")?.split(",").filter(Boolean) ?? [], freeShipping: p.get("free_shipping") === "true", bestOffer: p.get("best_offer") === "true" };
 }
 
