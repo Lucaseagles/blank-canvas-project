@@ -79,7 +79,22 @@ async function getHistory(expectedUserId: string, signal: AbortSignal): Promise<
   const hiddenHubProducts = new Set((hidden || []).map((item: any) => item.hub_product_id).filter(Boolean));
   const hiddenVideos = new Set((hidden || []).map((item: any) => item.video_id).filter(Boolean));
 
-  const events = await getPersonalHistoryEvents({ data: { expectedUserId } });
+  const { data: clientEvents, error: analyticsError } = await supabase
+    .from('analytics_events')
+    .select('id,event_type,event_name,product_id,created_at,metadata')
+    .eq('user_id', auth.user.id)
+    .in('event_type', ['PRODUCT_VIEW', 'PRODUCT_OFFER_VIEWED', 'product_offer_viewed', 'RUBI_STORE_PRODUCT_VIEW', 'RUBI_STORY_VIEWED', 'VIDEO_START', 'VIDEO_PROGRESS', 'video_start', 'video_complete'])
+    .order('created_at', { ascending: false })
+    .limit(500)
+    .abortSignal(signal);
+
+  let events = clientEvents ?? [];
+  if (analyticsError) {
+    // Older connected projects may not yet have the personal SELECT grant/policy.
+    // Fall back only for PostgreSQL permission failures; all other query errors stay visible.
+    if (analyticsError.code !== "42501") throw analyticsError;
+    events = await getPersonalHistoryEvents({ data: { expectedUserId } });
+  }
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
 
   const seen = new Set<string>();
