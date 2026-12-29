@@ -27,3 +27,11 @@ test("Home modules changes expose audited history for activation and ordering", 
   assert.ok(component.includes("Histórico dos módulos da Home"));
   assert.ok(history.includes("getAdminAuditLog"));
 });
+
+test("shared audit panel masks actor identifiers and summarizes safe before-after fields", () => {
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.ok(history.includes("maskAdminAuditActor"));
+  assert.ok(history.includes("summarizeAdminAuditValue"));
+  assert.ok(history.includes("Antes"));
+  assert.ok(history.includes("Depois"));
+});
