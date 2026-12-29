@@ -122,3 +122,24 @@ test("consumer authentication bounds session, login and profile lookup requests"
   assert.match(auth, /A confirmação do seu perfil demorou para responder/);
   assert.match(auth, /aria-busy=\{isLoading\}/);
 });
+
+test("Bundle, smart collection, referral and creator directory have bounded loading and recoverable errors", () => {
+  const bundle = read("../routes/bundle/$slug.tsx");
+  const collection = read("../routes/collections/$slug.tsx");
+  const referral = read("../routes/r/$code.tsx");
+  const creators = read("../routes/creators.tsx");
+  for (const route of [bundle, collection, referral, creators]) {
+    assert.match(route, /withConsumerRequestTimeout/);
+    assert.match(route, /retry:\s*false/);
+  }
+  assert.match(bundle, /Não foi possível carregar este combo/);
+  assert.match(bundle, /Este combo ainda não possui produtos disponíveis/);
+  assert.match(bundle, /Tentar novamente/);
+  assert.match(collection, /Não foi possível carregar esta coleção/);
+  assert.match(collection, /Esta coleção ainda não possui produtos publicados/);
+  assert.match(referral, /Não foi possível verificar esta indicação/);
+  assert.match(referral, /Indicação indisponível/);
+  assert.match(referral, /query\.refetch/);
+  assert.match(creators, /Não foi possível carregar os perfis agora/);
+  assert.match(creators, /directory\.refetch/);
+});
