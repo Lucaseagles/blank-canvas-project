@@ -59,7 +59,7 @@ export function summarizeRubiBrowserEvidence(report){
 export function rubiBrowserEvidenceMarkdown(matrix,origin){
  const header=["# RUBI Eagles — Evidências de homologação em navegador",
   `**Origem informada:** ${origin||"não configurada"}`,
-  "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais.",
+  (matrix.length > 0 && matrix.every(item => item.id.startsWith("products_")) ? "**Escopo:** Pilar 05 · Achadinhos em mobile/desktop; navegação SPA, acesso direto, recarga, consulta real, filtros, estado vazio e erro/retry. Sem compras, sem autenticação com usuários reais." : "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais."),
   "| Área | Verificação | Resultado |","|---|---|---|"];
  const body=matrix.map(x=>`| ${x.area} | ${x.id} | ${x.state} |`);
  const footer=["","## Pendências que NÃO podem ser consideradas aprovadas",
@@ -79,7 +79,8 @@ async function main(){
  let raw;
  try{raw=JSON.parse(await readFile(resolve(folder,"rubi-browser-results.json"),"utf8"));}
  catch{raw={suites:[]};}
- const matrix=summarizeRubiBrowserEvidence(raw);
+ const completeMatrix=summarizeRubiBrowserEvidence(raw);
+ const matrix=process.env.RUBI_QA_SCOPE==="achadinhos" ? completeMatrix.filter(item=>item.id.startsWith("products_")) : completeMatrix;
  const origin=process.env.RUBI_STOREFRONT_URL??"";
  const report={checked_at:new Date().toISOString(),origin,results:matrix,
   fully_run:matrix.every(x=>x.state!=="not_run"),
