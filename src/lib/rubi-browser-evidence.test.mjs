@@ -69,4 +69,5 @@ test("Achadinhos pull-request gate is focused while full browser coverage remain
  assert.match(evidence,/const prefixes=/);
  assert.match(evidence,/video_feed:/);
  assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("video_loading_")).length >= 2);
+ assert.ok(RUBI_TEST_MATRIX.some(item=>item.id==="video_dynamic_reveal_desktop"));
 });
