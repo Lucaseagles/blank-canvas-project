@@ -3,7 +3,7 @@ import { getPublicBrandIdentity } from "@/lib/brand-identity.functions";
 import { getPublicConsumerNavigation } from "@/lib/admin-consumer-navigation.functions";
 import * as React from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ShoppingBag, Menu, User, Bell, Heart, Heart as FavoritesIcon, Play, Grid3X3, Tag, History, Store, Search } from "lucide-react";
+import { ShoppingBag, Menu, User, Bell, Heart, Play, Grid3X3, Tag, History, Store, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
