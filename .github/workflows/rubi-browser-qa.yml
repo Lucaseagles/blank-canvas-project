@@ -10,6 +10,7 @@ on:
       - "src/routes/__root.tsx"
       - "scripts/rubi-navigation.e2e.spec.mjs"
       - "scripts/rubi-browser-e2e-config.mjs"
+      - "src/lib/rubi-browser-e2e-config.test.mjs"
       - "scripts/rubi-browser.e2e.spec.mjs"
       - "scripts/rubi-browser-evidence.mjs"
       - ".github/workflows/rubi-browser-qa.yml"
