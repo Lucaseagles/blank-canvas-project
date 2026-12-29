@@ -47,3 +47,10 @@ test("search synonym audit history masks actor identity and limits before-after 
   assert.match(history, /summarizeAdminAuditValue/);
   assert.doesNotMatch(page, /actor_email|actor_user_id/);
 });
+
+test("search synonym editor previews the active bidirectional consumer rule without fake results", () => {
+  assert.ok(page.includes("Prévia da regra de busca"));
+  assert.ok(page.includes("amplia a consulta do consumidor nos dois sentidos"));
+  assert.ok(page.includes("ranking e a ordenação existentes permanecem intactos"));
+  assert.ok(!page.includes("resultados estimados"));
+});
