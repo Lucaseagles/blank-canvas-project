@@ -6,7 +6,7 @@ const paths=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("Empty report must not claim a passed browser test",()=>{
  const result=summarizeRubiBrowserEvidence({suites:[]});
  assert.equal(result.length,RUBI_TEST_MATRIX.length);
- assert.equal(result.length,28);
+ assert.equal(result.length,30);
  assert.equal(result.every(item=>item.state==="not_run"),true);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/não configurada/);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/NÃO podem ser consideradas aprovadas/);
@@ -48,7 +48,7 @@ test("Nested Playwright JSON suites retain actual browser results",()=>{
 
 test("Pillars 01 to 03 are represented separately in the Preview evidence matrix",()=>{
  const ids=new Set(RUBI_TEST_MATRIX.map(item=>item.id));
- for(const id of ["home_mobile","home_desktop","feed_mobile","feed_desktop","search_mobile","search_desktop","categories_mobile","categories_desktop","categories_keyboard_mobile","categories_keyboard_desktop","products_spa_mobile","products_spa_desktop","products_direct_reload_mobile","products_direct_reload_desktop","products_terminal_mobile","products_terminal_desktop","products_empty_mobile","products_empty_desktop","products_error_mobile","products_error_desktop"]) {
+ for(const id of ["home_mobile","home_desktop","feed_mobile","feed_desktop","search_mobile","search_desktop","categories_mobile","categories_desktop","categories_keyboard_mobile","categories_keyboard_desktop","products_spa_mobile","products_spa_desktop","products_direct_reload_mobile","products_direct_reload_desktop","products_terminal_mobile","products_terminal_desktop","products_empty_mobile","products_empty_desktop","products_error_mobile","products_error_desktop","products_filter_mobile","products_filter_desktop"]) {
   assert.ok(ids.has(id), `missing browser evidence item: ${id}`);
  }
  const spec=paths("../../scripts/rubi-browser.e2e.spec.mjs");
