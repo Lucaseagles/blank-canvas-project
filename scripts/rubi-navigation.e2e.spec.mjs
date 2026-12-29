@@ -162,6 +162,7 @@ for (const viewport of viewports) {
 
     test("catálogo termina em produtos ou vazio após consulta bem-sucedida", async ({ page }) => {
       await page.goto("/products", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toBeVisible();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
@@ -201,6 +202,7 @@ for (const viewport of viewports) {
       });
 
       await page.goto("/products", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const catalog = page.locator('main[data-rubi-page="products"]');
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       await page.getByRole("button", { name: /Filtros/ }).click();
@@ -246,6 +248,7 @@ for (const viewport of viewports) {
         });
       });
       await page.goto("/products", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       const catalog = page.locator('main[data-rubi-page="products"]');
       const queryError = catalog.getByRole("alert");
       await expect(catalog).toHaveAttribute("aria-busy", "false");
