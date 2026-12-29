@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getCategoriesAdmin, saveCategory, deleteCategory, reorderCategories } from "@/lib/admin_intel.functions";
-import { getAdminAuditLog } from "@/lib/admin-settings.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -21,17 +21,16 @@ type FormState = Omit<Category,"id"> & { id?:string };
 const emptyForm:FormState={name:"",slug:"",description:"",icon:"FolderOpen",image_url:"",color:"",parent_id:null,display_order:0,is_active:true};
 
 function AdminCategoriesPage(){
- const getCats=useServerFn(getCategoriesAdmin), saveCat=useServerFn(saveCategory), deleteCat=useServerFn(deleteCategory), reorderCat=useServerFn(reorderCategories), getAudit=useServerFn(getAdminAuditLog);
+ const getCats=useServerFn(getCategoriesAdmin), saveCat=useServerFn(saveCategory), deleteCat=useServerFn(deleteCategory), reorderCat=useServerFn(reorderCategories);
  const qc=useQueryClient();
  const {data}=useSuspenseQuery({queryKey:["admin-categories"],queryFn:()=>getCats({data:undefined})});
- const {data:auditData}=useSuspenseQuery({queryKey:["admin-categories-audit"],queryFn:()=>getAudit({data:{page:0,pageSize:12,entityType:"category"}})});
  const categories=data as Category[];
  const [editing,setEditing]=useState<FormState|null>(null);
  const [dragId,setDragId]=useState<string|null>(null);
  const [search,setSearch]=useState("");
  const [filter,setFilter]=useState<"all"|"active"|"inactive">("all");
 
- const refresh=()=>{qc.invalidateQueries({queryKey:["admin-categories-audit"]});qc.invalidateQueries({queryKey:["admin-categories"]});qc.invalidateQueries({queryKey:["category-info"]});qc.invalidateQueries({queryKey:["category-subs"]});qc.invalidateQueries({queryKey:["category-breadcrumb"]});qc.invalidateQueries({queryKey:["product-categories"]});qc.invalidateQueries({queryKey:["categories"]});};
+ const refresh=()=>{qc.invalidateQueries({queryKey:["rubi-admin-audit-history"]});qc.invalidateQueries({queryKey:["admin-categories"]});qc.invalidateQueries({queryKey:["category-info"]});qc.invalidateQueries({queryKey:["category-subs"]});qc.invalidateQueries({queryKey:["category-breadcrumb"]});qc.invalidateQueries({queryKey:["product-categories"]});qc.invalidateQueries({queryKey:["categories"]});};
  const save=useMutation({mutationFn:(v:FormState)=>saveCat({data:v}),onSuccess:()=>{refresh();setEditing(null);toast.success("Categoria salva.");},onError:(e)=>toast.error(e instanceof Error?e.message:"Não foi possível salvar.")});
  const remove=useMutation({mutationFn:(id:string)=>deleteCat({data:{id}}),onSuccess:()=>{refresh();toast.success("Categoria excluída.");},onError:(e)=>toast.error(e instanceof Error?e.message:"Não foi possível excluir.")});
  const reorder=useMutation({mutationFn:(ids:string[])=>reorderCat({data:{ids}}),onSuccess:refresh,onError:(e)=>toast.error(e instanceof Error?e.message:"Não foi possível reordenar.")});
@@ -79,10 +78,7 @@ function AdminCategoriesPage(){
      </div>
     </div>
    })}</div>
-   <section className="rounded-3xl border border-border/60 bg-card/80 p-5 shadow-sm backdrop-blur-xl">
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-black">Histórico de alterações</h2><p className="text-xs text-muted-foreground">Criação, edição, exclusão e reordenação registrados no log administrativo.</p></div><Badge variant="outline">Auditoria</Badge></div>
-    {(auditData.rows??[]).length===0?<p className="py-5 text-sm text-muted-foreground">Ainda não há alterações registradas.</p>:<div className="space-y-2">{(auditData.rows??[]).map((entry:any)=><div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-3"><div><p className="text-sm font-bold">{entry.action_type}</p><p className="text-xs text-muted-foreground">{entry.actor_email||entry.actor_user_id||"Ator não identificado"}</p></div><time className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("pt-BR")}</time></div>)}</div>}
-   </section>
+   <RubiAdminAuditHistory entityTypes={["category"]} title="Histórico de categorias" description="Criação, edição, exclusão e reordenação registradas no log administrativo." />
   </div>
 
   {editing&&<div className="fixed inset-0 z-[120] bg-black/70 p-4 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget)setEditing(null)}}>
