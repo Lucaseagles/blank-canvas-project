@@ -48,6 +48,8 @@ export const RUBI_TEST_MATRIX=[
  {id:"consumer_loading_trending_desktop",title:"Interesse recente encerra verificação de sessão e apresenta entrada ou estado final",project:"desktop",area:"Consumidor · Interesse recente",kind:"browser_fixture"},
  {id:"consumer_loading_search_mobile",title:"Busca instantânea encerra resultados em conteúdo, vazio ou erro recuperável",project:"mobile",area:"Consumidor · Busca · carregamento",kind:"browser_fixture"},
  {id:"consumer_loading_search_desktop",title:"Busca instantânea encerra resultados em conteúdo, vazio ou erro recuperável",project:"desktop",area:"Consumidor · Busca · carregamento",kind:"browser_fixture"},
+ {id:"consumer_loading_category_mobile",title:"Detalhe de categoria encerra carregamento em conteúdo ou erro",project:"mobile",area:"Consumidor · Categoria · detalhe",kind:"browser_fixture"},
+ {id:"consumer_loading_category_desktop",title:"Detalhe de categoria encerra carregamento em conteúdo ou erro",project:"desktop",area:"Consumidor · Categoria · detalhe",kind:"browser_fixture"},
  {id:"guest_consumer",title:"feed público do consumidor mantém entrada da loja sem exigir login",project:null,area:"Eclipse consumidor",kind:"guest_public"},
  {id:"guest_master",title:"área Master não libera painel para sessão anônima",project:null,area:"Shadow Master",kind:"guest_guard"},
  {id:"guest_merchant",title:"atacado não mostra valores B2B sem login aprovado",project:null,area:"Business",kind:"guest_guard"},
