@@ -74,6 +74,11 @@ jobs:
             echo "::error::Configure RUBI_STOREFRONT_URL in repository variables."
             exit 1
           fi
+      - name: Restore Playwright runner package cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/playwright-tools/node_modules
+          key: ${{ runner.os }}-rubi-playwright-runner-1.57.0-${{ hashFiles('package-lock.json') }}
       - name: Restore Playwright Chromium browser cache
         uses: actions/cache@v4
         with:
@@ -81,12 +86,17 @@ jobs:
           key: ${{ runner.os }}-rubi-browser-playwright-1.57.0-chromium
       - name: Install dependencies and Playwright runner
         run: |
-          npm ci
-          npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps @playwright/test@1.57.0
+          npm ci --prefer-offline --no-audit --no-fund
+          if [ ! -x "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" ]; then
+            npm install --prefix "$RUNNER_TEMP/playwright-tools" --no-save --legacy-peer-deps --prefer-offline --no-audit --no-fund @playwright/test@1.57.0
+          fi
           mkdir -p node_modules/@playwright
-          ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
-          "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
+          ln -sfn "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
+          if ! compgen -G "$HOME/.cache/ms-playwright/chromium-*" > /dev/null; then
+            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
+          else
+            echo "Chromium binary restored from Actions cache; skipping browser download."
+          fi
       - name: Consumer regression and browser evidence tests
         run: |
           TEST_FILES=(src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-consumer-history-alerts-integrity.test.mjs src/lib/rubi-browser-evidence.test.mjs src/lib/admin-premium-shell.test.mjs)
