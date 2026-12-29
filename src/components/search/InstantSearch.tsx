@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 import {
   Dialog,
   DialogContent,
@@ -123,9 +124,17 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
       setUserId(session?.user.id ?? null);
       setAuthReady(true);
     });
-    void supabase.auth.getUser().then(({ data }) => {
+    void withConsumerRequestTimeout(
+      supabase.auth.getUser(),
+      "A verificação da sua sessão demorou para responder.",
+    ).then(({ data }) => {
       if (active && !authEventSeen) {
         setUserId(data.user?.id ?? null);
+        setAuthReady(true);
+      }
+    }).catch(() => {
+      if (active && !authEventSeen) {
+        setUserId(null);
         setAuthReady(true);
       }
     });
@@ -146,7 +155,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
 
   const { data: categories = [], isError: categoriesError, refetch: refetchCategories } = useQuery<Category[]>({
     queryKey: ["instant-search-categories"],
-    queryFn: async () => {
+    queryFn: () => withConsumerRequestTimeout((async () => {
       const { data, error } = await supabase
         .from("categories")
         .select("id,name")
@@ -154,14 +163,15 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
         .order("name");
       if (error) throw error;
       return data || [];
-    },
+    })(), "As categorias demoraram para responder."),
     enabled: open,
+    retry: false,
     staleTime: 5 * 60_000,
   });
 
   const { data: suggestions = [], isError: suggestionsError, refetch: refetchSuggestions } = useQuery<string[]>({
     queryKey: ["instant-search-suggestions", authReady, userId, normalizeSearch(term)],
-    queryFn: async () => {
+    queryFn: () => withConsumerRequestTimeout((async () => {
       const q = normalizeSearch(term);
       if (q.length < 2) return [];
       const db = supabase as any;
@@ -181,8 +191,9 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
         ...(history || []).map((item: { query: string }) => item.query),
         ...(catalog || []).map((item) => item.title).filter(Boolean),
       ])).slice(0, 8);
-    },
+    })(), "As sugestões demoraram para responder."),
     enabled: open && term.length >= 2,
+    retry: false,
     staleTime: 30_000,
     gcTime: 2 * 60_000,
   });
@@ -192,7 +203,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
     enabled: open && term.length >= 2 && source !== "rubi_store",
     staleTime: 60_000,
     gcTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: () => withConsumerRequestTimeout((async () => {
       const normalized = normalizeSearch(term);
       const rpc = await supabase.rpc("search_products_fuzzy", { search_query: normalized });
       let rows: SearchProductRow[] | null = rpc.error ? null : (rpc.data as SearchProductRow[] | null);
@@ -207,13 +218,15 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
         rows = (fallback.data || []) as SearchProductRow[];
       }
       return rows.map(mapSearchProduct);
-    },
+    })(), "A busca do Marketplace demorou para responder."),
+    retry: false,
   });
 
   const { data: hubCatalog = [], isLoading: hubLoading, isFetching: hubFetching, isError: hubError, refetch: refetchHub } = useQuery<HubProduct[]>({
     queryKey: ["instant-rubi-store-catalog"],
     enabled: open && term.length >= 2 && source !== "marketplace",
-    queryFn: () => getHubCatalog(),
+    queryFn: () => withConsumerRequestTimeout(getHubCatalog(), "A busca da RUBI Store demorou para responder."),
+    retry: false,
     staleTime: 60_000,
     gcTime: 5 * 60_000,
   });
@@ -491,7 +504,7 @@ export function InstantSearch({ initialOpen = false, initialQuery = "" }: Instan
                   </div>
                 </section>
               ) : loading ? (
-                <div role="status" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                <div role="status" aria-label="Carregando resultados da busca" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {Array.from({ length: 8 }, (_, index) => <div key={index} className="space-y-3"><Skeleton className="aspect-[4/5] w-full rounded-2xl" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-2/5" /></div>)}
                 </div>
               ) : failed ? (
