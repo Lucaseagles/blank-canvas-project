@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createLazyFileRoute("/")({ component: ConsumerHome });
 
-function ConsumerHome() {
+export function ConsumerHome() {
   const [identity, setIdentity] = useState<{ userId: string | null; accessToken: string | null } | null>(null);
 
   useEffect(() => {
