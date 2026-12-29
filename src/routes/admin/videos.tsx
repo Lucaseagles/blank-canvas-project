@@ -197,9 +197,9 @@ function AdminVideosContent() {
           </div>
           
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <Button type="button" onClick={() => { setEditingVideo(null); setSelectedVideoFile(null); setIsDialogOpen(true); }} className="h-12 px-8 font-black uppercase tracking-tighter italic gap-2 rounded-2xl shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all"><Plus className="w-4 h-4" />New Video</Button>
+            <Button type="button" onClick={() => { setEditingVideo(null); setSelectedVideoFile(null); setIsDialogOpen(true); }} className="h-12 px-8 font-black uppercase tracking-tighter italic gap-2 rounded-2xl shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all"><Plus className="w-4 h-4" />Novo vídeo</Button>
           <Button asChild type="button" variant="outline" className="h-12 px-5 rounded-2xl">
-            <a href="/admin/videos/new">New Bridge Video</a>
+            <a href="/admin/videos/new">Novo vídeo ponte</a>
           </Button>
             <DialogContent className="bg-glass-fallback border-glass-border backdrop-blur-2xl text-foreground max-w-md rounded-[2.5rem] shadow-2xl">
               <DialogHeader>
@@ -479,7 +479,7 @@ function AdminVideosContent() {
               {video.scheduled_for && new Date(video.scheduled_for) > new Date() && (
                 <div className="p-2 rounded-lg bg-primary/5 border border-primary/10 text-[9px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                  Scheduled: {new Date(video.scheduled_for).toLocaleString()}
+                  Agendado: {new Date(video.scheduled_for).toLocaleString("pt-BR")}
                 </div>
               )}
               
@@ -496,7 +496,7 @@ function AdminVideosContent() {
                   <Button size="icon" variant="ghost" className="h-9 w-9 bg-white/5 border border-white/5" onClick={() => { setEditingVideo(video); setIsDialogOpen(true); }}>
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-rose-500/10 text-rose-500 border border-rose-500/10" onClick={() => { if (confirm("Excluir este vídeo?")) deleteMutation.mutate(video.id); }}>
+                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-destructive/10 text-destructive border border-destructive/10" onClick={() => { if (confirm("Excluir este vídeo?")) deleteMutation.mutate(video.id); }}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
