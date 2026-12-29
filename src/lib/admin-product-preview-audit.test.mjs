@@ -27,3 +27,13 @@ test("RUBI Store remains on hub_products and uses its existing preview", () => {
   assert.ok(hub.includes('entityTypes={["hub_product"'));
   assert.ok(hub.includes("Histórico RUBI Store"));
 });
+
+test("shared audit panel masks authors and shows safe before-after summaries", () => {
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.ok(history.includes("maskAdminAuditActor"));
+  assert.ok(history.includes("summarizeAdminAuditValue"));
+  assert.ok(history.includes("Antes"));
+  assert.ok(history.includes("Depois"));
+  assert.ok(!history.includes("{entry.actor_email}"));
+  assert.ok(!history.includes("{entry.actor_user_id}"));
+});
