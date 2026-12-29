@@ -19,6 +19,16 @@ export const Route = createFileRoute('/history')({
   component: HistoryPage,
 });
 
+const HISTORY_REQUEST_TIMEOUT_MS = 15_000;
+
+function withHistoryTimeout<T>(request: Promise<T>): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error("O histórico demorou demais para responder.")), HISTORY_REQUEST_TIMEOUT_MS);
+  });
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timeoutId));
+}
+
 type Item = {
   key: string;
   product?: any;
@@ -242,11 +252,13 @@ function HistoryPage() {
       authEventSeen = true;
       applySession(session?.user?.id ?? null);
     });
-    void supabase.auth.getSession().then(({ data, error }) => {
+    void withHistoryTimeout(supabase.auth.getSession()).then(({ data, error }) => {
       if (active && !authEventSeen) {
         if (!error) applySession(data.session?.user?.id ?? null);
         else applySession(null);
       }
+    }).catch(() => {
+      if (active && !authEventSeen) applySession(null);
     });
 
     return () => {
@@ -257,9 +269,10 @@ function HistoryPage() {
 
   const history = useQuery({
     queryKey: ['analytics-history', userId],
-    queryFn: () => getHistory(userId!),
+    queryFn: () => withHistoryTimeout(getHistory(userId!)),
     enabled: authReady && !!userId,
     staleTime: 30_000,
+    retry: false,
   });
 
   const remove = async (item: Item) => {
