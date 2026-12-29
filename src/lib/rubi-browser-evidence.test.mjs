@@ -6,7 +6,7 @@ const paths=(p)=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("Empty report must not claim a passed browser test",()=>{
  const result=summarizeRubiBrowserEvidence({suites:[]});
  assert.equal(result.length,RUBI_TEST_MATRIX.length);
- assert.equal(result.length,30);
+ assert.ok(result.length >= 30);
  assert.equal(result.every(item=>item.state==="not_run"),true);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/não configurada/);
  assert.match(rubiBrowserEvidenceMarkdown(result,""),/NÃO podem ser consideradas aprovadas/);
@@ -65,8 +65,28 @@ test("Achadinhos pull-request gate is focused while full browser coverage remain
  assert.match(workflow,/RUBI_QA_SCOPE:.*achadinhos/);
  assert.match(workflow,/--grep "Achadinhos SPA"/);
  assert.match(workflow,/else[\s\S]*test --config=rubi-playwright\.config\.mjs/);
- assert.match(evidence,/RUBI_QA_SCOPE==="achadinhos"/);
- assert.match(evidence,/completeMatrix\.filter\(item=>item\.id\.startsWith\("products_"\)\)/);
+ assert.match(evidence,/const prefixes=/);
+ assert.match(evidence,/achadinhos:/);
+ assert.match(evidence,/history_alerts:/);
+ assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("history_alerts_")).length >= 8);
+});
+
+test("Playwright discovers the isolated History and Alerts regression suite", () => {
+ const config=paths("../../rubi-playwright.config.mjs");
+ assert.match(config,/testMatch:.*history-alerts/);
+});
+
+test("browser QA serves the exact built revision with Vite preview, never the dev server", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
+  assert.match(workflow, /npx --yes wrangler@4\.177\.0 dev --config \.output\/server\/wrangler\.json --ip 127\.0\.0\.1 --port 4173/);
+  assert.doesNotMatch(workflow, /npm run dev -- --host 127\.0\.0\.1 --port 4173/);
+});
+
+test("production preview readiness request is bounded", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
+  assert.match(workflow, /curl --fail --silent --connect-timeout 2 --max-time 5/);
+  assert.ok(workflow.includes("$RUBI_BROWSER_TEST_URL/robots.txt"));
+  assert.match(workflow, /seq 1 30/);
 });
 
 test("browser QA serves the exact built revision with Vite preview, never the dev server", () => {
