@@ -6,6 +6,13 @@ export interface FilterOption { id: string; name: string; count: number; checked
 const DEFAULT_MAX_PRICE = 1_000_000_000;
 const defaults: FilterState = { categories: [], minPrice: 0, maxPrice: DEFAULT_MAX_PRICE, minDiscount: 0, minRating: 0, marketplaces: [], freeShipping: false, bestOffer: false };
 const FILTER_CACHE_TTL_MS = 30_000;
+const FILTER_QUERY_TIMEOUT_MS = 15_000;
+
+function createFilterRequestGuard() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FILTER_QUERY_TIMEOUT_MS);
+  return { signal: controller.signal, abort: () => controller.abort(), dispose: () => clearTimeout(timeout) };
+}
 let filterOptionsCache: { categories: any[]; marketplaces: any[]; minPrice: number; maxPrice: number; savedAt: number } | null = null;
 const filterResultsCache = new Map<string, { results: any[]; totalResults: number; savedAt: number }>();
 
@@ -55,12 +62,13 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       return;
     }
     setOptionsLoading(true);
+    const request = createFilterRequestGuard();
     try {
       const [cats, mps, minPriceQuery, maxPriceQuery] = await Promise.all([
-        supabase.from("categories").select("id,name").eq("is_active", true).order("name"),
-        supabase.from("marketplaces").select("id,name").order("name"),
-        supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: true }).limit(1),
-        supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: false }).limit(1),
+        supabase.from("categories").select("id,name").eq("is_active", true).order("name").abortSignal(request.signal),
+        supabase.from("marketplaces").select("id,name").order("name").abortSignal(request.signal),
+        supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: true }).limit(1).abortSignal(request.signal),
+        supabase.from("products").select("current_price").eq("status", "active").order("current_price", { ascending: false }).limit(1).abortSignal(request.signal),
       ]);
       if (cats.error) throw cats.error;
       if (mps.error) throw mps.error;
@@ -84,8 +92,11 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       });
     } catch (error) {
       console.error("Filter options load failed:", error);
-      setOptionsError("Não foi possível carregar as opções dos filtros.");
+      const timedOut = request.signal.aborted;
+      request.abort();
+      setOptionsError(timedOut ? "O carregamento das opções dos filtros demorou demais. Tente novamente." : "Não foi possível carregar as opções dos filtros.");
     } finally {
+      request.dispose();
       setOptionsLoading(false);
     }
   }, []);
@@ -101,6 +112,7 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       return;
     }
     setLoading(true);
+    const request = createFilterRequestGuard();
     try {
       let q = supabase.from("products").select("*, marketplaces(name)", { count: "exact" }).eq("status", "active");
       if (categoryId) q = q.eq("category_id", categoryId);
@@ -112,7 +124,7 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       if (filters.minRating > 0) q = q.gte("rating", filters.minRating);
       if (filters.freeShipping) q = q.eq("free_shipping" as never, true);
       if (filters.bestOffer) q = q.eq("is_best_offer", true);
-      const { data, error, count } = await q.order("created_at", { ascending: false }).range(0, 49);
+      const { data, error, count } = await q.abortSignal(request.signal).order("created_at", { ascending: false }).range(0, 49);
       if (error) throw error;
       const nextResults = (data ?? []) as any[];
       const nextTotalResults = count ?? 0;
@@ -126,10 +138,13 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
       setError(null);
     } catch (error) {
       console.error("Filtered products load failed:", error);
+      const timedOut = request.signal.aborted;
+      request.abort();
       setResults([]);
       setTotalResults(0);
-      setError("Não foi possível carregar os produtos. Verifique sua conexão e tente novamente.");
+      setError(timedOut ? "A consulta demorou demais para responder. Verifique sua conexão e tente novamente." : "Não foi possível carregar os produtos. Verifique sua conexão e tente novamente.");
     } finally {
+      request.dispose();
       setLoading(false);
     }
   }, [categoryId, filters, pageType]);
