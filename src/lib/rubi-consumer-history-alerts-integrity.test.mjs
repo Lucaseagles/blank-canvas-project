@@ -25,7 +25,7 @@ test("history propagates product and video lookup errors instead of silently dro
 
 test("history has a verified server-side fallback for connected analytics permission drift", () => {
   const history = read("../routes/history.tsx");
-  const engagement = read("../engagement.functions.ts");
+  const engagement = read("./engagement.functions.ts");
   assert.match(history, /analyticsError\.code !== "42501"/);
   assert.match(history, /getPersonalHistoryEvents\(\{ data: \{ expectedUserId \} \}\)/);
   assert.match(engagement, /getPersonalHistoryEvents = createServerFn\(\{ method: "GET" \}\)/);
