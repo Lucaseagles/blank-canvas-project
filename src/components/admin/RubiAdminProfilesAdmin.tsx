@@ -46,7 +46,7 @@ export function RubiAdminProfilesAdmin() {
         <div className="rounded-2xl bg-primary/10 p-3 text-primary"><ShieldCheck className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-black">Perfis administrativos</h2>
-          <p className="text-sm text-muted-foreground">Acesso limitado por função, separado do Master e sem promoção automática.</p>
+          <p className="text-sm text-muted-foreground">Papéis separados do Master. A concessão só será liberada após a matriz de capacidades e RLS de cada módulo ser homologada.</p>
         </div>
         <Badge variant="outline">Fundador controla</Badge>
       </header>
@@ -70,7 +70,7 @@ export function RubiAdminProfilesAdmin() {
         <div className="grid gap-3 rounded-2xl border border-primary/15 bg-primary/[0.035] p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label className="space-y-1 text-sm font-semibold">
             Perfil
-            <Select value={role} onValueChange={(value) => setRole(value as LimitedRole)}>
+            <Select value={role} disabled onValueChange={(value) => setRole(value as LimitedRole)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="commercial_admin">Administrador Comercial</SelectItem>
@@ -80,14 +80,14 @@ export function RubiAdminProfilesAdmin() {
           </label>
           <label className="space-y-1 text-sm font-semibold">
             ID de conta já cadastrada
-            <Input value={targetId} onChange={(event) => setTargetId(event.target.value.trim())} placeholder="UUID do usuário" className="font-mono text-xs" />
+            <Input value={targetId} disabled onChange={(event) => setTargetId(event.target.value.trim())} placeholder="Concessão temporariamente bloqueada" className="font-mono text-xs" />
           </label>
-          <Button type="button" disabled={mutation.isPending || !validId || !!query.data.assignments.some((item: Assignment) => item.userId === targetId && item.role === role)} onClick={() => manage(targetId, role, true)}>
+          <Button type="button" disabled>
             <UserPlus className="mr-2 h-4 w-4" /> Conceder acesso
           </Button>
         </div>
       )}
-      <p className="text-xs leading-5 text-muted-foreground">A migration apenas cria os tipos de papel. Nenhuma conta recebe acesso. As rotas e operações continuam protegidas pelo Owner até que a matriz de capacidades de cada módulo seja implementada e homologada.</p>
+      <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs leading-5 text-muted-foreground">Concessão desativada por segurança. A migration apenas cria os tipos de papel; nenhuma conta recebe acesso. A ativação exige matriz de capacidades, guards de servidor, RLS/grants e testes por módulo. Revogação de atribuições existentes continua disponível.</p>
     </section>
   );
 }
