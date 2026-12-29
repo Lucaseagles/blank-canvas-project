@@ -83,3 +83,11 @@ test("missing URL price parameters preserve the safe defaults and do not become 
   assert.match(hook, /maxPrice: num\("max_price", DEFAULT_MAX_PRICE\)/);
   assert.match(hook, /const DEFAULT_MAX_PRICE = 1_000_000_000/);
 });
+
+test("filter state reads URL parameters only after the server/client initial render matches", () => {
+  const hook = read("../filters/useFilters.ts");
+  assert.match(hook, /useState<FilterState>\(defaults\)/);
+  assert.match(hook, /const \[urlReady, setUrlReady\] = useState\(false\)/);
+  assert.match(hook, /setFiltersState\(readUrl\(\)\);\s*setUrlReady\(true\)/);
+  assert.match(hook, /if \(urlReady\) void applyFilters\(\)/);
+});
