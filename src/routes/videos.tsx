@@ -54,6 +54,7 @@ const videoAuthorLabel = (video: any): string => {
 
 let publicVideoMemoryCache: { videos: any[]; savedAt: number } | null = null;
 const PUBLIC_VIDEO_CACHE_TTL_MS = 30_000;
+const VIDEO_FEED_TIMEOUT_MS = 12_000;
 
 export const Route = createFileRoute("/videos")({
   head: () => ({
@@ -93,7 +94,18 @@ function VideoFeedPage() {
         setIsLoading(false);
       }
       try {
-        const data = await fetchVideos({ data: { status: "published", limit: 20, includeScheduled: false } });
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error("A conexão demorou para carregar os vídeos.")),
+            VIDEO_FEED_TIMEOUT_MS,
+          );
+        });
+        const data = await Promise.race([
+          fetchVideos({ data: { status: "published", limit: 20, includeScheduled: false } }),
+          timeout,
+        ]);
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
         if (!mounted) return;
         setVideos(data || []);
         publicVideoMemoryCache = { videos: data || [], savedAt: Date.now() };
@@ -107,7 +119,9 @@ function VideoFeedPage() {
         if (!mounted) return;
         // A failed public-feed refresh must not erase videos already loaded.
         if (!publicVideosLoaded) {
-          setLoadError("Não foi possível carregar os vídeos agora. Tente novamente em instantes.");
+          setLoadError(error instanceof Error && /demorou|timeout/i.test(error.message)
+            ? "A conexão demorou para responder. Tente novamente."
+            : "Não foi possível carregar os vídeos agora. Tente novamente em instantes.");
         } else {
           console.warn("Video refresh or personalization failed; previously loaded public videos remain visible.");
         }
@@ -265,7 +279,16 @@ function VideoFeedPage() {
     } catch { /* User cancelled native share. */ }
   };
 
-  if (isLoading) return <div className="h-[100dvh] w-full bg-black flex items-center justify-center"><div className="w-12 h-12 rounded-full border-4 border-primary/20 border-t-primary animate-spin" /></div>;
+  if (isLoading) return (
+    <main className="flex min-h-[100dvh] w-full flex-col items-center justify-center gap-5 bg-gradient-to-b from-slate-950 via-black to-slate-900 px-6 text-center text-white">
+      <div role="status" aria-label="Carregando vídeos" className="flex flex-col items-center gap-4">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary/20 border-t-primary" />
+        <h1 className="text-xl font-black tracking-tight">Preparando suas descobertas em vídeo</h1>
+        <p className="max-w-sm text-sm leading-6 text-white/60">Estamos buscando os vídeos publicados. Esta etapa não deve bloquear sua navegação.</p>
+      </div>
+      <Link to="/" className="min-h-touch rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white/80 hover:bg-white/10">Voltar ao início</Link>
+    </main>
+  );
 
   return <div className="h-[100dvh] w-full bg-black overflow-y-scroll snap-y snap-mandatory scrollbar-hide">
     <Link to="/hub-shop" aria-label="Abrir loja oficial RUBI Eagles" className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-50 flex min-h-touch items-center gap-2 rounded-full border border-white/20 bg-black/45 px-4 py-2 text-xs font-black text-white backdrop-blur-xl hover:bg-black/70"><ShoppingBag className="h-4 w-4" /> Loja RUBI</Link>
