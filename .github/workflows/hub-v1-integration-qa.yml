@@ -354,7 +354,7 @@ jobs:
         run: node --test src/lib/rubi-deals-trust-contract.test.mjs
 
       - name: RUBI administrative meta contract tests
-        run: node --test src/lib/admin-client-grants-hardening.test.mjs
+        run: node --test src/lib/admin-client-grants-hardening.test.mjs src/lib/rubi-admin-profiles.test.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: ESLint
