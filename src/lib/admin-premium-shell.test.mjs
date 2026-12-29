@@ -26,7 +26,7 @@ test("premium navigation has accessible states and responsive surfaces", () => {
   assert.match(styles, /@media \(max-width: 640px\)/);
   assert.match(styles, /prefers-reduced-motion/);
   const auditHistory = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
-  for (const field of ["term", "synonym", "item_key", "module_key", "badge_name"]) assert.ok(auditHistory.includes(`"${field}"`));
+  for (const field of ["term", "synonym", "item_key", "module_key", "badge_name", "role", "slug", "scheduled_for", "discount"]) assert.ok(auditHistory.includes(`"${field}"`));
 });
 
 test("RUBI premium shell uses blue/cyan accents and avoids continuous motion", () => {
