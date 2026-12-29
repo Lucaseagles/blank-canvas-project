@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminAuditLog } from "@/lib/admin-settings.functions";
 
 type Props = { entityTypes: string[]; title?: string; description?: string };
-const SAFE_FIELDS = ["name","title","label","term","synonym","item_key","href","module_key","module_name","badge_key","badge_name","badge_text","status","is_active","is_enabled","display_order","icon_key","show_in_quick_actions","featured_priority","start_at","end_at","starts_at","ends_at","expires_at","current_price","previous_price","category_id","visibility"];
+const SAFE_FIELDS = ["name","title","label","term","synonym","item_key","href","module_key","module_name","badge_key","badge_name","badge_text","role","slug","status","is_active","is_enabled","display_order","icon_key","show_in_quick_actions","featured_priority","start_at","end_at","starts_at","ends_at","scheduled_for","expires_at","current_price","previous_price","discount","marketplace_id","image_count","duration_seconds","free_shipping","target_device","position","category_id","visibility"];
 
 export function maskAdminAuditActor(entry: any): string {
   if (typeof entry?.actor_email === "string" && entry.actor_email.includes("@")) {
