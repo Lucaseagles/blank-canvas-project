@@ -215,9 +215,8 @@ for (const viewport of viewports) {
       await page.getByRole("button", { name: /Filtros/ }).click();
       const dialog = page.getByRole("dialog", { name: "Filtros avançados" });
       await expect(dialog).toBeVisible();
-      const categoryCheckbox = dialog.getByLabel("Categoria QA");
-      await dialog.getByText("Categoria QA", { exact: true }).click();
-      await expect(categoryCheckbox).toBeChecked();
+      await dialog.locator('label[for="qa-category"]').click();
+      await expect(dialog.getByRole("button", { name: "Remover Categoria: Categoria QA" })).toBeVisible();
       await dialog.getByRole("button", { name: /Aplicar/ }).click();
       await expect(dialog).toHaveCount(0);
       await expect.poll(() => productResultRequests.length).toBeGreaterThan(1);
