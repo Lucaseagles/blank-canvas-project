@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 20
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
-      RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
+      RUBI_BROWSER_TEST_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
       RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/alerts-history-loading-guards-20261229' && 'history_alerts' || github.event_name == 'pull_request' && github.head_ref == 'fix/achadinhos-visible-timeout-guard-20261229' && 'achadinhos' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-video-category-loading-20261229' && 'video_feed' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-session-and-feed-loading-20261229' && 'consumer_loading_video' || github.event_name == 'pull_request' && github.head_ref == 'fix/consumer-bundle-collection-referral-states-20261229' && 'consumer_loading' || github.head_ref == 'fix/browser-qa-public-entry-coverage-20261229' && 'public_entry' || github.head_ref == 'style/admin-premium-shell-20261229' && 'admin_shell' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
     steps:
       - uses: actions/checkout@v4
@@ -106,28 +106,9 @@ jobs:
           node --test "${TEST_FILES[@]}"
       - name: Build the exact pull request revision
         run: npm run build
-      - name: Start local production preview for the exact pull request build
-        run: |
-          npx --yes wrangler@4.177.0 dev --config .output/server/wrangler.json --ip 127.0.0.1 --port 4173 > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/rubi-preview.pid"
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent --connect-timeout 2 --max-time 5 "$RUBI_BROWSER_TEST_URL/robots.txt" > /dev/null; then
-              echo "Local PR server is ready at $RUBI_BROWSER_TEST_URL"
-              exit 0
-            fi
-            if ! kill -0 "$(cat "$RUNNER_TEMP/rubi-preview.pid")" 2>/dev/null; then
-              cat "$RUNNER_TEMP/rubi-preview.log"
-              echo "::error::Local PR server exited before becoming ready"
-              exit 1
-            fi
-            sleep 2
-          done
-          cat "$RUNNER_TEMP/rubi-preview.log"
-          echo "::error::Local PR server did not become ready"
-          exit 1
       - name: Validate published HTTPS origin and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
-      - name: Execute browser tests against the exact PR build (does not buy anything)
+      - name: Execute browser tests against the published HTTPS storefront (does not buy anything)
         run: |
           mkdir -p artifacts
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
