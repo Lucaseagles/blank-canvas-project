@@ -54,6 +54,7 @@ function ReferralLanding() {
     {query.isError && <div role="alert" className="space-y-3 rounded-2xl border p-6">
       <h2 className="font-bold">Não foi possível verificar esta indicação</h2>
       <p className="text-sm text-muted-foreground">{query.error instanceof Error ? query.error.message : "Ocorreu uma falha temporária."}</p>
+      <p className="text-xs text-muted-foreground">A consulta não foi concluída; esta falha não está sendo tratada como indicação inexistente.</p>
       <div className="flex flex-wrap gap-3"><Button onClick={() => void query.refetch()} variant="outline">Tentar novamente</Button><Button asChild variant="outline"><a href="/hub-shop">Ver catálogo</a></Button></div>
     </div>}
     {visitToken && !query.isLoading && !query.isError && !product && <div role="status" className="space-y-3 rounded-2xl border bg-card p-6">
