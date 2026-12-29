@@ -17,12 +17,12 @@ test("consumer catalog surfaces query errors without hiding retry", () => {
   const products = read("../routes/products.tsx");
   const category = read("../routes/category/$slug.tsx");
   const drawer = read("../filters/FilterDrawer.tsx");
-  assert.match(products, /filters\.error &&/);
+  assert.match(products, /filters\.error \?/);
   assert.match(products, /filters\.retry\(\)/);
-  assert.match(category, /filters\.error &&/);
+  assert.match(category, /filters\.error\?/);
   assert.match(category, /filters\.retry\(\)/);
-  assert.match(drawer, /api\.optionsError &&/);
-  assert.match(drawer, /api\.retryOptions\(\)/);
+  assert.match(drawer, /filters\.optionsError &&/);
+  assert.match(drawer, /filters\.retryOptions\(\)/);
 });
 
 test("consumer feed distinguishes empty results from load failure and offers retry", () => {
@@ -50,4 +50,15 @@ test("search suggestion failures are not silently rendered as an empty suggestio
   assert.match(search, /if \(catalogError\) throw catalogError/);
   assert.match(search, /Não foi possível carregar as sugestões de busca/);
   assert.match(search, /refetchSuggestions\(\)/);
+});
+
+ 
+test("catalog and category drawers reuse the parent filter state instead of firing duplicate queries", () => {
+  const drawer = read("../filters/FilterDrawer.tsx");
+  const products = read("../routes/products.tsx");
+  const category = read("../routes/category/$slug.tsx");
+  assert.doesNotMatch(drawer, /const api = useFilters\(/);
+  assert.match(drawer, /filters: ReturnType<typeof useFilters>/);
+  assert.match(products, /<FilterDrawer[^>]+filters=\{filters\}/);
+  assert.match(category, /<FilterDrawer[^>]+filters=\{filters\}/);
 });
