@@ -491,7 +491,7 @@ function AdminVideosContent() {
                   <Button size="icon" variant="ghost" className="h-9 w-9 bg-white/5 border border-white/5" onClick={() => { setEditingVideo(video); setIsDialogOpen(true); }}>
                     <Edit2 className="w-4 h-4" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-rose-500/10 text-rose-500 border border-rose-500/10" onClick={() => { if (confirm("Delete?")) deleteMutation.mutate(video.id); }}>
+                  <Button size="icon" variant="ghost" className="h-9 w-9 bg-destructive500/10 text-destructive500 border border-destructive500/10" onClick={() => { if (confirm("Delete?")) deleteMutation.mutate(video.id); }}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
