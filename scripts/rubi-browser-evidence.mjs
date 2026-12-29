@@ -39,7 +39,7 @@ export const RUBI_TEST_MATRIX=[
  {id:"guest_consumer",title:"feed público do consumidor mantém entrada da loja sem exigir login",project:null,area:"Eclipse consumidor",kind:"guest_public"},
  {id:"guest_master",title:"área Master não libera painel para sessão anônima",project:null,area:"Shadow Master",kind:"guest_guard"},
  {id:"guest_merchant",title:"atacado não mostra valores B2B sem login aprovado",project:null,area:"Business",kind:"guest_guard"},
- {id:"guest_partner",title:"portal de parceiros não mostra comissões sem autenticação",project:null,area:"Partners",kind:"guest_guard"}
+ {id:"guest_partner",title:"portal de parceiros não mostra comissões sem autenticação",project:null,area:"Partners",kind:"guest_guard"},
  {id:"video_loading_mobile",title:"Video feed loading termina em conteúdo, vazio ou erro recuperável",project:"mobile",area:"Pilar 04 · Vídeos · carregamento",kind:"browser_fixture"},
  {id:"video_loading_desktop",title:"Video feed loading termina em conteúdo, vazio ou erro recuperável",project:"desktop",area:"Pilar 04 · Vídeos · carregamento",kind:"browser_fixture"},
  {id:"video_dynamic_reveal_desktop",title:"Video feed loading also reveals sections mounted after route effects",project:null,area:"Pilar 04 · observer dinâmico",kind:"browser_fixture"},
