@@ -67,9 +67,27 @@ test("browser QA intercepts session telemetry and cannot write track_event to Su
 test("catalog and filter-option queries have bounded timeouts and abort outstanding requests", () => {
   const hook = read("../filters/useFilters.ts");
   assert.match(hook, /FILTER_QUERY_TIMEOUT_MS = 15_000/);
-  assert.match(hook, /setTimeout\(\(\) => controller\.abort\(\), FILTER_QUERY_TIMEOUT_MS\)/);
+  assert.match(hook, /setTimeout\(\(\) => \{\s*controller\.abort\(\);\s*rejectTimeout\(new Error\("Filter request timed out"\)\);\s*\}, FILTER_QUERY_TIMEOUT_MS\)/);
+  assert.match(hook, /timeoutPromise/);
+  assert.match(hook, /Promise\.race\(\[Promise\.all\(/);
+  assert.match(hook, /request\.timeoutPromise/);
   assert.match(hook, /\.abortSignal\(request\.signal\)/);
   assert.match(hook, /request\.dispose\(\)/);
   assert.match(hook, /A consulta demorou demais para responder/);
   assert.match(hook, /O carregamento das opções dos filtros demorou demais/);
+});
+
+test("missing URL price parameters preserve the safe defaults and do not become zero", () => {
+  const hook = read("../filters/useFilters.ts");
+  assert.match(hook, /const raw = p\.get\(key\); if \(raw === null \|\| raw\.trim\(\) === ""\) return fallback;/);
+  assert.match(hook, /maxPrice: num\("max_price", DEFAULT_MAX_PRICE\)/);
+  assert.match(hook, /const DEFAULT_MAX_PRICE = 1_000_000_000/);
+});
+
+test("filter state reads URL parameters only after the server/client initial render matches", () => {
+  const hook = read("../filters/useFilters.ts");
+  assert.match(hook, /useState<FilterState>\(defaults\)/);
+  assert.match(hook, /const \[urlReady, setUrlReady\] = useState\(false\)/);
+  assert.match(hook, /setFiltersState\(readUrl\(\)\);\s*setUrlReady\(true\)/);
+  assert.match(hook, /if \(urlReady\) void applyFilters\(\)/);
 });
