@@ -112,3 +112,13 @@ test("Categories directory, coupon wallet and bridge videos have bounded request
   assert.match(onboarding, /withConsumerRequestTimeout\(supabase\.auth\.getUser\(\)/);
   assert.match(onboarding, /withConsumerRequestTimeout\(supabase\.auth\.getSession\(\)/);
 });
+
+test("consumer authentication bounds session, login and profile lookup requests", () => {
+  const auth = read("../routes/auth.tsx");
+  assert.match(auth, /withConsumerRequestTimeout\(supabase\.auth\.getSession\(\)/);
+  assert.match(auth, /supabase\.auth\.signInWithPassword\(\{ email, password \}\)/);
+  assert.match(auth, /O acesso demorou para responder/);
+  assert.match(auth, /supabase\.auth\.signInWithOAuth/);
+  assert.match(auth, /A confirmação do seu perfil demorou para responder/);
+  assert.match(auth, /aria-busy=\{isLoading\}/);
+});
