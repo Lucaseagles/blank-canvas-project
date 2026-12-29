@@ -57,3 +57,14 @@ test("Pillars 01 to 03 are represented separately in the Preview evidence matrix
  assert.match(evidence,/manual_accessibility_reviewed:false/);
  assert.match(rubiBrowserEvidenceMarkdown(summarizeRubiBrowserEvidence({suites:[]}),""),/Acessibilidade manual completa/);
 });
+
+ 
+test("Achadinhos pull-request gate is focused while full browser coverage remains available outside PRs", () => {
+ const workflow=paths("../../.github/workflows/rubi-browser-qa.yml");
+ const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
+ assert.match(workflow,/RUBI_QA_SCOPE:.*achadinhos/);
+ assert.match(workflow,/--grep "Achadinhos SPA"/);
+ assert.match(workflow,/else[\s\S]*playwright test --config=rubi-playwright\.config\.mjs/);
+ assert.match(evidence,/RUBI_QA_SCOPE==="achadinhos"/);
+ assert.match(evidence,/completeMatrix\.filter\(item=>item\.id\.startsWith\("products_"\)\)/);
+});
