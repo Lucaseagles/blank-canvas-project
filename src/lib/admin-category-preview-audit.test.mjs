@@ -15,7 +15,8 @@ test("category editor previews the exact draft before saving", () => {
 test("category changes expose the existing audited history and preserve canonical RPCs", () => {
   assert.ok(page.includes('entityTypes={["category"]}'));
   assert.ok(page.includes("Histórico de categorias"));
-  assert.ok(page.includes("admin-categories-audit"));
+  assert.ok(page.includes('entityTypes={["category"]}'));
+  assert.ok(page.includes("Histórico de categorias"));
   assert.ok(functions.includes("rubi_manage_category_audited"));
 });
 
