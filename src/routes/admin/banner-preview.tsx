@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getAdminSettings, createBanner, deleteBanner, updateAdminSetting } from "@/lib/admin-settings.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 
 export const Route = createFileRoute("/admin/banner-preview")({ component: BannerPreviewPage });
 
