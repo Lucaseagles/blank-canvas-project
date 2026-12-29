@@ -241,6 +241,7 @@ function HistoryPage() {
   const queryClient = useQueryClient();
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [sessionError, setSessionError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -248,6 +249,7 @@ function HistoryPage() {
     const applySession = (nextUserId: string | null) => {
       if (!active) return;
       void queryClient.removeQueries({ queryKey: ['analytics-history'] });
+      setSessionError(false);
       setUserId(nextUserId);
       setAuthReady(true);
     };
@@ -259,10 +261,16 @@ function HistoryPage() {
     void withHistoryTimeout(supabase.auth.getSession()).then(({ data, error }) => {
       if (active && !authEventSeen) {
         if (!error) applySession(data.session?.user?.id ?? null);
-        else applySession(null);
+        else {
+          setSessionError(true);
+          setAuthReady(true);
+        }
       }
     }).catch(() => {
-      if (active && !authEventSeen) applySession(null);
+      if (active && !authEventSeen) {
+        setSessionError(true);
+        setAuthReady(true);
+      }
     });
 
     return () => {
@@ -276,7 +284,6 @@ function HistoryPage() {
     queryFn: () => withHistoryTimeout(getHistory(userId!)),
     enabled: authReady && !!userId,
     staleTime: 30_000,
-    retry: false,
     retry: false,
   });
 
@@ -300,6 +307,19 @@ function HistoryPage() {
       await queryClient.invalidateQueries({ queryKey: ['analytics-history', userId] });
     }
   };
+
+  if (authReady && sessionError) {
+    return (
+      <main role="alert" className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <Card className="border border-destructive/20 bg-gradient-to-br from-card to-destructive/5 p-8 shadow-xl sm:p-12">
+          <Clock3 className="mx-auto mb-5 h-12 w-12 text-destructive/70" />
+          <h1 className="text-2xl font-black tracking-tight">Não foi possível verificar sua sessão</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Não vamos mostrar um histórico vazio enquanto a conexão da sua conta não for confirmada. Atualize a página e tente novamente.</p>
+          <Button className="mt-6 rounded-xl" onClick={() => window.location.reload()}>Tentar novamente</Button>
+        </Card>
+      </main>
+    );
+  }
 
   if (!authReady || history.isLoading) {
     return (
