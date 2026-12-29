@@ -88,3 +88,10 @@ test("Category detail bounds category, subcategory and breadcrumb requests", () 
   assert.match(category, /A navegação da categoria demorou para responder/);
   assert.match(category, /aria-label="Carregando categoria"/);
 });
+
+test("Deals page bounds the public offers query", () => {
+  const deals = read("../routes/deals.lazy.tsx");
+  assert.match(deals, /withConsumerRequestTimeout\(\(async \(\) =>/);
+  assert.match(deals, /As ofertas do catálogo demoraram para responder/);
+  assert.match(deals, /aria-label="Carregando ofertas do catálogo"/);
+});
