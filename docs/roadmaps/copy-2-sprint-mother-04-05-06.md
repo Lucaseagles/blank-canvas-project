@@ -748,3 +748,18 @@ O artefato `rubi-local-e2e-sanitized-evidence` (ID `18085691157`) foi baixado e 
 Consulta somente leitura ao catálogo `information_schema.columns` do Supabase conectado confirmou que `products` não possui `seller_id`/identidade de vendedor; `hub_products` referencia `supplier_id`, e `hub_suppliers` contém nome/modo de fulfillment, mas não há tabela de conversa/mensagens comprador–vendedor no catálogo consultado. A tabela existente `support_conversations` pertence ao suporte genérico e armazena mensagens JSONB por `user_id`; ela não identifica produto, vendedor, tipo de perfil, pedido ou transferência entre vendedores/parceiros. A rota de produto Marketplace informa o consumidor para conferir vendedor/entrega no destino externo, mas não oferece conversa interna com o vendedor.
 
 **Decisão:** a conversa comprador–vendedor não pode ser considerada entregue pelo balão de suporte existente. É uma lacuna funcional real que exige contrato próprio (identidade do vendedor/supplier, conversa vinculada ao produto e ao comprador, mensagens, políticas RLS, trilha de auditoria, moderação/transferência e UI “Falar com vendedor”), sem reutilizar indevidamente `support_conversations` nem inventar vendedor de marketplace externo. A implementação precisa ser planejada como trabalho adicional antes de declarar 100% se esse requisito permanecer no aceite da Copy 2. Consulta foi somente leitura; nenhuma escrita no Supabase conectado.
+
+
+#### Reauditoria pós-integração #557 — rastreabilidade das PRs filhas — 28/12/2026
+
+A consulta atual ao GitHub confirmou que #557, #559, #562 e #565 estão merged. As PRs #545–#556 permanecem abertas e em Draft. A listagem de reviews formais retornou zero submissões em cada uma das PRs #545–#556; não há aprovação formal registrada nesta consulta.
+
+Foi feita comparação dos patches de #546–#556 com os patches da PR de integração #557:
+- **Correspondência integral dos patches de todos os arquivos:** #547 (5/5), #548 (3/3) e #556 (6/6).
+- **Arquivos presentes na consolidação, mas com patch diferente em um ou mais arquivos:** #546 (3/3 arquivos compartilhados; 0 patches idênticos), #549 (3/3; 1 idêntico), #550 (6/6; 4 idênticos), #551 (8/8; 6 idênticos), #552 (3/3; 2 idênticos), #553 (3/3; 2 idênticos), #554 (8/8; 6 idênticos) e #555 (9/9; 6 idênticos).
+
+Interpretação: a comparação prova correspondência exata dos patches indicados e presença de todos os caminhos de arquivo na consolidação; para os arquivos com patches diferentes, a igualdade não foi demonstrada e é necessária inspeção de conteúdo/semântica antes de classificar a filha como integralmente incorporada. Não fazer merge ou fechar PR com base apenas em sobreposição de caminhos.
+
+**Estratégia de validação vigente, substituindo instruções históricas incompatíveis:** por decisão do usuário, não iniciar Supabase Local, Supabase Branching ou banco remoto de teste. Não aplicar migrations nem executar DDL/DML no Supabase conectado/produção. Usar análise estática, testes sem banco e contratos automatizados que não dependam de banco; auditorias do schema conectado somente read-only. Qualquer requisito que dependa de execução real de PostgreSQL/RLS deve permanecer explicitamente não comprovado até haver método/ambiente autorizado pelo usuário. Resultados históricos de Supabase Local permanecem apenas como registros históricos e não devem ser repetidos ou apresentados como validação atual.
+
+**Próxima ação:** concluir a inspeção semântica dos arquivos divergentes dos oito PRs listados, classificar cada filha como incorporada, parcialmente incorporada ou ainda necessária; depois atualizar o pacote de revisão. Nenhuma PR filha deve ser promovida para revisão formal ou merge sem essa classificação e sem aprovação humana registrada.
