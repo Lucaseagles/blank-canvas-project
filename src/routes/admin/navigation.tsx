@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { getAdminAuditLog } from "@/lib/admin-settings.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { getAdminConsumerNavigation, updateAdminConsumerNavigation } from "@/lib/admin-consumer-navigation.functions";
 
 export const Route = createFileRoute("/admin/navigation")({ component: AdminNavigationPage });
@@ -23,9 +23,7 @@ function AdminNavigationPage() {
   const cache = useQueryClient();
   const load = useServerFn(getAdminConsumerNavigation);
   const save = useServerFn(updateAdminConsumerNavigation);
-  const audit = useServerFn(getAdminAuditLog);
   const query = useQuery({ queryKey: ["admin-consumer-navigation"], queryFn: () => load(), retry: false });
-  const auditQuery = useQuery({ queryKey: ["admin-consumer-navigation-audit"], queryFn: () => audit({ data: { page: 0, pageSize: 10, entityType: "consumer_navigation" } }), retry: false });
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const rows = (query.data ?? []) as NavigationRow[];
   const ordered = useMemo(() => [...rows].sort((a,b) => (drafts[a.item_key]?.display_order ?? a.display_order) - (drafts[b.item_key]?.display_order ?? b.display_order)), [rows,drafts]);
@@ -34,7 +32,7 @@ function AdminNavigationPage() {
       const draft = drafts[row.item_key] ?? row;
       return save({ data: { itemKey: row.item_key, label: draft.label, iconKey: draft.icon_key as any, isEnabled: draft.is_enabled, displayOrder: draft.display_order, showInQuickActions: draft.show_in_quick_actions, expectedUpdatedAt: row.updated_at } });
     },
-    onSuccess: () => { toast.success("Navegação atualizada e auditada."); setDrafts({}); void cache.invalidateQueries({ queryKey: ["admin-consumer-navigation"] }); void cache.invalidateQueries({ queryKey: ["public-consumer-navigation"] }); void cache.invalidateQueries({ queryKey: ["admin-consumer-navigation-audit"] }); },
+    onSuccess: () => { toast.success("Navegação atualizada e auditada."); setDrafts({}); void cache.invalidateQueries({ queryKey: ["admin-consumer-navigation"] }); void cache.invalidateQueries({ queryKey: ["public-consumer-navigation"] }); void cache.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] }); },
     onError: (error: Error) => toast.error(error.message),
   });
   const updateDraft = (row: NavigationRow, patch: Partial<Draft>) => setDrafts((current) => ({ ...current, [row.item_key]: { label: row.label, icon_key: row.icon_key, is_enabled: row.is_enabled, display_order: row.display_order, show_in_quick_actions: row.show_in_quick_actions, ...current[row.item_key], ...patch } }));
@@ -56,7 +54,7 @@ function AdminNavigationPage() {
           <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
           <div className="relative flex flex-wrap items-end justify-between gap-5">
             <div><div className="flex flex-wrap gap-2"><Badge className="gap-2"><LayoutList className="h-3 w-3" /> Navegação do consumidor</Badge><Badge variant="outline">Owner Only</Badge><Badge variant="outline">Auditoria ativa</Badge></div><h1 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">Menus e atalhos</h1><p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">Organize o menu da conta e os atalhos rápidos do cabeçalho. Os destinos permanecem em uma lista segura de rotas internas; só rótulo, ícone, ordem e visibilidade são editáveis.</p></div>
-            <Button variant="outline" className="gap-2 rounded-xl" onClick={() => { void query.refetch(); void auditQuery.refetch(); }} disabled={query.isFetching || auditQuery.isFetching}><RefreshCw className="h-4 w-4" />Atualizar</Button>
+            <Button variant="outline" className="gap-2 rounded-xl" onClick={() => { void query.refetch(); }} disabled={query.isFetching}><RefreshCw className="h-4 w-4" />Atualizar</Button>
           </div>
         </header>
 
@@ -95,9 +93,7 @@ function AdminNavigationPage() {
               </CardContent>
             </Card>
             <Card className="rounded-3xl border-glass-border bg-card/90">
-              <CardHeader><CardTitle className="text-lg">Histórico de alterações</CardTitle></CardHeader>
-              <CardContent className="space-y-2">{auditQuery.isLoading?<p className="text-sm text-muted-foreground">Carregando histórico...</p>:auditQuery.isError?<p className="text-sm text-destructive">Não foi possível carregar o histórico.</p>:(auditQuery.data?.rows??[]).length===0?<p className="text-sm text-muted-foreground">Ainda não há alterações registradas.</p>:(auditQuery.data?.rows??[]).map((entry:any)=><div key={entry.id} className="rounded-xl border p-3"><p className="text-sm font-semibold">{entry.action_type}</p><p className="text-xs text-muted-foreground">{new Date(entry.created_at).toLocaleString("pt-BR")}</p></div>)}</CardContent>
-            </Card>
+              <CardHeader><RubiAdminAuditHistory entityTypes={["consumer_navigation"]} title="Histórico da navegação" description="Alterações de rótulos, ícones, visibilidade, ordem e atalhos auditadas." />
           </div>
         </div>
       </div>
