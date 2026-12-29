@@ -51,7 +51,7 @@ function BannerPreviewPage() {
   const selected = filtered.find((b) => String(b["id"]) === selectedId) ?? filtered[0] ?? null;
   const selectedIndex = selected ? filtered.findIndex((b) => String(b["id"]) === String(selected["id"])) : -1;
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin-banner-preview"] });
+  const refresh = () => { queryClient.invalidateQueries({ queryKey: ["admin-banner-preview"] }); queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] }); };
   const openCreate = () => { setEditing(null); setEditorOpen(true); };
   const openEdit = (banner: Banner) => { setEditing(banner); setSelectedId(String(banner["id"])); setEditorOpen(true); };
   const duplicate = (banner: Banner) => { setEditing({ ...banner, id: undefined, title: `${String(banner["title"] ?? "Banner")} — cópia`, is_active: false }); setEditorOpen(true); };
