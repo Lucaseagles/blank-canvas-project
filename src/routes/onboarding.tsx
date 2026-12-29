@@ -55,7 +55,7 @@ function CommercialOnboarding() {
     }).catch(() => { /* Name prefill is optional; keep onboarding usable. */ });
     return () => { active = false; };
   }, [displayName]);
-  useEffect(()=>{let active=true;void withConsumerRequestTimeout(supabase.from("categories").select("id,name").eq("is_active",true).order("name"),"As categorias demoraram para responder.").then(({data})=>{
+  useEffect(()=>{let active=true;void withConsumerRequestTimeout((async () => await supabase.from("categories").select("id,name").eq("is_active",true).order("name"))(),"As categorias demoraram para responder.").then(({data})=>{
    if(active)setCategories((data??[]).filter(c=>typeof c.name==="string") as Array<{id:string;name:string}>);
   }).catch(()=>{if(active)setCategories([]);});return()=>{active=false;};},[]);
   useEffect(() => {
