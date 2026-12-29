@@ -59,15 +59,20 @@ test("Pillars 01 to 03 are represented separately in the Preview evidence matrix
 });
 
  
-test("Pull-request QA preserves History and Consumer Loading suites without mixing scopes", () => {
+test("Pull-request QA preserves History, Video Feed and Consumer Loading suites without mixing scopes", () => {
  const workflow=paths("../../.github/workflows/rubi-browser-qa.yml");
  const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
  const config=paths("../../rubi-playwright.config.mjs");
  assert.match(workflow,/RUBI_QA_SCOPE:.*history_alerts/);
  assert.match(workflow,/RUBI_QA_SCOPE:.*consumer_loading/);
+ assert.match(workflow,/RUBI_QA_SCOPE:.*video_feed/);
+ assert.ok(workflow.includes('scripts/rubi-video-feed.e2e.spec.mjs --grep "Video feed loading"'));
  assert.ok(workflow.includes('scripts/rubi-consumer-loading.e2e.spec.mjs --grep "Consumer loading guards"'));
  assert.match(evidence,/history_alerts:/);
  assert.match(evidence,/consumer_loading:/);
+ assert.match(evidence,/video_feed:/);
+ assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("video_loading_")).length >= 2);
+ assert.ok(RUBI_TEST_MATRIX.some(item=>item.id==="video_dynamic_reveal_desktop"));
  assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("history_alerts_")).length >= 8);
  assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("consumer_loading_")).length >= 2);
  assert.match(config,/history-alerts/);
