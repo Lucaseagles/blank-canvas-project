@@ -56,6 +56,7 @@ export function rubiBrowserEvidenceMarkdown(matrix,origin){
  "- Parceiro aprovado: limites de grants e links próprios por sessão real",
  "- Shadow Master: sessão real exclusiva com papel owner",
  "- Checkout Kairos: destino oficial e teste autorizado de compra/repasse",
+  "- Acessibilidade manual completa: NÃO homologada; contraste, leitor de tela, zoom/reflow e revisão assistiva ainda exigem validação humana.",
  "- Domínio próprio e experiência visual: somente ficam homologados após execução do workflow no domínio real e revisão das evidências",
  "","**Critério:** resultado de teste somente após browser real. Um workflow criado ou build verde não constitui homologação do site."];
  return [...header,...body,...footer].join("\n")+"\n";
