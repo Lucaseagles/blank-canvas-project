@@ -85,6 +85,13 @@ for (const viewport of viewports) {
       await expect(page.locator("body")).toBeVisible();
     });
 
+
+    test("Achadinhos encerra carregamento em produtos, vazio ou erro recuperável", async ({ page }) => {
+      await page.goto("/deals", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("status", { name: "Carregando ofertas do catálogo" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
     test("Ofertas encerra carregamento em conteúdo, vazio ou erro recuperável", async ({ page }) => {
       await page.goto("/offers", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("status", { name: "Carregando ofertas" })).toHaveCount(0, { timeout: 15_000 });
