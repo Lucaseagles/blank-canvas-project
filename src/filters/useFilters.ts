@@ -36,11 +36,14 @@ function readUrl(): FilterState {
 }
 
 export function useFilters(pageType: "search" | "products" | "category" | "deals", categoryId?: string) {
-  const [filters, setFiltersState] = useState<FilterState>(() => readUrl());
+  // Start from the same defaults on the server and client; apply URL filters
+  // only after hydration so query parameters cannot mismatch the first render.
+  const [filters, setFiltersState] = useState<FilterState>(defaults);
+  const [urlReady, setUrlReady] = useState(false);
   const [availableFilters, setAvailableFilters] = useState({ categories: [] as FilterOption[], marketplaces: [] as FilterOption[], minPrice: 0, maxPrice: DEFAULT_MAX_PRICE });
   const [results, setResults] = useState<any[]>([]);
   const [totalResults, setTotalResults] = useState(0);
-  const [loading, setLoading] = useState(pageType === "products");
+  const [loading, setLoading] = useState(pageType !== "search");
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [optionsError, setOptionsError] = useState<string | null>(null);
@@ -164,8 +167,12 @@ export function useFilters(pageType: "search" | "products" | "category" | "deals
     }
   }, [categoryId, filters, pageType]);
 
+  useEffect(() => {
+    setFiltersState(readUrl());
+    setUrlReady(true);
+  }, []);
   useEffect(() => { void loadOptions(); }, [loadOptions]);
-  useEffect(() => { void applyFilters(); }, [applyFilters]);
+  useEffect(() => { if (urlReady) void applyFilters(); }, [applyFilters, urlReady]);
   useEffect(() => { const onPopState = () => setFiltersState(readUrl()); window.addEventListener("popstate", onPopState); return () => window.removeEventListener("popstate", onPopState); }, []);
 
   const setFilters = useCallback((patch: Partial<FilterState> | FilterState) => {
