@@ -34,7 +34,7 @@ test("admin manager edits labels, icons, visibility, order and shortcut placemen
   assert.match(reorderMigration, /rubi_reorder_consumer_navigation_audited/i);
   assert.match(reorderMigration, /for update of nav/i);
   assert.match(reorderMigration, /RUBI_CONSUMER_NAVIGATION_REORDERED/i);
-  assert.match(reorderMigration, /revoke all on function[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(reorderMigration, /revoke all on function[\s\S]*from public, anon, authenticated/i);
   assert.match(sidebar, /\\/admin\\/navigation/);
 });
 
