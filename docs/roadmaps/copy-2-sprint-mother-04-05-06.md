@@ -763,3 +763,25 @@ Interpretação: a comparação prova correspondência exata dos patches indicad
 **Estratégia de validação vigente, substituindo instruções históricas incompatíveis:** por decisão do usuário, não iniciar Supabase Local, Supabase Branching ou banco remoto de teste. Não aplicar migrations nem executar DDL/DML no Supabase conectado/produção. Usar análise estática, testes sem banco e contratos automatizados que não dependam de banco; auditorias do schema conectado somente read-only. Qualquer requisito que dependa de execução real de PostgreSQL/RLS deve permanecer explicitamente não comprovado até haver método/ambiente autorizado pelo usuário. Resultados históricos de Supabase Local permanecem apenas como registros históricos e não devem ser repetidos ou apresentados como validação atual.
 
 **Próxima ação:** concluir a inspeção semântica dos arquivos divergentes dos oito PRs listados, classificar cada filha como incorporada, parcialmente incorporada ou ainda necessária; depois atualizar o pacote de revisão. Nenhuma PR filha deve ser promovida para revisão formal ou merge sem essa classificação e sem aprovação humana registrada.
+
+
+#### Resultado da inspeção semântica dos oito casos com patches divergentes — 28/12/2026
+
+A inspeção foi feita comparando patches das PRs filhas com a composição #557 e verificando a presença dos contratos/trechos relevantes na árvore atual de `main`. Resultado:
+
+| PR filha | Conclusão de conteúdo na main | Evidência/limite |
+|---|---|---|
+| #546 — alertas de preço | **Incorporada em conteúdo** | O teste de ciclo de alertas e o campo `duration_seconds` estão presentes na árvore atual. O workflow legado que executava Four Profiles com Supabase Local foi arquivado pela consolidação; não repetir esse E2E sob a política vigente. |
+| #549 — cross-login | **Incorporada em conteúdo** | Contratos e cenário de `partner_ref`/first-touch estão presentes na árvore atual. A jornada completa de navegador não deve ser declarada revalidada sem um método sem banco autorizado. |
+| #550 — vídeos salvos | **Incorporada em conteúdo** | Patches de SavedVideosSection e contratos de sessão/playback coincidem; VideoPlayer e rota de vídeos foram compostos com alterações das PRs #555 e #552. |
+| #551 — expiração de Stories | **Incorporada em conteúdo** | Migration e funções de expiração coincidem; E2E/contrato Story foi composto com viewer e navegação da #555. Execução de banco local histórica não será repetida. |
+| #552 — autoria de criadores | **Incorporada em conteúdo** | Contratos e funções de autoria coincidem; rota de vídeos foi composta com isolamento/refresh da #550. |
+| #553 — histórico | **Incorporada em conteúdo** | ContinueBrowsing e rota History mantêm os contratos; teste de eventos foi composto com favoritos da #554 e Story da #555. |
+| #554 — favoritos | **Incorporada em conteúdo** | Componentes, hooks e rota de favoritos coincidem; produto e teste de eventos foram compostos com #546 e #553. |
+| #555 — viewer de Stories | **Incorporada em conteúdo** | Componentes de Stories e player acessível coincidem; E2E/contratos foram compostos com expiração da #551 e histórico da #553. |
+
+**Síntese de rastreabilidade:** as onze PRs filhas #546–#556 têm seus caminhos de arquivos representados na consolidação #557. Os patches de #547, #548 e #556 são integralmente idênticos; os outros oito foram compostos em arquivos compartilhados e os contratos funcionais descritos acima foram localizados na árvore atual da main. Assim, a auditoria de conteúdo não identificou, nesta rodada, uma PR filha com arquivo exclusivo ausente da consolidação.
+
+**Distinção obrigatória:** “incorporada em conteúdo” não significa “revisada individualmente pela Michele”, nem significa que os testes dependentes de Supabase foram reexecutados. A estratégia vigente proíbe Supabase Local/Branching e qualquer escrita no banco conectado. Os resultados históricos de E2E local não são evidência nova e não serão repetidos. Permanecem sem comprovação atual as partes que exigem execução real de PostgreSQL/RLS e jornadas autenticadas que dependam de banco.
+
+**Decisão operacional:** nenhuma das PRs filhas #546–#556 precisa de merge adicional nesta rodada com base no conteúdo já incorporado pela #557. Mantê-las abertas até a decisão humana sobre encerramento/revisão; não fazer merges redundantes. #545 continua sendo a PR de documentação/orquestração e deve receber revisão formal própria. A auditoria de conteúdo desta meta está concluída; a validação sem banco e o pacote de revisão formal são metas separadas.
