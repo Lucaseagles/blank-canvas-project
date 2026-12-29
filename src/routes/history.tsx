@@ -356,12 +356,14 @@ function HistoryPage() {
 
   if (history.error) {
     return (
-      <div className="container mx-auto max-w-3xl px-4 py-20 text-center">
-        <p className="text-muted-foreground">Não foi possível carregar seu histórico.</p>
-        <Button className="mt-6" onClick={() => void history.refetch()}>
-          Tentar novamente
-        </Button>
-      </div>
+      <main role="alert" className="container mx-auto max-w-2xl px-4 py-24 text-center">
+        <Card className="border border-destructive/20 bg-gradient-to-br from-card to-destructive/5 p-8 shadow-xl shadow-destructive/5 sm:p-12">
+          <Clock3 className="mx-auto mb-5 h-12 w-12 text-destructive/70" />
+          <h1 className="text-2xl font-black tracking-tight">Não foi possível carregar seu histórico</h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">A consulta não foi concluída. Seus registros continuam preservados; tente novamente quando a conexão estiver estável.</p>
+          <Button className="mt-6 rounded-xl" onClick={() => void history.refetch()}>Tentar novamente</Button>
+        </Card>
+      </main>
     );
   }
 
