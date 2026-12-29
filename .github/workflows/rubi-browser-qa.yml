@@ -40,6 +40,7 @@ jobs:
     timeout-minutes: 20
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
+      RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,9 +66,25 @@ jobs:
           ln -s "$RUNNER_TEMP/playwright-tools/node_modules/@playwright/test" node_modules/@playwright/test
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
-      - name: Validate source and public DNS
+      - name: Build the exact pull request revision
+        run: npm run build
+      - name: Start local preview of the pull request build
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/rubi-preview.pid"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "$RUBI_BROWSER_TEST_URL/" > /dev/null; then
+              echo "Local PR preview is ready at $RUBI_BROWSER_TEST_URL"
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/rubi-preview.log"
+          echo "::error::Local PR preview did not become ready"
+          exit 1
+      - name: Validate published HTTPS origin and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
-      - name: Execute browser tests (does not buy anything)
+      - name: Execute browser tests against the exact PR build (does not buy anything)
         run: |
           mkdir -p artifacts
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
