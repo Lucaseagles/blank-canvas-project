@@ -21,6 +21,7 @@ import { RubiStoreActivityProof } from "@/components/store/RubiStoreActivityProo
 import { RubiEditorialDeadline } from "@/components/store/RubiEditorialDeadline";
 import { currentRubiOrganicAttribution } from "@/lib/rubi-organic-campaigns";
 import { getRubiEditorialSection } from "@/lib/rubi-editorial-context";
+import { withConsumerRequestTimeout } from "@/lib/consumer-request-guard";
 
 export const Route = createFileRoute("/hub-product/$productId")({
   component: HubProductDetail,
@@ -44,12 +45,13 @@ function HubProductDetail() {
   const fetchProductVideos = useServerFn(getHubProductVideos);
   const videosQuery = useQuery({
     queryKey: ["rubi-store-product-videos", productId],
-    queryFn: () => fetchProductVideos({ data: { productId, limit: 6 } }),
+    queryFn: () => withConsumerRequestTimeout(fetchProductVideos({ data: { productId, limit: 6 } }), "Os vídeos deste produto demoraram para responder."),
     enabled: !!productId,
+    retry: false,
   });
   const query = useQuery({
     queryKey: ["rubi-store-product", productId],
-    queryFn: () => getProduct({ data: { productId } }),
+    queryFn: () => withConsumerRequestTimeout(getProduct({ data: { productId } }), "Este produto da RUBI Store demorou para responder. Tente novamente."),
     retry: false,
   });
   const product = query.data;
@@ -148,7 +150,7 @@ function HubProductDetail() {
         <Button asChild variant="outline">
           <Link to="/hub-shop"><ArrowLeft className="mr-2 h-4 w-4" />Voltar à RUBI Store</Link>
         </Button>
-        {query.isLoading && <p role="status">Carregando o produto...</p>}
+        {query.isLoading && <p role="status" aria-label="Carregando produto RUBI Store">Carregando o produto...</p>}
         {query.isError && (
           <div role="alert" className="space-y-3 rounded-3xl border bg-card p-8">
             <h1 className="text-2xl font-bold">Produto indisponível</h1>
