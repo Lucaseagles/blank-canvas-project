@@ -92,8 +92,7 @@ function AdminNavigationPage() {
                 <div><div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground"><Monitor className="h-4 w-4"/>Atalhos rápidos</div><div className="flex flex-wrap gap-2">{preview.filter((row)=>row.show_in_quick_actions).map((row)=><Badge key={row.item_key} variant="outline">{row.label}</Badge>)}</div></div>
               </CardContent>
             </Card>
-            <Card className="rounded-3xl border-glass-border bg-card/90">
-              <CardHeader><RubiAdminAuditHistory entityTypes={["consumer_navigation"]} title="Histórico da navegação" description="Alterações de rótulos, ícones, visibilidade, ordem e atalhos auditadas." />
+<RubiAdminAuditHistory entityTypes={["consumer_navigation"]} title="Histórico da navegação" description="Alterações de rótulos, ícones, visibilidade, ordem e atalhos auditadas." />
           </div>
         </div>
       </div>
