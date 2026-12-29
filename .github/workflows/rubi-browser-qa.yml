@@ -53,7 +53,7 @@ jobs:
     env:
       RUBI_STOREFRONT_URL: ${{ vars.RUBI_STOREFRONT_URL || 'https://blank-canvas-creator-8535.lovable.app' }}
       RUBI_BROWSER_TEST_URL: http://127.0.0.1:4173
-      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
+      RUBI_QA_SCOPE: ${{ github.event_name == 'pull_request' && github.head_ref == 'fix/alerts-history-loading-guards-20261229' && 'history_alerts' || github.event_name == 'pull_request' && 'achadinhos' || 'full' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
