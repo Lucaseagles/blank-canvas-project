@@ -192,6 +192,8 @@ jobs:
         run: npm run test:rubi-consumer-personalization
       - name: RUBI consumer conversion and optional signup journey
         run: npm run test:rubi-consumer-conversion
+      - name: RUBI Navbar identity and canonical Comprar route regression
+        run: npm run test:rubi-navbar-identity
       - name: Hub Eagles premium hybrid motion and accessibility contracts
         run: npm run test:rubi-premium-hybrid
       - name: RUBI partner shared academy and verified growth missions
