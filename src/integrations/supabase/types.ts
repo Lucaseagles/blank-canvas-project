@@ -2437,6 +2437,33 @@ export type Database = {
         }
         Relationships: []
       }
+      search_synonyms: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          synonym: string
+          term: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          synonym: string
+          term: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          synonym?: string
+          term?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       social_channel_strategies: {
         Row: {
           audience_segment: string | null
