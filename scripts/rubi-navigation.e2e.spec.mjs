@@ -217,10 +217,14 @@ for (const viewport of viewports) {
       await expect(dialog).toBeVisible();
       await dialog.locator('label[for="filter-qa-category"]').click();
       await expect(dialog.getByRole("button", { name: "Remover Categoria: Categoria QA" })).toBeVisible();
+      const freeShippingSwitch = dialog.getByRole("switch", { name: "Frete grátis" });
+      await freeShippingSwitch.click();
+      await expect(freeShippingSwitch).toHaveAttribute("aria-checked", "true");
       await dialog.getByRole("button", { name: /Aplicar/ }).click();
       await expect(dialog).toHaveCount(0);
       await expect.poll(() => productResultRequests.length).toBeGreaterThan(1);
       expect(productResultRequests.at(-1).searchParams.get("category_id")).toBe("in.(qa-category)");
+      expect(productResultRequests.at(-1).searchParams.get("free_shipping")).toBe("eq.true");
       expect(categoryOptionsRequests).toBe(1);
       await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
     });
