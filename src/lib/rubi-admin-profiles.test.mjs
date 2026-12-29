@@ -8,6 +8,8 @@ const migration = readFileSync(
 );
 const guards = readFileSync(new URL("./auth-guards.server.ts", import.meta.url), "utf8");
 const types = readFileSync(new URL("../integrations/supabase/types.ts", import.meta.url), "utf8");
+const server = readFileSync(new URL("./rubi-admin-profiles.functions.ts", import.meta.url), "utf8");
+const component = readFileSync(new URL("../components/admin/RubiAdminProfilesAdmin.tsx", import.meta.url), "utf8");
 
 test("adds separate limited roles without assigning users", () => {
   assert.match(migration, /add value if not exists 'commercial_admin'/i);
@@ -36,4 +38,11 @@ test("existing owner-only guard remains the default until each capability is del
   assert.match(guards, /_role:\s*"owner"/);
   assert.match(types, /"commercial_admin"/);
   assert.match(types, /"support_admin"/);
+});
+
+test("limited roles cannot be granted before capability and RLS enforcement", () => {
+  assert.match(server, /if \(data\.grant\)[\s\S]*Concessão bloqueada/i);
+  assert.match(component, /<Button type="button" disabled>/);
+  assert.match(component, /Concessão desativada por segurança/i);
+  assert.match(component, /Revogação de atribuições existentes continua disponível/i);
 });
