@@ -129,7 +129,7 @@ export function SavedVideosSection() {
     }
   };
 
-  if (userId && !isConsumer && !loading) return null;
+  if (userId && !isConsumer && !loading && !error) return null;
 
   return (
     <section aria-labelledby="saved-videos-heading" className="space-y-5">
