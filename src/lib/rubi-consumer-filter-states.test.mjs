@@ -62,3 +62,20 @@ test("catalog and category drawers reuse the parent filter state instead of firi
   assert.match(products, /<FilterDrawer[^>]+filters=\{filters\}/);
   assert.match(category, /<FilterDrawer[^>]+filters=\{filters\}/);
 });
+
+ 
+test("filter options are loaded once per hook instance and do not refetch when selections change", () => {
+  const hook = read("../filters/useFilters.ts");
+  assert.match(hook, /const loadOptions = useCallback\(async \(\) =>/);
+  assert.match(hook, /\}, \[\]\);\s*\n\s*const applyFilters/);
+  assert.match(hook, /setResults\(\[\]\);\s*setTotalResults\(0\);\s*setError\(/);
+});
+
+test("category drawer hides the category selector without creating a second filter hook", () => {
+  const drawer = read("../filters/FilterDrawer.tsx");
+  const category = read("../routes/category/$slug.tsx");
+  assert.match(drawer, /hideCategories = false/);
+  assert.match(drawer, /!hideCategories && <section>/);
+  assert.match(category, /filters=\{filters\} hideCategories/);
+  assert.doesNotMatch(drawer, /pageType/);
+});
