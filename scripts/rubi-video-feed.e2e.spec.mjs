@@ -46,6 +46,21 @@ test("Video feed loading also reveals sections mounted after route effects", asy
       color: "black",
     });
     document.body.append(lateSection);
+    const lateClassSection = document.createElement("section");
+    lateClassSection.id = "qa-late-class-reveal-section";
+    lateClassSection.textContent = "Conteúdo com classe dinâmica visível";
+    Object.assign(lateClassSection.style, {
+      position: "fixed",
+      top: "100px",
+      left: "16px",
+      zIndex: "9999",
+      padding: "16px",
+      background: "white",
+      color: "black",
+    });
+    document.body.append(lateClassSection);
+    lateClassSection.classList.add("reveal-on-scroll");
   });
   await expect(page.getByText("Conteúdo dinâmico visível")).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText("Conteúdo com classe dinâmica visível")).toBeVisible({ timeout: 5_000 });
 });
