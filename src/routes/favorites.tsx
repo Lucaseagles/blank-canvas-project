@@ -82,13 +82,15 @@ function FavoritesPage() {
       supabase.auth.getSession(),
       "Não foi possível verificar sua sessão. Tente novamente.",
     ).then(({ data, error }) => {
-      if (!mounted || authEventSeen) return;
-      setSessionError(Boolean(error));
-      applySession(error ? null : data.session?.user?.id ?? null);
+      if (mounted && !authEventSeen) {
+        setSessionError(Boolean(error));
+        applySession(error ? null : data.session?.user?.id ?? null);
+      }
     }).catch(() => {
-      if (!mounted || authEventSeen) return;
-      setSessionError(true);
-      applySession(null);
+      if (mounted && !authEventSeen) {
+        setSessionError(true);
+        applySession(null);
+      }
     });
     return () => {
       mounted = false;
