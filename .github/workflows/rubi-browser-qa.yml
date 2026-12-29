@@ -12,6 +12,7 @@ on:
       - "src/routes/__root__.tsx"
       - "src/routes/__root.tsx"
       - "scripts/rubi-navigation.e2e.spec.mjs"
+      - "scripts/rubi-history-alerts.e2e.spec.mjs"
       - "scripts/rubi-browser-e2e-config.mjs"
       - "src/lib/rubi-browser-e2e-config.test.mjs"
       - "src/lib/rubi-browser-evidence.test.mjs"
@@ -76,7 +77,7 @@ jobs:
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install-deps chromium
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
       - name: Achadinhos filter and browser evidence regression tests
-        run: node --test src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-browser-evidence.test.mjs
+        run: node --test src/lib/rubi-consumer-filter-states.test.mjs src/lib/rubi-consumer-history-alerts-integrity.test.mjs src/lib/rubi-browser-evidence.test.mjs
       - name: Build the exact pull request revision
         run: npm run build
       - name: Start local development server for the exact pull request revision
@@ -104,7 +105,7 @@ jobs:
         run: |
           mkdir -p artifacts
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-navigation.e2e.spec.mjs --grep "Achadinhos SPA"
+            "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-navigation.e2e.spec.mjs scripts/rubi-history-alerts.e2e.spec.mjs --grep "Achadinhos SPA|History and Alerts"
           else
             "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs
           fi
