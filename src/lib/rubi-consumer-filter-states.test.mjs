@@ -55,3 +55,14 @@ test("filter option counts are not presented as real zero counts when counts are
   const checkbox = read("../filters/FilterCheckbox.tsx");
   assert.match(checkbox, /count !== undefined && count > 0/);
 });
+
+ 
+test("catalog and filter-option queries have bounded timeouts and abort outstanding requests", () => {
+  const hook = read("../filters/useFilters.ts");
+  assert.match(hook, /FILTER_QUERY_TIMEOUT_MS = 15_000/);
+  assert.match(hook, /setTimeout\(\(\) => controller\.abort\(\), FILTER_QUERY_TIMEOUT_MS\)/);
+  assert.match(hook, /\.abortSignal\(request\.signal\)/);
+  assert.match(hook, /request\.dispose\(\)/);
+  assert.match(hook, /A consulta demorou demais para responder/);
+  assert.match(hook, /O carregamento das opções dos filtros demorou demais/);
+});
