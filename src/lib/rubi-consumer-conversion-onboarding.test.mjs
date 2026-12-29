@@ -92,3 +92,12 @@ test("search suggestions isolate private history by authenticated user and refre
  assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
  assert.match(search, /const filteredMarketplace = React.useMemo\(\(\) =>/);
 });
+
+test("generic consumer login returns existing consumers to Feed and preserves safe deep links",()=>{
+ const auth=read("../routes/auth.tsx");
+ assert.ok(auth.includes('(search.audience === "consumer" || (!search.audience && !safeReturn)) && data.user'));
+ assert.ok(auth.includes('await navigate({ to: safeReturn ?? "/feed", replace: true });'));
+ assert.ok(auth.includes('audience: "consumer", returnTo: safeReturn ?? undefined'));
+ assert.ok(auth.includes('} else if (safeReturn) {'));
+ assert.ok(auth.includes('await navigate({ to: safeReturn, replace: true });'));
+});

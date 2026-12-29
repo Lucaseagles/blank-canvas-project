@@ -180,7 +180,9 @@ function LoginPage() {
 
       toast.success("Login realizado com sucesso. Acessando sistema...");
       const safeReturn = safeInternalReturn(search.returnTo);
-      if (search.audience === "consumer" && data.user) {
+      // A generic login without an explicit destination is consumer-first.
+      // If a safe deep link exists, preserve it exactly as the previous flow did.
+      if ((search.audience === "consumer" || (!search.audience && !safeReturn)) && data.user) {
         const { data: consumerProfile, error: profileError } = await supabase
           .from("commercial_profiles" as any)
           .select("id")
