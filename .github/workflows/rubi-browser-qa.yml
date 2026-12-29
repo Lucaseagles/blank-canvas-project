@@ -5,6 +5,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "src/routes/*.tsx"
+      - "src/routes/category/**"
+      - "src/filters/**"
+      - "src/lib/rubi-consumer-filter-states.test.mjs"
       - "src/routes/*.lazy.tsx"
       - "src/routes/__root__.tsx"
       - "src/routes/__root.tsx"
@@ -20,6 +23,9 @@ on:
     branches: [main]
     paths:
       - "src/routes/*.tsx"
+      - "src/routes/category/**"
+      - "src/filters/**"
+      - "src/lib/rubi-consumer-filter-states.test.mjs"
       - "src/routes/*.lazy.tsx"
       - "src/routes/__root.tsx"
       - "scripts/rubi-navigation.e2e.spec.mjs"
