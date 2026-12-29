@@ -309,10 +309,10 @@ function AdminBridgeVideosPage() {
                 <div>
                   <Label className="font-bold">Link externo *</Label>
                   <Input type="url" value={form.link} onChange={(e) => setForm((current) => ({ ...current, link: e.target.value }))} placeholder="https://..." className="mt-2 h-11 rounded-xl" />
-                  <p className="mt-1.5 text-xs text-muted-foreground">O servidor valida se é uma URL válida antes de gravar.</p>
+                  <p className="mt-1.5 text-xs text-muted-foreground">O servidor valida a URL antes de gravar. Este campo é um destino externo: ao abrir, o consumidor é redirecionado para a plataforma; não é um player incorporado no RUBI.</p>
                 </div>
                 <div>
-                  <Label className="font-bold">Thumbnail</Label>
+                  <Label className="font-bold">Thumbnail</Label><p className="text-xs text-muted-foreground">Imagem de capa para a prévia. Não representa reprodução incorporada do vídeo.</p>
                   <Input type="url" value={form.thumbnail} onChange={(e) => setForm((current) => ({ ...current, thumbnail: e.target.value }))} placeholder="https://..." className="mt-2 h-11 rounded-xl" />
                 </div>
                 {hasThumbnail && <div className="overflow-hidden rounded-2xl border border-border/60 bg-muted/30"><img src={form.thumbnail} alt="Prévia da thumbnail" className="aspect-video w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} /></div>}
