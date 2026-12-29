@@ -41,6 +41,6 @@ test("history suggestions remain private to the authenticated user and refresh w
   assert.match(source, /authReady && userId/);
   assert.match(source, /onAuthStateChange/);
   assert.match(source, /eq\("user_id", userId\)/);
-  assert.match(source, /queryKey: \["instant-consumer-search", term\]/);
+  assert.match(source, /queryKey: \["instant-consumer-search", term, synonymCacheKey\]/);
   assert.match(source, /queryKey: \["instant-rubi-store-catalog"\]/);
 });
