@@ -208,9 +208,14 @@ export const getAdminVideos = createServerFn({ method: "GET" })
       const external = typeof video.external_url === "string" && video.external_url.startsWith("https://")
         ? video.external_url
         : null;
-      const directVideo = external && /\.(mp4|webm|ogg)$/i.test(new URL(external).pathname)
-        ? external
-        : null;
+      let directVideo: string | null = null;
+      if (external) {
+        try {
+          if (/\.(mp4|webm|ogg)$/i.test(new URL(external).pathname)) directVideo = external;
+        } catch {
+          directVideo = null;
+        }
+      }
       return { ...video, playback_url: directVideo, external_link: external };
     }));
   });
