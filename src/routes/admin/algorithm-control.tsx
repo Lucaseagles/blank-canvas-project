@@ -101,9 +101,9 @@ function AlgorithmControlPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard icon={<SlidersHorizontal className="h-4 w-4" />} label="Sinais configurados" value={weightRows.length} detail="Pesos de personalização" />
-              <MetricCard icon={<Gauge className="h-4 w-4" />} label="Prévia da distribuição do Feed" value={`${Math.round(mixTotal)}%`} detail={mixIsBalanced ? "Distribuição equilibrada" : "Requer revisão"} />
+              <MetricCard icon={<Gauge className="h-4 w-4" />} label="Mix do feed" value={`${Math.round(mixTotal)}%`} detail={mixIsBalanced ? "Distribuição equilibrada" : "Requer revisão"} />
               <MetricCard icon={<Sparkles className="h-4 w-4" />} label="Fontes disponíveis" value={availableSources} detail={unavailableSources ? `${unavailableSources} com erro` : "Todas respondendo"} />
-              <MetricCard icon={<BrainCircuit className="h-4 w-4" />} label="Estado do motor" value={mixIsBalanced && unavailableSources === 0 ? "Operacional" : "Atenção"} detail="Baseado nas fontes carregadas" />
+              <MetricCard icon={<BrainCircuit className="h-4 w-4" />} label="Estado do motor" value={engineReady ? "Operacional" : "Atenção"} detail="Baseado nas fontes carregadas" />
             </div>
 
             <Card className="rounded-[2rem] border-primary/10 shadow-sm">
@@ -137,10 +137,10 @@ function AlgorithmControlPage() {
                 <CardHeader className="border-b bg-muted/20 p-6">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <div className="flex items-center gap-2"><Settings2 className="h-5 w-5 text-primary" /><CardTitle className="text-lg font-black">Mix do feed</CardTitle></div>
+                      <div className="flex items-center gap-2"><Settings2 className="h-5 w-5 text-primary" /><CardTitle className="text-lg font-black">Prévia da distribuição do Feed</CardTitle></div>
                       <p className="mt-1 text-xs text-muted-foreground">Composição entre relevância, conteúdos relacionados e descoberta.</p>
                     </div>
-                    <Badge variant={mixIsBalanced ? "secondary" : "destructive"} className="rounded-full">{mixIsBalanced ? "100% balanceado" : `${Math.round(mixTotal)}% total`}</Badge>
+                    <div className="flex flex-wrap items-center gap-2"><Badge variant={mixIsBalanced ? "secondary" : "destructive"} className="rounded-full">{mixIsBalanced ? "100% balanceado" : `${Math.round(mixTotal)}% total`}</Badge><Badge variant="outline">{hasUnsavedMix ? "Prévia não salva" : "Configuração salva"}</Badge></div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-6">
