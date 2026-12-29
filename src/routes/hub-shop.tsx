@@ -10,6 +10,7 @@ import {RubiStorefrontStories} from "@/components/store/RubiStorefrontStories";
 import {ConsumerDemoShelf} from "@/components/store/ConsumerDemoShelf";
 import {RubiStorefrontSections} from "@/components/store/RubiStorefrontSections";
 import {Button} from "@/components/ui/button";
+import {withConsumerRequestTimeout} from "@/lib/consumer-request-guard";
 import {ArrowRight,ArrowUpRight,CheckCircle2,ChevronRight,PlayCircle,Search,ShoppingBag,SlidersHorizontal,Sparkles,Store,Truck,Users,Video} from "lucide-react";
 
 export const Route=createFileRoute("/hub-shop")({
@@ -52,7 +53,7 @@ function Catalog(){
  const interests=useQuery({queryKey:["rubi-store-interests",identity?.userId??"anonymous"],
   queryFn:()=>loadInterests({data:{accessToken:identity!.accessToken}}),
   enabled:identity!==null,retry:false,staleTime:60000});
- const {data=[],isLoading,error,refetch}=useQuery({queryKey:["hub-catalog","retail"],queryFn:()=>load(),retry:false,staleTime:30_000,gcTime:5*60_000});
+ const {data=[],isLoading,error,refetch}=useQuery({queryKey:["hub-catalog","retail"],queryFn:()=>withConsumerRequestTimeout(load(),"A RUBI Store demorou para responder. Tente novamente."),retry:false,staleTime:30_000,gcTime:5*60_000});
  const products=data as Product[];
  const [search,setSearch]=useState("");
  const [category,setCategory]=useState("");
