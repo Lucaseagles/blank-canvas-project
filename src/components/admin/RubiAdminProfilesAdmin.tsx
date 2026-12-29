@@ -58,7 +58,7 @@ export function RubiAdminProfilesAdmin() {
         <div key={`${item.userId}:${item.role}`} className="flex flex-wrap items-center gap-3 rounded-2xl border border-glass-border bg-background/60 p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold">{roleLabel[item.role]}</p>
-            <p className="break-all font-mono text-xs text-muted-foreground">{item.userId}</p>
+            <p className="text-xs text-muted-foreground">Conta administrativa vinculada</p>
           </div>
           {query.data?.isFoundingMaster && (
             <Button type="button" size="sm" variant="outline" disabled={mutation.isPending} onClick={() => manage(item.userId, item.role, false)}>
