@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 import { GripVertical, Power, PowerOff, RefreshCw, Save, Eye, LayoutGrid } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAdminHomeModules, reorderHomeModules, setHomeModuleEnabled, type HomeModule } from "@/lib/admin-modules.functions";
