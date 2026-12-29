@@ -87,8 +87,8 @@ jobs:
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/rubi-preview.pid"
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent "$RUBI_BROWSER_TEST_URL/" > /dev/null; then
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --connect-timeout 2 --max-time 5 "$RUBI_BROWSER_TEST_URL/" > /dev/null; then
               echo "Local PR server is ready at $RUBI_BROWSER_TEST_URL"
               exit 0
             fi
