@@ -17,5 +17,5 @@ test("recommendation actions remain Owner-only and their history is displayed", 
   assert.ok(functions.includes("middleware([requireOwnerRole])"));
   assert.ok(page.includes('entityType: "category_highlight"'));
   assert.ok(page.includes("Histórico de alterações"));
-  assert.ok(page.includes("RUBI_CATEGORY_HIGHLIGHT"));
+  assert.ok(functions.includes("rubi_manage_category_highlights_audited"));
 });
