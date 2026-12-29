@@ -91,8 +91,7 @@ function AdminSearchSynonymsPage() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-3xl border-glass-border bg-card/90">
-          <CardHeader><RubiAdminAuditHistory entityTypes={["search_synonyms"]} title="Histórico de equivalências" description="Criação, edição, ativação e remoção de termos auditadas." />
+<RubiAdminAuditHistory entityTypes={["search_synonyms"]} title="Histórico de equivalências" description="Criação, edição, ativação e remoção de termos auditadas." />
       </div>
     </main>
   );
