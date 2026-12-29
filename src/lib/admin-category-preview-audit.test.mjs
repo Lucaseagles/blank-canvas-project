@@ -13,8 +13,15 @@ test("category editor previews the exact draft before saving", () => {
 });
 
 test("category changes expose the existing audited history and preserve canonical RPCs", () => {
-  assert.ok(page.includes('entityType:"category"'));
-  assert.ok(page.includes("Histórico de alterações"));
+  assert.ok(page.includes('entityTypes={["category"]}'));
+  assert.ok(page.includes("Histórico de categorias"));
   assert.ok(page.includes("admin-categories-audit"));
   assert.ok(functions.includes("rubi_manage_category_audited"));
+});
+
+test("category audit history masks actor identity and summarizes safe before-after fields", () => {
+  const history = readFileSync(new URL("../components/admin/RubiAdminAuditHistory.tsx", import.meta.url), "utf8");
+  assert.ok(history.includes("maskAdminAuditActor"));
+  assert.ok(history.includes("summarizeAdminAuditValue"));
+  assert.ok(!page.includes("actor_email"));
 });
