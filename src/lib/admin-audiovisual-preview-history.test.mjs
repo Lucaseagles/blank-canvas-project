@@ -25,7 +25,8 @@ test("audiovisual management exposes audit history for each canonical source", (
 });
 
 test("history avoids displaying actor personal details", () => {
-  assert.ok(history.includes("ação registrada"));
+  assert.ok(history.includes("Antes"));
+  assert.ok(history.includes("Depois"));
   assert.ok(history.includes("maskAdminAuditActor"));
   assert.ok(history.includes("summarizeAdminAuditValue"));
   assert.ok(!history.includes("{entry.actor_email}"));
