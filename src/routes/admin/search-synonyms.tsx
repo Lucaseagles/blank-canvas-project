@@ -79,6 +79,7 @@ function AdminSearchSynonymsPage() {
             <CardContent className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-primary/[0.06] p-4"><p className="text-2xl font-black tabular-nums">{rows.length}</p><p className="text-xs text-muted-foreground">Pares cadastrados</p></div>
               <div className="rounded-2xl bg-primary/[0.06] p-4"><p className="text-2xl font-black tabular-nums">{rows.filter((row) => row.is_active).length}</p><p className="text-xs text-muted-foreground">Ativos na busca</p></div>
+              <div className="col-span-2 rounded-2xl border border-primary/15 bg-primary/[0.035] p-4"><p className="text-xs font-black uppercase tracking-widest text-primary">Prévia da regra de busca</p><p className="mt-2 text-sm font-semibold">{term.trim() || "Digite um termo principal"} <span className="text-primary">↔</span> {synonym.trim() || "Digite o sinônimo"}</p><p className="mt-2 text-xs leading-5 text-muted-foreground">{active && term.trim() && synonym.trim() ? "Este par ativo amplia a consulta do consumidor nos dois sentidos; o ranking e a ordenação existentes permanecem intactos." : "A prévia só será aplicada quando os dois termos estiverem preenchidos e o par estiver ativo."}</p></div>
               <p className="col-span-2 text-xs leading-5 text-muted-foreground">Esses números refletem os registros retornados, não vendas, cliques ou conversões.</p>
             </CardContent>
           </Card>
