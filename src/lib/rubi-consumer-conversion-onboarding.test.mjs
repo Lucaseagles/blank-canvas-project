@@ -92,3 +92,14 @@ test("search suggestions isolate private history by authenticated user and refre
  assert.match(search, /queryKey: \["instant-rubi-store-catalog"\]/);
  assert.match(search, /const filteredMarketplace = React.useMemo\(\(\) =>/);
 });
+
+test("generic consumer login returns existing consumers to Feed without hijacking protected workspace returns",()=>{
+ const auth=read("../routes/auth.tsx");
+ assert.match(auth,/search\\.audience === "consumer" \\|\\| !search\\.audience/);
+ assert.match(auth,/const isProtectedWorkspaceReturn = Boolean/);
+ assert.match(auth,/^\\/\\(\\?:admin\\|wholesale\\|partner\\\\/portal\\)/);
+ assert.match(auth,/if \\(!search\\.audience && isProtectedWorkspaceReturn\\)/);
+ assert.match(auth,/navigate\\(\\{ to: safeReturn!, replace: true \\}\\)/);
+ assert.match(auth,/navigate\\(\\{ to: safeReturn \\?\\? "\\/feed", replace: true \\}\\)/);
+ assert.match(auth,/audience: "consumer", returnTo: safeReturn \\?\\? undefined/);
+});
