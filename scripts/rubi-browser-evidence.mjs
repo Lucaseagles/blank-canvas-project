@@ -57,7 +57,7 @@ export function summarizeRubiBrowserEvidence(report){
 export function rubiBrowserEvidenceMarkdown(matrix,origin){
  const header=["# RUBI Eagles — Evidências de homologação em navegador",
   `**Origem informada:** ${origin||"não configurada"}`,
-  "**Escopo:** Pilares 01, 02 e 03 em mobile/desktop; teclado básico; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais.",
+  "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais.",
   "| Área | Verificação | Resultado |","|---|---|---|"];
  const body=matrix.map(x=>`| ${x.area} | ${x.id} | ${x.state} |`);
  const footer=["","## Pendências que NÃO podem ser consideradas aprovadas",
