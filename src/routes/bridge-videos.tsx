@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { VideoBridge, type BridgeVideo, type BridgeVideoPlatform } from '@/components/video/VideoBridge';
 import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
+import { withConsumerRequestTimeout } from '@/lib/consumer-request-guard';
 
 export const Route = createFileRoute('/bridge-videos')({ component: BridgeVideosPage });
 
 function BridgeVideosPage() {
   const { data: videos = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['bridge-videos', 'active'],
-    queryFn: async () => {
+    queryFn: () => withConsumerRequestTimeout((async () => {
       const { data, error } = await (supabase as any)
         .from('bridge_videos')
         .select('id,title,subtitle,thumbnail,platform,link,created_at,products!inner(id,slug,title,current_price,images,status)')
@@ -21,7 +22,8 @@ function BridgeVideosPage() {
         id: row.id, title: row.title, subtitle: row.subtitle, thumbnail: row.thumbnail,
         platform: row.platform as BridgeVideoPlatform, link: row.link, product: row.products,
       }));
-    },
+    })(), "Os vídeos ponte demoraram para responder."),
+    retry: false,
   });
 
   return (
@@ -32,7 +34,7 @@ function BridgeVideosPage() {
         <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">Assista ao conteúdo na plataforma original e encontre o produto correspondente aqui. Apenas vídeos reais cadastrados pelo administrador são exibidos.</p>
       </header>
       {isLoading ? (
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{[1, 2, 3].map((item) => <Skeleton key={item} className="aspect-[4/5] rounded-[1.75rem]" />)}</div>
+        <div role="status" aria-label="Carregando vídeos ponte" className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">{[1, 2, 3].map((item) => <Skeleton key={item} className="aspect-[4/5] rounded-[1.75rem]" />)}</div>
       ) : isError ? (
         <section className="rounded-2xl border border-destructive/30 p-8 text-center"><p>Não foi possível carregar os vídeos ponte.</p><button type="button" className="mt-3 underline" onClick={() => void refetch()}>Tentar novamente</button></section>
       ) : videos.length > 0 ? (
