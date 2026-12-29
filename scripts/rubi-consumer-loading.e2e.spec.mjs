@@ -48,7 +48,7 @@ for (const viewport of viewports) {
         body: JSON.stringify({ status: 400, error: "invalid_grant", msg: "Invalid login credentials" }),
       }));
       await page.goto("/auth?audience=consumer", { waitUntil: "domcontentloaded" });
-      await expect(page.getByRole("heading", { name: "Entre na sua conta RUBI" })).toBeVisible();
+      await expect(page.getByText("Entre na sua conta RUBI", { exact: true })).toBeVisible();
       await page.getByPlaceholder("voce@email.com").fill("qa-consumer@example.invalid");
       await page.getByPlaceholder("••••••••").fill("invalid-qa-password");
       const submit = page.getByRole("button", { name: /Entrar na RUBI/ });
