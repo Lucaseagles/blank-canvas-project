@@ -70,19 +70,24 @@ jobs:
           "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" install chromium
       - name: Build the exact pull request revision
         run: npm run build
-      - name: Start local preview of the pull request build
+      - name: Start local development server for the exact pull request revision
         run: |
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
+          npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/rubi-preview.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/rubi-preview.pid"
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 60); do
             if curl --fail --silent "$RUBI_BROWSER_TEST_URL/" > /dev/null; then
-              echo "Local PR preview is ready at $RUBI_BROWSER_TEST_URL"
+              echo "Local PR server is ready at $RUBI_BROWSER_TEST_URL"
               exit 0
+            fi
+            if ! kill -0 "$(cat "$RUNNER_TEMP/rubi-preview.pid")" 2>/dev/null; then
+              cat "$RUNNER_TEMP/rubi-preview.log"
+              echo "::error::Local PR server exited before becoming ready"
+              exit 1
             fi
             sleep 2
           done
           cat "$RUNNER_TEMP/rubi-preview.log"
-          echo "::error::Local PR preview did not become ready"
+          echo "::error::Local PR server did not become ready"
           exit 1
       - name: Validate published HTTPS origin and public DNS
         run: node scripts/rubi-live-storefront-smoke.mjs
