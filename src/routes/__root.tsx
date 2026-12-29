@@ -109,7 +109,7 @@ function RootComponent() {
           if (node instanceof Element) revealAll(node);
         }));
       });
-      fallbackMutations.observe(document.body, { childList: true, subtree: true });
+      fallbackMutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
       return () => fallbackMutations.disconnect();
     }
 
@@ -129,11 +129,18 @@ function RootComponent() {
 
     observeWithin(document);
     const mutations = new MutationObserver((records) => {
-      records.forEach((record) => record.addedNodes.forEach((node) => {
-        if (node instanceof Element) observeWithin(node);
-      }));
+      records.forEach((record) => {
+        if (record.type === "attributes" && record.target instanceof Element) {
+          const target = record.target;
+          if (target.matches(selector) && !target.classList.contains("is-visible")) observer.observe(target);
+          return;
+        }
+        record.addedNodes.forEach((node) => {
+          if (node instanceof Element) observeWithin(node);
+        });
+      });
     });
-    mutations.observe(document.body, { childList: true, subtree: true });
+    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 
     return () => {
       mutations.disconnect();
