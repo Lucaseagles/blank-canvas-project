@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { getAdminSettings, createBanner, deleteBanner, updateAdminSetting } from "@/lib/admin-settings.functions";
+import { RubiAdminAuditHistory } from "@/components/admin/RubiAdminAuditHistory";
 
 export const Route = createFileRoute("/admin/banner-preview")({ component: BannerPreviewPage });
 
@@ -50,7 +51,7 @@ function BannerPreviewPage() {
   const selected = filtered.find((b) => String(b["id"]) === selectedId) ?? filtered[0] ?? null;
   const selectedIndex = selected ? filtered.findIndex((b) => String(b["id"]) === String(selected["id"])) : -1;
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["admin-banner-preview"] });
+  const refresh = () => { queryClient.invalidateQueries({ queryKey: ["admin-banner-preview"] }); queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] }); };
   const openCreate = () => { setEditing(null); setEditorOpen(true); };
   const openEdit = (banner: Banner) => { setEditing(banner); setSelectedId(String(banner["id"])); setEditorOpen(true); };
   const duplicate = (banner: Banner) => { setEditing({ ...banner, id: undefined, title: `${String(banner["title"] ?? "Banner")} — cópia`, is_active: false }); setEditorOpen(true); };
@@ -138,6 +139,7 @@ function BannerPreviewPage() {
 
       <BannerEditor open={editorOpen} banner={editing} pending={saveMutation.isPending} onOpenChange={setEditorOpen} onSave={(payload) => saveMutation.mutate(payload)} />
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}><DialogContent className="rounded-[2rem]"><DialogHeader><DialogTitle>Excluir este banner?</DialogTitle><DialogDescription>Essa ação remove o registro real de <b>{String(selected?.["title"] ?? "banner")}</b> da tabela de banners e é registrada na auditoria administrativa.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" className="rounded-xl" onClick={() => setDeleteOpen(false)}>Cancelar</Button><Button variant="destructive" className="gap-2 rounded-xl" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate()}><Trash2 className="h-4 w-4" /> {deleteMutation.isPending ? "Excluindo…" : "Excluir definitivamente"}</Button></DialogFooter></DialogContent></Dialog>
+    <RubiAdminAuditHistory entityTypes={["banners"]} title="Histórico de banners" description="Criação, edição, agendamento, ativação e remoção registrados no log administrativo." />
     </div>
   );
 }
