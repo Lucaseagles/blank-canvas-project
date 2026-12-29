@@ -12,7 +12,7 @@ export const getCategoryHighlightsAdmin = createServerFn({ method: "GET" })
     const [{ data: categories, error: ce }, { data: highlights, error: he }, { data: products, error: pe }] = await Promise.all([
       supabaseAdmin.from("categories").select("id,name").order("name"),
       supabaseAdmin.from("category_highlights" as any).select("id,category_id,product_id,rank,offer_score,is_manual_override,calculated_at,products(id,title,current_price,images)").order("category_id").order("rank"),
-      supabaseAdmin.from("products").select("id,title,status,category_id,offer_score").in("status", ["active", "published"]).order("title").limit(500)
+      supabaseAdmin.from("products").select("id,title,status,category_id,offer_score,current_price,images").in("status", ["active", "published"]).order("title").limit(500)
     ]);
     if (ce) throw ce; if (he) throw he; if (pe) throw pe;
     return { categories: categories ?? [], highlights: highlights ?? [], products: products ?? [] };
