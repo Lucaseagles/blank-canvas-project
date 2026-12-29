@@ -59,17 +59,38 @@ test("Pillars 01 to 03 are represented separately in the Preview evidence matrix
 });
 
  
-test("Achadinhos pull-request gate is focused while full browser coverage remains available outside PRs", () => {
+test("Pull-request QA preserves History and Video Feed suites without mixing scopes", () => {
  const workflow=paths("../../.github/workflows/rubi-browser-qa.yml");
  const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
- assert.match(workflow,/RUBI_QA_SCOPE:.*achadinhos/);
- assert.ok(workflow.includes('scripts/rubi-video-feed.e2e.spec.mjs --grep "Video feed loading"'));
+ const config=paths("../../rubi-playwright.config.mjs");
+ assert.match(workflow,/RUBI_QA_SCOPE:.*history_alerts/);
  assert.match(workflow,/RUBI_QA_SCOPE:.*video_feed/);
- assert.match(workflow,/else[\s\S]*test --config=rubi-playwright\.config\.mjs/);
- assert.match(evidence,/const prefixes=/);
+ assert.ok(workflow.includes('scripts/rubi-video-feed.e2e.spec.mjs --grep "Video feed loading"'));
+ assert.match(evidence,/history_alerts:/);
  assert.match(evidence,/video_feed:/);
+ assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("history_alerts_")).length >= 8);
  assert.ok(RUBI_TEST_MATRIX.filter(item=>item.id.startsWith("video_loading_")).length >= 2);
  assert.ok(RUBI_TEST_MATRIX.some(item=>item.id==="video_dynamic_reveal_desktop"));
+ assert.match(config,/history-alerts/);
+ assert.match(config,/video-feed/);
+});
+
+test("Playwright discovers the isolated History and Alerts regression suite", () => {
+ const config=paths("../../rubi-playwright.config.mjs");
+ assert.match(config,/testMatch:.*history-alerts/);
+});
+
+test("browser QA serves the exact built revision with Vite preview, never the dev server", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
+  assert.match(workflow, /npx --yes wrangler@4\.177\.0 dev --config \.output\/server\/wrangler\.json --ip 127\.0\.0\.1 --port 4173/);
+  assert.doesNotMatch(workflow, /npm run dev -- --host 127\.0\.0\.1 --port 4173/);
+});
+
+test("production preview readiness request is bounded", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml", import.meta.url), "utf8");
+  assert.match(workflow, /curl --fail --silent --connect-timeout 2 --max-time 5/);
+  assert.ok(workflow.includes("$RUBI_BROWSER_TEST_URL/robots.txt"));
+  assert.match(workflow, /seq 1 30/);
 });
 
 test("browser QA serves the exact built revision with Vite preview, never the dev server", () => {
