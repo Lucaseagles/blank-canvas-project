@@ -12,7 +12,7 @@ test("consumer signal RPC returns only aggregate counts and no individual activi
   }
   assert.ok(migration.includes("count(distinct user_id)"));
   assert.ok(migration.includes("Never returns user IDs"));
-  assert.ok(!/jsonb_build_object\([^;]*user_id/i.test(migration));
+  assert.ok(!/[\'"]user_id[\'"]\s*,/i.test(migration), "the JSON response must not expose a user_id key");
 });
 
 test("aggregate RPC is Owner-authorized and server-role only", () => {
