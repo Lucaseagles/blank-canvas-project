@@ -160,6 +160,50 @@ for (const viewport of viewports) {
       }
     });
 
+
+    test("aplicar filtro de categoria atualiza a consulta sem recarregar opções em duplicidade", async ({ page }) => {
+      let categoryOptionsRequests = 0;
+      const productResultRequests = [];
+      await page.route("**/rest/v1/categories**", async (route) => {
+        categoryOptionsRequests += 1;
+        await route.fulfill({
+          status: 200,
+          headers: { "content-type": "application/json", "content-range": "*/1" },
+          body: JSON.stringify([{ id: "qa-category", name: "Categoria QA" }]),
+        });
+      });
+      await page.route("**/rest/v1/marketplaces**", (route) => route.fulfill({
+        status: 200,
+        headers: { "content-type": "application/json", "content-range": "*/1" },
+        body: JSON.stringify([{ id: "qa-marketplace", name: "Marketplace QA" }]),
+      }));
+      await page.route("**/rest/v1/products**", async (route) => {
+        const requestUrl = new URL(route.request().url());
+        if ((requestUrl.searchParams.get("select") || "").startsWith("*")) {
+          productResultRequests.push(requestUrl);
+        }
+        await route.fulfill({
+          status: 200,
+          headers: { "content-type": "application/json", "content-range": "*/0" },
+          body: "[]",
+        });
+      });
+
+      await page.goto("/products", { waitUntil: "domcontentloaded" });
+      const catalog = page.locator("main.reveal-on-scroll");
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      await page.getByRole("button", { name: /Filtros/ }).click();
+      const dialog = page.getByRole("dialog", { name: "Filtros avançados" });
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel("Categoria QA").check();
+      await dialog.getByRole("button", { name: /Aplicar/ }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect.poll(() => productResultRequests.length).toBeGreaterThan(1);
+      expect(productResultRequests.at(-1).searchParams.get("category_id")).toBe("in.(qa-category)");
+      expect(categoryOptionsRequests).toBe(1);
+      await expect(catalog.getByRole("heading", { name: "Nenhum produto encontrado" })).toBeVisible();
+    });
+
     test("estado vazio aparece somente após consulta bem-sucedida sem produtos", async ({ page }) => {
       await page.route("**/rest/v1/products**", (route) => route.fulfill({
         status: 200,
