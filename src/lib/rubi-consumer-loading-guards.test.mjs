@@ -112,3 +112,25 @@ test("Categories directory, coupon wallet and bridge videos have bounded request
   assert.match(onboarding, /withConsumerRequestTimeout\(supabase\.auth\.getUser\(\)/);
   assert.match(onboarding, /withConsumerRequestTimeout\(supabase\.auth\.getSession\(\)/);
 });
+
+test("Categories directory has a bounded query", () => {
+  const categories = read("../categories/CategoriesPage.tsx");
+  assert.match(categories, /withConsumerRequestTimeout\(getMainCategories\(\)/);
+  assert.match(categories, /retry: false/);
+  assert.match(categories, /aria-label="Carregando categorias"/);
+});
+
+test("coupon wallet has a bounded request and visible loading state", () => {
+  const coupons = read("../routes/my-coupons.tsx");
+  assert.match(coupons, /withConsumerRequestTimeout\(/);
+  assert.match(coupons, /Seus cupons demoraram para responder/);
+  assert.match(coupons, /aria-label="Carregando seus cupons"/);
+});
+
+test("bridge video page has a bounded query and retry state", () => {
+  const bridgeVideos = read("../routes/bridge-videos.tsx");
+  assert.match(bridgeVideos, /withConsumerRequestTimeout\(\(async/);
+  assert.match(bridgeVideos, /Os vídeos ponte demoraram para responder/);
+  assert.match(bridgeVideos, /retry: false/);
+  assert.match(bridgeVideos, /aria-label="Carregando vídeos ponte"/);
+});
