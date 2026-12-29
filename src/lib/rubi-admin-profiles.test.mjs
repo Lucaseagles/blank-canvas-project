@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(
+  new URL("../../supabase/migrations/20261229140000_admin_commercial_support_role_governance.sql", import.meta.url),
+  "utf8",
+);
+const guards = readFileSync(new URL("./auth-guards.server.ts", import.meta.url), "utf8");
+const types = readFileSync(new URL("../integrations/supabase/types.ts", import.meta.url), "utf8");
+
+test("adds separate limited roles without assigning users", () => {
+  assert.match(migration, /add value if not exists 'commercial_admin'/i);
+  assert.match(migration, /add value if not exists 'support_admin'/i);
+  assert.doesNotMatch(migration, /insert into public\.user_roles[\s\S]*?values\s*\([^)]*'commercial_admin'/i);
+  assert.doesNotMatch(migration, /values\s*\([^)]*'support_admin'/i);
+});
+
+test("only the founding Master can manage limited administrative roles", () => {
+  assert.match(migration, /founding_owner <> p_actor/i);
+  assert.match(migration, /Founding Master authorization required/i);
+  assert.match(migration, /p_role not in[\s\S]*commercial_admin[\s\S]*support_admin/i);
+  assert.match(migration, /Target user must already exist/i);
+  assert.match(migration, /pg_advisory_xact_lock/i);
+  assert.match(migration, /admin_audit_log/i);
+});
+
+test("role mutation RPC is unavailable to browser roles", () => {
+  assert.match(migration, /security invoker/i);
+  assert.match(migration, /revoke all on function public\.rubi_manage_admin_profile[\s\S]*from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.rubi_manage_admin_profile[\s\S]*to service_role/i);
+});
+
+test("existing owner-only guard remains the default until each capability is deliberately migrated", () => {
+  assert.match(guards, /export const requireOwnerRole/);
+  assert.match(guards, /_role:\s*"owner"/);
+  assert.match(types, /"commercial_admin"/);
+  assert.match(types, /"support_admin"/);
+});
