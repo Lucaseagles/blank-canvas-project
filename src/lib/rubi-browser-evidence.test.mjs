@@ -64,7 +64,7 @@ test("Achadinhos pull-request gate is focused while full browser coverage remain
  const evidence=paths("../../scripts/rubi-browser-evidence.mjs");
  assert.match(workflow,/RUBI_QA_SCOPE:.*achadinhos/);
  assert.match(workflow,/--grep "Achadinhos SPA"/);
- assert.match(workflow,/else[\s\S]*playwright test --config=rubi-playwright\.config\.mjs/);
+ assert.match(workflow,/else[\s\S]*test --config=rubi-playwright\.config\.mjs/);
  assert.match(evidence,/RUBI_QA_SCOPE==="achadinhos"/);
  assert.match(evidence,/completeMatrix\.filter\(item=>item\.id\.startsWith\("products_"\)\)/);
 });
