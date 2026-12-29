@@ -67,6 +67,41 @@ for (const viewport of viewports) {
 
 
 
+
+    test("Categorias encerra carregamento em lista, vazio ou erro", async ({ page }) => {
+      await page.goto("/categories", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Categorias" })).toBeVisible();
+      await expect.poll(async () => {
+        const loading = await page.getByRole("status", { name: "Carregando categorias" }).count();
+        const error = await page.getByText(/Não foi possível carregar as categorias/).count();
+        const empty = await page.getByRole("heading", { name: "Nenhuma categoria encontrada" }).count();
+        const cards = await page.locator('a[href^="/category/"]').count();
+        return loading === 0 && (error > 0 || empty > 0 || cards > 0);
+      }, { timeout: 15_000 }).toBe(true);
+    });
+
+    test("Meus Cupons encerra carregamento em cupons, vazio ou erro", async ({ page }) => {
+      await page.goto("/my-coupons", { waitUntil: "domcontentloaded" });
+      await expect.poll(async () => {
+        const loading = await page.getByRole("status", { name: "Carregando seus cupons" }).count();
+        const ready = await page.getByRole("heading", { name: "Meus Cupons" }).count();
+        const error = await page.getByRole("heading", { name: "Não foi possível carregar os cupons" }).count();
+        return loading === 0 && (ready > 0 || error > 0);
+      }, { timeout: 15_000 }).toBe(true);
+    });
+
+    test("Vídeos Ponte encerra carregamento em vídeos, vazio ou erro", async ({ page }) => {
+      await page.goto("/bridge-videos", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Vídeos Ponte" })).toBeVisible();
+      await expect.poll(async () => {
+        const loading = await page.getByRole("status", { name: "Carregando vídeos ponte" }).count();
+        const empty = await page.getByText("Nenhum vídeo ponte ativo foi cadastrado.").count();
+        const error = await page.getByText("Não foi possível carregar os vídeos ponte.").count();
+        const content = await page.locator("main").locator("a, video, button").count();
+        return loading === 0 && (empty > 0 || error > 0 || content > 0);
+      }, { timeout: 15_000 }).toBe(true);
+    });
+
     test("Detalhe de categoria encerra carregamento em conteúdo ou erro", async ({ page }) => {
       await page.goto("/category/rubi-qa-categoria-inexistente-20261229", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("status", { name: "Carregando categoria" })).toHaveCount(0, { timeout: 15_000 });
