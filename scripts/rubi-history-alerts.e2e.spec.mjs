@@ -78,6 +78,39 @@ for (const viewport of [
       await expect(page.getByRole("alert")).toHaveCount(0);
     });
 
+    test("schema antigo sem hub_product_id mantém o Histórico disponível", async ({ page }) => {
+      await installReadOnlyConsumerSession(page);
+      let hiddenAttempts = 0;
+      await page.route("**/rest/v1/hidden_from_recently_viewed**", (route) => {
+        hiddenAttempts += 1;
+        if (hiddenAttempts === 1) {
+          return route.fulfill({
+            status: 400,
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              code: "PGRST204",
+              message: "Could not find the 'hub_product_id' column of 'hidden_from_recently_viewed' in the schema cache",
+            }),
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          headers: { "content-type": "application/json", "content-range": "*/0" },
+          body: "[]",
+        });
+      });
+      await page.route("**/rest/v1/analytics_events**", (route) => route.fulfill({
+        status: 200,
+        headers: { "content-type": "application/json", "content-range": "*/0" },
+        body: "[]",
+      }));
+      await page.goto("/history", { waitUntil: "domcontentloaded" });
+
+      await expect(page.getByRole("heading", { name: "Seu histórico está vazio" })).toBeVisible();
+      expect(hiddenAttempts).toBe(2);
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    });
+
     test("falha real na consulta do Histórico aparece como erro recuperável, não como vazio", async ({ page }) => {
       await installReadOnlyConsumerSession(page);
       await page.route("**/rest/v1/hidden_from_recently_viewed**", (route) => route.fulfill({
