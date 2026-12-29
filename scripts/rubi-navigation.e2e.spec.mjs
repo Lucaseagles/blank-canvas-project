@@ -154,8 +154,12 @@ for (const viewport of viewports) {
       await expect(catalog.getByRole("heading", { name: "Achadinhos", exact: true })).toBeVisible();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       await expect(catalog).toBeVisible();
       await expect(catalog.getByRole("heading", { name: "Achadinhos", exact: true })).toBeVisible();
+      await expect(catalog).toHaveAttribute("aria-busy", "false");
+      await page.goto("/products?max_price=0", { waitUntil: "domcontentloaded" });
+      await expect(page.locator('body[data-rubi-shell-hydrated="true"]')).toBeAttached();
       await expect(catalog).toHaveAttribute("aria-busy", "false");
       expect(sameOriginNavigation(origin, page.url())).toBe(true);
     });
