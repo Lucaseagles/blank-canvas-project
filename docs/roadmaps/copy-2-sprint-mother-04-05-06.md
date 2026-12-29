@@ -10,7 +10,7 @@
 2. Manter PRs filhas em Draft durante desenvolvimento. A revisão da Michele será coordenada por esta Sprint Mãe, com relatório consolidado e links de todas as filhas.
 3. A aprovação da Sprint Mãe não substitui a aprovação formal exigida em cada PR pelo GitHub. Cada filha precisa receber os reviews/checks requeridos; nenhuma proteção será contornada.
 4. Não integrar código antigo só porque seus checks históricos passaram. Rebase/sincronização, revisão de diff e novos checks no mesmo SHA são obrigatórios.
-5. Não fazer alterações ou migrations em produção. Testes de banco somente em Supabase local descartável ou ambiente explicitamente autorizado.
+5. Não iniciar Supabase Local/Branching nem usar banco remoto de teste. Não executar migrations, DDL, DML, grants, policies, alterações de Storage ou qualquer escrita no Supabase conectado/produção. Priorizar testes sem banco; requisitos que dependam de runtime PostgreSQL/RLS/Storage permanecem não comprovados até existir método sem banco ou autorização expressa.
 6. Não enfraquecer testes, ocultar falhas, inventar evidências ou usar `continue-on-error` para transformar falha em sucesso.
 7. Integrar em ordem de dependência, verificando o SHA da main e os workflows pós-merge após cada merge autorizado.
 8. Reaproveitar PRs existentes quando o diff for compatível; fechar/substituir apenas depois de comprovar que não há trabalho exclusivo a perder.
@@ -76,9 +76,9 @@ As filhas serão criadas/reutilizadas após a auditoria de cada diff e dependên
 
 - Sprint 33 QA.
 - Hub V1 Integration QA.
-- RUBI Local Authenticated E2E — Four Profiles.
+- Four Profiles E2E somente se houver método de execução sem Supabase Local/Branching e sem escrita em banco; caso contrário, marcar como pendente, sem substituir por contrato estático.
 - Browser QA público/guest quando a superfície pública ou navegação for alterada.
-- Smokes específicos de RLS/grants/migrations quando aplicável, em banco descartável.
+- Revisão estática dos contratos de RLS/grants/migrations e auditoria read-only do schema; sem execução em banco enquanto a política sem ambiente de teste estiver vigente.
 - Revisão de diff e review formal requerido.
 - Evidência no mesmo SHA: nome do workflow, run, conclusão e artefatos sanitizados.
 
@@ -825,3 +825,57 @@ Este aditivo é a referência operacional vigente e **substitui qualquer instru�
 3. Preparar matriz por pilar/requisito com evidência, tipo de teste, SHA, limite de prova e pendência.
 4. Encaminhar para revisão formal somente quando a PR estiver sincronizada, diff revisado e gates aplicáveis verdes; não presumir que conta bot represente a Michele humana.
 5. Não fazer merge, fechar PR filha ou declarar a Copy 2 concluída sem aprovação formal e evidências exigidas.
+
+
+---
+
+## Meta seguinte — CI same-HEAD e matriz de integração das filhas (29/12/2026)
+
+### CI da Sprint Mãe #545 — resultado final
+- PR: https://github.com/Lucaseagles/blank-canvas-project/pull/545
+- SHA validado: `d8416f4b2c1c9f7e78920359dffb2d267ca26e32`.
+- Workflow: **Sprint 33 QA**, run [#52419281342](https://github.com/Lucaseagles/blank-canvas-project/actions/runs/52419281342).
+- Conclusão: **success**.
+- Etapas finais concluídas com sucesso: TypeScript, ESLint e Production build. As regressões de contrato e auditoria executadas antes dessas etapas também concluíram com sucesso.
+- Escopo da prova: pipeline sem banco definido em `.github/workflows/sprint-33-qa.yml`; não executa runtime PostgreSQL/RLS, Storage, nem Four Profiles E2E autenticado. Não estender a conclusão além do que o workflow executou.
+
+### Matriz atual das PRs filhas #546–#556
+A inspeção semântica anterior confirmou que os caminhos e contratos das onze filhas estão representados na consolidação #557, sem arquivo exclusivo pendente identificado. A situação de governança consultada nesta meta é:
+
+| PR filha | Estado GitHub consultado | Review formal | Situação de conteúdo na consolidação | Decisão desta meta |
+|---|---|---|---|---|
+| #546 — alertas de preço | aberta, Draft | nenhuma | incorporado/composto na #557 | não fazer merge redundante; aguardar decisão humana |
+| #547 — Social Proof opt-out | aberta, Draft | nenhuma | patch integralmente idêntico na #557 | não fazer merge redundante; aguardar decisão humana |
+| #548 — ACL pré-checkout | aberta, Draft | nenhuma | patch integralmente idêntico na #557 | não fazer merge redundante; aguardar decisão humana |
+| #549 — contrato cross-login | aberta, Draft | nenhuma | incorporado/composto na #557 | contrato estático não substitui E2E autenticado |
+| #550 — sessão de vídeos salvos | aberta, Draft | nenhuma | incorporado/composto na #557 | não fazer merge redundante; runtime de sessão permanece limitado |
+| #551 — ciclo de expiração Story | aberta, Draft | nenhuma | incorporado/composto na #557 | não fazer merge redundante; runtime de expiração/RLS permanece limitado |
+| #552 — autoria/atribuição creator | aberta, Draft | nenhuma | incorporado/composto na #557 | não fazer merge redundante; aguardar decisão humana |
+| #553 — isolamento do histórico | aberta, Draft | nenhuma | incorporado/composto na #557 | contrato não substitui persistência/troca de conta em runtime |
+| #554 — isolamento de favoritos | aberta, Draft | nenhuma | incorporado/composto na #557 | contrato não substitui persistência/troca de conta em runtime |
+| #555 — viewer/navegação Story | aberta, Draft | nenhuma | incorporado/composto na #557 | QA visual/manual e runtime permanecem distintos |
+| #556 — associação vídeo→HUB | aberta, Draft | nenhuma | patch integralmente idêntico na #557 | não fazer merge redundante; aguardar decisão humana |
+
+**Nota de leitura:** as PRs filhas permanecem abertas/Draft e nenhuma recebeu review formal na consulta desta meta. Seus estados de mergeabilidade variam; isso não muda a conclusão de que os conteúdos foram incorporados na #557. Não fechar, mergear ou marcar como aprovadas sem decisão humana. A conta bot que participou de integrações anteriores não é presumida como a Michele humana.
+
+### Estado global atualizado — Pilares 04, 05 e 06
+| Dimensão | Resultado | Evidência/limite |
+|---|---|---|
+| Sincronização da Sprint Mãe #545 | **Concluída** | 0 commits atrás da main; diff restrito ao documento |
+| CI Sprint 33 QA da #545 | **Verde** | run #52419281342, SHA `d8416f4b` |
+| Rastreabilidade das onze filhas na #557 | **Concluída na inspeção documental/semântica** | não equivale a review individual |
+| Reviews formais Michele nas filhas e #545 | **Pendente** | nenhuma review encontrada nesta consulta |
+| Runtime PostgreSQL/RLS/grants/Storage | **Não comprovado nesta estratégia** | sem banco de teste; produção somente read-only |
+| Four Profiles E2E autenticado atual | **Pendente** | não substituir por teste estático |
+| QA visual e acessibilidade manual mobile/desktop | **Pendente** | requer homologação visual real |
+| Integração/fechamento formal das filhas | **Pendente de decisão humana** | evitar merges redundantes e fechamento automático |
+| Aprovação 100% da Copy 2/9 | **Não aprovada** | gates e reviews acima ainda pendentes |
+
+### Próxima meta obrigatória
+1. Fazer revisão visual/manual mobile e desktop com evidência capturada e critérios de acessibilidade; não inventar capturas ou declarar inspeção sem acesso à interface.
+2. Obter review formal da Michele nas PRs pertinentes, respeitando sua decisão e os comentários solicitados.
+3. Resolver as pendências de runtime somente por estratégia explicitamente autorizada e compatível com a proibição de Supabase Local/Branching e escrita em produção.
+4. Revalidar checks no HEAD final depois de qualquer mudança; não reaproveitar status de SHA anterior.
+5. Só então propor fechamento das filhas já incorporadas, integração final da documentação e conclusão da Copy 2/9.
+
+**Resultado desta meta:** CI sem banco da Sprint Mãe aprovado no SHA informado e matriz de governança atualizada. A Copy 2/9 continua em andamento; não declarar 100% nem iniciar a Copy 3/9.
