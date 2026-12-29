@@ -76,3 +76,10 @@ test("catalog and filter-option queries have bounded timeouts and abort outstand
   assert.match(hook, /A consulta demorou demais para responder/);
   assert.match(hook, /O carregamento das opções dos filtros demorou demais/);
 });
+
+test("missing URL price parameters preserve the safe defaults and do not become zero", () => {
+  const hook = read("../filters/useFilters.ts");
+  assert.match(hook, /const raw = p\.get\(key\); if \(raw === null \|\| raw\.trim\(\) === ""\) return fallback;/);
+  assert.match(hook, /maxPrice: num\("max_price", DEFAULT_MAX_PRICE\)/);
+  assert.match(hook, /const DEFAULT_MAX_PRICE = 1_000_000_000/);
+});
