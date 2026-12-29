@@ -126,6 +126,7 @@ function HubCatalogAdmin() {
     onSuccess: () => {
       toast.success(form.id ? "Produto atualizado" : "Produto cadastrado");
       void queryClient.invalidateQueries({ queryKey: ["admin-hub-catalog"] });
+      void queryClient.invalidateQueries({ queryKey: ["rubi-admin-audit-history"] });
       void queryClient.invalidateQueries({ queryKey: ["hub-catalog", "retail"] });
       setForm(emptyForm());
     },
