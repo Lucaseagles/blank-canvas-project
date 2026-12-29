@@ -24,3 +24,10 @@ test("shared audit panel masks actor identifiers and summarizes safe before-afte
   assert.ok(history.includes("Antes"));
   assert.ok(history.includes("Depois"));
 });
+
+test("campaign manager previews configured consumer content without fabricated metrics", () => {
+  assert.ok(campaigns.includes("Prévia do consumidor"));
+  assert.ok(campaigns.includes("campaign_products?.length"));
+  assert.ok(campaigns.includes("sem estimativas de venda ou conversão"));
+  assert.doesNotMatch(campaigns, /rose-|pink-|fuchsia-/i);
+});
