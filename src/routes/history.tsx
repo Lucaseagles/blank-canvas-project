@@ -55,6 +55,15 @@ function videoIdFromMetadata(metadata: unknown) {
   return metadataString(metadata, 'video_id');
 }
 
+function isMissingHistoryHubProductColumn(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  const message = String(candidate.message ?? "");
+  return /hub_product_id/i.test(message)
+    && (candidate.code === "42703" || candidate.code === "PGRST204"
+      || /(?:column|schema cache|could not find|does not exist)/i.test(message));
+}
+
 async function isCurrentHistoryUser(expectedUserId: string): Promise<boolean> {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
@@ -67,11 +76,18 @@ async function getHistory(expectedUserId: string, signal: AbortSignal): Promise<
   if (!auth.user || auth.user.id !== expectedUserId) return [];
 
   const db = supabase as any;
-  const { data: hidden, error: hiddenError } = await db
+  const readHidden = (includeHubProduct: boolean) => db
     .from('hidden_from_recently_viewed')
-    .select('product_id,hub_product_id,video_id')
+    .select(includeHubProduct ? 'product_id,hub_product_id,video_id' : 'product_id,video_id')
     .eq('user_id', auth.user.id)
     .abortSignal(signal);
+  let hiddenResult = await readHidden(true);
+  if (isMissingHistoryHubProductColumn(hiddenResult.error)) {
+    // The connected schema can lag the existing hub-history migration.
+    // Keep Marketplace/video history usable without pretending hub hide-state exists.
+    hiddenResult = await readHidden(false);
+  }
+  const { data: hidden, error: hiddenError } = hiddenResult;
   if (hiddenError) throw hiddenError;
   if (!(await isCurrentHistoryUser(expectedUserId))) return [];
 
