@@ -24,6 +24,15 @@ for (const viewport of viewports) {
       });
     });
 
+
+    test("Busca instantânea encerra resultados em conteúdo, vazio ou erro recuperável", async ({ page }) => {
+      await page.goto("/search", { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { name: "Encontre seu próximo achado" })).toBeVisible();
+      await page.getByRole("textbox", { name: "Buscar produtos e ofertas" }).fill("rubi-qa-termo-inexistente-20261229");
+      await expect(page.getByRole("status", { name: "Carregando resultados da busca" })).toHaveCount(0, { timeout: 15_000 });
+      await expect(page.locator("body")).toBeVisible();
+    });
+
     test("Feed encerra o estado de carregamento e mantém a descoberta acessível", async ({ page }) => {
       await page.goto("/feed", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { name: "Produtos para descobrir" })).toBeVisible();
