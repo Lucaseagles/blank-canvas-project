@@ -209,7 +209,10 @@ export const getAdminVideos = createServerFn({ method: "GET" })
       const external = typeof video.external_url === "string" && video.external_url.startsWith("https://")
         ? video.external_url
         : null;
-      return { ...video, playback_url: external };
+      const directVideo = external && /\.(mp4|webm|ogg)$/i.test(new URL(external).pathname)
+        ? external
+        : null;
+      return { ...video, playback_url: directVideo, external_link: external };
     }));
   });
 
