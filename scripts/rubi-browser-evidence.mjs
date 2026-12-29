@@ -116,6 +116,17 @@ export function rubiBrowserEvidenceMarkdown(matrix,origin){
  "","**Critério:** resultado de teste somente após browser real. Um workflow criado ou build verde não constitui homologação do site."];
  return [...header,...body,...footer].join("\n")+"\n";
 }
+export function filterRubiBrowserEvidenceForScope(completeMatrix,scope){
+ const prefixes={
+  public_entry:["home_","feed_","search_","categories_","store_","video_mobile","video_desktop","guest_"],
+  achadinhos:["products_"],history_alerts:["history_alerts_"],
+  video_feed:["video_loading_","video_dynamic_reveal_"],
+  consumer_loading:["consumer_loading_"]
+ };
+ return prefixes[scope]
+  ?completeMatrix.filter(item=>prefixes[scope].some(prefix=>item.id.startsWith(prefix)))
+  :completeMatrix;
+}
 async function main(){
  const folder=resolve("artifacts");
  await mkdir(folder,{recursive:true});
@@ -124,8 +135,7 @@ async function main(){
  catch{raw={suites:[]};}
  const completeMatrix=summarizeRubiBrowserEvidence(raw);
  const scope=process.env.RUBI_QA_SCOPE??"full";
- const prefixes={public_entry:["home_","feed_","search_","categories_","store_","video_","guest_"],achadinhos:["products_"],history_alerts:["history_alerts_"],video_feed:["video_loading_","video_dynamic_reveal_"],consumer_loading:["consumer_loading_"]};
- const matrix=prefixes[scope] ? completeMatrix.filter(item=>prefixes[scope].some(prefix=>item.id.startsWith(prefix))) : completeMatrix;
+ const matrix=filterRubiBrowserEvidenceForScope(completeMatrix,scope);
  const origin=process.env.RUBI_STOREFRONT_URL??"";
  const report={checked_at:new Date().toISOString(),origin,results:matrix,
   fully_run:matrix.every(x=>x.state!=="not_run"),
