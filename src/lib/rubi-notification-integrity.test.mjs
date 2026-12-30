@@ -72,6 +72,15 @@ test("notification preferences are retrieved and cached for the authenticated us
   assert.match(hook, /queryClient\.invalidateQueries\(\{ queryKey: \["notification-preferences", userId\] \}\)/);
 });
 
+test("profile discloses system defaults when notification preferences have no explicit update timestamp", () => {
+  const profile = read("../routes/profile.tsx");
+  const api = read("../lib/push.functions.ts");
+  assert.match(api, /updated_at: null/);
+  assert.match(profile, /!prefsLoading && !prefsError && !prefs\?\.updated_at/);
+  assert.match(profile, /As opções de notificações exibidas estão nos padrões atuais do sistema/);
+  assert.match(profile, /Ainda não há registro de uma alteração explícita dessas preferências nesta conta/);
+});
+
 test("consumer notification settings use the shared persisted preferences hook without a duplicate direct query", () => {
   const profile = read("../routes/profile.tsx");
   assert.match(profile, /preferences: prefs, isLoading: prefsLoading, error: prefsError, webPush, updatePreferences/);
