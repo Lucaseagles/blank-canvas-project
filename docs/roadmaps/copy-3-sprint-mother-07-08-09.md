@@ -348,3 +348,25 @@ Esta seção **substitui qualquer orientação anterior deste documento que cond
 - Sete PRs filhas (#625, #628–#633) estão integradas à branch desta Sprint Mãe, conforme os respectivos merges já verificados.
 - #626 e #627 seguem abertas aguardando revisão formal; após APPROVED e CI verde nos HEADs atuais, integrar primeiro à #624.
 - #624 permanece Draft e não merged na `main`. A homologação final deve ocorrer no HEAD integrado atualizado, seguida de revisão/aprovação própria da mãe.
+
+
+## Revalidação após aprovação da Michele e integração das PRs #626/#627 — 30/12/2026
+
+### Estado confirmado no GitHub
+- #626 — Pilar 08: review `APPROVED` por `michelebezerra011-bot`; merged na Sprint Mãe. Merge commit: `ae4f3a3778c4f76d15f3af57f56afff0336a6d6d`.
+- #627 — Pilar 09: dois reviews `APPROVED` por `michelebezerra011-bot`; merged na Sprint Mãe. Merge commit: `7361e189ebc717f91b7401d2becc3a53d3104b78`.
+- HEAD integrado atual da Sprint Mãe #624: `7361e189ebc717f91b7401d2becc3a53d3104b78`.
+- No mesmo HEAD, os três workflows estão concluídos com SUCCESS: `Hub V1 integration QA` (run `52682350612`), `Sprint 33 QA` (run `52682350641`) e `RUBI Production Schema Snapshot Audit` (run `52682350534`).
+- Jobs detalhados: `Install, build, TypeScript and lint` SUCCESS; job `qa` SUCCESS. A execução de QA integrada terminou sem falha.
+- #624 continua aberta, Draft e não merged em `main`. Não promover para Ready nem fazer merge até a conclusão das próximas filhas e revisão final da mãe.
+
+### Estratégia reafirmada
+- A orientação antiga de replay/branch Supabase descartável está supersedida. Não criar branch Supabase nem banco descartável; não executar escrita em produção/staging.
+- Para #626/#627, o gate aceito nesta Copy foi auditoria estática do SQL/catálogo, testes de contrato, CI no HEAD exato e review formal. A ausência de replay/runtime de banco deve continuar declarada como limitação, não ocultada.
+
+### Próxima frente de implementação
+- Prosseguir com as lacunas funcionais P07/P08/P09 por novas PRs filhas da mesma Sprint Mãe, após inspeção dos fluxos e contratos existentes.
+- P07: detalhar e implementar direitos do titular somente onde a jornada e as fontes de dados possam ser comprovadas; exportação integral, retificação ampla, exclusão/encerramento e consentimento versionado continuam sem aceite funcional.
+- P08: não tratar defaults `true/true/1` como escolha explícita; não rotular envio registrado como entrega. Campanhas/aprovação/agendamento/idempotência continuam pendentes.
+- P09: inbox Owner-only permanece read-only; não usar JSONB `messages` como autoria de agentes. Tickets/mensagens humanas exigem modelo normalizado, autoria server-side, atribuição, transferência, prioridade, SLA e trilha auditável.
+- Governança: apenas Shadow Master/Owner mantém autoridade geral; `commercial_admin` e `support_admin` não recebem novas capacidades até matriz server-side e testes permitir/negar.
