@@ -25,6 +25,9 @@ test("P08 notification preference defaults and write boundaries remain explicit"
   assert.ok(hook.includes("webPush.unsubscribe()"));
   assert.ok(profile.includes("updateSocialProofOptOut"));
   assert.ok(profile.includes("useNotificationPreferences"));
+  assert.ok(profile.includes("O registro de atualização é compartilhado pelo conjunto de preferências"));
+  assert.ok(profile.includes("não identifica quais opções foram alteradas individualmente"));
+  assert.ok(profile.includes("Um registro existente não comprova escolha específica para cada opção"));
 
   for (const phrase of [
     "Default técnico; não comprova escolha explícita",
