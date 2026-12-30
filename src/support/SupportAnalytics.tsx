@@ -26,7 +26,7 @@ function latestMessage(messages: unknown) {
   const items = parseMessages(messages);
   const last = items.at(-1);
   if (!last?.text?.trim()) return "Nenhuma mensagem registrada.";
-  const prefix = last.type === "user" ? "Consumidor" : "Assistente";
+  const prefix = last.type === "user" ? "Consumidor" : last.type === "bot" ? "Assistente" : "Origem não identificada";
   return `${prefix}: ${last.text.trim()}`;
 }
 function formatDate(value: string) {
@@ -138,7 +138,7 @@ export function SupportAnalytics() {
               </summary>
               <div className="mt-4 space-y-2 border-t border-border/60 pt-3">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{messages.length} mensagens · {userMessageCount(conversation.messages)} perguntas</p>
-                {messages.map((message, index) => <div key={message.id ?? index} className={`max-w-[92%] rounded-xl p-3 text-sm ${message.type === "user" ? "ml-auto bg-primary/10" : "bg-muted/70"}`}><p className="mb-1 text-[10px] font-black uppercase text-muted-foreground">{message.type === "user" ? "Consumidor" : "Assistente"}</p><p className="whitespace-pre-wrap break-words">{message.text ?? "Mensagem sem texto disponível."}</p></div>)}
+                {messages.map((message, index) => <div key={message.id ?? index} className={`max-w-[92%] rounded-xl p-3 text-sm ${message.type === "user" ? "ml-auto bg-primary/10" : "bg-muted/70"}`}><p className="mb-1 text-[10px] font-black uppercase text-muted-foreground">{message.type === "user" ? "Consumidor" : message.type === "bot" ? "Assistente" : "Origem não identificada"}</p><p className="whitespace-pre-wrap break-words">{message.text ?? "Mensagem sem texto disponível."}</p></div>)}
               </div>
             </details>;
           })}
