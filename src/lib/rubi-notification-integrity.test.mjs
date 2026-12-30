@@ -194,6 +194,17 @@ test("local activity notice visibility is distinguished from social-proof privac
   assert.match(profile, /setSocialProofNoticesEnabled/);
 });
 
+test("social-proof preference fails closed when its stored value is missing or unreadable", () => {
+  const profile = read("../routes/profile.tsx");
+  assert.match(profile, /isLoading: socialProofLoading, isError: socialProofError/);
+  assert.match(profile, /if \(error\) throw error/);
+  assert.match(profile, /return data \? \(data as any\)\.show_in_social_proof === true : null/);
+  assert.match(profile, /checked: socialProof === true/);
+  assert.match(profile, /disabled: socialProofLoading \|\| socialProofError \|\| socialProof === undefined \|\| privacy\.isPending/);
+  assert.match(profile, /Não foi possível confirmar a configuração de prova social/);
+  assert.match(profile, /Nenhuma escolha explícita foi registrada/);
+});
+
 test("consumer can configure the retention notification frequency cap with supported intervals", () => {
   const profile = read("../routes/profile.tsx");
   const api = read("../lib/push.functions.ts");
