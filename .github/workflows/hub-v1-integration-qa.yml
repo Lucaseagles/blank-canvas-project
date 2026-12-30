@@ -207,7 +207,7 @@ jobs:
       - name: RUBI privileged content notification worker hardening regression
         run: npm run test:rubi-content-notification-worker
       - name: Copy 03/09 P09 support conversation boundary and resolution semantics regressions
-        run: node --test src/lib/rubi-support-conversation-boundary.test.mjs src/lib/rubi-support-resolution-semantics.test.mjs src/lib/rubi-support-gap-adjacency.test.mjs src/lib/rubi-support-message-attribution.test.mjs
+        run: node --test src/lib/rubi-support-conversation-boundary.test.mjs src/lib/rubi-support-resolution-semantics.test.mjs src/lib/rubi-support-gap-adjacency.test.mjs src/lib/rubi-support-message-attribution.test.mjs src/lib/rubi-support-search-diacritics.test.mjs
       - name: Copy 03/09 P08 notification write-boundary contract regression
         run: node --test src/lib/rubi-notification-write-boundary.test.mjs
       - name: RUBI browser E2E config safety tests
