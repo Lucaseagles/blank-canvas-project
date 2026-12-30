@@ -18,7 +18,7 @@ test("Owner support analytics exposes a read-only inbox with open/resolved filte
     'value: "resolved"',
     "conversation.resolved !== true",
     "conversation.resolved === true",
-    "slice(0, 30)",
+    "useState(30)",
     "searchQuery",
     "Buscar no conteúdo das conversas",
     'aria-label="Buscar no conteúdo das conversas"',
