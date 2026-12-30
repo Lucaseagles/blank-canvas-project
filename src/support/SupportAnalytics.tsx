@@ -71,7 +71,7 @@ export function SupportAnalytics() {
     { title: "Perguntas", value: questions.toLocaleString("pt-BR"), icon: Activity, detail: "Mensagens de usuários" },
     { title: "Marcadas como resolvidas", value: resolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Sinalizador legado; não comprova atendimento humano" },
     { title: "WhatsApp", value: handoffs.toLocaleString("pt-BR"), icon: Send, detail: "Handoffs registrados" },
-    { title: "Usuários", value: activeUserCount.toLocaleString("pt-BR"), icon: Users, detail: "Usuários identificados" },
+    { title: "Usuários", value: activeUserCount.toLocaleString("pt-BR"), icon: Users, detail: "Em até 500 conversas recentes" },
     { title: "Base ativa", value: faqCount.toLocaleString("pt-BR"), icon: BookOpen, detail: "Artigos disponíveis" },
   ];
 
