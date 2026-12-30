@@ -10,7 +10,7 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: conversations, error: conversationsError }, { count: faqCount, error: faqError }] = await Promise.all([
-      supabaseAdmin.from("support_conversations").select("id,user_id,messages,resolved,whatsapp_handoff,created_at").order("created_at", { ascending: false }).limit(data.limit),
+      supabaseAdmin.from("support_conversations").select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at").order("created_at", { ascending: false }).limit(data.limit),
       supabaseAdmin.from("support_faq").select("id", { count: "exact", head: true }).eq("is_active", true),
     ]);
     if (conversationsError) throw new Error(conversationsError.message);
