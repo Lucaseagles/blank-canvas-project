@@ -256,3 +256,15 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 
 
 - Cotação obtida para branch descartável de validação no projeto: US$ 0,01344 por hora. A criação foi interrompida aguardando autorização explícita do Owner para esse custo; nenhuma branch foi criada.
+
+
+## Estrutura de integração da Copy 03/09 — estratégia Sprint Mãe + PRs filhas (30/12/2026)
+
+- A PR #624 é a **Sprint Mãe** e permanece como destino de integração das entregas desta Copy; sua base final é `main`.
+- As PRs #625, #626, #627 e #628 foram retargeteadas para a branch da Sprint Mãe `audit/copy3-pilares-07-09-20261229`. Elas deixam de disputar integração diretamente com `main` e passam a compor o mesmo pacote coordenado.
+- Fluxo esperado: implementar em PR filha → CI e revisão da filha → aprovação explícita → integração na Sprint Mãe → QA integrada no HEAD da Sprint Mãe → revisão/aprovação da PR #624 → merge autorizado para `main`.
+- Nenhuma PR filha será integrada automaticamente. Nenhuma aprovação de uma filha será interpretada como aprovação da Sprint Mãe.
+- As branches técnicas continuam existindo para isolar mudanças no Git, mas **a estratégia de entrega não é de branches independentes lançadas separadamente**: todas as filhas convergem para a Sprint Mãe.
+- A PR #624 documenta o conjunto, as dependências e os gates. O trabalho permanece dentro da Copy 03/09, sem criar outro sprint concorrente.
+- Estado após retarget: #625 pronta para review; #626 e #627 Draft, aguardando replay SQL em banco descartável e revisão independente; #628 CI verde no HEAD observado, aguardando revisão funcional/visual responsiva e review.
+- A branch Supabase descartável continua pendente de autorização de custo; essa pendência não bloqueia entregas sem alteração de banco. Nenhuma escrita foi feita em produção ou staging.
