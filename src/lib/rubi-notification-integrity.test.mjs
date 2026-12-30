@@ -193,3 +193,19 @@ test("local activity notice visibility is distinguished from social-proof privac
   assert.match(profile, /updateSocialProofOptOut/);
   assert.match(profile, /setSocialProofNoticesEnabled/);
 });
+
+test("consumer can configure the retention notification frequency cap with supported intervals", () => {
+  const profile = read("../routes/profile.tsx");
+  const api = read("../lib/push.functions.ts");
+  assert.match(profile, /id="retention-frequency-cap"/);
+  assert.match(profile, /aria-label="Intervalo entre avisos de reengajamento"/);
+  assert.match(profile, /value=\{String\(prefs\?\.frequency_cap_days \?\? 1\)\}/);
+  assert.match(profile, /frequency_cap_days: Number\(event\.target\.value\)/);
+  assert.match(profile, /<option value="1">No mínimo 1 dia<\/option>/);
+  assert.match(profile, /<option value="3">No mínimo 3 dias<\/option>/);
+  assert.match(profile, /<option value="7">No mínimo 7 dias<\/option>/);
+  assert.match(profile, /<option value="14">No mínimo 14 dias<\/option>/);
+  assert.match(profile, /<option value="30">No mínimo 30 dias<\/option>/);
+  assert.match(profile, /disabled=\{prefsLoading \|\| !!prefsError \|\| updatePreferences\.isPending\}/);
+  assert.match(api, /frequency_cap_days: z\.coerce\.number\(\)\.int\(\)\.min\(0\)\.max\(30\)/);
+});
