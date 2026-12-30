@@ -21,7 +21,7 @@ test("notification rows are server-created; consumers can only read and mark the
 
   assert.match(migration, /REVOKE ALL ON TABLE public\\.notification_preferences FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /GRANT INSERT \\(user_id, push_enabled, retention_enabled, frequency_cap_days, updated_at\\)/);
-  assert.match(migration, /GRANT UPDATE \\(push_enabled, retention_enabled, frequency_cap_days, updated_at\\)/);
+  assert.match(migration, /GRANT UPDATE \\(user_id, push_enabled, retention_enabled, frequency_cap_days, updated_at\\)/);
   assert.match(migration, /CREATE POLICY "Users read own notification preferences"/);
   assert.match(migration, /CREATE POLICY "Users create own notification preferences"/);
   assert.match(migration, /CREATE POLICY "Users update own notification preferences"/);
