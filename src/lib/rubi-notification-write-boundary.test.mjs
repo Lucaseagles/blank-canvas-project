@@ -37,7 +37,8 @@ test("notification rows are server-created; consumers can only read and mark the
 
   assert.match(retention, /SECURITY DEFINER[\s\S]*?INSERT INTO public\.notifications/);
   assert.match(contentWorker, /SECURITY DEFINER[\s\S]*?INSERT INTO public\.notifications/);
-  assert.match(priceTrigger, /SECURITY DEFINER[\s\S]*?INSERT INTO public\.notifications/);
+  assert.match(priceTrigger, /INSERT INTO public\.notifications/);
+  assert.match(priceTrigger, /LANGUAGE plpgsql SECURITY DEFINER/);
   assert.doesNotMatch(api, /\.from\("notifications"\)\.insert/);
   assert.doesNotMatch(api, /\.from\("notifications"\)\.delete/);
 });
