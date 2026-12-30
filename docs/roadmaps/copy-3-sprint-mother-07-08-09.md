@@ -35,9 +35,12 @@ Arquivos/contratos encontrados na main:
 
 Estado inicial:
 - 🔵 Identidade básica, preferências, interesses e sessão existem.
-- 🔵 Recursos de vitrine/indicação aparecem próximos ao perfil pessoal; é necessário tornar explícita a fronteira entre identidade pessoal do consumidor e identidade comercial, sem apagar funcionalidades existentes.
+- 🔵 A fronteira de dados pessoais (`profiles`/`user_preferences`) e identidade comercial (`commercial_profiles`) já existe no banco; a página `/profile` também reúne vitrine/indicação junto a dados pessoais, então a experiência precisa tornar os contextos claros sem apagar funcionalidades existentes.
+- 🔵 A tabela `commercial_profiles` já separa `consumer`, `merchant` e `partner`, com `partner_type`, `business_name`, `business_document` e status `pending/approved/rejected`; não criar uma tabela paralela.
+- 🔵 RLS de `commercial_profiles` permite leitura própria e solicitação própria pendente; o grant de INSERT é limitado a colunas e não há grant direto de UPDATE para authenticated na migration examinada. Revisar como consumidor corrige dados e como solicitações são alteradas via serviços autorizados.
+- 🔵 Há funções e serviços que exigem perfil comercial aprovado antes de liberar operações de lojista/parceiro; administração de perfis e aprovações ainda usa `requireOwnerRole`.
 - 🔴 A concessão de `commercial_admin` e `support_admin` está deliberadamente bloqueada no servidor até que a matriz de capacidades seja implementada/homologada.
-- NÃO VERIFICADO: fluxo administrativo completo de revisão/atualização do perfil do consumidor, exportação/retificação/exclusão conforme política, consentimentos versionados e histórico de alterações ponta a ponta.
+- NÃO VERIFICADO: integração completa da UI do consumidor com `commercial_profiles`, ciclo de edição/retificação, exportação/exclusão conforme política e histórico de alterações ponta a ponta.
 
 Aceite:
 - Dados pessoais e preferências com titularidade e isolamento por usuário.
@@ -100,6 +103,15 @@ Aceite:
 - Acesso de suporte separado de comercial e Master, com auditoria de leitura sensível e mutações.
 
 ## Achados adicionais de segurança e arquitetura (29/12/2026)
+
+### Perfil e consentimento — estruturas existentes a reaproveitar
+
+- `commercial_profiles` já implementa identidades por público (`consumer`, `merchant`, `partner`) com status e campos específicos; serviços de portal/atacado exigem perfil aprovado antes de liberar operações.
+- A migration limita RLS à leitura e solicitação pendente do próprio titular; mutações administrativas são Owner-only. O fluxo de correção de dados do perfil comercial pelo próprio titular precisa ser confirmado antes de propor mudanças.
+- Existe documentação anterior detalhada em `docs/privacy/sprint-391-consent-and-personalization-governance.md`. Ela já inventaria writers de analytics e descreve a necessidade de consentimento versionado por finalidade, estado desconhecido/aceito/recusado/revogado, enforcement server-side e separação entre analytics, personalização, gamificação, social proof, WhatsApp e Push.
+- A própria documentação classifica como lacuna técnica a ausência de um gate geral visível no writer canônico `trackEvent`, no app shell e em `PopupTimingController`. Isso deve ser revalidado no HEAD atual e incorporado; não criar ledger ou tabela de consentimento duplicada sem examinar primeiro os contratos existentes.
+- `profiles.whatsapp_opt_in`, opt-out de Social Proof, preferências Push/retention e categorias explícitas têm finalidades diferentes. Nenhum deve ser tratado como consentimento geral de analytics.
+- A revisão de consentimento exige classificação de finalidade e revisão jurídica apropriada; esta auditoria técnica não emite conclusão legal.
 
 ### Notificações — fronteira de escrita excessivamente ampla
 
@@ -192,4 +204,5 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - 29/12/2026 — Baseline `8872737657fd0dca7753c23096ab36e8726af8e0` confirmada na main.
 - 29/12/2026 — Auditoria de código confirmou a central /alerts, templates/histórico/inteligência administrativa, bolha/FAQ/análises de suporte e bloqueio de concessão dos papéis limitados.
 - 29/12/2026 — Auditoria de migrations identificou policy FOR ALL em notifications e UPDATE amplo em support_conversations; registrados riscos e plano de hardening, sem alterar banco.
+- 29/12/2026 — Confirmada tabela commercial_profiles e documento de governança de consentimento Sprint 391; plano atualizado para reaproveitar ambos, sem duplicar schema.
 - 29/12/2026 — PR mãe documental aberta em Draft para coordenar as PRs filhas. Nenhuma alteração de código ou escrita em Supabase de produção nesta etapa.
