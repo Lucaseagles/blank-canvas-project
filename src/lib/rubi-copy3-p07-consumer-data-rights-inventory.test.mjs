@@ -23,7 +23,7 @@ test("P07 data-rights inventory distinguishes profile controls from complete exp
   assert.ok(searchDelete.includes("auth.uid() = user_id"));
 
   for (const phrase of [
-    "não exporta dados pessoais de um consumidor",
+    "Não exporta dados pessoais de um consumidor",
     "não deve ser descrita como “limpar todos os dados”",
     "Não comprovado",
     "Não adicionar botão “excluir conta”",
