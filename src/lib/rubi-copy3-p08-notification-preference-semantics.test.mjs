@@ -32,5 +32,6 @@ test("P08 notification preference defaults and write boundaries remain explicit"
     "Não converter esses controles em consentimento geral de analytics",
     "Não misturar prova social, WhatsApp, Push e Retention",
     "Não escrever em produção ou staging",
+    "sem replay/runtime nesta Copy",
   ]) assert.ok(audit.includes(phrase), `missing P08 audit contract: ${phrase}`);
 });
