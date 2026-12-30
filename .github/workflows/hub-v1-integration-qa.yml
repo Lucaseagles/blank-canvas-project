@@ -208,6 +208,8 @@ jobs:
         run: npm run test:rubi-content-notification-worker
       - name: Copy 03/09 P09 support conversation boundary contract regression
         run: node --test src/lib/rubi-support-conversation-boundary.test.mjs
+      - name: Copy 03/09 P08 notification write-boundary contract regression
+        run: node --test src/lib/rubi-notification-write-boundary.test.mjs
       - name: RUBI browser E2E config safety tests
         run: npm run test:rubi-browser-contract
       - name: RUBI browser evidence integrity tests
