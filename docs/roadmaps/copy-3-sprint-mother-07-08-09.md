@@ -278,3 +278,12 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - Não foi criado consentimento genérico, UI enganosa, schema novo ou gate parcial. A matriz declara que o call graph ainda não está exaurido e que finalidade/default/retenção/revogação exigem decisão Owner e revisão de privacidade.
 - Critérios de saída e cenários de homologação estão explicitados, incluindo falha de leitura, troca de conta, recusa, revogação e preservação de login, busca, vídeo, suporte e checkout.
 - PR #629 aguarda CI e review; sem alteração de comportamento e sem escrita em Supabase.
+
+
+### Atualização de entregas — 30/12/2026
+
+- PR #629: o check `Install, build, TypeScript and lint` concluiu SUCCESS no HEAD `7342249e9217f8814d13a4461b482e82a98d6dac`. Continua Draft até revisão da matriz e alinhamento da base da Sprint Mãe.
+- PR #628: evolução adicional da fila Owner-only adiciona busca textual local no conteúdo das conversas carregadas (normalização de acentos/maiúsculas), contagem de resultados acessível e carregamento progressivo de 30 em 30 até o limite dos 500 registros consultados. Mantém consulta read-only, sem IDs de usuário expostos e sem nova rota.
+- A ampliação da #628 foi commitada em `c75396c1a4820b2f45c21baac037af52388eb443`; o check do HEAD atual iniciou em estado queued. Review formal deverá ser renovado após CI verde.
+- A busca é local sobre os dados já autorizados e carregados pelo endpoint Owner-only; não envia texto de busca a um novo endpoint nem cria logs adicionais.
+- Nenhuma mudança em schema, Supabase, produção ou staging.
