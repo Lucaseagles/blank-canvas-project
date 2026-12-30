@@ -19,6 +19,14 @@ test("notification rows are server-created; consumers can only read and mark the
   assert.match(migration, /FOR SELECT[\s\S]*?USING \(auth\.uid\(\) = user_id\)/);
   assert.match(migration, /FOR UPDATE[\s\S]*?USING \(auth\.uid\(\) = user_id AND read = false\)[\s\S]*?WITH CHECK \(auth\.uid\(\) = user_id AND read = true\)/);
 
+  assert.match(migration, /REVOKE ALL ON TABLE public\\.notification_preferences FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT INSERT \\(user_id, push_enabled, retention_enabled, frequency_cap_days, updated_at\\)/);
+  assert.match(migration, /GRANT UPDATE \\(push_enabled, retention_enabled, frequency_cap_days, updated_at\\)/);
+  assert.match(migration, /CREATE POLICY "Users read own notification preferences"/);
+  assert.match(migration, /CREATE POLICY "Users create own notification preferences"/);
+  assert.match(migration, /CREATE POLICY "Users update own notification preferences"/);
+  assert.doesNotMatch(migration, /GRANT .*last_retention_sent_at/);
+
   const markRead = api.slice(api.indexOf("export const markNotificationRead"), api.indexOf("export const getPriceAlerts"));
   const markAllRead = api.slice(api.indexOf("export const markAllNotificationsRead"), api.indexOf("export const getPersonalHistoryEvents"));
   assert.match(markRead, /\.update\(\{ read: true \}\)[\s\S]*?\.eq\("user_id", userId\)/);
