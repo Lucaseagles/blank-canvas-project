@@ -229,3 +229,17 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - PR #627 propõe grants por coluna e políticas separadas: consumidor lê apenas a própria conversa, cria a própria conversa aberta e atualiza somente mensagens/handoff enquanto ainda aberta. O fechamento fica reservado à operação administrativa.
 - Limite residual deliberado: `messages` ainda é JSONB controlado pelo consumidor. Não inserir respostas de agentes humanos nesse campo. Para fila humana real, autoria, atribuição, prioridade, transferência, SLA e histórico imutável, o restante do Pilar 09 precisa de um modelo normalizado de tickets/mensagens e APIs server-side.
 - A bolha global e sua persistência serializada são preservadas; não criar widget/rota duplicados. PR #627 aguarda CI e replay em banco descartável; sem produção/merge.
+
+
+### Pilar 09 — fila administrativa de consulta (30/12/2026)
+
+- PR #628 adiciona, dentro da aba existente /admin/support → Análises, uma fila de consulta Owner-only com filtros abertas/todas/resolvidas, histórico expandível, data de atividade e marcador de handoff. IDs de usuários não são exibidos; não cria rota nem widget duplicado.
+- A entrega é explicitamente somente leitura. Resposta humana, atribuição, transferência, prioridade, SLA e encerramento permanecem pendentes do modelo normalizado de tickets/mensagens com autoria e trilha de auditoria. Não usar o campo messages JSONB atual como se fosse autoria de agente.
+- PR #628 aguarda CI e homologação visual/responsiva.
+
+### Limite de homologação Supabase — 30/12/2026
+
+- A listagem de branches do projeto heartful-helper-box retornou apenas a branch main; não há branch descartável já provisionada.
+- O projeto blank-canvas-staging está ativo, mas não foi tratado como descartável nem recebeu escrita.
+- As migrations de #626 e #627 permanecem propostas em Draft. CI e production-catalog-audit são evidências automatizadas/read-only; não substituem replay de migration em banco descartável.
+- Criar uma branch Supabase pode gerar custo de compute. Não foi criada sem confirmação de custo. Nenhuma migration foi aplicada em produção ou staging.
