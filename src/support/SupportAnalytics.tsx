@@ -76,13 +76,13 @@ export function SupportAnalytics() {
   ];
 
   const filteredConversations = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+    const normalizedQuery = searchQuery.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     return conversations
       .filter((conversation) => filter === "all" || (filter === "open" ? conversation.resolved !== true : conversation.resolved === true))
       .filter((conversation) => {
         if (!normalizedQuery) return true;
         return parseMessages(conversation.messages).some((message) => {
-          const text = (message.text ?? "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+          const text = (message.text ?? "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
           return text.includes(normalizedQuery);
         });
       })
