@@ -6,7 +6,7 @@ const LimitSchema = z.object({ limit: z.number().int().min(1).max(500).default(5
 
 const FALLBACK_UNANSWERED_MESSAGE = "Ainda não encontrei uma resposta confiável para essa dúvida na nossa base.";
 function normalizeSupportQuestion(value: string) {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 }
 function parseSupportMessages(value: unknown): { type?: string; text?: string }[] {
   if (!Array.isArray(value)) return [];
