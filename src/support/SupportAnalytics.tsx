@@ -15,7 +15,20 @@ interface Conversation {
 
 function parseMessages(value: unknown): SupportMessage[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((message): message is SupportMessage => typeof message === "object" && message !== null);
+  return value.flatMap((message): SupportMessage[] => {
+    if (typeof message !== "object" || message === null || Array.isArray(message)) return [];
+    const candidate = message as Record<string, unknown>;
+    const id = candidate["id"];
+    const type = candidate["type"];
+    const text = candidate["text"];
+    const source = candidate["source"];
+    return [{
+      ...(typeof id === "string" ? { id } : {}),
+      ...(typeof type === "string" ? { type } : {}),
+      ...(typeof text === "string" ? { text } : {}),
+      ...(typeof source === "string" ? { source } : {}),
+    }];
+  });
 }
 function userMessageCount(messages: unknown) {
   return parseMessages(messages).filter((message) => message.type === "user").length;
