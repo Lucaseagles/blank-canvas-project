@@ -6,7 +6,6 @@ import { getAdminSupportAnalytics } from "@/lib/admin-support.functions";
 interface SupportMessage { id?: string; type?: "bot" | "user" | string; text?: string; source?: string; }
 interface Conversation {
   id: string;
-  user_id: string | null;
   messages: unknown;
   resolved: boolean | null;
   whatsapp_handoff: boolean | null;
@@ -37,6 +36,7 @@ function formatDate(value: string) {
 export function SupportAnalytics() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [faqCount, setFaqCount] = useState(0);
+  const [activeUserCount, setActiveUserCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "resolved">("open");
@@ -50,6 +50,7 @@ export function SupportAnalytics() {
       const result = await getAdminSupportAnalytics({ data: { limit: 500 } });
       setConversations(result.conversations as Conversation[]);
       setFaqCount(result.faqCount);
+      setActiveUserCount(result.activeUserCount);
     } catch (err) {
       console.error("Erro ao carregar analytics do suporte:", err);
       setError("Não foi possível carregar as análises agora.");
@@ -64,14 +65,13 @@ export function SupportAnalytics() {
   const resolved = conversations.filter((conversation) => conversation.resolved === true).length;
   const handoffs = conversations.filter((conversation) => conversation.whatsapp_handoff === true).length;
   const questions = conversations.reduce((sum, conversation) => sum + userMessageCount(conversation.messages), 0);
-  const activeUsers = new Set(conversations.map((conversation) => conversation.user_id).filter(Boolean)).size;
   const avgMessages = total ? conversations.reduce((sum, conversation) => sum + messageCount(conversation.messages), 0) / total : 0;
   const cards = [
     { title: "Conversas", value: total.toLocaleString("pt-BR"), icon: MessageCircle, detail: "Até 500 registros recentes" },
     { title: "Perguntas", value: questions.toLocaleString("pt-BR"), icon: Activity, detail: "Mensagens de usuários" },
     { title: "Marcadas como resolvidas", value: resolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Sinalizador legado; não comprova atendimento humano" },
     { title: "WhatsApp", value: handoffs.toLocaleString("pt-BR"), icon: Send, detail: "Handoffs registrados" },
-    { title: "Usuários", value: activeUsers.toLocaleString("pt-BR"), icon: Users, detail: "Usuários identificados" },
+    { title: "Usuários", value: activeUserCount.toLocaleString("pt-BR"), icon: Users, detail: "Usuários identificados" },
     { title: "Base ativa", value: faqCount.toLocaleString("pt-BR"), icon: BookOpen, detail: "Artigos disponíveis" },
   ];
 
