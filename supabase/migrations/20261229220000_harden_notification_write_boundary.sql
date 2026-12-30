@@ -4,6 +4,7 @@
 -- but must not forge, rewrite, or delete notification records.
 BEGIN;
 
+-- Remove every broad policy name found in the historical migration chain.
 DROP POLICY IF EXISTS "Users can manage their own notifications" ON public.notifications;
 DROP POLICY IF EXISTS "Users manage their own notifications" ON public.notifications;
 
