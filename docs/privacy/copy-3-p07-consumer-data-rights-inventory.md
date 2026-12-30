@@ -57,7 +57,7 @@ Foi localizada `src/lib/supabase/importExport.ts` e a rota `/admin/products/expo
 4. Definir política de exclusão, anonimização, retenção obrigatória, dependências financeiras/antifraude e tratamento de dados em backups.
 5. Garantir que exclusão seja server-side, idempotente, autorizada pelo próprio titular e resistente a IDOR; nunca aceitar uma lista de user IDs fornecida pelo browser.
 6. Integrar revogação de consentimento por finalidade sem reutilizar `whatsapp_opt_in`, push, prova social ou preferências de categoria como consentimento geral.
-7. Testar em banco local descartável; não executar DDL/DML em produção ou staging.
+7. Nesta Copy, validar por auditoria estática de schema, testes de contrato e CI no HEAD exato. Não criar banco/branch descartável nem executar replay; qualquer validação runtime futura depende de decisão Owner e autorização explícita.
 
 ## 6. Guardrails
 
@@ -77,4 +77,4 @@ Foi localizada `src/lib/supabase/importExport.ts` e a rota `/admin/products/expo
 - [x] Definir guardrails para futuras implementações.
 - [ ] Inventário integral de schema, storage, eventos e fornecedores.
 - [ ] Decisão Owner/privacidade sobre retenção e fluxo de direitos.
-- [ ] Implementação e homologação de exportação/exclusão em ambiente descartável autorizado.
+- [ ] Implementação e homologação de exportação/exclusão após decisão Owner sobre ambiente, retenção e escopo; sem replay/runtime nesta Copy.
