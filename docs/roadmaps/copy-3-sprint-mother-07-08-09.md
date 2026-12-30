@@ -243,3 +243,13 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - O projeto blank-canvas-staging está ativo, mas não foi tratado como descartável nem recebeu escrita.
 - As migrations de #626 e #627 permanecem propostas em Draft. CI e production-catalog-audit são evidências automatizadas/read-only; não substituem replay de migration em banco descartável.
 - Criar uma branch Supabase pode gerar custo de compute. Não foi criada sem confirmação de custo. Nenhuma migration foi aplicada em produção ou staging.
+
+
+### Pilar 07 — revalidação do perfil e privacidade (30/12/2026)
+
+- Reinspecionado `src/routes/profile.tsx` na `main`: o perfil mostra o nome de exibição e as áreas de favoritos, atividade, preferências, notificações/sinais e rede. Não foi encontrado UUID bruto de conta renderizado na interface atual; a observação antiga de exposição de ID no inventário Sprint 389 não se confirma no arquivo atual e não deve ser tratada como pendência ativa sem nova evidência.
+- O perfil atual grava `profiles.display_name` e preferências explícitas em `user_preferences`. As categorias escolhidas continuam separadas dos scores comportamentais.
+- A aba de sinais já expõe controles independentes de Web Push, Retention Pulse, prova social e avisos locais. Esses controles não equivalem a consentimento geral de analytics nem a consentimento geral de personalização.
+- O inventário existente `docs/privacy/sprint-391-consent-and-personalization-governance.md` continua sendo o contrato correto: `trackEvent` e os writers de sinais ainda não demonstram gate geral por finalidade; consentimento ausente não deve ser interpretado como autorização para processamento opcional.
+- Decisão pendente antes de qualquer migration de consentimento: classificação completa dos eventos por finalidade, padrão de visitante/autenticado, separação entre analytics, perfil comportamental, gamificação e segurança, retenção, revogação e direitos LGPD. Não foi criado booleano genérico nem nova tabela.
+- A tabela `commercial_profiles` permanece o registro existente para classificação consumidor/lojista/parceiro; não criar uma segunda tabela de identidade comercial.
