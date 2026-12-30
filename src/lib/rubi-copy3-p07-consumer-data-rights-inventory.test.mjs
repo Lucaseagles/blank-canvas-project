@@ -27,6 +27,6 @@ test("P07 data-rights inventory distinguishes profile controls from complete exp
     "não deve ser descrita como “limpar todos os dados”",
     "Não comprovado",
     "Não adicionar botão “excluir conta”",
-    "banco local descartável",
+    "Não criar banco/branch descartável nem executar replay",
   ]) assert.ok(inventory.includes(phrase), `missing P07 data-rights guardrail: ${phrase}`);
 });

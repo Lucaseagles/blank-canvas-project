@@ -85,7 +85,7 @@ Antes de exibir botões de exportação ou exclusão:
 - Não adicionar botão inerte de "baixar meus dados" ou "excluir conta".
 - Não declarar conformidade legal com base nesta auditoria.
 - Não reutilizar opt-in de WhatsApp, push, retenção, prova social ou preferências de categoria.
-- Não criar tabelas, RPCs, policies ou migrations sem auditoria de schema e validação em banco descartável autorizado.
+- Não criar tabelas, RPCs, policies ou migrations sem auditoria estática de schema, testes de contrato, CI no HEAD exato e revisão independente. Não criar banco/branch descartável nem executar replay nesta Copy; runtime futuro exige decisão Owner explícita.
 - Não executar escrita em produção ou staging.
 - Não modificar a separação entre consumidor e perfil comercial.
 - Não enfraquecer os guards de sessão existentes na rota de perfil ou Navbar.
@@ -99,4 +99,4 @@ Antes de exibir botões de exportação ou exclusão:
 - [ ] Aprovar escopo operacional e retenção com responsável de privacidade.
 - [ ] Implementar endpoints server-side e trilha de auditoria após desenho técnico.
 - [ ] Implementar UX somente quando houver fluxo funcional ponta a ponta.
-- [ ] Homologar isolamento e execução em ambiente descartável.
+- [ ] Definir e autorizar eventual homologação runtime em ambiente próprio, se necessária; não faz parte desta Copy.
