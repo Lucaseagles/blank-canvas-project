@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, BookOpen, CheckCircle2, MessageCircle, RefreshCw, Send, Users } from "lucide-react";
+import { Activity, BookOpen, CheckCircle2, MessageCircle, RefreshCw, Search, Send, Users, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminSupportAnalytics } from "@/lib/admin-support.functions";
 
@@ -40,6 +40,8 @@ export function SupportAnalytics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "resolved">("open");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(30);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,10 +76,20 @@ export function SupportAnalytics() {
     { title: "Base ativa", value: faqCount.toLocaleString("pt-BR"), icon: BookOpen, detail: "Artigos disponíveis" },
   ];
 
-  const filteredConversations = useMemo(() => conversations
-    .filter((conversation) => filter === "all" || (filter === "open" ? conversation.resolved !== true : conversation.resolved === true))
-    .sort((a, b) => new Date(b.updated_at ?? b.created_at).getTime() - new Date(a.updated_at ?? a.created_at).getTime())
-    .slice(0, 30), [conversations, filter]);
+  const filteredConversations = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+    return conversations
+      .filter((conversation) => filter === "all" || (filter === "open" ? conversation.resolved !== true : conversation.resolved === true))
+      .filter((conversation) => {
+        if (!normalizedQuery) return true;
+        return parseMessages(conversation.messages).some((message) => {
+          const text = (message.text ?? "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+          return text.includes(normalizedQuery);
+        });
+      })
+      .sort((a, b) => new Date(b.updated_at ?? b.created_at).getTime() - new Date(a.updated_at ?? a.created_at).getTime());
+  }, [conversations, filter, searchQuery]);
+  const visibleConversations = filteredConversations.slice(0, visibleCount);
 
   if (loading) return <div className="flex min-h-40 items-center justify-center rounded-3xl border border-border/60 bg-card/50 p-8 text-sm font-bold text-muted-foreground"><RefreshCw className="mr-2 h-4 w-4 animate-spin" />Carregando análises...</div>;
   if (error) return <div className="rounded-3xl border border-destructive/20 bg-destructive/5 p-6 text-sm font-semibold text-destructive">{error}<button type="button" onClick={() => void load()} className="ml-3 underline">Tentar novamente</button></div>;
@@ -99,12 +111,25 @@ export function SupportAnalytics() {
       <Card className="rounded-3xl border-glass-border bg-glass-fallback backdrop-blur-xl">
         <CardHeader className="space-y-3">
           <div><CardTitle className="text-sm font-black uppercase tracking-widest">Fila de conversas</CardTitle><p className="mt-1 text-xs text-muted-foreground">Triagem administrativa em modo de consulta. Respostas humanas, atribuição e encerramento ainda não estão disponíveis.</p></div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => { setSearchQuery(event.target.value); setVisibleCount(30); }}
+              placeholder="Buscar no conteúdo das conversas..."
+              aria-label="Buscar no conteúdo das conversas"
+              className="h-11 w-full rounded-xl border border-border/70 bg-background pl-10 pr-10 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-primary"
+            />
+            {searchQuery && <button type="button" onClick={() => { setSearchQuery(""); setVisibleCount(30); }} aria-label="Limpar busca" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>}
+          </div>
+          <p className="text-xs text-muted-foreground" aria-live="polite">{filteredConversations.length} conversa(s) encontrada(s) entre os até 500 registros carregados.</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar conversas">
-            {([{ value: "open", label: "Abertas" }, { value: "all", label: "Todas" }, { value: "resolved", label: "Resolvidas" }] as const).map((item) => <button key={item.value} type="button" aria-pressed={filter === item.value} onClick={() => setFilter(item.value)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${filter === item.value ? "border-primary bg-primary text-primary-foreground" : "border-border/70 text-muted-foreground hover:bg-muted"}`}>{item.label}</button>)}
+            {([{ value: "open", label: "Abertas" }, { value: "all", label: "Todas" }, { value: "resolved", label: "Resolvidas" }] as const).map((item) => <button key={item.value} type="button" aria-pressed={filter === item.value} onClick={() => { setFilter(item.value); setVisibleCount(30); }} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${filter === item.value ? "border-primary bg-primary text-primary-foreground" : "border-border/70 text-muted-foreground hover:bg-muted"}`}>{item.label}</button>)}
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {filteredConversations.length === 0 ? <p className="rounded-2xl border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">Nenhuma conversa neste filtro.</p> : filteredConversations.map((conversation) => {
+          {visibleConversations.length === 0 ? <p className="rounded-2xl border border-dashed border-border/70 p-6 text-center text-sm text-muted-foreground">Nenhuma conversa neste filtro.</p> : visibleConversations.map((conversation) => {
             const activity = conversation.updated_at ?? conversation.created_at;
             const messages = parseMessages(conversation.messages);
             return <details key={conversation.id} className="group rounded-2xl border border-border/70 bg-background/60 p-4">
@@ -118,7 +143,8 @@ export function SupportAnalytics() {
               </div>
             </details>;
           })}
-          <p className="text-[10px] text-muted-foreground">Exibindo até 30 conversas por filtro, dentre os 500 registros mais recentes carregados. IDs são abreviados; identificadores de usuário não são exibidos.</p>
+          {visibleCount < filteredConversations.length && <button type="button" onClick={() => setVisibleCount((count) => Math.min(count + 30, filteredConversations.length))} className="w-full rounded-xl border border-border/70 px-4 py-3 text-xs font-bold transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Carregar mais conversas ({filteredConversations.length - visibleCount} restantes)</button>}
+          <p className="text-[10px] text-muted-foreground">Exibindo {visibleConversations.length} de {filteredConversations.length} conversas encontradas, dentre os 500 registros mais recentes carregados. Busca local no conteúdo carregado; IDs são abreviados e identificadores de usuário não são exibidos.</p>
         </CardContent>
       </Card>
     </section>
