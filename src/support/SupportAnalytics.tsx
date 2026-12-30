@@ -15,7 +15,16 @@ interface Conversation {
 
 function parseMessages(value: unknown): SupportMessage[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((message): message is SupportMessage => typeof message === "object" && message !== null);
+  return value.flatMap((message): SupportMessage[] => {
+    if (typeof message !== "object" || message === null || Array.isArray(message)) return [];
+    const candidate = message as Record<string, unknown>;
+    return [{
+      id: typeof candidate.id === "string" ? candidate.id : undefined,
+      type: typeof candidate.type === "string" ? candidate.type : undefined,
+      text: typeof candidate.text === "string" ? candidate.text : undefined,
+      source: typeof candidate.source === "string" ? candidate.source : undefined,
+    }];
+  });
 }
 function userMessageCount(messages: unknown) {
   return parseMessages(messages).filter((message) => message.type === "user").length;
