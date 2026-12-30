@@ -135,11 +135,7 @@ function ProfilePage() {
 
       if (profileSaved && preferencesSaved) {
         try {
-          await trackEvent("PREFERENCE_UPDATED", {
-            display_name: displayName,
-            categories: selectedCategories,
-            marketplaces: selectedMarketplaces,
-          });
+          await trackEvent("PREFERENCE_UPDATED");
         } catch (error) {
           console.error("Não foi possível registrar o evento de atualização do perfil:", error);
         }
