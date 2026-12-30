@@ -221,3 +221,11 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - PR #625: correção de semântica do painel de inteligência. Os status `sent`, `delivered`, `success` agregados em `sent_30d` não demonstram entrega no dispositivo; o painel agora chama o indicador de status de envio registrado. Build/TypeScript/lint e QA passaram no mesmo HEAD `41d7cb30fee35d8144d499d5ea08f78300aba79c`. PR saiu de Draft e revisão foi solicitada a `michelebezerra011-bot`. Não integrada.
 - PR #626: hardening proposto para `notifications` e `notification_preferences`. Consumidor poderá ler suas notificações e marcar somente linhas próprias de não lidas para lidas; não poderá criar/editar conteúdo/excluir notificações. Preferências expõem somente campos de controle do consumidor; `last_retention_sent_at` permanece reservado ao worker. Teste e migration adicionados; CI está em execução no HEAD atual. Não aplicada em produção, não integrada.
 - A migration de #626 preserva `service_role` e os produtores internos identificados: trigger de queda de preço, worker de retenção e worker de afinidade de conteúdo. Replay em Supabase descartável e revisão SQL ainda obrigatórios.
+
+
+### Pilar 09 — fronteira de resolução do suporte (30/12/2026)
+
+- Reconfirmado: `support_conversations` usa `messages` JSONB, `resolved` e `whatsapp_handoff`. O cliente consumidor insere e atualiza `messages`/`whatsapp_handoff`; a política histórica `UPDATE` permitia alterar a linha inteira, inclusive `resolved`.
+- PR #627 propõe grants por coluna e políticas separadas: consumidor lê apenas a própria conversa, cria a própria conversa aberta e atualiza somente mensagens/handoff enquanto ainda aberta. O fechamento fica reservado à operação administrativa.
+- Limite residual deliberado: `messages` ainda é JSONB controlado pelo consumidor. Não inserir respostas de agentes humanos nesse campo. Para fila humana real, autoria, atribuição, prioridade, transferência, SLA e histórico imutável, o restante do Pilar 09 precisa de um modelo normalizado de tickets/mensagens e APIs server-side.
+- A bolha global e sua persistência serializada são preservadas; não criar widget/rota duplicados. PR #627 aguarda CI e replay em banco descartável; sem produção/merge.
