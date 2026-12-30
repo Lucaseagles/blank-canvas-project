@@ -314,3 +314,37 @@ Esta seção corrige estados anteriores que ficaram desatualizados e registra as
 - A criação de branch Supabase descartável permanece condicionada à autorização explícita do Owner para o custo de compute já informado. Até essa autorização, avançar somente em auditoria, documentação, testes locais/estáticos e entregas sem escrita de banco.
 - Manter commercial_admin e support_admin sem novas capacidades efetivas até matriz server-side, grants/RLS, testes de negação/aceitação e homologação.
 - Nenhum estado de envio deve ser descrito como entrega ao dispositivo sem recibo verificável do provedor; nenhuma mensagem JSONB do consumidor deve ser tratada como resposta autenticada de agente.
+
+## Correção de estratégia e revalidação — 30/12/2026
+
+Esta seção **substitui qualquer orientação anterior deste documento que condicione as PRs #626 e #627 à criação de branch Supabase descartável, custo de compute ou replay em banco**. A orientação anterior foi descartada por decisão do Owner.
+
+### Estratégia oficial mantida
+- Não criar branch Supabase, banco descartável ou novo ambiente de validação para esta Copy.
+- Não executar migrations, DDL, DML, grants, policies, seeds ou qualquer escrita em produção ou staging.
+- Continuar no fluxo já adotado: Sprint Mãe #624 + PRs filhas GitHub, auditoria estática do SQL/catálogo, testes de contrato, QA/CI no HEAD exato, revisão da Michele e integração explícita na mãe.
+- A auditoria read-only do catálogo de produção é somente evidência de leitura; não equivale a replay nem prova comportamento de runtime.
+- As migrations #626 e #627 permanecem propostas. O aceite desta etapa deve declarar com clareza a limitação de não haver execução de banco, sem bloquear revisão independente do diff SQL e dos testes automatizados.
+- Nenhuma aprovação, merge ou capacidade administrativa será presumida.
+
+### Revalidação das PRs #626 e #627
+- #626 — Pilar 08: PR aberta, fora de Draft, base na Sprint Mãe; revisão solicitada a `michelebezerra011-bot`. A migration restringe a leitura e marcação como lida em notificações próprias e limita preferências às colunas de consumidor, reservando `last_retention_sent_at` ao worker.
+- #627 — Pilar 09: PR aberta, fora de Draft, base na Sprint Mãe; revisão solicitada a `michelebezerra011-bot`. A migration limita a conversa do consumidor à própria linha aberta e mantém `resolved` fora dos grants de escrita do consumidor.
+- Em ambas, os checks de QA, Sprint 33 e auditoria read-only do catálogo estavam SUCCESS nos HEADs anteriores à ampliação dos testes. Os HEADs devem ser revalidados após os novos commits de testes antes de qualquer integração.
+- Revisão solicitada não é review APPROVED. As duas continuam não integradas.
+
+### Ampliação dos testes de contrato
+- #626: o teste agora também exige a revogação de privilégios amplos sobre `notifications`, o grant de leitura/UPDATE apenas da coluna `read` e a policy que só permite transição de não lida para lida na própria linha.
+- #627: o teste agora exige remoção das três policies históricas conhecidas e verifica que `resolved` não aparece nos grants de INSERT/UPDATE do consumidor.
+- Os testes continuam estáticos; não são apresentados como execução de RLS em banco.
+
+### Limites funcionais que continuam abertos
+- P07: a matriz de finalidades e o inventário de direitos documentam lacunas; exportação integral, correção ampla, exclusão/encerramento e consentimento versionado ainda não estão comprovados como jornadas funcionais.
+- P08: a semântica dos defaults `true/true/1` para contas sem linha e a distinção entre envio registrado e entrega real precisam de decisão/homologação. Não afirmar entrega ao dispositivo sem recibo verificável.
+- P09: a inbox administrativa atual continua read-only. A bolha usa `messages` JSONB do consumidor; mensagens humanas, autoria autenticada, atribuição, transferência, prioridade, SLA e encerramento exigem modelo e APIs server-side próprios. Não simular atendimento humano.
+- Governança: `commercial_admin` e `support_admin` permanecem sem capacidades novas até matriz server-side, grants/RLS, testes de permitir/negar e aprovação.
+
+### Estado de integração
+- Sete PRs filhas (#625, #628–#633) estão integradas à branch desta Sprint Mãe, conforme os respectivos merges já verificados.
+- #626 e #627 seguem abertas aguardando revisão formal; após APPROVED e CI verde nos HEADs atuais, integrar primeiro à #624.
+- #624 permanece Draft e não merged na `main`. A homologação final deve ocorrer no HEAD integrado atualizado, seguida de revisão/aprovação própria da mãe.
