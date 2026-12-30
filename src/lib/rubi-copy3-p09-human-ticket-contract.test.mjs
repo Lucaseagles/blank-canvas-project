@@ -22,7 +22,7 @@ test("P09 human support contract does not treat consumer JSONB as agent-authored
     "Toda mutação de agente deve passar por função server-side",
     "Não usar support_conversations.messages para mensagens humanas",
     "Não abrir uma segunda inbox",
-    "replay somente em banco local descartável ou branch Supabase descartável explicitamente autorizado",
+    "Não criar banco/branch descartável nem executar replay",
   ]) assert.ok(contract.includes(phrase), `missing P09 ticket contract: ${phrase}`);
 
   assert.ok(contract.includes("a fila atual é somente leitura"));

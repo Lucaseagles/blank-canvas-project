@@ -76,5 +76,5 @@ Isso não prova que houve consentimento explícito do usuário. É um default op
 - [x] Preservar separação de finalidades.
 - [ ] Decisão formal sobre o default true para contas sem linha.
 - [ ] Homologar interpretação de frequência 0 e limites dos workers.
-- [ ] Homologar falhas/rollback em ambiente descartável.
+- [ ] Homologar falhas/rollback somente após decisão Owner e autorização explícita de ambiente; sem replay/runtime nesta Copy.
 - [ ] Confirmar copy de interface após decisão de produto/privacidade.
