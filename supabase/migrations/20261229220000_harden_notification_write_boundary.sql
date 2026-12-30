@@ -33,7 +33,7 @@ REVOKE ALL ON TABLE public.notification_preferences FROM PUBLIC, anon, authentic
 GRANT SELECT ON TABLE public.notification_preferences TO authenticated;
 GRANT INSERT (user_id, push_enabled, retention_enabled, frequency_cap_days, updated_at)
   ON TABLE public.notification_preferences TO authenticated;
-GRANT UPDATE (push_enabled, retention_enabled, frequency_cap_days, updated_at)
+GRANT UPDATE (user_id, push_enabled, retention_enabled, frequency_cap_days, updated_at)
   ON TABLE public.notification_preferences TO authenticated;
 GRANT ALL ON TABLE public.notification_preferences TO service_role;
 
