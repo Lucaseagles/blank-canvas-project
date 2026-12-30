@@ -9,7 +9,10 @@ test("P07 profile rights audit preserves current identity and preference boundar
   const commercialMigration = read("../../supabase/migrations/20261030030000_commercial_profiles.sql");
   const audit = read("../../docs/privacy/copy-3-p07-profile-rights-audit.md");
 
-  assert.ok(profile.includes('from("profiles").select("*")'));
+  assert.ok(profile.includes('from("profiles").select("display_name")'));
+  assert.ok(profile.includes('from("user_preferences").select("preferred_categories,preferred_marketplaces")'));
+  assert.ok(!profile.includes('from("profiles").select("*")'));
+  assert.ok(!profile.includes('from("user_preferences").select("*")'));
   assert.ok(profile.includes('from("profiles").update({ display_name: displayName'));
   assert.ok(profile.includes('from("user_preferences").upsert({ user_id: userId, preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces }'));
   assert.ok(profile.includes('trackEvent("PREFERENCE_UPDATED"'));
