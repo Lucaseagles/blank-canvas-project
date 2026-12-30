@@ -1,0 +1,167 @@
+# Copy 3/9 — Sprint Mãe dos Pilares 07, 08 e 09
+
+**Objetivo:** fechar a jornada de Perfil/Identidade, Notificações/Comunicação e Suporte/Atendimento com evidências funcionais, administrativas, de segurança e de experiência. Esta PR é o índice/orquestrador da Copy 3/9; alterações de produto devem permanecer em PRs filhas pequenas, independentes quando possível e sincronizadas com a main vigente.
+
+**Baseline verificada:** `main` em `8872737657fd0dca7753c23096ab36e8726af8e0` (29/12/2026). O SHA foi confirmado diretamente na referência `main`. Não usar baseline antiga de PRs abertas como se fosse estado atual.
+
+## Regras invioláveis
+
+1. Não alterar diretamente a `main`; toda implementação deve passar por PR.
+2. Não executar escrita, migration, DDL, DML, grants, policies, seed, Storage mutation ou publicação no Supabase conectado/produção.
+3. Não iniciar ambiente remoto ou local descartável que exija ação/credencial do usuário sem autorização explícita.
+4. Reaproveitar rotas, tabelas, RPCs, componentes e contratos existentes; não criar uma segunda central de notificações, FAQ ou bolha de suporte.
+5. Não liberar `commercial_admin` ou `support_admin` antes da matriz de capacidades server-side, RLS/grants aplicáveis e testes de negação/aceitação.
+6. Existência de tela, tabela, migration ou teste estático não equivale a homologação funcional.
+7. Não simular envio, entrega, leitura, resposta, pagamento ou resolução. Estados precisam corresponder a evidências reais.
+8. Cada PR filha deve executar os gates pertinentes no mesmo HEAD, passar por revisão e receber aprovação formal antes de merge. Nenhum merge será feito por presunção.
+9. Não usar `continue-on-error`, ignorar falhas, enfraquecer testes ou substituir E2E real por contrato estático sem declarar a limitação.
+10. Visual PM1: azul, preto/navy e azul-claro, com prata/dourado discretos; responsivo, acessível, sem rosa, sobreposição, texto vertical ou animação em loop.
+
+## Critério de classificação
+
+- 🟢 **VERDE — evidência concluída:** implementação e validação pertinente confirmadas no mesmo HEAD.
+- 🔵 **AZUL — existente/parcial:** estrutura presente, mas integração, cobertura ou homologação pendente.
+- 🔴 **VERMELHO — lacuna confirmada:** comportamento necessário ainda não encontrado/implementado.
+- **NÃO VERIFICADO:** evidência insuficiente; não aprovar nem presumir ausência definitiva.
+
+## Linha de base técnica
+
+### Pilar 07 — Perfil e identidade
+
+Arquivos/contratos encontrados na main:
+- `src/routes/profile.tsx`: rota de perfil existente; inclui edição de nome, preferências/interesses, sessão e recursos de acompanhamento/vitrine.
+- `src/hooks/useNotificationPreferences.ts`: preferências vinculadas ao consumidor.
+- `src/lib/rubi-admin-profiles.functions.ts` e `src/components/admin/RubiAdminProfilesAdmin.tsx`: governança de perfis administrativos limitados.
+
+Estado inicial:
+- 🔵 Identidade básica, preferências, interesses e sessão existem.
+- 🔵 Recursos de vitrine/indicação aparecem próximos ao perfil pessoal; é necessário tornar explícita a fronteira entre identidade pessoal do consumidor e identidade comercial, sem apagar funcionalidades existentes.
+- 🔴 A concessão de `commercial_admin` e `support_admin` está deliberadamente bloqueada no servidor até que a matriz de capacidades seja implementada/homologada.
+- NÃO VERIFICADO: fluxo administrativo completo de revisão/atualização do perfil do consumidor, exportação/retificação/exclusão conforme política, consentimentos versionados e histórico de alterações ponta a ponta.
+
+Aceite:
+- Dados pessoais e preferências com titularidade e isolamento por usuário.
+- Identidade comercial/creator/seller separada da identidade pessoal, com vínculo explícito e sem promoção automática.
+- Consentimentos com finalidade, versão, data, origem e revogação quando aplicável; não inferir consentimento a partir de uso.
+- Sessões e troca de conta não podem vazar cache/dados entre usuários.
+- Admin só acessa dados necessários à sua capacidade, com trilha de auditoria e minimização de dados.
+- Estados de carregamento, erro, vazio e sucesso; UX responsiva e acessível.
+
+### Pilar 08 — Notificações e comunicação
+
+Arquivos/contratos encontrados na main:
+- `src/routes/alerts.tsx`: central existente que apresenta alertas de preço e notificações da conta, com filtro all/unread/read, contagem de não lidas, marcação individual e em lote.
+- `src/lib/engagement.functions.ts`: `getNotifications`, `markNotificationRead` e `markAllNotificationsRead`, além de operações de alertas de preço.
+- `src/hooks/useNotificationPreferences.ts` e `src/lib/push.functions.ts`: preferências e operações de Push.
+- `src/routes/admin/notifications.tsx`: templates e histórico.
+- `src/routes/admin/notification-intelligence.tsx`: indicadores operacionais; encaminha para a administração de notificações.
+- Não criar uma terceira central nem confundir alertas de preço com a inbox geral.
+
+Estado inicial:
+- 🔵 Inbox, leitura individual/em lote e filtros estão implementados; precisa confirmar persistência/isolamento e cobertura por tipo de notificação.
+- 🔵 Preferências e infraestrutura Push existem; escopo de categorias, consentimento, frequência, revogação e ciclo de vida de dispositivos precisa de auditoria aprofundada.
+- 🔵 Templates, histórico e inteligência existem; não comprovam um ciclo completo de campanhas, agendamento, aprovação, idempotência e entrega.
+- 🔴 Campanhas/agendamento/segmentação com prévia e aprovação não foram comprovados como fluxo completo.
+- 🔴 Estados reais de entrega e deduplicação por destinatário/campanha precisam ser demonstrados; não rotular tentativa como entrega.
+- NÃO VERIFICADO: destinos internos, deep links autorizados, expiração/arquivamento e política de retenção aplicada ponta a ponta.
+
+Aceite:
+- Uma única inbox geral com filtros/categorias coerentes; alertas de preço continuam como tipo de conteúdo, sem duplicar produto/alerta.
+- Preferências por categoria/canal respeitam consentimento, opt-out e frequência, sem degradar notificações transacionais necessárias.
+- Cada campanha tem público elegível, preview, aprovação, janela de envio, idempotência, limites e trilha de auditoria.
+- Separar queued/sent/delivered/read/failed/unknown somente quando a infraestrutura comprovar cada estado; Push entregue não pode ser inferido apenas de subscription existente.
+- Retentativas controladas, deduplicação, falhas observáveis e histórico por campanha/destinatário sem exposição indevida.
+- Testar troca de conta, dispositivos, preferências revogadas, duplicidade, concorrência e indisponibilidade do provedor.
+
+### Pilar 09 — Suporte, ajuda e atendimento
+
+Arquivos/contratos encontrados na main:
+- `src/components/support/SupportFloatingBubble.tsx`: bolha global existente; preservá-la e manter FAQ, persistência autenticada, abertura do popup, auto-scroll e encaminhamento ao WhatsApp.
+- `src/routes/admin/support.tsx`: página administrativa atual com abas Base de Conhecimento, Lacunas e Análises.
+- `src/lib/support-faq-admin.functions.ts`: CRUD de FAQ protegido por `requireOwnerRole` e RPC auditada `rubi_manage_support_faq_audited`.
+- `src/lib/admin-support.functions.ts`: consultas administrativas de conversas/FAQ e lacunas, protegidas por `requireOwnerRole`.
+- `src/support/SupportKnowledgeBase.tsx`, `src/support/SupportGaps.tsx`, `src/support/SupportAnalytics.tsx`.
+- Persistência de conversas em `support_conversations`; logs de dúvidas sem resposta em `support_chat_log`.
+
+Estado inicial:
+- 🔵 Bolha, FAQ, persistência e encaminhamento existem; preservar comportamento já estabelecido.
+- 🔵 Base de conhecimento, lacunas e análises existem.
+- 🔴 Fila operacional de tickets com atribuição, prioridade, resposta humana, transferência e encerramento não foi encontrada nos componentes/serviços auditados.
+- 🔴 Papéis de suporte com autorização efetiva por capacidade ainda não estão implementados; serviços administrativos identificados usam `requireOwnerRole`.
+- NÃO VERIFICADO: SLA, notificações de atualização do ticket, reabertura, anexos seguros, retenção e trilha completa de mensagens humanas.
+
+Aceite:
+- Ticket/conversa com estados explícitos (novo, aberto, aguardando consumidor, aguardando equipe, resolvido/encerrado), prioridade, categoria, responsável e timestamps.
+- Resposta humana identificada, histórico append-only quando aplicável, transferência com motivo e responsável anterior/novo, reabertura controlada.
+- Continuidade do histórico para consumidor e equipe, respeitando titularidade e minimização.
+- WhatsApp é handoff externo; não declarar que mensagens/atendimentos externos foram sincronizados sem integração comprovada.
+- FAQ e lacunas continuam como fonte única de conhecimento e alimentam sugestões sem alterar conteúdo automaticamente.
+- Métricas derivadas de eventos reais, sem fabricar SLA ou taxa de resolução.
+- Acesso de suporte separado de comercial e Master, com auditoria de leitura sensível e mutações.
+
+## Governança de perfis administrativos
+
+Papéis encontrados: `owner`, `commercial_admin`, `support_admin`.
+
+Evidência atual:
+- `src/lib/auth-guards.server.ts` exporta `requireOwnerRole`, consultando `has_role(... owner)` no servidor.
+- `src/lib/rubi-admin-profiles.functions.ts` lista papéis limitados e bloqueia concessão antes da matriz de capacidades.
+- Migrations `20261229140000_admin_commercial_support_role_governance.sql` e `20261229140100_admin_commercial_support_role_rpc.sql` definem governança e RPC auditada para mudança de papéis.
+- Teste `src/lib/rubi-admin-profiles.test.mjs` verifica Master fundador, restrições da RPC, grants e bloqueio de concessão.
+- `src/lib/admin-support.functions.ts` e `src/lib/support-faq-admin.functions.ts` usam atualmente `requireOwnerRole`; a separação por função ainda não foi aplicada aos serviços examinados.
+
+Matriz pretendida (a ser traduzida em permissões concretas e testadas):
+| Capacidade | Shadow Master | Admin Comercial | Admin Suporte |
+|---|---:|---:|---:|
+| Governança de papéis e políticas | Sim | Não | Não |
+| Auditoria global e configurações críticas | Sim | Não | Não |
+| Operação comercial estritamente autorizada | Sim | Sim, escopo comercial | Não |
+| Catálogo/identidade comercial | Sim | Conforme grants específicos | Não |
+| Inbox e campanhas de comunicação | Sim | Conforme escopo aprovado | Não por padrão |
+| Fila, respostas, transferência e FAQ de suporte | Sim | Não | Sim, escopo suporte |
+| Dados pessoais fora do atendimento necessário | Somente necessidade justificada/auditada | Não | Não |
+| Concessão/revogação de papéis limitados | Somente Master fundador | Não | Não |
+
+Nenhuma permissão pode depender apenas de esconder botão/rota. Validar servidor, RPC, RLS, grants e funções SECURITY DEFINER. Negar por padrão e provar acesso permitido e negado por perfil.
+
+## Plano de PRs filhas
+
+As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abrir cada filha após mapear arquivos e dependências, para evitar branches vazias e conflitos.
+
+| Unidade | Escopo | Dependência |
+|---|---|---|
+| P07-A | Fronteira identidade pessoal/comercial, preferências e privacidade | Contratos atuais do perfil |
+| P07-B | Capacidades administrativas, guards e testes por papel | Matriz de governança; não liberar papéis antes do gate |
+| P08-A | Inbox: categorias, destinos, retenção e preferências | Reutilizar /alerts e engagement.functions |
+| P08-B | Campanhas: preview, aprovação, agendamento, idempotência e observabilidade | Templates e histórico atuais |
+| P09-A | Modelo operacional de tickets e fila | Avaliar extensão segura de support_conversations |
+| P09-B | Respostas, transferência, SLA, notificações e continuidade | P09-A |
+| P09-C | Papel support_admin, permissões, auditoria e isolamento | P07-B + P09-A/B |
+| QA | Matriz de testes integrada, quatro perfis, mobile/desktop e acessibilidade | Todas as filhas funcionais |
+
+## Gates por PR filha
+
+- Build, TypeScript, ESLint e testes unitários/contratuais pertinentes.
+- Regressão das rotas e contratos já existentes.
+- Testes de autorização: Shadow Master permitido; Admin Comercial e Admin Suporte apenas nas capacidades definidas; consumidor/anon negados em rotas administrativas.
+- RLS/grants/RPC: análise estática e teste transacional local somente se ambiente descartável estiver disponível e autorizado; caso contrário, marcar como pendente.
+- E2E mobile e desktop, troca de conta e persistência, sem usar credenciais reais do usuário no código/log.
+- Acessibilidade: teclado, foco, nomes acessíveis, contraste, leitor de tela e estados de erro.
+- Evidências no mesmo SHA: workflow, run, conclusão, artefatos sanitizados e revisão formal.
+- Após merge autorizado, verificar novo SHA da main e workflows pós-merge.
+
+## Quadro inicial de conclusão
+
+| Pilar | Estado inicial | Critério de saída |
+|---|---|---|
+| 07 — Perfil | 🔵 parcial | Identidade pessoal/comercial, privacidade, administração e segurança comprovadas |
+| 08 — Notificações | 🔵 parcial | Inbox, preferências, campanhas, entrega e histórico comprovados |
+| 09 — Suporte | 🔵 parcial / 🔴 lacuna de tickets | Fila, resposta, transferência, encerramento e permissões comprovados |
+| Governança | 🔵 base presente / 🔴 concessão bloqueada | Capacidades server-side e testes por perfil homologados |
+| Homologação integrada | NÃO VERIFICADO | E2E, visual, acessibilidade, segurança e pós-merge no mesmo SHA |
+
+## Log de execução
+
+- 29/12/2026 — Baseline `8872737657fd0dca7753c23096ab36e8726af8e0` confirmada na main.
+- 29/12/2026 — Auditoria de código confirmou a central /alerts, templates/histórico/inteligência administrativa, bolha/FAQ/análises de suporte e bloqueio de concessão dos papéis limitados.
+- 29/12/2026 — PR mãe documental aberta em Draft para coordenar as PRs filhas. Nenhuma alteração de código ou escrita em Supabase de produção nesta etapa.
