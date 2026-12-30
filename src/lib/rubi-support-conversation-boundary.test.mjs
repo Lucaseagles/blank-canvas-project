@@ -31,3 +31,20 @@ test("consumer support can maintain only its own open conversation; resolution r
   assert.doesNotMatch(component, /resolved:\s*(?:true|false)/);
   assert.match(admin, /middleware\(\[requireOwnerRole\]\)/);
 });
+
+
+
+test("admin FAQ search normalizes accents and searches article keywords", () => {
+  const knowledgeBase = read("../support/SupportKnowledgeBase.tsx");
+  assert.ok(knowledgeBase.includes("export function normalizeSupportFaqSearch"));
+  assert.ok(knowledgeBase.includes("const loadRequestId = useRef(0)"));
+  assert.ok(knowledgeBase.includes("requestId === loadRequestId.current"));
+  assert.ok(knowledgeBase.includes("return () => { loadRequestId.current += 1; }"));
+  assert.ok(knowledgeBase.includes("\\u0300-\\u036f"));
+  assert.ok(knowledgeBase.includes("normalizeSupportFaqSearch(item.question).includes(term)"));
+  assert.ok(knowledgeBase.includes("normalizeSupportFaqSearch(item.answer).includes(term)"));
+  assert.ok(knowledgeBase.includes("(item.keywords ?? []).some"));
+  assert.ok(knowledgeBase.includes("const [loadError, setLoadError] = useState<string | null>(null)"));
+  assert.ok(knowledgeBase.includes("role=\"alert\""));
+  assert.ok(knowledgeBase.includes("onClick={() => void load()}>Tentar novamente</Button>"));
+});
