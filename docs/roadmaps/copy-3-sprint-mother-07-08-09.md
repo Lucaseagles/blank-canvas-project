@@ -268,3 +268,13 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - A PR #624 documenta o conjunto, as dependências e os gates. O trabalho permanece dentro da Copy 03/09, sem criar outro sprint concorrente.
 - Estado após retarget: #625 pronta para review; #626 e #627 Draft, aguardando replay SQL em banco descartável e revisão independente; #628 CI verde no HEAD observado, aguardando revisão funcional/visual responsiva e review.
 - A branch Supabase descartável continua pendente de autorização de custo; essa pendência não bloqueia entregas sem alteração de banco. Nenhuma escrita foi feita em produção ou staging.
+
+
+### Pilar 07 — matriz de finalidade e fluxo de dados (30/12/2026)
+
+- PR filha #629 aberta em Draft, baseada na Sprint Mãe, com documento `docs/privacy/copy-3-p07-purpose-dataflow-and-consent-matrix.md` e teste de contrato `src/lib/rubi-copy3-p07-purpose-matrix.test.mjs`.
+- A matriz registra os writers observados no app shell (`SESSION_START`), `PopupTimingController`, writer canônico `trackEvent`, sinais `record_consumer_interest_signal`, gamificação `grant_points`, histórico `recently_shown`, prova social/afinidade, busca, onboarding e telemetria server-side.
+- Reafirmada a separação entre analytics, perfil comportamental, preferência declarada, funcionalidade solicitada, gamificação, comunicação e prova social.
+- Não foi criado consentimento genérico, UI enganosa, schema novo ou gate parcial. A matriz declara que o call graph ainda não está exaurido e que finalidade/default/retenção/revogação exigem decisão Owner e revisão de privacidade.
+- Critérios de saída e cenários de homologação estão explicitados, incluindo falha de leitura, troca de conta, recusa, revogação e preservação de login, busca, vídeo, suporte e checkout.
+- PR #629 aguarda CI e review; sem alteração de comportamento e sem escrita em Supabase.
