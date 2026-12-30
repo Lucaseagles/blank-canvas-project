@@ -14,8 +14,8 @@ test("consumer support can maintain only its own open conversation; resolution r
   assert.match(migration, /DROP POLICY IF EXISTS "Users can view own support conversations"/);
   assert.match(migration, /DROP POLICY IF EXISTS "Users can create own support conversations"/);
   assert.match(migration, /DROP POLICY IF EXISTS "Users can update own support conversations"/);
-  assert.doesNotMatch(migration, /GRANT (?:INSERT|UPDATE) \\([^)]*resolved/);
-  assert.doesNotMatch(migration, /GRANT UPDATE ON TABLE public\\.support_conversations/);
+  assert.doesNotMatch(migration, /GRANT (?:INSERT|UPDATE) \([^)]*resolved/);
+  assert.doesNotMatch(migration, /GRANT UPDATE ON TABLE public\.support_conversations/);
   assert.match(migration, /GRANT SELECT ON TABLE public\.support_conversations TO authenticated/);
   assert.match(migration, /GRANT INSERT \(user_id, messages, whatsapp_handoff\)/);
   assert.match(migration, /GRANT UPDATE \(messages, whatsapp_handoff\)/);
