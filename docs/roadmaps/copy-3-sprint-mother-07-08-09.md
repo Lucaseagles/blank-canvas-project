@@ -214,3 +214,10 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - A função `get_notification_intelligence()` contabiliza em `sent_30d` os status `sent`, `delivered` e `success`. Portanto, a métrica não comprova entrega efetiva no dispositivo; ela representa proporção de logs com status de envio/sucesso.
 - PR filha #625 aberta em Draft para corrigir somente a nomenclatura e a explicação do indicador, sem alterar schema, query ou fluxo de envio. O teste de contrato foi adicionado; os workflows foram iniciados e ainda precisam concluir no mesmo HEAD.
 - O painel continua sem métrica comprovada de entrega do provedor/dispositivo. Não apresentar esse indicador como taxa de entrega até existir recibo verificável do canal.
+
+
+### Pilar 08 — entregas e hardening de notificações (30/12/2026)
+
+- PR #625: correção de semântica do painel de inteligência. Os status `sent`, `delivered`, `success` agregados em `sent_30d` não demonstram entrega no dispositivo; o painel agora chama o indicador de status de envio registrado. Build/TypeScript/lint e QA passaram no mesmo HEAD `41d7cb30fee35d8144d499d5ea08f78300aba79c`. PR saiu de Draft e revisão foi solicitada a `michelebezerra011-bot`. Não integrada.
+- PR #626: hardening proposto para `notifications` e `notification_preferences`. Consumidor poderá ler suas notificações e marcar somente linhas próprias de não lidas para lidas; não poderá criar/editar conteúdo/excluir notificações. Preferências expõem somente campos de controle do consumidor; `last_retention_sent_at` permanece reservado ao worker. Teste e migration adicionados; CI está em execução no HEAD atual. Não aplicada em produção, não integrada.
+- A migration de #626 preserva `service_role` e os produtores internos identificados: trigger de queda de preço, worker de retenção e worker de afinidade de conteúdo. Replay em Supabase descartável e revisão SQL ainda obrigatórios.
