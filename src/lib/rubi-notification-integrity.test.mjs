@@ -187,10 +187,9 @@ test("consumer price alert creation handles existing and concurrent duplicate us
   assert.ok(product.includes("disabled={!Number.isFinite(Number(targetPrice)) || Number(targetPrice) <= 0}"));
 });
 
-test("social proof profile state is not presented as proof of an explicit consent choice", () => {
+test("local activity notice visibility is distinguished from social-proof privacy preference", () => {
   const profile = read("../routes/profile.tsx");
-  assert.match(profile, /role="note"/);
-  assert.match(profile, /A configuração de prova social reflete o valor atualmente armazenado/);
-  assert.match(profile, /O modelo atual não registra se essa opção foi escolhida explicitamente/);
-  assert.match(profile, /esse estado não deve ser tratado como comprovante de consentimento/);
+  assert.match(profile, /Isso não altera a opção Prova social nem o compartilhamento anonimizado/);
+  assert.match(profile, /updateSocialProofOptOut/);
+  assert.match(profile, /setSocialProofNoticesEnabled/);
 });
