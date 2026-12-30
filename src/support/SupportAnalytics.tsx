@@ -18,11 +18,15 @@ function parseMessages(value: unknown): SupportMessage[] {
   return value.flatMap((message): SupportMessage[] => {
     if (typeof message !== "object" || message === null || Array.isArray(message)) return [];
     const candidate = message as Record<string, unknown>;
+    const id = candidate["id"];
+    const type = candidate["type"];
+    const text = candidate["text"];
+    const source = candidate["source"];
     return [{
-      id: typeof candidate.id === "string" ? candidate.id : undefined,
-      type: typeof candidate.type === "string" ? candidate.type : undefined,
-      text: typeof candidate.text === "string" ? candidate.text : undefined,
-      source: typeof candidate.source === "string" ? candidate.source : undefined,
+      ...(typeof id === "string" ? { id } : {}),
+      ...(typeof type === "string" ? { type } : {}),
+      ...(typeof text === "string" ? { text } : {}),
+      ...(typeof source === "string" ? { source } : {}),
     }];
   });
 }
