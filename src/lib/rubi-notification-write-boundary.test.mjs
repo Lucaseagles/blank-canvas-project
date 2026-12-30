@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("notification rows are server-created; consumers can only read and mark their own unread rows as read", () => {
+  const migration = read("../../supabase/migrations/20261229220000_harden_notification_write_boundary.sql");
+  const api = read("./engagement.functions.ts");
+  const retention = read("../../supabase/migrations/20260826232630_install_retention_engine.sql");
+  const contentWorker = read("../../supabase/migrations/20261124120000_sprint306_harden_content_notification_queue_temp_table.sql");
+  const priceTrigger = read("../../supabase/migrations/20260821021122_b5ad9610-92da-4cb1-bb6d-29b8f83fe4d5.sql");
+
+  assert.match(migration, /DROP POLICY IF EXISTS "Users can manage their own notifications"/);
+  assert.match(migration, /DROP POLICY IF EXISTS "Users manage their own notifications"/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.notifications FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT SELECT, UPDATE \(read\) ON TABLE public\.notifications TO authenticated/);
+  assert.match(migration, /GRANT ALL ON TABLE public\.notifications TO service_role/);
+  assert.match(migration, /FOR SELECT[\s\S]*?USING \(auth\.uid\(\) = user_id\)/);
+  assert.match(migration, /FOR UPDATE[\s\S]*?USING \(auth\.uid\(\) = user_id AND read = false\)[\s\S]*?WITH CHECK \(auth\.uid\(\) = user_id AND read = true\)/);
+
+  const markRead = api.slice(api.indexOf("export const markNotificationRead"), api.indexOf("export const getPriceAlerts"));
+  const markAllRead = api.slice(api.indexOf("export const markAllNotificationsRead"), api.indexOf("export const getPersonalHistoryEvents"));
+  assert.match(markRead, /\.update\(\{ read: true \}\)[\s\S]*?\.eq\("user_id", userId\)/);
+  assert.match(markAllRead, /\.update\(\{ read: true \}\)[\s\S]*?\.eq\("user_id", userId\)[\s\S]*?\.eq\("read", false\)/);
+
+  assert.match(retention, /SECURITY DEFINER[\s\S]*?INSERT INTO public\.notifications/);
+  assert.match(contentWorker, /SECURITY DEFINER[\s\S]*?INSERT INTO public\.notifications/);
+  assert.match(priceTrigger, /SECURITY DEFINER[\s\S]*?INSERT INTO public\.notifications/);
+  assert.doesNotMatch(api, /\.from\("notifications"\)\.insert/);
+  assert.doesNotMatch(api, /\.from\("notifications"\)\.delete/);
+});
