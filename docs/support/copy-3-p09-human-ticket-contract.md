@@ -107,7 +107,7 @@ Antes de ativar SLA:
 1. Inventariar schema completo e rotas/RPCs existentes para confirmar ausência de entidades equivalentes.
 2. Aprovar estados, capabilities, horários, SLA, retenção e canais com Owner.
 3. Desenhar migrations e RLS no branch de código, sem aplicar em produção.
-4. Executar replay somente em banco local descartável ou branch Supabase descartável explicitamente autorizado.
+4. Nesta Copy, validar contratos por auditoria estática, testes e CI no HEAD exato. Não criar banco/branch descartável nem executar replay; runtime futuro depende de decisão explícita do Owner e autorização específica.
 5. Implementar server functions para abertura, resposta, atribuição, transferência, prioridade e resolução.
 6. Construir UI de fila operacional sobre /admin/support, evoluindo a tela atual, sem painel duplicado.
 7. Integrar consumidor na conversa existente, preservando compatibilidade e indicando claramente quando aguarda humano.
@@ -120,10 +120,10 @@ Antes de ativar SLA:
 - [x] Definir que a fila atual é somente leitura.
 - [x] Definir contrato de autoria server-side.
 - [x] Propor estados e capabilities sem conceder permissões.
-- [x] Registrar SLA, auditoria, privacidade e sequência de replay.
+- [x] Registrar SLA, auditoria, privacidade e sequência de validação estática, sem replay.
 - [ ] Confirmar por inventário se já há tabelas/roles equivalentes em outros módulos.
 - [ ] Aprovar estados, capabilities e política SLA.
-- [ ] Implementar e validar em banco descartável autorizado.
+- [ ] Implementar após aprovação de capabilities/SLA; eventual runtime exige decisão Owner e ambiente explicitamente autorizado, fora do escopo atual.
 - [ ] Homologar fluxos reais de consumidor e agentes.
 
 ## 10. Guardrails
@@ -132,4 +132,4 @@ Antes de ativar SLA:
 - Não abrir uma segunda inbox nem duplicar FAQ.
 - Não liberar support_admin / commercial_admin por nome de role sem capability matrix.
 - Não simular resposta humana, atribuição, transferência, SLA ou encerramento.
-- Não alterar produção/staging nem iniciar replay pago sem autorização explícita.
+- Não alterar produção/staging; não criar branch/banco descartável nem executar replay nesta Copy.
