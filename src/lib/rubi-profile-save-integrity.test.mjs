@@ -22,5 +22,7 @@ test("profile and discovery preferences report partial saves without claiming fu
   assert.match(profile, /toast\.success\("Perfil e preferências atualizados com sucesso\."/);
 
   assert.match(profile, /if \(profileSaved && preferencesSaved\)[\s\S]*?try \{[\s\S]*?trackEvent\("PREFERENCE_UPDATED"/);
+  assert.match(profile, /trackEvent\("PREFERENCE_UPDATED"\)/);
+  assert.doesNotMatch(profile, /trackEvent\("PREFERENCE_UPDATED",\s*\{[\s\S]*?display_name|trackEvent\("PREFERENCE_UPDATED",\s*\{[\s\S]*?categories|trackEvent\("PREFERENCE_UPDATED",\s*\{[\s\S]*?marketplaces/);
   assert.match(profile, /catch \(error\) \{[\s\S]*?Não foi possível registrar o evento de atualização do perfil/);
 });
