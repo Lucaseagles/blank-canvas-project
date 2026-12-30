@@ -206,3 +206,11 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - 29/12/2026 — Auditoria de migrations identificou policy FOR ALL em notifications e UPDATE amplo em support_conversations; registrados riscos e plano de hardening, sem alterar banco.
 - 29/12/2026 — Confirmada tabela commercial_profiles e documento de governança de consentimento Sprint 391; plano atualizado para reaproveitar ambos, sem duplicar schema.
 - 29/12/2026 — PR mãe documental aberta em Draft para coordenar as PRs filhas. Nenhuma alteração de código ou escrita em Supabase de produção nesta etapa.
+
+
+### Revalidação adicional — Pilar 08 (30/12/2026)
+
+- Reconfirmado em `main`: `src/routes/admin/notification-intelligence.tsx` calcula a taxa exibida como “Entrega” usando `sent_30d / logs_30d`.
+- A função `get_notification_intelligence()` contabiliza em `sent_30d` os status `sent`, `delivered` e `success`. Portanto, a métrica não comprova entrega efetiva no dispositivo; ela representa proporção de logs com status de envio/sucesso.
+- PR filha #625 aberta em Draft para corrigir somente a nomenclatura e a explicação do indicador, sem alterar schema, query ou fluxo de envio. O teste de contrato foi adicionado; os workflows foram iniciados e ainda precisam concluir no mesmo HEAD.
+- O painel continua sem métrica comprovada de entrega do provedor/dispositivo. Não apresentar esse indicador como taxa de entrega até existir recibo verificável do canal.
