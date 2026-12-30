@@ -370,3 +370,13 @@ Esta seção **substitui qualquer orientação anterior deste documento que cond
 - P08: não tratar defaults `true/true/1` como escolha explícita; não rotular envio registrado como entrega. Campanhas/aprovação/agendamento/idempotência continuam pendentes.
 - P09: inbox Owner-only permanece read-only; não usar JSONB `messages` como autoria de agentes. Tickets/mensagens humanas exigem modelo normalizado, autoria server-side, atribuição, transferência, prioridade, SLA e trilha auditável.
 - Governança: apenas Shadow Master/Owner mantém autoridade geral; `commercial_admin` e `support_admin` não recebem novas capacidades até matriz server-side e testes permitir/negar.
+
+
+## Atualização de integração — 30/12/2026 (PRs #642 e #643)
+
+- #642 — P09, normalização da busca administrativa da FAQ: review formal `APPROVED` por `michelebezerra011-bot`; merged na Sprint Mãe #624. Merge commit: `46b87cfe9510dd1f5468441aa204ea7fdb6157ae`.
+- #643 — P07, preferência de prova social fail-closed: review formal `APPROVED` por `michelebezerra011-bot`; merged na Sprint Mãe #624. Merge commit: `206a3618ce82e7920d7c021fc603d501734d80c1`.
+- HEAD integrado reportado pela PR #624 após os dois merges: `46b87cfe9510dd1f5468441aa204ea7fdb6157ae`.
+- No HEAD acima, Browser QA, notification integrity e Production Schema Snapshot Audit concluíram SUCCESS. Hub V1 integration QA e Sprint 33 QA estavam em execução na última consulta; não declarar homologação integrada completa até ambos terminarem com SUCCESS no mesmo SHA.
+- Correção das seções anteriores: #642 e #643 não estão mais abertas; ambas foram aprovadas e integradas à mãe. As descrições antigas sobre review pendente foram supersedidas por este registro.
+- A Sprint Mãe #624 permanece Draft, aberta e não merged na main. Nenhuma alteração foi aplicada em Supabase; não houve migration, DDL/DML, grants, policies, seeds ou criação de banco/branch descartável.
