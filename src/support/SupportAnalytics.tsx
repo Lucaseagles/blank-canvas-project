@@ -66,11 +66,10 @@ export function SupportAnalytics() {
   const questions = conversations.reduce((sum, conversation) => sum + userMessageCount(conversation.messages), 0);
   const activeUsers = new Set(conversations.map((conversation) => conversation.user_id).filter(Boolean)).size;
   const avgMessages = total ? conversations.reduce((sum, conversation) => sum + messageCount(conversation.messages), 0) / total : 0;
-  const resolutionRate = total ? (resolved / total) * 100 : 0;
   const cards = [
     { title: "Conversas", value: total.toLocaleString("pt-BR"), icon: MessageCircle, detail: "Até 500 registros recentes" },
     { title: "Perguntas", value: questions.toLocaleString("pt-BR"), icon: Activity, detail: "Mensagens de usuários" },
-    { title: "Resolvidas", value: `${resolutionRate.toFixed(1)}%`, icon: CheckCircle2, detail: `${resolved} conversa(s)` },
+    { title: "Marcadas como resolvidas", value: resolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Sinalizador legado; não comprova atendimento humano" },
     { title: "WhatsApp", value: handoffs.toLocaleString("pt-BR"), icon: Send, detail: "Handoffs registrados" },
     { title: "Usuários", value: activeUsers.toLocaleString("pt-BR"), icon: Users, detail: "Usuários identificados" },
     { title: "Base ativa", value: faqCount.toLocaleString("pt-BR"), icon: BookOpen, detail: "Artigos disponíveis" },
@@ -97,7 +96,7 @@ export function SupportAnalytics() {
   return (
     <section className="space-y-6" aria-label="Análises do suporte">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-black uppercase italic tracking-tight">Performance do Suporte</h2><p className="mt-1 text-xs text-muted-foreground">Métricas calculadas diretamente dos registros de atendimento.</p></div>
+        <div><h2 className="text-xl font-black uppercase italic tracking-tight">Performance do Suporte</h2><p className="mt-1 text-xs text-muted-foreground">Métricas calculadas dos registros de conversa. O sinalizador de resolução não comprova resposta ou conclusão por uma pessoa da equipe.</p></div>
         <button type="button" onClick={() => void load()} className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/70 px-3 text-xs font-bold hover:bg-muted"><RefreshCw className="h-4 w-4" />Atualizar</button>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -125,7 +124,7 @@ export function SupportAnalytics() {
           </div>
           <p className="text-xs text-muted-foreground" aria-live="polite">{filteredConversations.length} conversa(s) encontrada(s) entre os até 500 registros carregados.</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar conversas">
-            {([{ value: "open", label: "Abertas" }, { value: "all", label: "Todas" }, { value: "resolved", label: "Resolvidas" }] as const).map((item) => <button key={item.value} type="button" aria-pressed={filter === item.value} onClick={() => { setFilter(item.value); setVisibleCount(30); }} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${filter === item.value ? "border-primary bg-primary text-primary-foreground" : "border-border/70 text-muted-foreground hover:bg-muted"}`}>{item.label}</button>)}
+            {([{ value: "open", label: "Não marcadas como resolvidas" }, { value: "all", label: "Todas" }, { value: "resolved", label: "Marcadas como resolvidas" }] as const).map((item) => <button key={item.value} type="button" aria-pressed={filter === item.value} onClick={() => { setFilter(item.value); setVisibleCount(30); }} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${filter === item.value ? "border-primary bg-primary text-primary-foreground" : "border-border/70 text-muted-foreground hover:bg-muted"}`}>{item.label}</button>)}
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -134,7 +133,7 @@ export function SupportAnalytics() {
             const messages = parseMessages(conversation.messages);
             return <details key={conversation.id} className="group rounded-2xl border border-border/70 bg-background/60 p-4">
               <summary className="flex cursor-pointer list-none flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-black">Conversa {conversation.id.slice(0, 8)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-black uppercase ${conversation.resolved ? "bg-emerald-500/10 text-emerald-600" : "bg-sky-500/10 text-sky-600"}`}>{conversation.resolved ? "Resolvida" : "Aberta"}</span>{conversation.whatsapp_handoff && <span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-black uppercase text-primary">WhatsApp</span>}</div><p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">{latestMessage(conversation.messages)}</p></div>
+                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-black">Conversa {conversation.id.slice(0, 8)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-black uppercase ${conversation.resolved ? "bg-emerald-500/10 text-emerald-600" : "bg-sky-500/10 text-sky-600"}`}>{conversation.resolved ? "Marcada como resolvida" : "Não marcada como resolvida"}</span>{conversation.whatsapp_handoff && <span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-black uppercase text-primary">WhatsApp</span>}</div><p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">{latestMessage(conversation.messages)}</p></div>
                 <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{formatDate(activity)}</span>
               </summary>
               <div className="mt-4 space-y-2 border-t border-border/60 pt-3">
