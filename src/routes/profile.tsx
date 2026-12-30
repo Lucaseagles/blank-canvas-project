@@ -95,7 +95,73 @@ function ProfilePage() {
   });
   const getGamificationFn = useServerFn(getUserGamificationStats);
   const { data: gamification } = useQuery({ queryKey: ["gamification-stats", userId], queryFn: () => getGamificationFn({ data: {} as never }), enabled: !!userId });
-  const saveProfile = useMutation({ mutationFn: async () => { if (!userId) throw new Error("Usuário não autenticado"); const { error: profileError } = await supabase.from("profiles").update({ display_name: displayName, updated_at: new Date().toISOString() }).eq("user_id", userId); if (profileError) throw profileError; const { error: preferencesError } = await supabase.from("user_preferences").upsert({ user_id: userId, preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces }, { onConflict: "user_id" }); if (preferencesError) throw preferencesError; await trackEvent("PREFERENCE_UPDATED", { display_name: displayName, categories: selectedCategories, marketplaces: selectedMarketplaces }); }, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["profile", userId] }); queryClient.invalidateQueries({ queryKey: ["user-preferences", userId] }); toast.success("Perfil atualizado com sucesso"); }, onError: (error) => toast.error(error.message) });
+  const saveProfile = useMutation({
+    mutationFn: async () => {
+      if (!userId) throw new Error("Usuário não autenticado");
+
+      const [profileResult, preferencesResult] = await Promise.allSettled([
+        supabase.from("profiles")
+          .update({ display_name: displayName, updated_at: new Date().toISOString() })
+          .eq("user_id", userId)
+          .select("user_id")
+          .maybeSingle(),
+        supabase.from("user_preferences")
+          .upsert({
+            user_id: userId,
+            preferred_categories: selectedCategories,
+            preferred_marketplaces: selectedMarketplaces,
+          }, { onConflict: "user_id" })
+          .select("user_id")
+          .maybeSingle(),
+      ]);
+
+      const profileSaved = profileResult.status === "fulfilled"
+        && !profileResult.value.error
+        && Boolean(profileResult.value.data?.user_id);
+      const preferencesSaved = preferencesResult.status === "fulfilled"
+        && !preferencesResult.value.error
+        && Boolean(preferencesResult.value.data?.user_id);
+
+      const profileFailure = profileResult.status === "rejected"
+        ? profileResult.reason instanceof Error ? profileResult.reason.message : "Falha ao salvar os dados do perfil."
+        : profileResult.value.error?.message ?? (!profileResult.value.data ? "Perfil não encontrado para esta conta." : null);
+      const preferencesFailure = preferencesResult.status === "rejected"
+        ? preferencesResult.reason instanceof Error ? preferencesResult.reason.message : "Falha ao salvar as preferências."
+        : preferencesResult.value.error?.message ?? (!preferencesResult.value.data ? "Preferências não confirmadas pelo servidor." : null);
+
+      if (!profileSaved && !preferencesSaved) {
+        throw new Error("Não foi possível salvar o perfil nem as preferências. " + [profileFailure, preferencesFailure].filter(Boolean).join(" "));
+      }
+
+      if (profileSaved && preferencesSaved) {
+        try {
+          await trackEvent("PREFERENCE_UPDATED", {
+            display_name: displayName,
+            categories: selectedCategories,
+            marketplaces: selectedMarketplaces,
+          });
+        } catch (error) {
+          console.error("Não foi possível registrar o evento de atualização do perfil:", error);
+        }
+      }
+
+      return { profileSaved, preferencesSaved, profileFailure, preferencesFailure };
+    },
+    onSuccess: (result) => {
+      if (result.profileSaved) queryClient.invalidateQueries({ queryKey: ["profile", userId] });
+      if (result.preferencesSaved) queryClient.invalidateQueries({ queryKey: ["user-preferences", userId] });
+
+      if (result.profileSaved && result.preferencesSaved) {
+        toast.success("Perfil e preferências atualizados com sucesso.");
+        return;
+      }
+
+      const savedPart = result.profileSaved ? "Os dados do perfil foram salvos." : "As preferências foram salvas.";
+      const failedPart = [result.profileFailure, result.preferencesFailure].filter(Boolean).join(" ");
+      toast.warning("Salvamento parcial. " + savedPart + " " + failedPart + " Revise e tente novamente.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
   const handleLogout = async () => { await supabase.auth.signOut(); navigate({ to: "/auth" }); };
   if (authError) return <main role="alert" className="mx-auto grid min-h-[60vh] max-w-2xl place-items-center px-4 text-center"><div><h1 className="text-2xl font-black">Não foi possível verificar sua sessão</h1><p className="mt-3 text-sm text-muted-foreground">O perfil não foi alterado. Verifique sua conexão e tente novamente.</p><Button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-xl">Tentar novamente</Button></div></main>;
   if (!authReady || !userId) return <main role="status" aria-label="Verificando sua conta" className="grid min-h-[60vh] place-items-center px-4 text-sm font-bold text-muted-foreground">Verificando sua conta...</main>;
