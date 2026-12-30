@@ -99,6 +99,33 @@ Aceite:
 - Métricas derivadas de eventos reais, sem fabricar SLA ou taxa de resolução.
 - Acesso de suporte separado de comercial e Master, com auditoria de leitura sensível e mutações.
 
+## Achados adicionais de segurança e arquitetura (29/12/2026)
+
+### Notificações — fronteira de escrita excessivamente ampla
+
+- A migration `20260821021122_b5ad9610-92da-4cb1-bb6d-29b8f83fe4d5.sql` cria `notifications` e a policy `Users can manage their own notifications` como `FOR ALL TO authenticated`, com `USING/WITH CHECK auth.uid() = user_id`.
+- A mesma policy reaparece em migrations de agosto. A condição por usuário isola linhas, mas `FOR ALL` não limita a operação a marcar como lida: permite operações de escrita/deleção na própria linha se os grants de tabela também permitirem.
+- O servidor já possui `markNotificationRead` e `markAllNotificationsRead`, ambos filtrando por `user_id`; esses caminhos são melhores pontos para uma futura fronteira de escrita restrita.
+- A migration de `notification_logs` já adota padrão mais restrito: revoga tudo de `PUBLIC/anon/authenticated`, concede leitura a authenticated sob policy Owner e escrita a service_role.
+- A tabela `notification_templates` também tem mutação por RPC auditada server-only e revoga INSERT/UPDATE/DELETE diretos de papéis públicos.
+- **Ação obrigatória da Copy 3:** auditar grants efetivos e políticas atuais de `notifications`; avaliar revogar INSERT/DELETE e restringir UPDATE a `read` por RPC/colunas ou outro contrato seguro. Não executar essa mudança sem replay de migrations e testes de ACL em banco descartável.
+
+### Suporte — não reutilizar o JSON mutável como trilha de mensagens humanas
+
+- A migration `20260901015000_sprint27_part3_support.sql` define `support_conversations.messages` como JSONB, `resolved`, `whatsapp_handoff` e RLS de SELECT/INSERT/UPDATE por `auth.uid() = user_id`.
+- A `SupportFloatingBubble` atualiza o JSON de mensagens diretamente como proprietário da conversa; o usuário pode atualizar a própria linha segundo a policy atual.
+- Isso é adequado ao histórico do bot/consumidor existente, mas não oferece autoria imutável nem separação de permissões para mensagens da equipe. Não devemos inserir respostas administrativas dentro desse JSON sem uma nova fronteira de escrita: o titular da conversa não pode conseguir forjar/alterar mensagens do agente, atribuição, prioridade ou estado operacional.
+- A futura fila deve separar metadados operacionais e mensagens de agente/consumidor com autoria explícita, controles server-side, trilha append-only ou equivalente, e leitura isolada por participante. Avaliar extensão do modelo versus tabelas filhas normalizadas; decidir após revisar todo o ciclo de persistência e migrations.
+- A migration atual não contém responsável, prioridade, SLA, categoria operacional, transferência ou timestamps de resposta humana. Isso confirma a lacuna de ticket/atendimento; não prova que seja seguro simplesmente adicionar colunas e expor update ao usuário.
+- A policy de UPDATE da conversa permite atualizar a linha própria como um todo; revisar especialmente se o consumidor pode alterar `resolved` ou flags além do payload pretendido. Qualquer hardening precisa preservar o comportamento existente da bolha e ser validado em E2E.
+
+### Administração de suporte e notificações — Owner-only hoje
+
+- `src/lib/admin-support.functions.ts`, `src/lib/support-faq-admin.functions.ts` e `src/lib/notification-intelligence.functions.ts` usam `requireOwnerRole`.
+- A migration da FAQ bloqueia mutações diretas e encaminha alterações para RPC auditada server-only; esse padrão deve ser preservado ao introduzir capacidades de suporte.
+- A migração de templates de notificação também utiliza RPC auditada com execução server_role-only. Não abrir CRUD direto para perfis limitados.
+- A futura matriz de capacidades deve substituir o guard genérico somente após a definição dos escopos e testes de acesso negado/permitido. Até lá, o bloqueio de concessão dos papéis limitados permanece correto.
+
 ## Governança de perfis administrativos
 
 Papéis encontrados: `owner`, `commercial_admin`, `support_admin`.
@@ -164,4 +191,5 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 
 - 29/12/2026 — Baseline `8872737657fd0dca7753c23096ab36e8726af8e0` confirmada na main.
 - 29/12/2026 — Auditoria de código confirmou a central /alerts, templates/histórico/inteligência administrativa, bolha/FAQ/análises de suporte e bloqueio de concessão dos papéis limitados.
+- 29/12/2026 — Auditoria de migrations identificou policy FOR ALL em notifications e UPDATE amplo em support_conversations; registrados riscos e plano de hardening, sem alterar banco.
 - 29/12/2026 — PR mãe documental aberta em Draft para coordenar as PRs filhas. Nenhuma alteração de código ou escrita em Supabase de produção nesta etapa.
