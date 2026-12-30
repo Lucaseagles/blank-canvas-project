@@ -253,3 +253,6 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - O inventário existente `docs/privacy/sprint-391-consent-and-personalization-governance.md` continua sendo o contrato correto: `trackEvent` e os writers de sinais ainda não demonstram gate geral por finalidade; consentimento ausente não deve ser interpretado como autorização para processamento opcional.
 - Decisão pendente antes de qualquer migration de consentimento: classificação completa dos eventos por finalidade, padrão de visitante/autenticado, separação entre analytics, perfil comportamental, gamificação e segurança, retenção, revogação e direitos LGPD. Não foi criado booleano genérico nem nova tabela.
 - A tabela `commercial_profiles` permanece o registro existente para classificação consumidor/lojista/parceiro; não criar uma segunda tabela de identidade comercial.
+
+
+- Cotação obtida para branch descartável de validação no projeto: US$ 0,01344 por hora. A criação foi interrompida aguardando autorização explícita do Owner para esse custo; nenhuma branch foi criada.
