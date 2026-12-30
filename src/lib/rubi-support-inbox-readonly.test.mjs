@@ -42,8 +42,10 @@ test("Owner support analytics exposes a read-only inbox with open/resolved filte
   assert.ok(ui.includes("activeUserCount.toLocaleString(\"pt-BR\")"));
   assert.ok(ui.includes("return value.flatMap((message): SupportMessage[] => {"));
   assert.ok(ui.includes("Array.isArray(message)"));
-  assert.ok(ui.includes("typeof candidate.text === \"string\" ? candidate.text : undefined"));
-  assert.ok(ui.includes("typeof candidate.type === \"string\" ? candidate.type : undefined"));
+  assert.ok(ui.includes('const text = candidate["text"]'));
+  assert.ok(ui.includes('const type = candidate["type"]'));
+  assert.ok(ui.includes('...(typeof text === "string" ? { text } : {})'));
+  assert.ok(ui.includes('...(typeof type === "string" ? { type } : {})'));
   assert.ok(!ui.includes("user_id"));
   assert.ok(!ui.includes("conversation.user_id"));
   assert.ok(!ui.includes('supabase.from("support_conversations")'));
