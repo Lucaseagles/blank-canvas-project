@@ -287,3 +287,30 @@ As PRs abaixo são unidades planejadas, não PRs já criadas/aprovadas. Só abri
 - A ampliação da #628 foi commitada em `c75396c1a4820b2f45c21baac037af52388eb443`; o check do HEAD atual iniciou em estado queued. Review formal deverá ser renovado após CI verde.
 - A busca é local sobre os dados já autorizados e carregados pelo endpoint Owner-only; não envia texto de busca a um novo endpoint nem cria logs adicionais.
 - Nenhuma mudança em schema, Supabase, produção ou staging.
+
+## Atualização consolidada da Sprint Mãe — 30/12/2026 (revalidação)
+
+Esta seção corrige estados anteriores que ficaram desatualizados e registra as filhas abertas posteriormente. Estado consultado no GitHub nesta revisão; nenhum merge foi realizado.
+
+### PRs prontas para revisão de Michele
+- #625 — semântica da métrica de notificações; aberta, fora de Draft, review solicitado.
+- #628 — inbox Owner-only read-only; aberta, fora de Draft, review solicitado.
+- #629 — matriz de finalidades e fluxo de dados P07; aberta, fora de Draft, review solicitado.
+- #630 — auditoria do perfil e direitos do titular P07; aberta, fora de Draft, review solicitado.
+- #631 — semântica das preferências de notificações P08; aberta, fora de Draft, review solicitado.
+- #632 — contrato de atendimento humano/tickets P09; aberta, fora de Draft, review solicitado.
+- #633 — inventário de dados e direitos do consumidor P07; aberta, fora de Draft, review solicitado.
+- Os estados fora de Draft e a solicitação de reviewer não equivalem a aprovação. Nenhuma dessas PRs foi considerada integrada.
+
+### Correções de status
+- #632 não está mais em Draft; a anotação anterior de que aguardava CI e permanecia Draft ficou obsoleta. Seu contrato continua não ativando permissões, respostas humanas, atribuição, transferência, prioridade ou SLA.
+- #633 está fora de Draft e possui execução de CI concluída com sucesso no HEAD informado na verificação de 30/12/2026.
+- #624 permanece Draft e aberta, como Sprint Mãe; aguarda consolidação das filhas e homologação integrada.
+- #626 e #627 permanecem Draft. As migrations propostas não foram aplicadas. Replay isolado e revisão SQL independente continuam pendentes.
+- Todas as PRs #625–#633 permanecem abertas e não merged nesta verificação. Nenhuma aprovação formal foi presumida.
+
+### Gate de banco e segurança
+- Não executar replay de #626/#627 em produção ou staging.
+- A criação de branch Supabase descartável permanece condicionada à autorização explícita do Owner para o custo de compute já informado. Até essa autorização, avançar somente em auditoria, documentação, testes locais/estáticos e entregas sem escrita de banco.
+- Manter commercial_admin e support_admin sem novas capacidades efetivas até matriz server-side, grants/RLS, testes de negação/aceitação e homologação.
+- Nenhum estado de envio deve ser descrito como entrega ao dispositivo sem recibo verificável do provedor; nenhuma mensagem JSONB do consumidor deve ser tratada como resposta autenticada de agente.
