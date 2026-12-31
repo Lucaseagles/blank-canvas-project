@@ -8,7 +8,7 @@ test("P09 human replies use a separate append-only record instead of mutating co
   const sql = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.support_conversation_replies/);
   assert.match(sql, /conversation_id uuid NOT NULL REFERENCES public\.support_conversations\(id\) ON DELETE CASCADE/);
-  assert.match(sql, /author_user_id uuid NOT NULL REFERENCES auth\.users\(id\) ON DELETE RESTRICT/);
+  assert.match(sql, /author_user_id uuid REFERENCES auth\.users\(id\) ON DELETE SET NULL/);
   assert.match(sql, /body text NOT NULL CHECK \(char_length\(btrim\(body\)\) BETWEEN 1 AND 5000\)/);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
   assert.match(sql, /Consumers read human replies in their own conversations/);
