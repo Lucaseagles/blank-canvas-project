@@ -182,13 +182,18 @@ export const getSupportAuditHistory = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
       .from("admin_audit_log")
-      .select("id,actor_user_id,action_type,entity_type,entity_id,created_at")
+      .select("id,actor_user_id,action_type,entity_type,entity_id,previous_value,new_value,created_at")
       .in("entity_type", ["support_conversation", "support_faq"])
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw new Error(error.message);
 
-    const actorIds = [...new Set((data ?? []).map((row) => row.actor_user_id).filter((id): id is string => Boolean(id)))];
+    const asRecord = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+    const actorIds = [...new Set((data ?? []).flatMap((row) => {
+      const previous = asRecord(row.previous_value);
+      const next = asRecord(row.new_value);
+      return [row.actor_user_id, previous.assigned_to, next.assigned_to].filter((id): id is string => typeof id === "string" && id.length > 0);
+    }))];
     const displayNames = new Map<string, string>();
     if (actorIds.length) {
       const { data: profiles, error: profileError } = await supabaseAdmin
@@ -201,12 +206,22 @@ export const getSupportAuditHistory = createServerFn({ method: "GET" })
       }
     }
 
-    return (data ?? []).map((row) => ({
+    return (data ?? []).map((row) => {
+      const previous = asRecord(row.previous_value);
+      const next = asRecord(row.new_value);
+      const previousAssignee = typeof previous.assigned_to === "string" ? previous.assigned_to : null;
+      const nextAssignee = typeof next.assigned_to === "string" ? next.assigned_to : null;
+      const assignmentSummary = row.action_type === "RUBI_SUPPORT_CONVERSATION_ASSIGNED"
+        ? (previousAssignee ? displayNames.get(previousAssignee) ?? "Administrador" : "Sem responsável") + " → " + (nextAssignee ? displayNames.get(nextAssignee) ?? "Administrador" : "Sem responsável")
+        : null;
+      return {
       id: row.id,
       actionType: row.action_type,
       resourceLabel: row.entity_type === "support_faq" ? "Base de conhecimento" : "Atendimento",
       reference: row.entity_id ? row.entity_id.slice(0, 8) : null,
       actorLabel: row.actor_user_id ? displayNames.get(row.actor_user_id) ?? "Administrador" : "Ator não identificado",
+      assignmentSummary,
       createdAt: row.created_at,
-    }));
+    };
+    });
   });
