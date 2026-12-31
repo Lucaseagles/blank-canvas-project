@@ -36,5 +36,8 @@ test("P09 support admin branch remains mapped in the shared Browser QA workflow"
  const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
  assert.match(workflow,/fix\/copy3-p09-owner-human-support-replies-20261231/);
  assert.match(workflow,/p09_support_admin/);
- assert.match(workflow,/P09 support-role and admin-route changes require authenticated role E2E/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'feat\/copy3-p09-'\)/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p09-'\)/);
+ assert.match(workflow,/P09 support changes have dedicated integration and regression checks/);
+ assert.doesNotMatch(workflow,/github\.head_ref == 'fix\/copy3-p09-owner-human-support-replies-20261231'/);
 });
