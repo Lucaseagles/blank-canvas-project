@@ -1541,6 +1541,7 @@ export type Database = {
           last_retention_sent_at?: string | null
           push_enabled?: boolean
           retention_enabled?: boolean
+          retention_choice_at?: string | null
           updated_at?: string
           user_id?: string
         }
