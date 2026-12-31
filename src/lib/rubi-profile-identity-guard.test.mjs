@@ -5,6 +5,7 @@ import {readFileSync} from "node:fs";
 const migration = readFileSync(new URL("../../supabase/migrations/20260922005336_d46a1b61-fdba-47d0-ae4f-77a4c51a8f0d.sql", import.meta.url), "utf8");
 const triggerMigration = readFileSync(new URL("../../supabase/migrations/20260826030832_081214de-65bb-4f27-ada5-9e39babfcafa.sql", import.meta.url), "utf8");
 const adminMigration = readFileSync(new URL("../../supabase/migrations/20260909001332_bfe38b06-238c-4983-91b5-08671bc4b254.sql", import.meta.url), "utf8");
+const copy3AdminAuthMigration = readFileSync(new URL("../../supabase/migrations/20261231230000_copy3_p07_admin_email_confirmation_status.sql", import.meta.url), "utf8");
 
 function getFunctionDefinition(sql, name) {
   const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -44,4 +45,25 @@ test("administrative user listing and count RPCs enforce owner checks inside the
     assert.match(adminMigration, new RegExp("REVOKE EXECUTE ON FUNCTION public\\." + fn.signature.replace(/[()]/g, "\\$&") + " FROM PUBLIC, anon, authenticated", "i"));
     assert.match(adminMigration, new RegExp("GRANT EXECUTE ON FUNCTION public\\." + fn.signature.replace(/[()]/g, "\\$&") + " TO service_role", "i"));
   }
+});
+
+test("Copy3 P07 Owner administration displays Auth email confirmation from the canonical admin user RPC", () => {
+  const definition = getFunctionDefinition(copy3AdminAuthMigration, "admin_list_users");
+  const api = readFileSync(new URL("./admin-users.functions.ts", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../routes/admin/users.tsx", import.meta.url), "utf8");
+  const types = readFileSync(new URL("../integrations/supabase/types.ts", import.meta.url), "utf8");
+
+  assert.match(definition, /RETURNS TABLE\([\s\S]*?email_confirmed_at timestamptz[\s\S]*?is_banned boolean/i);
+  assert.match(definition, /u\.email_confirmed_at/);
+  assert.match(definition, /SECURITY DEFINER/);
+  assert.match(definition, /SET search_path = ''/);
+  assert.match(definition, /public\.has_role\(auth\.uid\(\), 'owner'\)/);
+  assert.match(copy3AdminAuthMigration, /REVOKE ALL ON FUNCTION public\.admin_list_users\(integer, integer, text, boolean\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(copy3AdminAuthMigration, /GRANT EXECUTE ON FUNCTION public\.admin_list_users\(integer, integer, text, boolean\)[\s\S]*TO service_role/);
+  assert.match(api, /requireOwnerRole/);
+  assert.match(api, /email_confirmed_at: string \| null/);
+  assert.match(page, /Confirmação de e-mail/);
+  assert.match(page, /user\.email_confirmed_at/);
+  assert.match(page, /Não confirmado/);
+  assert.match(types, /email_confirmed_at: string \| null/);
 });
