@@ -9,6 +9,8 @@ const SupportReplySchema = z.object({
   conversationId: z.string().uuid(),
   body: z.string().trim().min(1).max(5000),
 });
+const SupportAssignmentSchema = z.object({ conversationId: z.string().uuid(), assignedTo: z.string().uuid().nullable() });
+const SupportResolutionSchema = z.object({ conversationId: z.string().uuid(), reason: z.string().trim().min(1).max(1000) });
 
 const FALLBACK_UNANSWERED_MESSAGE = "Ainda não encontrei uma resposta confiável para essa dúvida na nossa base.";
 function normalizeSupportQuestion(value: string) {
@@ -51,17 +53,21 @@ function extractUnansweredSupportQuestions(conversations: unknown[]) {
 export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
   .middleware([requireSupportRole])
   .inputValidator((data: unknown) => LimitSchema.parse(data ?? {}))
-  .handler(async ({ data }) => {
+   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: conversations, error: conversationsError }, { count: faqCount, error: faqError }] = await Promise.all([
-      supabaseAdmin.from("support_conversations").select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at").order("created_at", { ascending: false }).limit(data.limit),
+    const [{ data: conversations, error: conversationsError }, { count: faqCount, error: faqError }, { data: roleRows, error: roleError }] = await Promise.all([
+      supabaseAdmin.from("support_conversations").select("id,user_id,assigned_to,messages,resolved,whatsapp_handoff,created_at,updated_at,resolved_at,resolved_by,resolution_reason").order("created_at", { ascending: false }).limit(data.limit),
       supabaseAdmin.from("support_faq").select("id", { count: "exact", head: true }).eq("is_active", true),
+      supabaseAdmin.from("user_roles").select("user_id,role").in("role", ["owner", "support_admin"]).limit(200),
     ]);
     if (conversationsError) throw new Error(conversationsError.message);
     if (faqError) throw new Error(faqError.message);
+    if (roleError) throw new Error(roleError.message);
     const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];
-    const { data: profiles, error: profilesError } = consumerIds.length
-      ? await supabaseAdmin.from("profiles").select("user_id,display_name").in("user_id", consumerIds)
+    const assigneeIds = [...new Set([...(roleRows ?? []).map((row) => row.user_id), ...(conversations ?? []).map((row) => row.assigned_to).filter(Boolean)])];
+    const profileIds = [...new Set([...consumerIds, ...assigneeIds])];
+    const { data: profiles, error: profilesError } = profileIds.length
+      ? await supabaseAdmin.from("profiles").select("user_id,display_name").in("user_id", profileIds)
       : { data: [], error: null };
     if (profilesError) throw new Error(profilesError.message);
     const profileLabels = new Map((profiles ?? []).map((profile) => [
@@ -70,13 +76,20 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
         ? profile.display_name.trim().slice(0, 120)
         : "Consumidor sem nome",
     ]));
-    const sanitizedConversations = (conversations ?? []).map(({ user_id, ...conversation }) => ({
+    const sanitizedConversations = (conversations ?? []).map(({ user_id, assigned_to, ...conversation }) => ({
       ...conversation,
+      assignedTo: assigned_to,
+      assignedLabel: assigned_to ? profileLabels.get(assigned_to) ?? "Administrador sem nome" : null,
       consumerLabel: profileLabels.get(user_id) ?? "Consumidor sem nome",
       messages: sanitizeSupportMessages(conversation.messages),
     }));
+    const availableAssignees = (roleRows ?? []).map((row) => ({
+      userId: row.user_id,
+      label: profileLabels.get(row.user_id) ?? (row.role === "owner" ? "Shadow Master" : "Administrador de Suporte"),
+      role: row.role,
+    }));
     const activeUserCount = consumerIds.length;
-    return { conversations: sanitizedConversations, activeUserCount, faqCount: Number(faqCount ?? 0) };
+    return { conversations: sanitizedConversations, availableAssignees, currentActorId: context.userId, activeUserCount, faqCount: Number(faqCount ?? 0) };
   });
 
 export const getAdminSupportGaps = createServerFn({ method: "POST" })
@@ -126,4 +139,33 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     if (typeof replyId !== "string") throw new Error("A resposta não foi registrada.");
     return { id: replyId };
+  });
+
+
+export const assignAdminSupportConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupportRole])
+  .inputValidator((data: unknown) => SupportAssignmentSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await (supabaseAdmin as any).rpc("rubi_assign_support_conversation", {
+      p_conversation_id: data.conversationId,
+      p_target: data.assignedTo,
+      p_actor: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    return { success: true };
+  });
+
+export const resolveAdminSupportConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupportRole])
+  .inputValidator((data: unknown) => SupportResolutionSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await (supabaseAdmin as any).rpc("rubi_resolve_support_conversation", {
+      p_conversation_id: data.conversationId,
+      p_reason: data.reason,
+      p_actor: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    return { success: true };
   });
