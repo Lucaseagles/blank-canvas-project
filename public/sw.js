@@ -25,7 +25,9 @@ sw.addEventListener('push', (event) => {
 sw.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const urlToOpen = new URL(event.notification.data?.url || '/', sw.registration.scope);
+  const scopeUrl = new URL(sw.registration.scope);
+  const requestedUrl = new URL(event.notification.data?.url || '/', scopeUrl);
+  const urlToOpen = requestedUrl.origin === scopeUrl.origin ? requestedUrl : new URL('/', scopeUrl);
 
   event.waitUntil(
     sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
