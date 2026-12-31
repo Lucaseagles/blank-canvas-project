@@ -35,7 +35,7 @@ test("Owner support analytics exposes a read-only inbox with open/resolved filte
     "latestMessage(conversation.messages)",
     "messages.map(",
     'aria-label="Filtrar conversas"',
-    "IDs são abreviados; identificadores de usuário não são exibidos",
+    "IDs são abreviados e identificadores de usuário não são exibidos",
   ]) assert.ok(ui.includes(phrase), `missing inbox contract: ${phrase}`);
 
   assert.ok(ui.includes("setActiveUserCount(result.activeUserCount)"));
