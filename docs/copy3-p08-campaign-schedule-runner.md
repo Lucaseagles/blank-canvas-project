@@ -9,6 +9,7 @@ The existing `campaigns` table now has a scheduler-ready, idempotent transition 
 - Scheduled campaigns whose end time has passed and active campaigns whose end time has passed transition to `ended`.
 - A transaction-scoped advisory lock serializes concurrent invocations.
 - State changes and audit events occur in the same transaction; repeated invocations do not create duplicate transitions.
+- The audit uses the configured RUBI primary system actor and a `system:scheduler` marker; the admin audit UI labels it as the RUBI scheduler rather than attributing the action to the human who approved the campaign.
 - Execution is revoked from PUBLIC, anon and authenticated and granted only to service_role.
 
 ## Explicit operational boundary
