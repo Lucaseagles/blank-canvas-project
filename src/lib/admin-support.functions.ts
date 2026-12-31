@@ -53,7 +53,7 @@ function extractUnansweredSupportQuestions(conversations: unknown[]) {
 export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
   .middleware([requireSupportRole])
   .inputValidator((data: unknown) => LimitSchema.parse(data ?? {}))
-   .handler(async ({ data, context }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: conversations, error: conversationsError }, { count: faqCount, error: faqError }, { data: roleRows, error: roleError }] = await Promise.all([
       supabaseAdmin.from("support_conversations").select("id,user_id,assigned_to,messages,resolved,whatsapp_handoff,created_at,updated_at,resolved_at,resolved_by,resolution_reason").order("created_at", { ascending: false }).limit(data.limit),
@@ -70,23 +70,26 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
       ? await supabaseAdmin.from("profiles").select("user_id,display_name").in("user_id", profileIds)
       : { data: [], error: null };
     if (profilesError) throw new Error(profilesError.message);
-    const profileLabels = new Map((profiles ?? []).map((profile) => [
-      profile.user_id,
+    const displayNames = new Map((profiles ?? []).flatMap((profile) =>
       typeof profile.display_name === "string" && profile.display_name.trim()
-        ? profile.display_name.trim().slice(0, 120)
-        : "Consumidor sem nome",
-    ]));
+        ? [[profile.user_id, profile.display_name.trim().slice(0, 120)] as const]
+        : []
+    ));
     const sanitizedConversations = (conversations ?? []).map(({ user_id, assigned_to, ...conversation }) => ({
       ...conversation,
       assignedTo: assigned_to,
-      assignedLabel: assigned_to ? profileLabels.get(assigned_to) ?? "Administrador sem nome" : null,
-      consumerLabel: profileLabels.get(user_id) ?? "Consumidor sem nome",
+      assignedLabel: assigned_to ? displayNames.get(assigned_to) ?? "Administrador sem nome" : null,
+      consumerLabel: displayNames.get(user_id) ?? "Consumidor sem nome",
       messages: sanitizeSupportMessages(conversation.messages),
     }));
-    const availableAssignees = (roleRows ?? []).map((row) => ({
-      userId: row.user_id,
-      label: profileLabels.get(row.user_id) ?? (row.role === "owner" ? "Shadow Master" : "Administrador de Suporte"),
-      role: row.role,
+    const roleByUser = new Map<string, string>();
+    for (const row of roleRows ?? []) {
+      if (row.role === "owner" || !roleByUser.has(row.user_id)) roleByUser.set(row.user_id, row.role);
+    }
+    const availableAssignees = [...roleByUser.entries()].map(([userId, role]) => ({
+      userId,
+      label: displayNames.get(userId) ?? (role === "owner" ? "Shadow Master" : "Administrador de Suporte"),
+      role,
     }));
     const activeUserCount = consumerIds.length;
     return { conversations: sanitizedConversations, availableAssignees, currentActorId: context.userId, activeUserCount, faqCount: Number(faqCount ?? 0) };
