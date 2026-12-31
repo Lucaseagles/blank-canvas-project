@@ -8,6 +8,7 @@ test("Owner knowledge-base reads include inactive rows and all mutations use the
   const api = read("./support-faq-admin.functions.ts");
   const ui = read("../support/SupportKnowledgeBase.tsx");
   const migration = read("../../supabase/migrations/20261127110000_rubi_support_faq_atomic_audit.sql");
+  const roleMigration = read("../../supabase/migrations/20261231200000_copy3_p09_support_admin_faq_authorization.sql");
   assert.match(api, /getAdminSupportFaq[\s\S]*middleware\(\[requireSupportRole\]\)/);
   assert.match(api, /manageAdminSupportFaq[\s\S]*middleware\(\[requireSupportRole\]\)/);
   assert.match(api, /p_actor:\s*context\.userId/);
@@ -30,6 +31,7 @@ test("Owner knowledge-base reads include inactive rows and all mutations use the
 test("Public support FAQ reads remain available while browser writes are denied", () => {
   const base = read("../../supabase/migrations/20260901015000_sprint27_part3_support.sql");
   const migration = read("../../supabase/migrations/20261127110000_rubi_support_faq_atomic_audit.sql");
+  const roleMigration = read("../../supabase/migrations/20261231200000_copy3_p09_support_admin_faq_authorization.sql");
   assert.match(base, /grant select on public\.support_faq to anon, authenticated/i);
   assert.match(base, /using \(is_active = true\)/);
   assert.match(migration, /revoke insert, update, delete on public\.support_faq from public, anon, authenticated/i);
