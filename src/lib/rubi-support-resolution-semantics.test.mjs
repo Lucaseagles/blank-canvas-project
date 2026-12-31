@@ -6,8 +6,9 @@ const source = readFileSync(new URL("../support/SupportAnalytics.tsx", import.me
 
 test("support analytics does not present the legacy resolved flag as a human-service resolution rate", () => {
   assert.match(source, /Marcadas como resolvidas/);
-  assert.match(source, /Sinalizador legado; não comprova atendimento humano/);
-  assert.match(source, /O sinalizador de resolução não comprova resposta ou conclusão por uma pessoa da equipe/);
+  assert.match(source, /Encerradas com registro humano/);
+  assert.match(source, /Inclui registros antigos sem evidência completa/);
+  assert.match(source, /Registros antigos podem conter apenas o sinalizador; novas resoluções registram responsável, data e motivo/);
   assert.doesNotMatch(source, /resolutionRate/);
   assert.doesNotMatch(source, /value: `\$\{resolutionRate/);
 });
@@ -16,6 +17,6 @@ test("support conversation filters describe the stored flag instead of implying 
   assert.match(source, /Não marcadas como resolvidas/);
   assert.match(source, /Marcada como resolvida/);
   assert.match(source, /Não marcada como resolvida/);
-  assert.match(source, /Consulta e resposta humana auditada/);
-  assert.match(source, /atribuição, transferência e encerramento ainda não estão disponíveis/);
+  assert.match(source, /Atendimento humano com autoria, atribuição, transferência e encerramento auditados/);
+  assert.match(source, /Prioridade e SLA permanecem sem definição aprovada/);
 });
