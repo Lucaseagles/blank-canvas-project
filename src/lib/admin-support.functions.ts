@@ -185,7 +185,9 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
               });
             } else {
               await Promise.all(subscriptions.map(async (subscription) => {
-                if (!subscription.p256dh || !subscription.auth) {
+                const p256dh = subscription.p256dh;
+                const auth = subscription.auth;
+                if (!p256dh || !auth) {
                   await supabaseAdmin.from("push_subscriptions").delete().eq("id", subscription.id).eq("user_id", recipientId);
                   await supabaseAdmin.from("notification_logs").insert({
                     user_id: recipientId,
@@ -197,7 +199,7 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
                   return;
                 }
                 try {
-                  const result = await sendPushNotification(subscription, {
+                  const result = await sendPushNotification({ endpoint: subscription.endpoint, p256dh, auth }, {
                     title: "A equipe RUBI respondeu",
                     body: "Há uma nova resposta na sua solicitação de suporte.",
                     data: { url: "/alerts" },
@@ -213,6 +215,7 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
                     });
                     return;
                   }
+                  const providerStatus = (result as { statusCode?: unknown }).statusCode;
                   await supabaseAdmin.from("notification_logs").insert({
                     user_id: recipientId,
                     type: "support_reply_push",
@@ -221,7 +224,7 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
                     payload: {
                       channel: "push",
                       conversation_id: data.conversationId,
-                      provider_status: typeof result.statusCode === "number" ? result.statusCode : null,
+                      provider_status: typeof providerStatus === "number" ? providerStatus : null,
                     },
                   });
                 } catch (pushError) {
