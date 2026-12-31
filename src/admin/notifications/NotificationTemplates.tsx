@@ -40,7 +40,7 @@ export function NotificationTemplates() {
   if (!items.length) return <div className="p-5 text-sm text-muted-foreground">Nenhum modelo de notificação cadastrado.</div>;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4">\n      <p className="text-xs text-muted-foreground">Ativar ou desativar um modelo não dispara mensagens; apenas controla sua disponibilidade para os fluxos que o utilizam.</p>
       {items.map((item) => (
         <div key={item.id} className="p-5 rounded-2xl border border-glass-border bg-glass">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -73,6 +73,11 @@ export function NotificationTemplates() {
                 value={value}
                 onChange={(event) => setValue(event.target.value)}
               />
+              <div className="mt-3 rounded-xl border border-primary/20 bg-background/70 p-3" aria-label="Prévia do modelo de notificação">
+                <p className="mb-2 text-[10px] font-black uppercase tracking-widest text-primary">Prévia do modelo · {item.type}</p>
+                <p className="whitespace-pre-wrap break-words text-sm">{value || "O conteúdo do modelo aparecerá aqui."}</p>
+                <p className="mt-2 text-[10px] text-muted-foreground">Placeholders e variáveis permanecem como estão; esta prévia não envia uma notificação.</p>
+              </div>
               <div className="flex gap-2 mt-2">
                 <button
                   disabled={saving || !value.trim()}
