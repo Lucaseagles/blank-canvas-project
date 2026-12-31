@@ -30,9 +30,12 @@ test("support_admin receives only the support-center route through server-side a
 test("support FAQ, inbox and human replies use the same least-privilege support guard", () => {
   const supportApi = read("./admin-support.functions.ts");
   const faqApi = read("./support-faq-admin.functions.ts");
+  const faqRoleMigration = read("../../supabase/migrations/20261231200000_copy3_p09_support_admin_faq_authorization.sql");
   for (const api of [supportApi, faqApi]) {
     assert.match(api, /requireSupportRole/);
     assert.doesNotMatch(api, /middleware\(\[requireOwnerRole\]\)/);
+  assert.ok(faqRoleMigration.includes("support_admin"));
+  assert.ok(faqRoleMigration.includes("Owner or Support Admin access required"));
   }
   const migration = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
   assert.match(migration, /r\.role IN \('owner', 'support_admin'\)/);
