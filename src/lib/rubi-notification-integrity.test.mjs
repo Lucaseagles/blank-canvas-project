@@ -250,7 +250,12 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   const hook = read("../hooks/useNotificationPreferences.ts");
   const profile = read("../routes/profile.tsx");
   const admin = read("../routes/admin/notification-intelligence.tsx");
+  const adminApi = read("./notification-intelligence.functions.ts");
   assert.match(admin, /Reengajamento com escolha explícita/);
+  assert.match(adminApi, /middleware\(\[requireOwnerRole\]\)/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.get_notification_intelligence\(\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_notification_intelligence\(\)[\s\S]*TO service_role/);
+  assert.doesNotMatch(migration, /has_role\(auth\.uid\(\)/);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS retention_choice_at timestamptz/);
   assert.match(migration, /ALTER COLUMN retention_enabled SET DEFAULT false/);
   assert.ok(migration.includes("SET search_path = ''"));
