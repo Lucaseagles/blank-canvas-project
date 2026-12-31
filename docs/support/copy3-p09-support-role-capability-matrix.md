@@ -11,6 +11,8 @@
 | Read consumer support conversations | Allowed | Allowed | Denied |
 | See consumer display name for support context | Allowed | Allowed | Denied |
 | Read human support replies | Allowed | Allowed | Denied |
+| Read support-scoped audit history | Allowed | Allowed | Denied |
+| Read global administrative audit | Allowed | Denied | Denied |
 | Create a human reply | Allowed | Allowed | Denied |
 | Manage support FAQ and knowledge base | Allowed | Allowed | Denied |
 | Assign / transfer an open conversation | Allowed | Allowed | Denied |
@@ -29,6 +31,7 @@
 - Human replies are append-only and separate from the legacy consumer/AI JSONB transcript. Consumer RLS permits reading replies only for their own conversations.
 - The consumer can reopen the support bubble to see human replies from the 10 most recent conversations and a collapsible transcript of recent resolved requests. This history loads only while the authenticated consumer has the support bubble open; account switching clears it.
 - Relevant actions write to the existing `admin_audit_log`; no parallel audit table is introduced.
+- The support audit tab reads only `support_conversation` and `support_faq` events, returns actor display names (not email/UUID) and omits raw before/after values. It does not grant access to the global administrative audit.
 
 ## Deliberately not defined
 
