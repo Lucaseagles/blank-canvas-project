@@ -40,6 +40,7 @@ DECLARE
  channel_count integer;
  action_name text;
 BEGIN
+ SELECT c.* INTO old_campaign FROM public.campaigns c WHERE false;
  IF p_actor IS NULL OR NOT EXISTS (
    SELECT 1 FROM public.user_roles r WHERE r.user_id=p_actor AND r.role='owner'
  ) THEN RAISE EXCEPTION 'Owner authorization required'; END IF;
@@ -185,7 +186,7 @@ BEGIN
    p_actor,NULL,action_name,'campaign',new_id,
    jsonb_build_object('status',old_campaign.status,'approval_status',old_campaign.approval_status),
    jsonb_build_object('status',new_status,'approval_status',
-     CASE WHEN p_action='approve' OR p_action='duplicate' THEN 'approved' ELSE old_campaign.approval_status END,
+     CASE WHEN p_action='approve' THEN 'approved' WHEN p_action='duplicate' THEN 'pending' ELSE old_campaign.approval_status END,
      'approved_at',CASE WHEN p_action='approve' THEN now() ELSE old_campaign.approved_at END,
      'source_campaign',CASE WHEN p_action='duplicate' THEN p_campaign_id ELSE NULL END)
  );
