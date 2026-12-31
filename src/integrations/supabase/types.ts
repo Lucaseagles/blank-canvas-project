@@ -2869,7 +2869,7 @@ export type Database = {
       }
       support_conversation_replies: {
         Row: {
-          author_user_id: string
+          author_user_id: string | null
           body: string
           conversation_id: string
           created_at: string
@@ -2883,7 +2883,7 @@ export type Database = {
           id?: string
         }
         Update: {
-          author_user_id?: string
+          author_user_id?: string | null
           body?: string
           conversation_id?: string
           created_at?: string
