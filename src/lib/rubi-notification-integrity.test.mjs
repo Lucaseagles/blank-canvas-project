@@ -256,6 +256,9 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   assert.match(admin, /Status delivered registrado/);
   assert.match(admin, /Lidas no aplicativo/);
   assert.match(admin, /Não lidas no aplicativo/);
+  assert.match(admin, /Outros status \/ desconhecidos/);
+  assert.match(admin, /Leitura sem estado informado/);
+  assert.match(admin, /sem estado de leitura são mostrados separadamente/);
   assert.match(admin, /Sem callback\/recibo do provedor comprovado/);
   assert.match(adminApi, /middleware\(\[requireOwnerRole\]\)/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.get_notification_intelligence\(\)[\s\S]*FROM PUBLIC, anon, authenticated/);
@@ -271,6 +274,8 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   assert.ok(migration.includes("status IN ('queued','pending')"));
   assert.ok(migration.includes("status IN ('sent','success')"));
   assert.ok(migration.includes("status = 'delivered'"));
+  assert.ok(migration.includes("status NOT IN ('queued','pending','sent','success','delivered','failed','error')"));
+  assert.ok(migration.includes("read_unknown_30d"));
   assert.ok(migration.includes("public.notifications WHERE created_at >= now()-interval '30 days' AND read IS TRUE"));
   assert.ok(migration.includes("public.notifications WHERE created_at >= now()-interval '30 days' AND read IS FALSE"));
   assert.doesNotMatch(migration, /UPDATE public\.notification_preferences/);
