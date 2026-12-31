@@ -177,6 +177,7 @@ export function SupportFloatingBubble() {
         setIsHandoffPending(false);
         setHandoffError(null);
         setHumanReplies([]);
+        setSupportHistory([]);
       }
       // Defer the session read until Supabase finishes its auth-state callback.
       void Promise.resolve().then(() => syncConversationForCurrentUser()).catch((error) => {
