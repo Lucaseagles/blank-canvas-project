@@ -6,7 +6,8 @@ import { toast } from "sonner";
 
 const DEFAULT_PREFERENCES = {
   push_enabled: true,
-  retention_enabled: true,
+  retention_enabled: false,
+  retention_choice_at: null as string | null,
   frequency_cap_days: 1,
   updated_at: null as string | null
 };
