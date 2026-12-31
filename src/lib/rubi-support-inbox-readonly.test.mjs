@@ -13,17 +13,17 @@ test("authorized support roles expose the consumer inbox with audited replies an
   assert.ok(api.includes('.from("profiles").select("user_id,display_name").in("user_id", profileIds)'));
   assert.ok(api.includes("const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];"));
   assert.ok(api.includes("const activeUserCount = consumerIds.length;"));
-  assert.ok(api.includes("consumerLabel: profileLabels.get(user_id) ?? \"Consumidor sem nome\""));
-  assert.ok(api.includes("map(({ user_id, ...conversation }) => ({"));
+  assert.ok(api.includes("consumerLabel: displayNames.get(user_id) ?? \"Consumidor sem nome\""));
+  assert.ok(api.includes("map(({ user_id, assigned_to, ...conversation }) => ({"));
   assert.ok(ui.includes("Consumidor: {conversation.consumerLabel}"));
   assert.ok(ui.includes("SupportHumanReplies conversationId={conversation.id}"));
   assert.ok(ui.includes("<SupportConversationActions"));
-  assert.ok(ui.includes("atendimento humano com autoria, atribuição, transferência e encerramento auditados"));
+  assert.ok(ui.includes("Atendimento humano com autoria, atribuição, transferência e encerramento auditados"));
   assert.ok(api.includes("return { conversations: sanitizedConversations, availableAssignees, currentActorId: context.userId, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   assert.ok(!api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   for (const phrase of [
     "Fila de conversas",
-    "Consulta e resposta humana auditada",
+    "Atendimento humano com autoria, atribuição, transferência e encerramento auditados",
     'value: "open"',
     'value: "all"',
     'value: "resolved"',
