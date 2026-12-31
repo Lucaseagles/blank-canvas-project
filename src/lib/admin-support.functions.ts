@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupportRole } from "@/lib/auth-guards.server";
 import { sanitizeSupportMessages } from "@/lib/rubi-support-message-sanitizer";
+import { sendPushNotification } from "@/lib/push.server";
 
 const LimitSchema = z.object({ limit: z.number().int().min(1).max(500).default(500) });
 const SupportConversationIdSchema = z.object({ conversationId: z.string().uuid() });
@@ -143,6 +144,96 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     if (typeof replyId !== "string") throw new Error("A resposta não foi registrada.");
+
+    // The in-app notification is committed by the RPC. Push is a best-effort
+    // delivery attempt and must never roll back or hide the human support reply.
+    try {
+      const { data: conversation, error: conversationError } = await supabaseAdmin
+        .from("support_conversations")
+        .select("user_id")
+        .eq("id", data.conversationId)
+        .maybeSingle();
+      if (conversationError) throw conversationError;
+      const recipientId = conversation?.user_id;
+      if (recipientId) {
+        const { data: preferences, error: preferencesError } = await supabaseAdmin
+          .from("notification_preferences")
+          .select("push_enabled")
+          .eq("user_id", recipientId)
+          .maybeSingle();
+        if (preferencesError) throw preferencesError;
+        if (preferences?.push_enabled !== false) {
+          const { data: subscriptions, error: subscriptionsError } = await supabaseAdmin
+            .from("push_subscriptions")
+            .select("id,endpoint,p256dh,auth")
+            .eq("user_id", recipientId);
+          if (subscriptionsError) throw subscriptionsError;
+          if (subscriptions?.length) {
+            const vapidConfigured = Boolean(
+              process.env["VAPID_PUBLIC_KEY"] &&
+              process.env["VAPID_PRIVATE_KEY"] &&
+              process.env["VAPID_EMAIL"]?.startsWith("mailto:"),
+            );
+            if (!vapidConfigured) {
+              await supabaseAdmin.from("notification_logs").insert({
+                user_id: recipientId,
+                type: "support_reply_push",
+                status: "failed",
+                error_message: "Push not attempted: VAPID credentials are not configured.",
+                payload: { channel: "push", conversation_id: data.conversationId, reason: "vapid_not_configured" },
+              });
+            } else {
+              await Promise.all(subscriptions.map(async (subscription) => {
+                try {
+                  const result = await sendPushNotification(subscription, {
+                    title: "A equipe RUBI respondeu",
+                    body: "Há uma nova resposta na sua solicitação de suporte.",
+                    data: { url: "/alerts" },
+                  });
+                  if ("expired" in result && result.expired === true) {
+                    await supabaseAdmin.from("push_subscriptions").delete().eq("id", subscription.id).eq("user_id", recipientId);
+                    await supabaseAdmin.from("notification_logs").insert({
+                      user_id: recipientId,
+                      type: "support_reply_push",
+                      status: "failed",
+                      error_message: "Push subscription expired and was removed.",
+                      payload: { channel: "push", conversation_id: data.conversationId, provider_status: 410 },
+                    });
+                    return;
+                  }
+                  await supabaseAdmin.from("notification_logs").insert({
+                    user_id: recipientId,
+                    type: "support_reply_push",
+                    status: "sent",
+                    sent_at: new Date().toISOString(),
+                    payload: {
+                      channel: "push",
+                      conversation_id: data.conversationId,
+                      provider_status: typeof result.statusCode === "number" ? result.statusCode : null,
+                    },
+                  });
+                } catch (pushError) {
+                  const statusCode = pushError && typeof pushError === "object" && "statusCode" in pushError
+                    ? Number((pushError as { statusCode?: unknown }).statusCode)
+                    : null;
+                  await supabaseAdmin.from("notification_logs").insert({
+                    user_id: recipientId,
+                    type: "support_reply_push",
+                    status: "failed",
+                    error_message: statusCode ? `Push provider request failed (HTTP ${statusCode}).` : "Push provider request failed.",
+                    payload: { channel: "push", conversation_id: data.conversationId, provider_status: statusCode },
+                  });
+                }
+              }));
+            }
+          }
+        }
+      }
+    } catch (pushDispatchError) {
+      // Keep the support reply successful even if preference lookup, subscription
+      // lookup or log persistence fails. Do not log endpoints or subscription keys.
+      console.error("Support reply push dispatch could not complete:", pushDispatchError instanceof Error ? pushDispatchError.message : "Unknown error");
+    }
     return { id: replyId };
   });
 
