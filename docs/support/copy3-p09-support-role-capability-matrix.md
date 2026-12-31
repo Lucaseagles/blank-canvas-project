@@ -71,3 +71,5 @@ The current connected Supabase project has not had these migrations or any Edge 
 The `/alerts` action also queues the open intent in `sessionStorage` before dispatching the event. The globally mounted support bubble is intentionally deferred with the consumer chrome; when it mounts, it consumes the pending intent and opens. This avoids losing the tap during the deferred 1.2-second shell hydration window.
 
 The existing service worker now resolves the relative `/alerts` URL against its registration scope and focuses an already-open `/alerts` tab instead of comparing a relative path to an absolute browser URL or opening a duplicate tab.
+
+Push click destinations are restricted to the app's own origin; malformed or cross-origin URLs fall back to the app root. Existing same-origin `/alerts` tabs are focused when available.
