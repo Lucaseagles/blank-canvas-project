@@ -24,7 +24,7 @@ test("P09 human replies use a separate append-only record instead of mutating co
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.rubi_create_support_conversation_reply\(uuid, text, uuid\)\s+TO service_role/);
 });
 
-test("P09 administrative reply functions are Owner-only and derive author from authenticated server context", () => {
+test("P09 administrative reply functions use the support guard and derive author from authenticated server context", () => {
   const api = read("./admin-support.functions.ts");
   const listStart = api.indexOf("export const listAdminSupportHumanReplies");
   const sendStart = api.indexOf("export const createAdminSupportHumanReply");
@@ -34,7 +34,7 @@ test("P09 administrative reply functions are Owner-only and derive author from a
   assert.match(listBlock, /\.middleware\(\[requireSupportRole\]\)/);
   assert.match(listBlock, /\.eq\("conversation_id", data\.conversationId\)/);
   assert.match(listBlock, /\.limit\(200\)/);
-  assert.match(sendBlock, /\.middleware\(\[requireOwnerRole\]\)/);
+  assert.match(sendBlock, /\.middleware\(\[requireSupportRole\]\)/);
   assert.match(api, /body: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(5000\)/);
   assert.match(sendBlock, /p_actor: context\.userId/);
   assert.match(sendBlock, /rubi_create_support_conversation_reply/);
@@ -50,15 +50,28 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(bubble, /setHumanReplies\(\[\]\)/);
 });
 
-test("P09 admin inbox exposes audited reply composer without claiming assignment or closure", () => {
+test("P09 admin inbox exposes audited reply, assignment, transfer and resolution controls", () => {
   const admin = read("../support/SupportAnalytics.tsx");
   const composer = read("../support/SupportHumanReplies.tsx");
   const types = read("../integrations/supabase/types.ts");
+  const actions = read("../support/SupportConversationActions.tsx");
+  const migration = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
   assert.match(admin, /SupportHumanReplies conversationId=\{conversation\.id\}/);
-  assert.match(admin, /somente Owner nesta etapa/);
-  assert.match(admin, /atribuição, transferência e encerramento ainda não estão disponíveis/);
+  assert.match(admin, /Atendimento humano com autoria, atribuição, transferência e encerramento auditados/);
+  assert.match(admin, /<SupportConversationActions/);
   assert.match(composer, /createAdminSupportHumanReply/);
   assert.match(composer, /Resposta registrada com autoria e trilha de auditoria/);
   assert.match(types, /support_conversation_replies: \{/);
   assert.match(types, /rubi_create_support_conversation_reply: \{/);
+  assert.match(actions, /assignAdminSupportConversation/);
+  assert.match(actions, /resolveAdminSupportConversation/);
+  assert.match(actions, /reason: z/);
+  assert.match(actions, /Responsável atual/);
+  assert.match(migration, /rubi_assign_support_conversation/);
+  assert.match(migration, /rubi_resolve_support_conversation/);
+  assert.match(migration, /RUBI_SUPPORT_CONVERSATION_ASSIGNED/);
+  assert.match(migration, /RUBI_SUPPORT_CONVERSATION_RESOLVED/);
+  assert.match(migration, /resolution_reason/);
+  assert.match(types, /rubi_assign_support_conversation: \{/);
+  assert.match(types, /rubi_resolve_support_conversation: \{/);
 });
