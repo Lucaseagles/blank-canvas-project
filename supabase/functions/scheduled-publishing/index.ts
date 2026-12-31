@@ -80,6 +80,23 @@ async function sendTelegram(message: string): Promise<void> {
   const result = (await response.json()) as { ok?: boolean; description?: string };
   if (!response.ok || !result.ok) throw new Error(result.description ?? `Telegram respondeu HTTP ${response.status}.`);
 }
+async function runDueCampaigns() {
+  // The database runner owns locking, approval checks, state transitions and audit.
+  // The existing five-minute OIDC worker invokes it; no second scheduler is created.
+  const { data, error } = await supabase.rpc("rubi_process_due_campaigns", {
+    p_now: new Date().toISOString(),
+  });
+  if (error) throw new Error(`Não foi possível processar campanhas aprovadas: ${error.message}`);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("O executor de campanhas retornou um resultado inválido.");
+  }
+  const result = data as { started?: unknown; ended?: unknown; processed_at?: unknown };
+  if (!Number.isInteger(result.started) || !Number.isInteger(result.ended) || typeof result.processed_at !== "string") {
+    throw new Error("O executor de campanhas retornou contadores ou horário inválidos.");
+  }
+  return { started: result.started, ended: result.ended, processed_at: result.processed_at };
+}
+
 async function runScheduledPublishing(limit: number) {
   const { data: duePosts, error } = await supabase.from("scheduled_posts").select("*").eq("status", "pending").lte("scheduled_for", new Date().toISOString()).order("scheduled_for", { ascending: true }).limit(limit);
   if (error) throw new Error(`Não foi possível localizar publicações vencidas: ${error.message}`);
@@ -117,7 +134,9 @@ Deno.serve(async (request) => {
     const limitValue = typeof body === "object" && body !== null && "limit" in body ? (body as { limit?: unknown }).limit : undefined;
     const limit = limitValue === undefined ? 10 : Number(limitValue);
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) return new Response(JSON.stringify({ success: false, error: "limit deve ser um inteiro entre 1 e 50." }), { status: 400, headers: { "content-type": "application/json" } });
-    return new Response(JSON.stringify({ success: true, ...(await runScheduledPublishing(limit)) }), { status: 200, headers: { "content-type": "application/json" } });
+    const campaigns = await runDueCampaigns();
+    const publishing = await runScheduledPublishing(limit);
+    return new Response(JSON.stringify({ success: true, ...publishing, campaigns }), { status: 200, headers: { "content-type": "application/json" } });
   } catch (error) {
     const unauthorized = error instanceof Error && error.message === "Unauthorized";
     const message = unauthorized ? "Unauthorized" : error instanceof Error ? error.message : "Erro interno ao processar publicações.";
