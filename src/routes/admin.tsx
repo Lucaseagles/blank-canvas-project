@@ -18,6 +18,7 @@ function AdminLayout() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [adminRole, setAdminRole] = useState<"owner" | "support_admin" | null>(null);
+  const [authorizedPath, setAuthorizedPath] = useState<string | null>(null);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const getRouteAccess = useServerFn(getAdminRouteAccess);
@@ -41,6 +42,7 @@ function AdminLayout() {
           return;
         }
         setAdminRole(access.role);
+        setAuthorizedPath(pathname);
         setIsAuthorized(true);
       } catch (error) {
         console.error("Admin authorization check failed:", error);
@@ -54,7 +56,7 @@ function AdminLayout() {
     };
   }, [navigate, pathname, getRouteAccess]);
 
-  if (isAuthorized !== true) {
+  if (isAuthorized !== true || authorizedPath !== pathname) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-6">
         <div className="animate-pulse flex flex-col items-center gap-4 text-center">
