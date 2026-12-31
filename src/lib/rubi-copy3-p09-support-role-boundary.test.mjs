@@ -72,10 +72,12 @@ test("support audit history reuses the existing audit log with support-only scop
   assert.match(api, /from\("admin_audit_log"\)/);
   assert.match(api, /\.in\("entity_type", \["support_conversation", "support_faq"\]\)/);
   assert.match(api, /\.limit\(100\)/);
+  assert.match(api, /row\.entity_id\.slice\(0, 8\)/);
   assert.doesNotMatch(api, /actor_email|previous_value|new_value/);
   assert.match(component, /getSupportAuditHistory/);
   assert.match(component, /RUBI_SUPPORT_FAQ_STATUS_CHANGED/);
   assert.match(component, /sem expor IDs internos ou e-mails/);
+  assert.match(component, /Ref\./);
   assert.match(route, /useState\("analytics"\)/);
   assert.match(route, /TabsTrigger value="audit"/);
   assert.match(route, /TabsContent value="audit"/);
