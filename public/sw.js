@@ -25,20 +25,25 @@ sw.addEventListener('push', (event) => {
 sw.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const urlToOpen = event.notification.data?.url || '/';
+  const urlToOpen = new URL(event.notification.data?.url || '/', sw.registration.scope);
 
   event.waitUntil(
     sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-      // Check if there is already a window/tab open with the target URL
+      // Focus an existing tab for the target route even when the payload used a relative URL.
       for (let i = 0; i < windowClients.length; i++) {
         const client = windowClients[i];
-        if (client.url === urlToOpen && 'focus' in client) {
-          return client.focus();
+        try {
+          const clientUrl = new URL(client.url);
+          if (clientUrl.origin === urlToOpen.origin && clientUrl.pathname === urlToOpen.pathname && 'focus' in client) {
+            return client.focus();
+          }
+        } catch {
+          // Ignore malformed or non-HTTP client URLs and open the target below.
         }
       }
-      // If not, open a new one
+      // If not, open a new one.
       if (sw.clients.openWindow) {
-        return sw.clients.openWindow(urlToOpen);
+        return sw.clients.openWindow(urlToOpen.href);
       }
     })
   );
