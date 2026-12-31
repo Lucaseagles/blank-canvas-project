@@ -41,7 +41,7 @@ export function SupportAuditHistory() {
           : (query.data ?? []).map((entry) => <div key={entry.id} className="flex flex-col gap-2 rounded-xl border border-glass-border p-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-bold">{ACTION_LABELS[entry.actionType] ?? entry.actionType}</p>
-                <p className="text-xs text-muted-foreground">{entry.resourceLabel} · {entry.actorLabel}</p>
+                <p className="text-xs text-muted-foreground">{entry.resourceLabel}{entry.reference ? " · Ref. " + entry.reference : ""} · {entry.actorLabel}</p>
               </div>
               <time className="shrink-0 text-xs tabular-nums text-muted-foreground">{new Date(entry.createdAt).toLocaleString("pt-BR")}</time>
             </div>)}
