@@ -617,6 +617,9 @@ export type Database = {
       }
       campaigns: {
         Row: {
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           audience_segment: string | null
           conditions: Json
           created_at: string
@@ -632,6 +635,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           audience_segment?: string | null
           conditions?: Json
           created_at?: string
