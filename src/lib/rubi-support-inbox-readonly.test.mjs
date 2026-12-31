@@ -14,10 +14,11 @@ test("authorized support roles expose the consumer inbox with audited replies an
   assert.ok(api.includes("const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];"));
   assert.ok(api.includes("const activeUserCount = consumerIds.length;"));
   assert.ok(api.includes("consumerLabel: displayNames.get(user_id) ?? \"Consumidor sem nome\""));
-  assert.ok(api.includes("map(({ user_id, assigned_to, ...conversation }) => ({"));
+  assert.ok(api.includes("map(({ user_id, assigned_to, resolved_by, ...conversation }) => ({"));
   assert.ok(ui.includes("Consumidor: {conversation.consumerLabel}"));
   assert.ok(ui.includes("SupportHumanReplies conversationId={conversation.id}"));
   assert.ok(ui.includes("<SupportConversationActions"));
+  assert.ok(ui.includes("resolvedByLabel={conversation.resolvedByLabel}"));
   assert.ok(ui.includes("Atendimento humano com autoria, atribuição, transferência e encerramento auditados"));
   assert.ok(api.includes("return { conversations: sanitizedConversations, availableAssignees, currentActorId: context.userId, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   assert.ok(!api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
