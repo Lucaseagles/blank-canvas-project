@@ -66,7 +66,7 @@ test("notification preferences are retrieved and cached for the authenticated us
   const hook = read("../hooks/useNotificationPreferences.ts");
   assert.match(api, /export const getNotificationPreferences = createServerFn/);
   assert.match(api, /\.from\("notification_preferences"\)[\s\S]*?\.eq\("user_id", userId\)/);
-  assert.match(api, /push_enabled: true,[\s\S]*?retention_enabled: true,[\s\S]*?frequency_cap_days: 1/);
+  assert.match(api, /push_enabled: true,[\s\S]*?retention_enabled: false,[\s\S]*?retention_choice_at: null,[\s\S]*?frequency_cap_days: 1/);
   assert.match(hook, /queryKey: \["notification-preferences", userId\]/);
   assert.match(hook, /enabled: !!userId/);
   assert.match(hook, /preferences: preferencesQuery\.data \?\? DEFAULT_PREFERENCES/);
@@ -80,6 +80,8 @@ test("profile discloses system defaults when notification preferences have no ex
   assert.match(profile, /!prefsLoading && !prefsError && !prefs\?\.updated_at/);
   assert.match(profile, /As opções de notificações exibidas estão nos padrões atuais do sistema/);
   assert.match(profile, /Ainda não há registro de uma alteração explícita dessas preferências nesta conta/);
+  assert.match(profile, /!prefsLoading && !prefsError && !prefs\?\.retention_choice_at/);
+  assert.match(profile, /O reengajamento automático permanece desativado até você ativar esta opção/);
 });
 
 test("consumer notification settings use the shared persisted preferences hook without a duplicate direct query", () => {
@@ -231,6 +233,8 @@ test("notification preference writes patch only requested fields and recover con
   assert.match(update, /const updateProvidedFields = \(\) => supabase[\s\S]*?\.update\(\{/);
   assert.match(update, /data\.push_enabled !== undefined/);
   assert.match(update, /data\.retention_enabled !== undefined/);
+  assert.match(update, /retention_choice_at: updatedAt/);
+  assert.match(update, /retention_enabled: data\.retention_enabled \?\? false/);
   assert.match(update, /data\.frequency_cap_days !== undefined/);
   assert.doesNotMatch(update, /\.upsert\(/);
   assert.match(update, /\.insert\(\{[\s\S]*?push_enabled: data\.push_enabled \?\? true/);
