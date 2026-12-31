@@ -53,7 +53,7 @@ function extractUnansweredSupportQuestions(conversations: unknown[]) {
 export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
   .middleware([requireSupportRole])
   .inputValidator((data: unknown) => LimitSchema.parse(data ?? {}))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: conversations, error: conversationsError }, { count: faqCount, error: faqError }, { data: roleRows, error: roleError }] = await Promise.all([
       supabaseAdmin.from("support_conversations").select("id,user_id,assigned_to,messages,resolved,whatsapp_handoff,created_at,updated_at,resolved_at,resolved_by,resolution_reason").order("created_at", { ascending: false }).limit(data.limit),
@@ -94,7 +94,7 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
       role,
     }));
     const activeUserCount = consumerIds.length;
-    return { conversations: sanitizedConversations, availableAssignees, currentActorId: context.userId, activeUserCount, faqCount: Number(faqCount ?? 0) };
+    return { conversations: sanitizedConversations, availableAssignees, activeUserCount, faqCount: Number(faqCount ?? 0) };
   });
 
 export const getAdminSupportGaps = createServerFn({ method: "POST" })
