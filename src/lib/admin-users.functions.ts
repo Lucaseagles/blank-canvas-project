@@ -5,6 +5,7 @@ import { z } from "zod";
 export type AdminUserRow = {
   user_id: string;
   email: string | null;
+  email_confirmed_at: string | null;
   display_name: string | null;
   role: string;
   created_at: string | null;
