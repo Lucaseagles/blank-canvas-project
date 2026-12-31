@@ -12,7 +12,7 @@ test("support_admin receives only the support-center route through server-side a
   assert.match(guards, /export const requireSupportRole/);
   assert.match(guards, /_role: "support_admin"/);
   assert.match(access, /\.middleware\(\[requireSupportRole\]\)/);
-  assert.match(access, /pathname === "\/admin\/support"/);
+  assert.match(access, /data\.pathname === "\/admin\/support"/);
   assert.match(layout, /getAdminRouteAccess/);
   assert.match(layout, /if \(!access\.allowed\)/);
   assert.match(layout, /navigate\(\{ to: "\/admin\/support", replace: true \}\)/);
