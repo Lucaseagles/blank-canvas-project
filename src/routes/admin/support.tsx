@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 export const Route = createFileRoute("/admin/support")({ component: SupportAdminPage });
 
 function SupportAdminPage() {
-  const [activeTab, setActiveTab] = useState("knowledge");
+  const [activeTab, setActiveTab] = useState("analytics");
   const initialQuestion = useMemo(() => {
     if (typeof window === "undefined") return "";
     return new URLSearchParams(window.location.search).get("question")?.trim().slice(0, 300) ?? "";
@@ -38,9 +38,9 @@ function SupportAdminPage() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid h-auto w-full grid-cols-1 gap-1 rounded-2xl border border-glass-border bg-glass-fallback p-1.5 backdrop-blur-xl sm:grid-cols-2 xl:grid-cols-4">
+          <TabsTrigger value="analytics" className="h-11 gap-2 rounded-xl text-xs font-black uppercase tracking-wide data-[state=active]:bg-background data-[state=active]:shadow-lg"><Headphones className="h-4 w-4" /> Atendimentos</TabsTrigger>
           <TabsTrigger value="knowledge" className="h-11 gap-2 rounded-xl text-xs font-black uppercase tracking-wide data-[state=active]:bg-background data-[state=active]:shadow-lg"><BookOpen className="h-4 w-4" /> Base de Conhecimento</TabsTrigger>
           <TabsTrigger value="gaps" className="h-11 gap-2 rounded-xl text-xs font-black uppercase tracking-wide data-[state=active]:bg-background data-[state=active]:shadow-lg"><Search className="h-4 w-4" /> Lacunas</TabsTrigger>
-          <TabsTrigger value="analytics" className="h-11 gap-2 rounded-xl text-xs font-black uppercase tracking-wide data-[state=active]:bg-background data-[state=active]:shadow-lg"><BarChart3 className="h-4 w-4" /> Análises</TabsTrigger>
           <TabsTrigger value="audit" className="h-11 gap-2 rounded-xl text-xs font-black uppercase tracking-wide data-[state=active]:bg-background data-[state=active]:shadow-lg"><ShieldCheck className="h-4 w-4" /> Auditoria</TabsTrigger>
         </TabsList>
 
