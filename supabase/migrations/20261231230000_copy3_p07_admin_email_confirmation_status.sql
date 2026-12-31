@@ -4,7 +4,7 @@ BEGIN;
 
 DROP FUNCTION public.admin_list_users(integer, integer, text, boolean);
 
-CREATE FUNCTION public.admin_list_users(
+CREATE OR REPLACE FUNCTION public.admin_list_users(
   p_limit integer DEFAULT 25,
   p_offset integer DEFAULT 0,
   p_search text DEFAULT NULL,
