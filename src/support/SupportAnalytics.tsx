@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, BookOpen, CheckCircle2, MessageCircle, RefreshCw, Search, Send, Users, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminSupportAnalytics } from "@/lib/admin-support.functions";
+import { SupportHumanReplies } from "@/support/SupportHumanReplies";
 
 interface SupportMessage { id?: string; type?: "bot" | "user" | string; text?: string; source?: string; }
 interface Conversation {
@@ -152,6 +153,7 @@ export function SupportAnalytics() {
               <div className="mt-4 space-y-2 border-t border-border/60 pt-3">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{messages.length} mensagens · {userMessageCount(conversation.messages)} perguntas</p>
                 {messages.map((message, index) => <div key={message.id ?? index} className={`max-w-[92%] rounded-xl p-3 text-sm ${message.type === "user" ? "ml-auto bg-primary/10" : "bg-muted/70"}`}><p className="mb-1 text-[10px] font-black uppercase text-muted-foreground">{message.type === "user" ? "Consumidor" : message.type === "bot" ? "Assistente" : "Origem não identificada"}</p><p className="whitespace-pre-wrap break-words">{message.text ?? "Mensagem sem texto disponível."}</p></div>)}
+                {!conversation.resolved && <SupportHumanReplies conversationId={conversation.id} />}
               </div>
             </details>;
           })}
