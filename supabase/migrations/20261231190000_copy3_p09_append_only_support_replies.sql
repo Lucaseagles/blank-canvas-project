@@ -94,6 +94,17 @@ GRANT EXECUTE ON FUNCTION public.rubi_create_support_conversation_reply(uuid, te
 
 
 -- Extend the existing conversation record; do not introduce a parallel ticket table.
+-- Consumer clients may mutate only the conversation payload and handoff flag.
+-- Internal assignment/resolution metadata is server-only, even though the row is consumer-owned.
+REVOKE ALL PRIVILEGES ON TABLE public.support_conversations FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, user_id, messages, resolved, whatsapp_handoff, created_at, updated_at)
+  ON TABLE public.support_conversations TO authenticated;
+GRANT INSERT (user_id, messages, whatsapp_handoff)
+  ON TABLE public.support_conversations TO authenticated;
+GRANT UPDATE (messages, whatsapp_handoff)
+  ON TABLE public.support_conversations TO authenticated;
+GRANT ALL PRIVILEGES ON TABLE public.support_conversations TO service_role;
+
 ALTER TABLE public.support_conversations
   ADD COLUMN IF NOT EXISTS assigned_to uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS resolved_at timestamptz,
