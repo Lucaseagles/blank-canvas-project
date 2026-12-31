@@ -134,3 +134,37 @@ These are effective privilege observations, not proof that every operation is ex
 - `storage.objects` reported zero rows at the time of the catalog listing.
 - The inspected `storage.objects` policy was a narrowly scoped Owner policy for the `videos` bucket path; it does not constitute a consumer-upload or avatar export/deletion workflow.
 - This is a point-in-time metadata observation only. It does not inspect object bytes, external copies, signed URLs, backup retention or Auth metadata.
+
+
+## Auth foreign-key deletion graph — 2026-12-31
+
+A read-only query of `pg_constraint` inspected foreign keys from public tables to `auth.users`, `public.profiles` and `public.commercial_profiles`. No user rows or message contents were queried.
+
+### Direct Auth-user references
+
+**ON DELETE CASCADE** was observed for: `profiles`, `favorites`, `notifications`, `user_points`, `point_transactions`, `user_badges`, `user_missions`, `user_preferences`, `user_interests`, `price_alerts`, `recently_shown`, `user_rewards`, `notification_preferences`, `push_subscriptions`, `popup_events`, `referrals`, `user_segments`, `whatsapp_messages`, `support_conversations`, `search_history`, `video_watch_progress`, `hidden_from_recently_viewed`, `browsing_history`, and `commercial_profiles`.
+
+**ON DELETE SET NULL** was observed for: `admin_audit_log.actor_user_id`, `analytics_events.user_id`, `notification_logs.user_id`, `referral_events.invited_user_id`, and `support_chat_log.user_id`.
+
+**NO ACTION / RESTRICT** was observed for identity references including: `rubi_primary_master.user_id` (RESTRICT), `rubi_master_delegations.requested_by` (NO ACTION), `scheduled_posts.created_by` (NO ACTION), `strategy_orchestrations.created_by` (RESTRICT), `rubi_creative_licenses.reviewed_by` (NO ACTION), and `rubi_creator_fit_reviews.reviewer_id` (NO ACTION).
+
+### Commercial-profile cascade risk
+
+Deleting an Auth user can cascade to `commercial_profiles`. That profile is itself referenced by multiple partner/business records:
+
+- `hub_partner_agreements`, `hub_partner_financial_notifications`, `hub_partner_product_grants`, `hub_partner_referral_links`, and `hub_b2b_quote_requests` have cascading commercial-profile references.
+- `hub_partner_commission_payouts` has a NO ACTION reference; this can block profile deletion when payout records exist.
+- `rubi_creator_team_members` has an ON DELETE RESTRICT commercial-profile reference; this can block deletion when team membership exists.
+
+This is a concrete reason not to implement account closure as a direct `auth.users` delete or assume that a cascade equals a compliant erasure. Financial, agreement, partner-attribution and audit records may need retention, anonymization, or a separately approved offboarding workflow. The sole Master record is explicitly protected by RESTRICT and must never be deleted as part of an ordinary consumer request.
+
+### Account-closure conclusion
+
+- [x] Direct Auth foreign-key delete actions inspected.
+- [x] Commercial-profile dependency and financial/team blockers identified.
+- [x] Audit/analytics/support rows that survive with a NULL user reference identified.
+- [ ] Complete indirect FK graph beyond the three inspected parent relations.
+- [ ] Owner/privacy approval for anonymization, financial retention, partner offboarding, sole-Master succession and audit retention.
+- [ ] Idempotent closure workflow with authenticated re-check, session revocation, explicit confirmation, audit, rollback strategy and negative tests.
+
+**No deletion was attempted.** This catalog result is a release/design gate, not permission to mutate any account.
