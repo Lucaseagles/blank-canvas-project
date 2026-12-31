@@ -23,4 +23,11 @@ test("P07 data surface map names the user-linked schema candidates and their saf
   assert.match(map, /never accept a target `user_id` from the browser/);
   assert.match(map, /not a substitute for the missing rights journeys/);
   assert.match(map, /No migration, production write, data deletion or account mutation was performed/);
+  assert.match(map, /Auth foreign-key deletion graph/);
+  assert.match(map, /commercial_profiles/);
+  assert.match(map, /rubi_primary_master\.user_id` \(RESTRICT\)/);
+  assert.match(map, /hub_partner_commission_payouts/);
+  assert.match(map, /rubi_creator_team_members/);
+  assert.match(map, /No deletion was attempted/);
+
 });
