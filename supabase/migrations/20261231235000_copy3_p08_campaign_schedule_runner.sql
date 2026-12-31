@@ -13,9 +13,17 @@ DECLARE
   v_campaign public.campaigns%rowtype;
   v_started integer := 0;
   v_ended integer := 0;
+  v_system_actor uuid;
 BEGIN
   IF p_now IS NULL THEN
     RAISE EXCEPTION 'A processing timestamp is required';
+  END IF;
+
+  SELECT pm.user_id INTO v_system_actor
+    FROM public.rubi_primary_master pm
+   WHERE pm.singleton = 1;
+  IF v_system_actor IS NULL THEN
+    RAISE EXCEPTION 'RUBI primary system actor is not configured';
   END IF;
 
   -- Serialize workers so concurrent scheduler invocations cannot double-transition
@@ -42,7 +50,7 @@ BEGIN
         actor_user_id, actor_email, action_type, entity_type, entity_id,
         previous_value, new_value
       ) VALUES (
-        NULL, NULL, 'RUBI_CAMPAIGN_AUTO_ENDED', 'campaign', v_campaign.id::text,
+        v_system_actor, 'system:scheduler', 'RUBI_CAMPAIGN_AUTO_ENDED', 'campaign', v_campaign.id::text,
         jsonb_build_object('status', v_campaign.status),
         jsonb_build_object('status', 'ended', 'processed_at', p_now,
                            'approval_status', v_campaign.approval_status)
@@ -78,7 +86,7 @@ BEGIN
         actor_user_id, actor_email, action_type, entity_type, entity_id,
         previous_value, new_value
       ) VALUES (
-        NULL, NULL, 'RUBI_CAMPAIGN_AUTO_ACTIVATED', 'campaign', v_campaign.id::text,
+        v_system_actor, 'system:scheduler', 'RUBI_CAMPAIGN_AUTO_ACTIVATED', 'campaign', v_campaign.id::text,
         jsonb_build_object('status', 'scheduled',
                            'approval_status', v_campaign.approval_status),
         jsonb_build_object('status', 'active', 'processed_at', p_now,
