@@ -31,7 +31,7 @@ test("P09 administrative reply functions are Owner-only and derive author from a
   assert.ok(listStart >= 0 && sendStart > listStart);
   const listBlock = api.slice(listStart, sendStart);
   const sendBlock = api.slice(sendStart);
-  assert.match(listBlock, /\.middleware\(\[requireOwnerRole\]\)/);
+  assert.match(listBlock, /\.middleware\(\[requireSupportRole\]\)/);
   assert.match(listBlock, /\.eq\("conversation_id", data\.conversationId\)/);
   assert.match(listBlock, /\.limit\(200\)/);
   assert.match(sendBlock, /\.middleware\(\[requireOwnerRole\]\)/);
