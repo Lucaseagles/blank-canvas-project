@@ -26,7 +26,8 @@
 - The reply, assignment and resolution RPCs independently validate the actor role. Assignment targets must be Owner or `support_admin`.
 - The founding Master is the only actor allowed to grant/revoke limited roles. The current UI permits only `support_admin`; `commercial_admin` remains disabled.
 - Consumer privileges on `support_conversations` are column-scoped: the consumer can read conversation content and update only messages/handoff. Internal assignment and resolution columns are not selectable, insertable or updatable by the consumer.
-- Human replies are append-only and separate from the legacy consumer/AI JSONB transcript. Consumer RLS permits reading replies only for their own conversation.
+- Human replies are append-only and separate from the legacy consumer/AI JSONB transcript. Consumer RLS permits reading replies only for their own conversations.
+- The consumer can reopen the support bubble to see human replies from the 10 most recent conversations and a collapsible transcript of recent resolved requests. This history loads only while the authenticated consumer has the support bubble open; account switching clears it.
 - Relevant actions write to the existing `admin_audit_log`; no parallel audit table is introduced.
 
 ## Deliberately not defined
