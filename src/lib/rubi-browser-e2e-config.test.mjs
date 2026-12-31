@@ -50,3 +50,21 @@ test("P09 public browser workflow reports authenticated support checks as not ru
  assert.match(report,/Pilar 09/);
  assert.match(report,/não autentica consumidores, Owner ou Administrador de Suporte/);
 });
+
+test("Copy 3 P07 and P08 branch prefixes receive dedicated authenticated evidence scopes",()=>{
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ assert.match(workflow,/startsWith\(github\.head_ref, 'audit\/copy3-p07-'\)/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'feat\/copy3-p08-'\)/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p08-'\)/);
+ assert.match(workflow,/audit\/copy3-p07-\* /);
+ assert.match(workflow,/feat\/copy3-p08-\* /);
+ assert.match(workflow,/fix\/copy3-p08-\* /);
+ const p07=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p07_privacy_transparency");
+ const p08=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p08_notification_preferences");
+ assert.equal(p07.length,4);
+ assert.equal(p08.length,4);
+ assert.ok(p07.every(item=>item.kind==="authenticated_required"));
+ assert.ok(p08.every(item=>item.kind==="authenticated_required"));
+ assert.match(rubiBrowserEvidenceMarkdown(p07,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 07/);
+ assert.match(rubiBrowserEvidenceMarkdown(p08,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 08/);
+});
