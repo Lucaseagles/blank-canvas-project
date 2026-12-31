@@ -123,7 +123,7 @@ export function SupportAnalytics() {
 
       <Card className="rounded-3xl border-glass-border bg-glass-fallback backdrop-blur-xl">
         <CardHeader className="space-y-3">
-          <div><CardTitle className="text-sm font-black uppercase tracking-widest">Fila de conversas</CardTitle><p className="mt-1 text-xs text-muted-foreground">Triagem administrativa em modo de consulta. Respostas humanas, atribuição e encerramento ainda não estão disponíveis.</p></div>
+          <div><CardTitle className="text-sm font-black uppercase tracking-widest">Fila de conversas</CardTitle><p className="mt-1 text-xs text-muted-foreground">Consulta e resposta humana auditada (somente Owner nesta etapa); atribuição, transferência e encerramento ainda não estão disponíveis.</p></div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
