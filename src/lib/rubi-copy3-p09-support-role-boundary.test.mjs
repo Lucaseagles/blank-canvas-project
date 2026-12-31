@@ -9,6 +9,7 @@ test("support_admin receives only the support-center route through server-side a
   const access = read("./admin-route-access.functions.ts");
   const layout = read("../routes/admin.tsx");
   const sidebar = read("../components/admin/AdminSidebar.tsx");
+  const matrix = read("../../docs/support/copy3-p09-support-role-capability-matrix.md");
   assert.match(guards, /export const requireSupportRole/);
   assert.match(guards, /_role: "support_admin"/);
   assert.match(access, /\.middleware\(\[requireSupportRole\]\)/);
@@ -19,6 +20,9 @@ test("support_admin receives only the support-center route through server-side a
   assert.match(sidebar, /role==="support_admin"\?ADMIN_ROUTES\.filter\(route=>route\.path==="\/admin\/support"\)/);
   assert.match(layout, /role=\{adminRole \?\? "owner"\}/);
   assert.doesNotMatch(access, /commercial_admin/);
+  assert.match(matrix, /Administrador de Suporte \| Allowed \| Denied/);
+  assert.match(matrix, /Priority levels are not enabled/);
+  assert.match(matrix, /No SLA duration or response-time promise/);
 });
 
 test("support FAQ, inbox and human replies use the same least-privilege support guard", () => {
