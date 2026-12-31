@@ -14,6 +14,11 @@ test("Owner knowledge-base reads include inactive rows and all mutations use the
   assert.match(api, /p_actor:\s*context\.userId/);
   assert.match(api, /rpc\("rubi_manage_support_faq_audited"/);
   assert.match(api, /select\("id,question,answer,keywords,priority,is_active,created_at,updated_at"\)/);
+  assert.match(ui, /Prévia para o consumidor/);
+  assert.ok(ui.includes("is_active: existing?.is_active ?? true"));
+  assert.ok(roleMigration.includes("support_admin"));
+  assert.ok(roleMigration.includes("Owner or Support Admin access required"));
+  assert.ok(roleMigration.includes("to service_role"));
   assert.match(ui, /getAdminSupportFaq/);
   assert.match(ui, /manageAdminSupportFaq/);
   assert.doesNotMatch(ui, /from\("support_faq"\)\.(?:insert|update|delete)/);
