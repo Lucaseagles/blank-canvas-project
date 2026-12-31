@@ -31,11 +31,11 @@ test("consumer support can maintain only its own open conversation; resolution r
   assert.match(component, /\.eq\("id", conversationId\)[\s\S]*?\.eq\("user_id", userId\)/);
   assert.doesNotMatch(component, /resolved:\s*(?:true|false)/);
   assert.ok(admin.includes(".middleware([requireSupportRole])"));
-  assert.match(copy3, /REVOKE ALL PRIVILEGES ON TABLE public\\.support_conversations FROM PUBLIC, anon, authenticated/);
-  assert.match(copy3, /GRANT SELECT \\(id, user_id, messages, resolved, whatsapp_handoff, created_at, updated_at\\)/);
-  assert.match(copy3, /GRANT INSERT \\(user_id, messages, whatsapp_handoff\\)/);
-  assert.match(copy3, /GRANT UPDATE \\(messages, whatsapp_handoff\\)/);
-  assert.doesNotMatch(copy3, /GRANT UPDATE ON TABLE public\\.support_conversations TO authenticated/);
+  assert.ok(copy3.includes("REVOKE ALL PRIVILEGES ON TABLE public.support_conversations FROM PUBLIC, anon, authenticated;"));
+  assert.ok(copy3.includes("GRANT SELECT (id, user_id, messages, resolved, whatsapp_handoff, created_at, updated_at)"));
+  assert.ok(copy3.includes("GRANT INSERT (user_id, messages, whatsapp_handoff)"));
+  assert.ok(copy3.includes("GRANT UPDATE (messages, whatsapp_handoff)"));
+  assert.ok(!copy3.includes("GRANT UPDATE ON TABLE public.support_conversations TO authenticated"));
 });
 
 
