@@ -65,6 +65,11 @@ BEGIN
     );
 
     -- Re-check after acquiring the per-user lock.
+    PERFORM 1
+      FROM public.notification_preferences AS np
+     WHERE np.user_id = v_user.user_id
+     FOR UPDATE;
+
     IF NOT EXISTS (
       SELECT 1
         FROM public.notification_preferences AS np
