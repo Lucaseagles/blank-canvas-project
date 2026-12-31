@@ -42,8 +42,8 @@ test("existing owner-only guard remains the default until each capability is del
 });
 
 test("only the implemented support_admin capability can be granted; commercial_admin remains blocked", () => {
-  assert.match(server, /if \(data\.grant\)[\s\S]*Concessão bloqueada/i);
-  assert.match(component, /onClick=\\{\\(\\) => manage\\(targetId, role, true\\)\\}/);
+  assert.match(server, /data\.grant && data\.role !== "support_admin"/);
+  assert.match(component, /onClick=\{\(\) => manage\(targetId, role, true\)\}/);
   assert.match(component, /Administrador Comercial permanece bloqueado/i);
   assert.match(component, /Nenhuma conta recebe acesso automaticamente/i);
 });
