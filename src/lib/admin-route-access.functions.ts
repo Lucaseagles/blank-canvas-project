@@ -10,9 +10,6 @@ export const getAdminRouteAccess = createServerFn({ method: "POST" })
       _user_id: context.userId,
       _role: "owner",
     });
-    if (!ownerError && isOwner === true) return { role: "owner" as const };
-    if (data.pathname !== "/admin/support") {
-      throw new Error("Unauthorized: Support Admin may access only the support center");
-    }
-    return { role: "support_admin" as const };
+    if (!ownerError && isOwner === true) return { role: "owner" as const, allowed: true };
+    return { role: "support_admin" as const, allowed: data.pathname === "/admin/support" };
   });
