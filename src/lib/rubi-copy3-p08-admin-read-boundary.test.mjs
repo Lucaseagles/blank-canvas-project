@@ -26,6 +26,9 @@ test("admin template and history components do not read notification tables from
   assert.doesNotMatch(history, /listNotificationHistory\(/);
   assert.doesNotMatch(templates, /supabase\.from\(/);
   assert.doesNotMatch(history, /supabase\.from\(/);
+  assert.match(templates, /Prévia do modelo/);
+  assert.match(templates, /esta prévia não envia uma notificação/);
+  assert.match(templates, /Ativar ou desativar um modelo não dispara mensagens/);
 });
 
 test("notification admin readers expose only the fields needed by the existing screens and bound result size", () => {
