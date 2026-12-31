@@ -29,6 +29,15 @@ test("support FAQ, inbox and human replies use the same least-privilege support 
   const migration = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
   assert.match(migration, /r\.role IN \('owner', 'support_admin'\)/);
   assert.match(migration, /RUBI_SUPPORT_HUMAN_REPLY_CREATED/);
+  assert.match(api, /export const assignAdminSupportConversation/);
+  assert.match(api, /export const resolveAdminSupportConversation/);
+  assert.match(api, /rubi_assign_support_conversation/);
+  assert.match(api, /rubi_resolve_support_conversation/);
+  assert.match(migration, /Assignee must be an Owner or Support Admin/);
+  assert.match(migration, /resolution_reason = v_reason/);
+  assert.match(migration, /RUBI_SUPPORT_CONVERSATION_ASSIGNED/);
+  assert.match(migration, /RUBI_SUPPORT_CONVERSATION_RESOLVED/);
+  assert.doesNotMatch(access, /commercial_admin/);
 });
 
 test("Founding Master can grant support_admin only; commercial_admin remains ungranted", () => {
