@@ -91,3 +91,38 @@ A read-only catalog inspection was performed against the connected `heartful-hel
 - A table with RLS enabled may still have an overly broad policy or grants; the next step must inspect effective policies, grants, function/service-role writers, and all foreign-key paths before implementing an export or account closure.
 
 **Snapshot limitation:** the list is a catalog-level identity-link scan, not a completed call-graph, Storage object ownership, Auth metadata/session, third-party processor, or legal-retention inventory. It does not authorize account erasure.
+
+
+## Focused P07/P08/P09 production ACL and migration-history reconciliation — 2026-12-31
+
+A second read-only SQL/catalog pass checked effective table privileges and current RLS policies for the Copy 3 user-data surfaces. The Supabase migration registry was also read without mutation.
+
+### Migration registry
+
+- Remote migration registry ends at `20261118001747` (`rubi_profile_privilege_hardening_sprint234`).
+- Therefore the Copy 3 migrations now present in GitHub — including notification write-boundary hardening, explicit Retention Pulse choice, support reply/assignment/resolution hardening, and campaign approval/scheduling — are **not recorded as applied** in this connected project.
+- A table/column already existing in production does not prove a later policy/grant/function migration was applied. No migration repair or deployment was attempted.
+
+### Effective ACL and policy observations
+
+The read-only catalog showed these current production contracts:
+
+| Table | Current production policy observation | Effective role grant observation | Copy 3 implication |
+|---|---|---|---|
+| `notifications` | Legacy `Users manage their own notifications` policy is `ALL` for authenticated | anon/authenticated have broad table privileges, including TRUNCATE | The Copy 3 hardening migration in the Sprint Mãe is not live; do not claim consumer write-boundary hardening is deployed. |
+| `notification_preferences` | Legacy own-row `ALL` policy | anon/authenticated have broad table privileges, including TRUNCATE | Explicit retention choice and consumer-column restriction are not live until authorized release. |
+| `support_conversations` | Legacy own-row SELECT/INSERT/UPDATE policies | anon/authenticated have broad table privileges, including TRUNCATE | The column-scoped consumer update boundary and human-reply model from #660 are not live in production. |
+| `push_subscriptions` | Legacy own-row `ALL` policy | anon/authenticated have broad table privileges, including TRUNCATE | Keep subscription key material out of exports; review this table with the same release ACL gate. |
+| `commercial_profiles` | Own-row SELECT and own-row INSERT policies | authenticated SELECT only; no direct INSERT/UPDATE/DELETE | Existing least-privilege posture observed; mutations must continue through approved server flows. |
+| `profiles` | Own-row SELECT/UPDATE policies plus WhatsApp opt-in policy | authenticated SELECT only at table level | Column-level update behavior and RPC path still require separate validation; do not infer broad editable fields. |
+| `user_preferences` | Legacy own-row `ALL` policy | authenticated SELECT/INSERT/UPDATE | Export must distinguish explicit settings from inferred interests and consent. |
+| `admin_audit_log` | Owner-scoped policies | no direct anon/authenticated table privileges | Shared audit evidence is not consumer-owned data and must not be cascade-deleted. |
+
+**Important interpretation:** PostgreSQL reports effective `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` privileges for anon/authenticated on several existing public tables. RLS does not protect `TRUNCATE`. The repository already contains `20261126011000_rubi_public_table_privilege_hardening.sql` to revoke those capabilities and adjust future defaults, but the remote migration registry stops before that version. This is an ACL release risk to be handled through the existing approved migration chain; it was not changed in production.
+
+These are effective privilege observations, not proof that every operation is exposed through the REST API. The findings must be resolved with the migration and regression contracts, then verified after an authorized release. Do not use this document to bypass the release gate.
+
+### Explicit release boundary
+
+- No DDL, DML, grants, policies, migration repair, Edge Function deployment, Storage mutation, or production data modification was performed.
+- The connected production schema and the GitHub Sprint Mãe are currently at different release states. The Copy 3 implementation is reviewable in GitHub, but runtime security/functionality remains pending until the authorized migration/deployment sequence and post-release checks are completed.
