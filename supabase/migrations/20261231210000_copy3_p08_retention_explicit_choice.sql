@@ -164,9 +164,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
 DECLARE result jsonb;
 BEGIN
-  IF NOT public.has_role(auth.uid(),'owner'::public.app_role) THEN
-    RAISE EXCEPTION 'Acesso negado';
-  END IF;
+  -- This RPC is service_role-only; the calling Server Function enforces requireOwnerRole.
   SELECT jsonb_build_object(
     'templates', (SELECT count(*) FROM public.notification_templates),
     'active_templates', (SELECT count(*) FROM public.notification_templates WHERE is_active),
@@ -183,6 +181,6 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.get_notification_intelligence()
-  FROM PUBLIC, anon;
+  FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_notification_intelligence()
-  TO authenticated;
+  TO service_role;
