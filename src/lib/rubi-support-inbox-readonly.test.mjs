@@ -16,11 +16,11 @@ test("Owner support analytics exposes a read-only inbox with open/resolved filte
   assert.ok(api.includes("consumerLabel: profileLabels.get(user_id) ?? \"Consumidor sem nome\""));
   assert.ok(api.includes("map(({ user_id, ...conversation }) => ({"));
   assert.ok(ui.includes("Consumidor: {conversation.consumerLabel}"));
-  assert.ok(api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
-  assert.ok(!api.includes('.select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at")'));
+  assert.ok(api.includes("return { conversations: sanitizedConversations, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
+  assert.ok(!api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   for (const phrase of [
     "Fila de conversas",
-    "Triagem administrativa em modo de consulta",
+    "Consulta e resposta humana auditada",
     'value: "open"',
     'value: "all"',
     'value: "resolved"',
