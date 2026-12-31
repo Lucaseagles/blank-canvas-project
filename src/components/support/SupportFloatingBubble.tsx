@@ -1,12 +1,13 @@
 import * as React from "react";
 import "./SupportFloatingBubble.css";
-import { Bot, ChevronDown, Loader2, MessageCircle, Phone, Send, Sparkles, User, X } from "lucide-react";
+import { Bot, ChevronDown, Headset, Loader2, MessageCircle, Phone, Send, Sparkles, User, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { createSupportConversationPersister } from "@/lib/support-conversation-persistence";
 
 type SupportMessage = { id: string; type: "bot" | "user"; text: string; source?: "faq" | "ai" | "fallback" | "error" };
 type FAQ = { question: string; answer: string; keywords: string[] | null; priority: number };
+type HumanReply = { id: string; body: string; created_at: string };
 
 const FALLBACK_FAQS: FAQ[] = [
   { question: "Como funciona o link de afiliado?", answer: "Nós ajudamos você a descobrir produtos e ofertas. Ao clicar no link de afiliado, você é direcionado ao marketplace de origem para concluir a compra por lá. 🎯", keywords: ["afiliado", "link", "como funciona"], priority: 10 },
@@ -78,8 +79,44 @@ export function SupportFloatingBubble() {
   const [isHandoffPending, setIsHandoffPending] = React.useState(false);
   const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+  const [humanReplies, setHumanReplies] = React.useState<HumanReply[]>([]);
+  const [humanRepliesLoading, setHumanRepliesLoading] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const authContextRef = React.useRef<{ userId: string | null; generation: number }>({ userId: null, generation: 0 });
+
+  const loadHumanReplies = React.useCallback(async () => {
+    setHumanRepliesLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setHumanReplies([]); return; }
+      const { data: conversation, error: conversationError } = await (supabase as any)
+        .from("support_conversations")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("resolved", false)
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (conversationError) throw conversationError;
+      if (!conversation?.id) { setHumanReplies([]); return; }
+      const { data, error } = await (supabase as any)
+        .from("support_conversation_replies")
+        .select("id,body,created_at")
+        .eq("conversation_id", conversation.id)
+        .order("created_at", { ascending: true })
+        .limit(100);
+      if (error) throw error;
+      setHumanReplies(Array.isArray(data) ? data as HumanReply[] : []);
+    } catch (error) {
+      console.error("Support human replies load failed", error);
+    } finally {
+      setHumanRepliesLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (isOpen) void loadHumanReplies();
+  }, [isOpen, loadHumanReplies]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -93,6 +130,7 @@ export function SupportFloatingBubble() {
         setIsTyping(false);
         setIsHandoffPending(false);
         setHandoffError(null);
+        setHumanReplies([]);
       }
       const generation = authContextRef.current.generation;
       if (!nextUserId) return;
@@ -112,6 +150,7 @@ export function SupportFloatingBubble() {
         setIsTyping(false);
         setIsHandoffPending(false);
         setHandoffError(null);
+        setHumanReplies([]);
       }
       // Defer the session read until Supabase finishes its auth-state callback.
       void Promise.resolve().then(() => syncConversationForCurrentUser()).catch((error) => {
@@ -228,6 +267,15 @@ export function SupportFloatingBubble() {
           </header>
           <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa" className="flex-1 space-y-3 overflow-y-auto px-4 py-4 overscroll-contain">
             {messages.map((message) => <div key={message.id} className={cn("flex max-w-[90%] gap-2", message.type === "user" && "ml-auto flex-row-reverse")}><div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted", message.type === "user" && "bg-primary text-primary-foreground")}>{message.type === "bot" ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}</div><div className={cn("whitespace-pre-line rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed", message.type === "user" && "rounded-tr-md rounded-tl-2xl bg-primary text-primary-foreground")}>{message.text}</div></div>)}
+            {humanReplies.map((reply) => <div key={reply.id} className="flex max-w-[90%] gap-2">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Headset className="h-4 w-4" /></div>
+              <div className="rounded-2xl rounded-tl-md border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-sm leading-relaxed">
+                <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-primary">Equipe RUBI · Atendimento humano</p>
+                <p className="whitespace-pre-line">{reply.body}</p>
+              </div>
+            </div>)}
+            {humanRepliesLoading && <p className="text-center text-[10px] text-muted-foreground">Verificando respostas da equipe…</p>}
+            {humanReplies.length > 0 && <button type="button" onClick={() => void loadHumanReplies()} className="mx-auto block rounded-full border px-3 py-1.5 text-[10px] font-bold text-muted-foreground hover:bg-muted">Atualizar respostas da equipe</button>}
             {isTyping && <div className="flex items-center gap-2 text-muted-foreground"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted"><Bot className="h-4 w-4" /></div><div className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-xs font-bold"><Loader2 className="h-4 w-4 animate-spin" /> Processando…</div></div>}
             {messages.length === 1 && !isTyping && faqs.length > 0 && (
               <div aria-label="Perguntas frequentes" className="space-y-2 pt-2">
