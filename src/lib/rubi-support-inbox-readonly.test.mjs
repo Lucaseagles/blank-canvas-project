@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("Owner support analytics exposes a read-only inbox with open/resolved filters and no raw user identifiers", () => {
+test("authorized support roles expose a read-only inbox with open/resolved filters and no raw user identifiers", () => {
   const api = read("./admin-support.functions.ts");
   const ui = read("../support/SupportAnalytics.tsx");
 
-  assert.ok(api.includes(".middleware([requireOwnerRole])"));
+  assert.ok(api.includes(".middleware([requireSupportRole])"));
   assert.ok(api.includes('.select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at")'));
   assert.ok(api.includes('.from("profiles").select("user_id,display_name").in("user_id", consumerIds)'));
   assert.ok(api.includes("const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];"));
