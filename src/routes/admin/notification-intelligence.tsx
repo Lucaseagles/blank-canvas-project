@@ -28,7 +28,6 @@ function NotificationIntelligencePage() {
         <Metric icon={CheckCircle2} title="Status delivered registrado" value={d.delivered_30d ?? 0}/>
         <Metric icon={XCircle} title="Falhas" value={d.failed_30d ?? 0}/>
         <Metric icon={Activity} title="Outros status / desconhecidos" value={d.other_status_30d ?? 0}/>
-        <Metric icon={Activity} title="Outros status" value={d.other_status_30d ?? 0}/>
       </div>
       <p className="text-xs text-muted-foreground">“Status sent / success” e “Status delivered registrado” são contagens de estados gravados no log. Sem callback/recibo do provedor comprovado, delivered continua sendo status interno, não prova de entrega. Status diferentes dos mapeados são exibidos separadamente como desconhecidos.</p>
     </section>
@@ -38,7 +37,6 @@ function NotificationIntelligencePage() {
         <Metric icon={Eye} title="Lidas no aplicativo" value={d.read_30d ?? 0}/>
         <Metric icon={Bell} title="Não lidas no aplicativo" value={d.unread_30d ?? 0}/>
         <Metric icon={Activity} title="Leitura sem estado informado" value={d.read_unknown_30d ?? 0}/>
-        <Metric icon={Activity} title="Leitura indisponível" value={d.read_unknown_30d ?? 0}/>
       </div>
       <p className="text-xs text-muted-foreground">Leitura na central é um estado interno do aplicativo; não comprova abertura de e-mail ou entrega de Push. Registros sem estado de leitura são mostrados separadamente, sem serem classificados como lidos ou não lidos. Registros sem estado de leitura permanecem separados.</p>
     </section>
