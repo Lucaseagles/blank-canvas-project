@@ -399,13 +399,15 @@ function AlertsPage() {
                       </div>
                     )}
                   </div>
-                  {notif.product_id && (
+                  {notif.product_id && notif.products?.slug ? (
                     <Button variant="ghost" size="icon" className="w-8 h-8 rounded-lg" asChild>
-                      <Link to="/search" search={{ q: notif.title }}>
+                      <Link to="/product/$slug" params={{ slug: notif.products.slug }} aria-label={`Abrir produto relacionado: ${notif.title}`}>
                         <ExternalLink size={14} />
                       </Link>
                     </Button>
-                  )}
+                  ) : notif.product_id ? (
+                    <span className="self-center text-[10px] font-medium text-muted-foreground">Produto indisponível</span>
+                  ) : null}
                 </div>
               ))}
             </div>
