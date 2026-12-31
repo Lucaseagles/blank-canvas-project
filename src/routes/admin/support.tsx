@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Headphones, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { BookOpen, Headphones, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { SupportKnowledgeBase } from "@/support/SupportKnowledgeBase";
 import { SupportGaps } from "@/support/SupportGaps";
 import { SupportAnalytics } from "@/support/SupportAnalytics";
