@@ -19,8 +19,11 @@ function normalizeSupportHistoryMessages(value: unknown): SupportMessage[] {
   return parsed.flatMap((item, index) => {
     if (!item || typeof item !== "object") return [];
     const record = item as Record<string, unknown>;
-    if ((record.type !== "user" && record.type !== "bot") || typeof record.text !== "string") return [];
-    return [{ id: typeof record.id === "string" ? record.id : "history-" + index, type: record.type, text: record.text.slice(0, 5000) } as SupportMessage];
+    const type = record["type"];
+    const text = record["text"];
+    const id = record["id"];
+    if ((type !== "user" && type !== "bot") || typeof text !== "string") return [];
+    return [{ id: typeof id === "string" ? id : "history-" + index, type, text: text.slice(0, 5000) } as SupportMessage];
   });
 }
 
