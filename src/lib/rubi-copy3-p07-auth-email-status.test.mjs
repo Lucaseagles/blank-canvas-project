@@ -16,3 +16,12 @@ test("P07 profile shows only the signed-in account email and its Auth confirmati
   assert.match(profile, /accountEmail \|\| "E-mail não disponível"/);
   assert.doesNotMatch(profile, /profiles"\)\.select\("\*"\)/);
 });
+
+
+test("P07 lets the authenticated consumer explicitly resend their own email confirmation", () => {
+  assert.match(profile, /supabase\.auth\.resend\(\{ type: "signup", email: accountEmail \}\)/);
+  assert.match(profile, /!emailConfirmedAt && accountEmail/);
+  assert.match(profile, /Reenviar confirmação/);
+  assert.match(profile, /resendingConfirmation/);
+  assert.doesNotMatch(profile, /auth\.resend\(\{ type: "signup", email: [^}]+\}\);\s*$/);
+});
