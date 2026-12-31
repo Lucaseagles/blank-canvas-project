@@ -4,6 +4,11 @@ import { requireOwnerRole } from "@/lib/auth-guards.server";
 import { sanitizeSupportMessages } from "@/lib/rubi-support-message-sanitizer";
 
 const LimitSchema = z.object({ limit: z.number().int().min(1).max(500).default(500) });
+const SupportConversationIdSchema = z.object({ conversationId: z.string().uuid() });
+const SupportReplySchema = z.object({
+  conversationId: z.string().uuid(),
+  body: z.string().trim().min(1).max(5000),
+});
 
 const FALLBACK_UNANSWERED_MESSAGE = "Ainda não encontrei uma resposta confiável para essa dúvida na nossa base.";
 function normalizeSupportQuestion(value: string) {
@@ -81,4 +86,34 @@ export const getAdminSupportGaps = createServerFn({ method: "POST" })
         : []),
       unansweredQuestions: extractUnansweredSupportQuestions(conversations ?? []),
     };
+  });
+
+export const listAdminSupportHumanReplies = createServerFn({ method: "GET" })
+  .middleware([requireOwnerRole])
+  .inputValidator((data: unknown) => SupportConversationIdSchema.parse(data))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: replies, error } = await (supabaseAdmin as any)
+      .from("support_conversation_replies")
+      .select("id,body,created_at")
+      .eq("conversation_id", data.conversationId)
+      .order("created_at", { ascending: true })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return (replies ?? []) as { id: string; body: string; created_at: string }[];
+  });
+
+export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
+  .middleware([requireOwnerRole])
+  .inputValidator((data: unknown) => SupportReplySchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: replyId, error } = await (supabaseAdmin as any).rpc("rubi_create_support_conversation_reply", {
+      p_conversation_id: data.conversationId,
+      p_body: data.body,
+      p_actor: context.userId,
+    });
+    if (error) throw new Error(error.message);
+    if (typeof replyId !== "string") throw new Error("A resposta não foi registrada.");
+    return { id: replyId };
   });
