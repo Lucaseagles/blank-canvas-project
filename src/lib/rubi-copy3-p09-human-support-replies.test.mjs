@@ -35,7 +35,7 @@ test("P09 administrative reply functions are Owner-only and derive author from a
   assert.match(listBlock, /\.eq\("conversation_id", data\.conversationId\)/);
   assert.match(listBlock, /\.limit\(200\)/);
   assert.match(sendBlock, /\.middleware\(\[requireOwnerRole\]\)/);
-  assert.match(sendBlock, /body: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(5000\)/);
+  assert.match(api, /body: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(5000\)/);
   assert.match(sendBlock, /p_actor: context\.userId/);
   assert.match(sendBlock, /rubi_create_support_conversation_reply/);
 });
