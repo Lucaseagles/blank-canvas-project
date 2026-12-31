@@ -26,11 +26,13 @@ test("Browser smoke covers guest role boundaries and responsive vitrine without 
 });
 
 
-test("P08 retention explicit-choice PR uses the notification-preference browser scope",()=>{
- const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
- assert.match(workflow,/fix\/copy3-p08-retention-explicit-choice-20261231/);
- assert.match(workflow,/p08_notification_preferences/);
- assert.match(workflow,/P08 Retention Pulse explicit-choice changes have dedicated notification integrity/);
+test("P08 branches use prefix-based notification-preference scope",()=>{
+  const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+  assert.match(workflow,/startsWith\(github\.head_ref, 'feat\/copy3-p08-'\)/);
+  assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p08-'\)/);
+  assert.match(workflow,/p08_notification_preferences/);
+  assert.match(workflow,/P08 notification preference and campaign changes have dedicated integrity/);
+  assert.doesNotMatch(workflow,/github\.head_ref == 'fix\/copy3-p08-retention-explicit-choice-20261231'/);
 });
 
 test("P09 support admin branch remains mapped in the shared Browser QA workflow",()=>{
