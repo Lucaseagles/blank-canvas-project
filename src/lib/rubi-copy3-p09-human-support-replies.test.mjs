@@ -26,6 +26,13 @@ test("P09 human replies use a separate append-only record instead of mutating co
   assert.match(sql, /FOR UPDATE/);
   assert.match(sql, /Only open support conversations accept replies/);
   assert.match(sql, /RUBI_SUPPORT_HUMAN_REPLY_CREATED/);
+  assert.match(sql, /INSERT INTO public\.notifications \(user_id, type, title, body, product_id\)/);
+  assert.match(sql, /'support_reply'/);
+  assert.match(sql, /'A equipe RUBI respondeu'/);
+  assert.match(sql, /Abra o atendimento para continuar/);
+  assert.match(sql, /v_user_id/);
+  assert.doesNotMatch(sql, /INSERT INTO public\.notifications[\s\S]{0,500}v_body/);
+
   assert.match(sql, /body_length/);
   assert.doesNotMatch(sql, /jsonb_build_object\([^\n]*body['"]/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.rubi_create_support_conversation_reply\(uuid, text, uuid\)\s+TO service_role/);
