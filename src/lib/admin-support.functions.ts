@@ -192,7 +192,7 @@ export const getSupportAuditHistory = createServerFn({ method: "GET" })
     const actorIds = [...new Set((data ?? []).flatMap((row) => {
       const previous = asRecord(row.previous_value);
       const next = asRecord(row.new_value);
-      return [row.actor_user_id, previous.assigned_to, next.assigned_to].filter((id): id is string => typeof id === "string" && id.length > 0);
+      return [row.actor_user_id, previous["assigned_to"], next["assigned_to"]].filter((id): id is string => typeof id === "string" && id.length > 0);
     }))];
     const displayNames = new Map<string, string>();
     if (actorIds.length) {
@@ -209,8 +209,8 @@ export const getSupportAuditHistory = createServerFn({ method: "GET" })
     return (data ?? []).map((row) => {
       const previous = asRecord(row.previous_value);
       const next = asRecord(row.new_value);
-      const previousAssignee = typeof previous.assigned_to === "string" ? previous.assigned_to : null;
-      const nextAssignee = typeof next.assigned_to === "string" ? next.assigned_to : null;
+      const previousAssignee = typeof previous["assigned_to"] === "string" ? previous["assigned_to"] : null;
+      const nextAssignee = typeof next["assigned_to"] === "string" ? next["assigned_to"] : null;
       const assignmentSummary = row.action_type === "RUBI_SUPPORT_CONVERSATION_ASSIGNED"
         ? (previousAssignee ? displayNames.get(previousAssignee) ?? "Administrador" : "Sem responsável") + " → " + (nextAssignee ? displayNames.get(nextAssignee) ?? "Administrador" : "Sem responsável")
         : null;
