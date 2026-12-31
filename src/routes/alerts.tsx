@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ExternalLink, Pause, Play } from "lucide-react";
+import { Bell, BellOff, TrendingDown, Trash2, CheckCircle2, AlertCircle, ExternalLink, Pause, Play, Headset } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ConsumerDemoShelf } from "@/components/store/ConsumerDemoShelf";
 
@@ -374,7 +374,7 @@ function AlertsPage() {
                   <div className={`mt-1 w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
                     (notif.type === 'price_drop' || notif.type === 'price_alert') ? 'bg-green-500/20 text-green-500' : 'bg-primary/20 text-primary'
                   }`}>
-                    {notif.type === 'price_drop' ? <TrendingDown size={20} /> : <AlertCircle size={20} />}
+                    {notif.type === 'support_reply' ? <Headset size={20} /> : notif.type === 'price_drop' ? <TrendingDown size={20} /> : <AlertCircle size={20} />}
                   </div>
                   <div className="flex-1 space-y-1">
                     <div className="flex justify-between items-start">
