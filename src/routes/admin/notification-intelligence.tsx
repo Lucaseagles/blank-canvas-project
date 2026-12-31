@@ -17,18 +17,18 @@ function NotificationIntelligencePage() {
     <header>
       <div className="mb-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest"><Bell className="h-3 w-3"/> Notification Intelligence</div>
       <h1 className="text-4xl font-black uppercase italic tracking-tighter lg:text-6xl">Notification <span className="text-primary">Intelligence</span></h1>
-      <p className="mt-3 max-w-3xl text-sm text-muted-foreground">Visão operacional de filas e registros existentes. Status de envio não comprova entrega no dispositivo; somente o estado explicitamente registrado como delivered é contado como confirmação do provedor.</p>
+      <p className="mt-3 max-w-3xl text-sm text-muted-foreground">Visão operacional de filas e registros existentes. Status de envio é o registro interno disponível; sem recibo verificável do provedor, não comprova entrega no dispositivo.</p>
     </header>
     <section aria-label="Processamento de notificações" className="space-y-3">
       <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Processamento · últimos 30 dias</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric icon={Bell} title="Logs registrados" value={d.logs_30d ?? 0}/>
         <Metric icon={Activity} title="Na fila" value={d.queued_30d ?? 0}/>
-        <Metric icon={Send} title="Enviadas / aceitas" value={d.sent_30d ?? 0}/>
-        <Metric icon={CheckCircle2} title="Confirmadas pelo provedor" value={d.delivered_30d ?? 0}/>
+        <Metric icon={Send} title="Status sent / success" value={d.sent_30d ?? 0}/>
+        <Metric icon={CheckCircle2} title="Status delivered registrado" value={d.delivered_30d ?? 0}/>
         <Metric icon={XCircle} title="Falhas" value={d.failed_30d ?? 0}/>
       </div>
-      <p className="text-xs text-muted-foreground">“Enviadas / aceitas” conta apenas os status sent e success. “Confirmadas pelo provedor” conta somente delivered. Se o provedor não enviar recibo, a confirmação permanece indisponível; não é inferida.</p>
+      <p className="text-xs text-muted-foreground">“Status sent / success” e “Status delivered registrado” são contagens de estados gravados no log. Sem callback/recibo do provedor comprovado, delivered continua sendo status interno, não prova de entrega.</p>
     </section>
     <section aria-label="Leitura na central do aplicativo" className="space-y-3">
       <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Central do aplicativo · últimos 30 dias</h2>
