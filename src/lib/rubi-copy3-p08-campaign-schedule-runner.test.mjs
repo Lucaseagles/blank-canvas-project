@@ -9,6 +9,8 @@ const migration = readFileSync(
 
 test("P08 scheduled campaign runner is serialized and idempotent", () => {
   assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /rubi_primary_master/);
+  assert.match(migration, /system:scheduler/);
   assert.match(migration, /WHERE id = v_campaign\.id\s+AND status IN \('scheduled', 'active'\)/);
   assert.match(migration, /WHERE id = v_campaign\.id\s+AND status = 'scheduled'/);
   assert.match(migration, /RUBI_CAMPAIGN_AUTO_ACTIVATED/);
@@ -27,4 +29,10 @@ test("P08 runner is service-role only and does not install a scheduler", () => {
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.rubi_process_due_campaigns/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.rubi_process_due_campaigns\(timestamptz\)\s+TO service_role/);
   assert.doesNotMatch(migration, /cron\.schedule|CREATE EXTENSION/i);
+});
+
+test("P08 scheduler audit is visibly attributed to the system, not a human approver", () => {
+  const auditUi = readFileSync("src/components/admin/RubiAdminAuditHistory.tsx", "utf8");
+  assert.match(auditUi, /system:scheduler/);
+  assert.match(auditUi, /Sistema RUBI/);
 });
