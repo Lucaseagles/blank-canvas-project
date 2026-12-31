@@ -9,9 +9,13 @@ test("Owner support analytics exposes a read-only inbox with open/resolved filte
   const ui = read("../support/SupportAnalytics.tsx");
 
   assert.ok(api.includes(".middleware([requireOwnerRole])"));
-  assert.ok(api.includes('.select("id,messages,resolved,whatsapp_handoff,created_at,updated_at")'));
-  assert.ok(api.includes('.select("user_id").not("user_id", "is", null)'));
-  assert.ok(api.includes("const activeUserCount = new Set((userRows ?? []).map((row) => row.user_id).filter(Boolean)).size;"));
+  assert.ok(api.includes('.select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at")'));
+  assert.ok(api.includes('.from("profiles").select("user_id,display_name").in("user_id", consumerIds)'));
+  assert.ok(api.includes("const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];"));
+  assert.ok(api.includes("const activeUserCount = consumerIds.length;"));
+  assert.ok(api.includes("consumerLabel: profileLabels.get(user_id) ?? \"Consumidor sem nome\""));
+  assert.ok(api.includes("map(({ user_id, ...conversation }) => ({"));
+  assert.ok(ui.includes("Consumidor: {conversation.consumerLabel}"));
   assert.ok(api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   assert.ok(!api.includes('.select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at")'));
   for (const phrase of [
