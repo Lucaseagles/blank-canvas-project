@@ -252,6 +252,11 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   const admin = read("../routes/admin/notification-intelligence.tsx");
   const adminApi = read("./notification-intelligence.functions.ts");
   assert.match(admin, /Reengajamento com escolha explícita/);
+  assert.match(admin, /Status sent \/ success/);
+  assert.match(admin, /Status delivered registrado/);
+  assert.match(admin, /Lidas no aplicativo/);
+  assert.match(admin, /Não lidas no aplicativo/);
+  assert.match(admin, /Sem callback\/recibo do provedor comprovado/);
   assert.match(adminApi, /middleware\(\[requireOwnerRole\]\)/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.get_notification_intelligence\(\)[\s\S]*FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_notification_intelligence\(\)[\s\S]*TO service_role/);
@@ -263,6 +268,11 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   assert.match(migration, /np\.retention_choice_at IS NOT NULL/);
   assert.ok(migration.includes("WHERE np.user_id = v_user.user_id\n     FOR UPDATE"));
   assert.match(migration, /retention_enabled IS TRUE AND retention_choice_at IS NOT NULL/);
+  assert.ok(migration.includes("status IN ('queued','pending')"));
+  assert.ok(migration.includes("status IN ('sent','success')"));
+  assert.ok(migration.includes("status = 'delivered'"));
+  assert.ok(migration.includes("public.notifications WHERE created_at >= now()-interval '30 days' AND read IS TRUE"));
+  assert.ok(migration.includes("public.notifications WHERE created_at >= now()-interval '30 days' AND read IS FALSE"));
   assert.doesNotMatch(migration, /UPDATE public\.notification_preferences/);
   assert.match(api, /retention_choice_at: updatedAt/);
   assert.match(api, /data\.retention_enabled === true && data\.retention_choice_at !== null/);
