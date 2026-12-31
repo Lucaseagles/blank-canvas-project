@@ -256,6 +256,7 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   assert.ok(migration.includes("SET search_path = ''"));
   assert.match(migration, /coalesce\(np\.retention_enabled, false\) = true/);
   assert.match(migration, /np\.retention_choice_at IS NOT NULL/);
+  assert.ok(migration.includes("WHERE np.user_id = v_user.user_id\n     FOR UPDATE"));
   assert.match(migration, /retention_enabled IS TRUE AND retention_choice_at IS NOT NULL/);
   assert.doesNotMatch(migration, /UPDATE public\.notification_preferences/);
   assert.match(api, /retention_choice_at: updatedAt/);
