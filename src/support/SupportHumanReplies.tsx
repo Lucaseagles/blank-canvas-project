@@ -63,7 +63,7 @@ export function SupportHumanReplies({ conversationId }: { conversationId: string
         )) : <p className="text-xs text-muted-foreground">Nenhuma resposta humana registrada nesta conversa.</p>}
       </div>
       <label className="block space-y-1 text-xs font-bold">
-        <span>Responder ao consumidor (somente Owner nesta etapa)</span>
+        <span>Responder ao consumidor (Owner ou Administrador de Suporte autorizado)</span>
         <textarea value={body} onChange={(event) => setBody(event.target.value)} maxLength={5000} rows={3} className="w-full rounded-xl border border-border/70 bg-background p-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-primary" placeholder="Escreva uma resposta clara e respeitosa…" />
       </label>
       <div className="flex flex-wrap items-center gap-3">
