@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("P07 data surface map names the user-linked schema candidates and their safety boundaries", () => {
+  const types = read("../integrations/supabase/types.ts");
+  const map = read("../../docs/privacy/copy-3-p07-user-linked-data-surface-map.md");
+  for (const table of [
+    "profiles", "user_preferences", "favorites", "browsing_history", "recently_shown",
+    "hidden_from_recently_viewed", "search_history", "user_interests", "content_affinity_log",
+    "analytics_events", "popup_events", "ab_assignments", "notifications",
+    "notification_preferences", "notification_logs", "push_subscriptions", "price_alerts",
+    "point_transactions", "user_points", "user_badges", "user_missions", "user_rewards",
+    "referrals", "referral_events", "user_segments", "video_watch_progress",
+    "support_conversations", "support_chat_log", "whatsapp_messages", "user_roles", "admin_audit_log",
+  ]) {
+    assert.match(types, new RegExp("^      " + table + ": \\{", "m"), "generated schema missing " + table);
+    assert.ok(map.includes("`" + table + "`"), "P07 map missing " + table);
+  }
+  assert.match(map, /Never include raw `auth` or `p256dh`/);
+  assert.match(map, /never accept a target `user_id` from the browser/);
+  assert.match(map, /not a substitute for the missing rights journeys/);
+  assert.match(map, /No migration, production write, data deletion or account mutation was performed/);
+});
