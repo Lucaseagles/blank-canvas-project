@@ -50,7 +50,12 @@ test("P09 administrative reply functions use the support guard and derive author
 test("P09 consumer bubble reads only RLS-visible replies and labels human authors separately from AI", () => {
   const bubble = read("../components/support/SupportFloatingBubble.tsx");
   assert.match(bubble, /from\("support_conversation_replies"\)/);
-  assert.match(bubble, /select\("id,body,created_at"\)/);
+  assert.match(bubble, /select\("id,conversation_id,body,created_at"\)/);
+  assert.match(bubble, /select\("id,created_at"\)/);
+  assert.match(bubble, /\.limit\(10\)/);
+  assert.match(bubble, /\.in\("conversation_id", conversationIds\)/);
+  assert.doesNotMatch(bubble, /\.eq\("resolved", false\)/);
+  assert.match(bubble, /conversationCreatedAt/);
   assert.match(bubble, /Equipe RUBI · Atendimento humano/);
   assert.match(bubble, /humanReplies\.map/);
   assert.match(bubble, /Atualizar respostas da equipe/);
@@ -63,6 +68,7 @@ test("P09 admin inbox exposes audited reply, assignment, transfer and resolution
   const types = read("../integrations/supabase/types.ts");
   const actions = read("../support/SupportConversationActions.tsx");
   const migration = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
+  const api = read("./admin-support.functions.ts");
   assert.match(admin, /SupportHumanReplies conversationId=\{conversation\.id\}/);
   assert.match(admin, /Atendimento humano com autoria, atribuição, transferência e encerramento auditados/);
   assert.match(admin, /<SupportConversationActions/);
