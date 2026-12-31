@@ -40,6 +40,7 @@ SET search_path = ''
 AS $rubi$
 DECLARE
   v_reply_id uuid;
+  v_user_id uuid;
   v_resolved boolean;
   v_body text := btrim(coalesce(p_body, ''));
 BEGIN
@@ -54,7 +55,7 @@ BEGIN
     RAISE EXCEPTION 'Invalid support reply';
   END IF;
 
-  SELECT c.resolved INTO v_resolved
+  SELECT c.user_id, c.resolved INTO v_user_id, v_resolved
   FROM public.support_conversations c
   WHERE c.id = p_conversation_id
   FOR UPDATE;
@@ -71,6 +72,17 @@ BEGIN
   ) VALUES (
     p_conversation_id, p_actor, v_body
   ) RETURNING id INTO v_reply_id;
+
+  -- Create an in-app inbox item in the same transaction as the human reply.
+  -- Do not copy the reply body into notifications or claim external Push delivery.
+  INSERT INTO public.notifications (user_id, type, title, body, product_id)
+  VALUES (
+    v_user_id,
+    'support_reply',
+    'A equipe RUBI respondeu',
+    'Há uma nova resposta da equipe na sua solicitação de suporte. Abra o atendimento para continuar.',
+    NULL
+  );
 
   INSERT INTO public.admin_audit_log (
     actor_user_id, action_type, entity_type, entity_id, previous_value, new_value
