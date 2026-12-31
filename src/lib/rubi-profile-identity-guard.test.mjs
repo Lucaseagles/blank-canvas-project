@@ -67,3 +67,23 @@ test("Copy3 P07 Owner administration displays Auth email confirmation from the c
   assert.match(page, /Não confirmado/);
   assert.match(types, /email_confirmed_at: string \| null/);
 });
+
+test("Copy3 P07 sensitive account restrictions require and audit an Owner justification", () => {
+  const definition = getFunctionDefinition(copy3AdminAuthMigration, "admin_set_profile_banned");
+  const api = readFileSync(new URL("./admin-users.functions.ts", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../routes/admin/users.tsx", import.meta.url), "utf8");
+  const types = readFileSync(new URL("../integrations/supabase/types.ts", import.meta.url), "utf8");
+
+  assert.match(definition, /p_reason text/);
+  assert.match(definition, /char_length\(normalized_reason\) NOT BETWEEN 1 AND 1000/);
+  assert.match(definition, /FOR UPDATE/);
+  assert.match(definition, /USER_BAN_STATUS_CHANGED/);
+  assert.match(definition, /jsonb_build_object\('is_banned', p_banned, 'reason', normalized_reason\)/);
+  assert.match(copy3AdminAuthMigration, /REVOKE ALL ON FUNCTION public\.admin_set_profile_banned\(uuid, boolean, text, uuid\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(copy3AdminAuthMigration, /GRANT EXECUTE ON FUNCTION public\.admin_set_profile_banned\(uuid, boolean, text, uuid\)[\s\S]*TO service_role/);
+  assert.match(api, /reason: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(1000\)/);
+  assert.match(api, /p_reason: data\.reason/);
+  assert.match(page, /Justificativa obrigatória/);
+  assert.match(page, /disabled=\{!pendingChange\|\|!reason\.trim\(\)\|\|mutation\.isPending\}/);
+  assert.match(types, /p_reason: string/);
+});
