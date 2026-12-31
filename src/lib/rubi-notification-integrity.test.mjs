@@ -249,6 +249,8 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   const api = read("../lib/push.functions.ts");
   const hook = read("../hooks/useNotificationPreferences.ts");
   const profile = read("../routes/profile.tsx");
+  const admin = read("../routes/admin/notification-intelligence.tsx");
+  assert.match(admin, /Reengajamento com escolha explícita/);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS retention_choice_at timestamptz/);
   assert.match(migration, /ALTER COLUMN retention_enabled SET DEFAULT false/);
   assert.match(migration, /coalesce\(np\.retention_enabled, false\) = true/);
