@@ -51,11 +51,14 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   const bubble = read("../components/support/SupportFloatingBubble.tsx");
   assert.match(bubble, /from\("support_conversation_replies"\)/);
   assert.match(bubble, /select\("id,conversation_id,body,created_at"\)/);
-  assert.match(bubble, /select\("id,created_at"\)/);
+  assert.match(bubble, /select\("id,created_at,resolved,messages"\)/);
   assert.match(bubble, /\.limit\(10\)/);
   assert.match(bubble, /\.in\("conversation_id", conversationIds\)/);
   assert.doesNotMatch(bubble, /\.eq\("resolved", false\)/);
   assert.match(bubble, /conversationCreatedAt/);
+  assert.match(bubble, /Solicitações anteriores/);
+  assert.match(bubble, /normalizeSupportHistoryMessages/);
+  assert.match(bubble, /setSupportHistory\(\[\]\)/);
   assert.match(bubble, /Equipe RUBI · Atendimento humano/);
   assert.match(bubble, /humanReplies\.map/);
   assert.match(bubble, /Atualizar respostas da equipe/);
