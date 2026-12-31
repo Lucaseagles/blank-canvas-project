@@ -6,9 +6,9 @@ export async function sendPushNotification(
 ) {
   const publicKey = process.env['VAPID_PUBLIC_KEY'];
   const privateKey = process.env['VAPID_PRIVATE_KEY'];
-  const email = process.env['VAPID_EMAIL'] || 'mailto:admin@example.com';
+  const email = process.env['VAPID_EMAIL'];
 
-  if (!publicKey || !privateKey) {
+  if (!publicKey || !privateKey || !email?.startsWith('mailto:') || email.endsWith('@example.com')) {
     throw new Error('VAPID keys not configured');
   }
 

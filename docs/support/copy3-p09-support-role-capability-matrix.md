@@ -46,3 +46,35 @@
 - Michele's review.
 - Authenticated E2E with one Owner, one support_admin, one commercial_admin and one ordinary consumer, including positive and negative route/API attempts, mobile and desktop.
 - Migration/runtime RLS verification in an approved environment. No production or staging writes were performed during this implementation.
+
+
+## Consumer notification
+
+Each authenticated human reply now creates one generic in-app `support_reply` notification in the same database transaction as the append-only reply and audit event. The notification does not copy the message body, does not expose agent text in push payloads, and does not claim external Push/email delivery. It appears in the existing consumer notification inbox; the consumer opens the existing support bubble to read the full authenticated reply. The migration must be applied through the authorized release process before this is live.
+
+The existing `/alerts` page renders an **Abrir atendimento** action for `support_reply` notifications. It marks the notification read and dispatches a scoped browser event; the single global `SupportFloatingBubble` mounted by `__root.tsx` listens for that event and opens the existing support conversation UI. No second support widget or route is created.
+
+
+## Push attempt for human support replies
+
+After the support RPC commits the append-only reply and in-app notification, the existing server-only `sendPushNotification` helper is used for a best-effort Web Push attempt:
+
+- Recipient is re-read from the locked support conversation; browser input never supplies the target user ID.
+- Push is attempted only when the user's existing `push_enabled` preference is not false and the user has an existing browser Push subscription.
+- The Push title/body are generic and contain no agent message text. The payload points to `/alerts`, where the in-app **Abrir atendimento** action opens the existing support bubble.
+- A provider-accepted response is logged as `sent` with its HTTP status; it is **not** called delivered. HTTP 404/410 removes the expired subscription and records a failure. Other provider errors are recorded without logging endpoints or subscription keys.
+- Missing VAPID public/private keys or a real `mailto:` contact (the `example.com` placeholder is rejected) records a failed attempt; the in-app reply/notification remains successful.
+- Push is best-effort and cannot roll back the human reply. No provider callback or device-delivery receipt is claimed.
+
+The current connected Supabase project has not had these migrations or any Edge Function deployed. Runtime Push still depends on the VAPID secrets being configured through the authorized release process.
+
+The `/alerts` action also queues the open intent in `sessionStorage` before dispatching the event. The globally mounted support bubble is intentionally deferred with the consumer chrome; when it mounts, it consumes the pending intent and opens. This avoids losing the tap during the deferred 1.2-second shell hydration window.
+
+The existing service worker now resolves the relative `/alerts` URL against its registration scope and focuses an already-open `/alerts` tab instead of comparing a relative path to an absolute browser URL or opening a duplicate tab.
+
+Push click destinations are restricted to the app's own origin; malformed or cross-origin URLs fall back to the app root. Existing same-origin `/alerts` tabs are focused when available.
+
+
+## P07 retention interaction
+
+The new `support_conversation_replies` table references `support_conversations` with `ON DELETE CASCADE`. The production `support_conversations.user_id` FK currently cascades from `auth.users`. Therefore, after the reviewed migrations are released, deleting a consumer Auth account would also delete the human support replies associated with that conversation. This is an erasure candidate, not a retention guarantee; P07 must decide whether support records are deleted, anonymized or retained under an approved legal/operational basis before account closure is implemented. No account deletion was performed.

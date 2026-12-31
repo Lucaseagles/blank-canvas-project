@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {browserTarget,RUBI_BROWSER_PATHS,sameOriginNavigation,externalCheckoutNotPermitted} from "../../scripts/rubi-browser-e2e-config.mjs";
 import {readFileSync} from "node:fs";
+import {RUBI_TEST_MATRIX,filterRubiBrowserEvidenceForScope,rubiBrowserEvidenceMarkdown} from "../../scripts/rubi-browser-evidence.mjs";
 
 test("Live-browser target must be verified bare HTTPS origin",()=>{
  assert.equal(browserTarget("https://rubi.example.com/"),"https://rubi.example.com");
@@ -25,16 +26,47 @@ test("Browser smoke covers guest role boundaries and responsive vitrine without 
 });
 
 
-test("P08 retention explicit-choice PR uses the notification-preference browser scope",()=>{
- const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
- assert.match(workflow,/fix\/copy3-p08-retention-explicit-choice-20261231/);
- assert.match(workflow,/p08_notification_preferences/);
- assert.match(workflow,/P08 Retention Pulse explicit-choice changes have dedicated notification integrity/);
+test("P08 branches use prefix-based notification-preference scope",()=>{
+  const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+  assert.match(workflow,/startsWith\(github\.head_ref, 'feat\/copy3-p08-'\)/);
+  assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p08-'\)/);
+  assert.match(workflow,/p08_notification_preferences/);
+  assert.match(workflow,/P08 notification preference and campaign changes have dedicated integrity/);
+  assert.doesNotMatch(workflow,/github\.head_ref == 'fix\/copy3-p08-retention-explicit-choice-20261231'/);
 });
 
 test("P09 support admin branch remains mapped in the shared Browser QA workflow",()=>{
  const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
- assert.match(workflow,/fix\/copy3-p09-owner-human-support-replies-20261231/);
  assert.match(workflow,/p09_support_admin/);
- assert.match(workflow,/P09 support-role and admin-route changes require authenticated role E2E/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'feat\/copy3-p09-'\)/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p09-'\)/);
+ assert.match(workflow,/P09 support changes have dedicated integration and regression checks/);
+ assert.doesNotMatch(workflow,/github\.head_ref == 'fix\/copy3-p09-owner-human-support-replies-20261231'/);
+});
+
+test("P09 public browser workflow reports authenticated support checks as not run, never as passed",()=>{
+ const matrix=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p09_support_admin");
+ assert.equal(matrix.length,4);
+ assert.ok(matrix.every(item=>item.kind==="authenticated_required"));
+ const report=rubiBrowserEvidenceMarkdown(matrix,"https://blank-canvas-creator-8535.lovable.app");
+ assert.match(report,/Pilar 09/);
+ assert.match(report,/não autentica consumidores, Owner ou Administrador de Suporte/);
+});
+
+test("Copy 3 P07 and P08 branch prefixes receive dedicated authenticated evidence scopes",()=>{
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ assert.match(workflow,/startsWith\(github\.head_ref, 'audit\/copy3-p07-'\)/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'feat\/copy3-p08-'\)/);
+ assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p08-'\)/);
+ assert.match(workflow,/audit\/copy3-p07-\* /);
+ assert.match(workflow,/feat\/copy3-p08-\* /);
+ assert.match(workflow,/fix\/copy3-p08-\* /);
+ const p07=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p07_privacy_transparency");
+ const p08=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p08_notification_preferences");
+ assert.equal(p07.length,4);
+ assert.equal(p08.length,4);
+ assert.ok(p07.every(item=>item.kind==="authenticated_required"));
+ assert.ok(p08.every(item=>item.kind==="authenticated_required"));
+ assert.match(rubiBrowserEvidenceMarkdown(p07,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 07/);
+ assert.match(rubiBrowserEvidenceMarkdown(p08,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 08/);
 });
