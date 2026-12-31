@@ -126,11 +126,13 @@ export const getNotificationPreferences = createServerFn({ method: "GET" })
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw error;
-    return data ?? {
-      push_enabled: true,
-      retention_enabled: false,
-      retention_choice_at: null,
-      frequency_cap_days: 1,
-      updated_at: null
-    };
+    return data
+      ? { ...data, retention_enabled: data.retention_enabled === true && data.retention_choice_at !== null }
+      : {
+          push_enabled: true,
+          retention_enabled: false,
+          retention_choice_at: null,
+          frequency_cap_days: 1,
+          updated_at: null
+        };
   });
