@@ -253,6 +253,7 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   assert.match(admin, /Reengajamento com escolha explícita/);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS retention_choice_at timestamptz/);
   assert.match(migration, /ALTER COLUMN retention_enabled SET DEFAULT false/);
+  assert.ok(migration.includes("SET search_path = ''"));
   assert.match(migration, /coalesce\(np\.retention_enabled, false\) = true/);
   assert.match(migration, /np\.retention_choice_at IS NOT NULL/);
   assert.match(migration, /retention_enabled IS TRUE AND retention_choice_at IS NOT NULL/);
