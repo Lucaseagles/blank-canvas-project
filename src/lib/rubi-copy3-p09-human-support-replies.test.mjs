@@ -67,6 +67,20 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(alerts, /Abrir atendimento/);
   assert.match(alerts, /Headset/);
   assert.match(alerts, /notif\.type === 'support_reply' \? <Headset size=\{20\}/);
+  const adminSupport = read("./admin-support.functions.ts");
+  const pushHelper = read("./push.server.ts");
+  assert.match(adminSupport, /sendPushNotification\(subscription/);
+  assert.match(adminSupport, /preferences\?\.push_enabled !== false/);
+  assert.match(adminSupport, /\.from\("push_subscriptions"\)[\s\S]*?\.eq\("user_id", recipientId\)/);
+  assert.match(adminSupport, /type: "support_reply_push"/);
+  assert.match(adminSupport, /status: "sent"/);
+  assert.match(adminSupport, /status: "failed"/);
+  assert.match(adminSupport, /body: "Há uma nova resposta na sua solicitação de suporte\."/);
+  assert.match(adminSupport, /provider_status/);
+  assert.doesNotMatch(adminSupport, /p256dh|auth:/);
+  assert.doesNotMatch(pushHelper, /admin@example\.com/);
+  assert.match(pushHelper, /email\.endsWith\('\@example\.com'\)/);
+
 
   assert.match(alerts, /window\.dispatchEvent\(new Event\("rubi:open-support"\)\)/);
 
