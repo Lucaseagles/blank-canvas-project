@@ -105,7 +105,7 @@ export function SupportFloatingBubble() {
     setHumanRepliesLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { setHumanReplies([]); return; }
+      if (!user) { setHumanReplies([]); setSupportHistory([]); return; }
       const { data: conversations, error: conversationError } = await (supabase as any)
         .from("support_conversations")
         .select("id,created_at,resolved,messages")
@@ -115,7 +115,7 @@ export function SupportFloatingBubble() {
       if (conversationError) throw conversationError;
       const conversationIds = Array.isArray(conversations) ? conversations.map((conversation: { id: string }) => conversation.id) : [];
       if (!conversationIds.length) { setHumanReplies([]); setSupportHistory([]); return; }
-      setSupportHistory((conversations ?? []).filter((conversation: { resolved?: boolean }) => conversation.resolved === true).map((conversation: { id: string; created_at: string; messages: unknown }) => ({ id: conversation.id, created_at: conversation.created_at, messages: normalizeSupportHistoryMessages(conversation.messages) })));
+      const nextSupportHistory = (conversations ?? []).filter((conversation: { resolved?: boolean }) => conversation.resolved === true).map((conversation: { id: string; created_at: string; messages: unknown }) => ({ id: conversation.id, created_at: conversation.created_at, messages: normalizeSupportHistoryMessages(conversation.messages) }));
       const conversationDates = new Map((conversations ?? []).map((conversation: { id: string; created_at: string }) => [conversation.id, conversation.created_at]));
       const { data, error } = await (supabase as any)
         .from("support_conversation_replies")
@@ -126,6 +126,7 @@ export function SupportFloatingBubble() {
       if (error) throw error;
       const { data: currentAuth } = await supabase.auth.getUser();
       if (generation !== authContextRef.current.generation || currentAuth.user?.id !== user.id || (authContextRef.current.userId && authContextRef.current.userId !== user.id)) return;
+      setSupportHistory(nextSupportHistory);
       setHumanReplies(Array.isArray(data) ? data.map((reply: { id: string; conversation_id: string; body: string; created_at: string }) => ({
         ...reply,
         conversationCreatedAt: conversationDates.get(reply.conversation_id) ?? null,
@@ -154,6 +155,7 @@ export function SupportFloatingBubble() {
         setIsHandoffPending(false);
         setHandoffError(null);
         setHumanReplies([]);
+        setSupportHistory([]);
       }
       const generation = authContextRef.current.generation;
       if (!nextUserId) return;
