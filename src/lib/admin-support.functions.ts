@@ -53,19 +53,29 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => LimitSchema.parse(data ?? {}))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: conversations, error: conversationsError }, { data: userRows, error: usersError }, { count: faqCount, error: faqError }] = await Promise.all([
-      supabaseAdmin.from("support_conversations").select("id,messages,resolved,whatsapp_handoff,created_at,updated_at").order("created_at", { ascending: false }).limit(data.limit),
-      supabaseAdmin.from("support_conversations").select("user_id").not("user_id", "is", null).order("created_at", { ascending: false }).limit(data.limit),
+    const [{ data: conversations, error: conversationsError }, { count: faqCount, error: faqError }] = await Promise.all([
+      supabaseAdmin.from("support_conversations").select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at").order("created_at", { ascending: false }).limit(data.limit),
       supabaseAdmin.from("support_faq").select("id", { count: "exact", head: true }).eq("is_active", true),
     ]);
     if (conversationsError) throw new Error(conversationsError.message);
-    if (usersError) throw new Error(usersError.message);
     if (faqError) throw new Error(faqError.message);
-    const activeUserCount = new Set((userRows ?? []).map((row) => row.user_id).filter(Boolean)).size;
-    const sanitizedConversations = (conversations ?? []).map((conversation) => ({
+    const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];
+    const { data: profiles, error: profilesError } = consumerIds.length
+      ? await supabaseAdmin.from("profiles").select("user_id,display_name").in("user_id", consumerIds)
+      : { data: [], error: null };
+    if (profilesError) throw new Error(profilesError.message);
+    const profileLabels = new Map((profiles ?? []).map((profile) => [
+      profile.user_id,
+      typeof profile.display_name === "string" && profile.display_name.trim()
+        ? profile.display_name.trim().slice(0, 120)
+        : "Consumidor sem nome",
+    ]));
+    const sanitizedConversations = (conversations ?? []).map(({ user_id, ...conversation }) => ({
       ...conversation,
+      consumerLabel: profileLabels.get(user_id) ?? "Consumidor sem nome",
       messages: sanitizeSupportMessages(conversation.messages),
     }));
+    const activeUserCount = consumerIds.length;
     return { conversations: sanitizedConversations, activeUserCount, faqCount: Number(faqCount ?? 0) };
   });
 
