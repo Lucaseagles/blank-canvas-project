@@ -23,3 +23,13 @@ test("Browser smoke covers guest role boundaries and responsive vitrine without 
  for(const role of ["store","videos","wholesale","partner","master"])assert.match(src,new RegExp("RUBI_BROWSER_PATHS\\."+role));
  assert.doesNotMatch(src,/signInWithPassword|completePurchase|placeOrder|cardNumber/);
 });
+
+test("Copy3 P08 and P09 branches keep their Browser QA scopes in the shared workflow",()=>{
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ assert.match(workflow,/fix\/copy3-p08-retention-explicit-choice-20261231/);
+ assert.match(workflow,/p08_notification_preferences/);
+ assert.match(workflow,/P08 Retention Pulse explicit-choice changes have dedicated notification integrity/);
+ assert.match(workflow,/fix\/copy3-p09-owner-human-support-replies-20261231/);
+ assert.match(workflow,/p09_support_admin/);
+ assert.match(workflow,/P09 support-role and admin-route changes require authenticated role E2E/);
+});
