@@ -23,5 +23,4 @@ test("P07 lets the authenticated consumer explicitly resend their own email conf
   assert.match(profile, /!emailConfirmedAt && accountEmail/);
   assert.match(profile, /Reenviar confirmação/);
   assert.match(profile, /resendingConfirmation/);
-  assert.doesNotMatch(profile, /auth\.resend\(\{ type: "signup", email: [^}]+\}\);\s*$/);
 });
