@@ -59,6 +59,9 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(bubble, /Solicitações anteriores/);
   assert.match(bubble, /normalizeSupportHistoryMessages/);
   assert.match(bubble, /setSupportHistory\(\[\]\)/);
+  assert.match(bubble, /if \(isOpen && authUserId\) void loadHumanReplies\(\)/);
+  assert.match(bubble, /setAuthUserId\(nextUserId\)/);
+  assert.doesNotMatch(bubble, /await loadHumanReplies\(\)/);
   assert.match(bubble, /Equipe RUBI · Atendimento humano/);
   assert.match(bubble, /humanReplies\.map/);
   assert.match(bubble, /Atualizar respostas da equipe/);
