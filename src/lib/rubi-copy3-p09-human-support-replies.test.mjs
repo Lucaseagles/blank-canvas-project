@@ -80,6 +80,11 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(adminSupport, /status: "failed"/);
   assert.match(adminSupport, /body: "Há uma nova resposta na sua solicitação de suporte\."/);
   assert.match(adminSupport, /provider_status/);
+  const serviceWorker = read("../../public/sw.js");
+  assert.match(serviceWorker, /new URL\(event\.notification\.data\?\.url/);
+  assert.match(serviceWorker, /clientUrl\.pathname === urlToOpen\.pathname/);
+  assert.match(serviceWorker, /openWindow\(urlToOpen\.href\)/);
+
   assert.match(adminSupport, /Support reply push dispatch could not complete/);
   assert.match(adminSupport, /Push subscription is missing encryption keys and was removed/);
   const replyRpcIndex = adminSupport.indexOf('rpc("rubi_create_support_conversation_reply"');
