@@ -98,7 +98,7 @@ begin
   if v_count <> 1 then raise exception 'Expected exactly one audit event, got %',v_count; end if;
 
   -- Repeating the same desired state is idempotent and must not duplicate the audit row.
-  if public.admin_set_profile_banned(v_user,not v_before,v_master) is not true then
+  if public.admin_set_profile_banned(v_user,not v_before,'QA authorized account restriction',v_master) is not true then
     raise exception 'Idempotent retry was not accepted';
   end if;
   if (select count(*) from public.admin_audit_log
