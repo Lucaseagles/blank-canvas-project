@@ -21,18 +21,19 @@ test("support_admin receives only the support-center route through server-side a
 });
 
 test("support FAQ, inbox and human replies use the same least-privilege support guard", () => {
-  for (const path of ["./admin-support.functions.ts", "./support-faq-admin.functions.ts"]) {
-    const api = read(path);
+  const supportApi = read("./admin-support.functions.ts");
+  const faqApi = read("./support-faq-admin.functions.ts");
+  for (const api of [supportApi, faqApi]) {
     assert.match(api, /requireSupportRole/);
     assert.doesNotMatch(api, /middleware\(\[requireOwnerRole\]\)/);
   }
   const migration = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
   assert.match(migration, /r\.role IN \('owner', 'support_admin'\)/);
   assert.match(migration, /RUBI_SUPPORT_HUMAN_REPLY_CREATED/);
-  assert.match(api, /export const assignAdminSupportConversation/);
-  assert.match(api, /export const resolveAdminSupportConversation/);
-  assert.match(api, /rubi_assign_support_conversation/);
-  assert.match(api, /rubi_resolve_support_conversation/);
+  assert.match(supportApi, /export const assignAdminSupportConversation/);
+  assert.match(supportApi, /export const resolveAdminSupportConversation/);
+  assert.match(supportApi, /rubi_assign_support_conversation/);
+  assert.match(supportApi, /rubi_resolve_support_conversation/);
   assert.match(migration, /Assignee must be an Owner or Support Admin/);
   assert.match(migration, /resolution_reason = v_reason/);
   assert.match(migration, /RUBI_SUPPORT_CONVERSATION_ASSIGNED/);
