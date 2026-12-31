@@ -42,6 +42,7 @@ export function SupportAuditHistory() {
               <div className="min-w-0">
                 <p className="text-sm font-bold">{ACTION_LABELS[entry.actionType] ?? entry.actionType}</p>
                 <p className="text-xs text-muted-foreground">{entry.resourceLabel}{entry.reference ? " · Ref. " + entry.reference : ""} · {entry.actorLabel}</p>
+                {entry.assignmentSummary && <p className="mt-1 text-xs text-primary">Transferência: {entry.assignmentSummary}</p>}
               </div>
               <time className="shrink-0 text-xs tabular-nums text-muted-foreground">{new Date(entry.createdAt).toLocaleString("pt-BR")}</time>
             </div>)}
