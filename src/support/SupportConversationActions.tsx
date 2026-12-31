@@ -5,10 +5,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 type Assignee = { userId: string; label: string; role: string };
 
+function formatDate(value: string | null) {
+  if (!value) return "Data indisponível";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Data indisponível" : date.toLocaleString("pt-BR");
+}
+
 export function SupportConversationActions({
   conversationId,
   assignedTo,
   assignedLabel,
+  resolvedByLabel,
+  resolvedAt,
   availableAssignees,
   resolved,
   resolutionReason,
@@ -17,6 +25,8 @@ export function SupportConversationActions({
   conversationId: string;
   assignedTo: string | null;
   assignedLabel: string | null;
+  resolvedByLabel: string | null;
+  resolvedAt: string | null;
   availableAssignees: Assignee[];
   resolved: boolean;
   resolutionReason: string | null;
@@ -80,7 +90,8 @@ export function SupportConversationActions({
       </div>
       {resolved ? (
         <div className="rounded-lg bg-muted/60 p-3 text-xs">
-          <p className="font-bold">Motivo do encerramento</p>
+          <p className="font-bold">Encerrada em {formatDate(resolvedAt)} · {resolvedByLabel ?? "Responsável não disponível"}</p>
+          <p className="mt-1 font-bold">Motivo do encerramento</p>
           <p className="mt-1 whitespace-pre-wrap">{resolutionReason || "Motivo histórico não registrado."}</p>
         </div>
       ) : (
