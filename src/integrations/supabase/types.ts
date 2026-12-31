@@ -2876,7 +2876,7 @@ export type Database = {
           id: string
         }
         Insert: {
-          author_user_id: string
+          author_user_id?: string | null
           body: string
           conversation_id: string
           created_at?: string
