@@ -46,3 +46,8 @@
 - Michele's review.
 - Authenticated E2E with one Owner, one support_admin, one commercial_admin and one ordinary consumer, including positive and negative route/API attempts, mobile and desktop.
 - Migration/runtime RLS verification in an approved environment. No production or staging writes were performed during this implementation.
+
+
+## Consumer notification
+
+Each authenticated human reply now creates one generic in-app `support_reply` notification in the same database transaction as the append-only reply and audit event. The notification does not copy the message body, does not expose agent text in push payloads, and does not claim external Push/email delivery. It appears in the existing consumer notification inbox; the consumer opens the existing support bubble to read the full authenticated reply. The migration must be applied through the authorized release process before this is live.
