@@ -16,6 +16,6 @@ test("support conversation filters describe the stored flag instead of implying 
   assert.match(source, /Não marcadas como resolvidas/);
   assert.match(source, /Marcada como resolvida/);
   assert.match(source, /Não marcada como resolvida/);
-  assert.match(source, /Triagem administrativa em modo de consulta/);
-  assert.match(source, /Respostas humanas, atribuição e encerramento ainda não estão disponíveis/);
+  assert.match(source, /Consulta e resposta humana auditada/);
+  assert.match(source, /atribuição, transferência e encerramento ainda não estão disponíveis/);
 });
