@@ -53,9 +53,12 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
 test("P09 admin inbox exposes audited reply composer without claiming assignment or closure", () => {
   const admin = read("../support/SupportAnalytics.tsx");
   const composer = read("../support/SupportHumanReplies.tsx");
+  const types = read("../integrations/supabase/types.ts");
   assert.match(admin, /SupportHumanReplies conversationId=\{conversation\.id\}/);
   assert.match(admin, /somente Owner nesta etapa/);
   assert.match(admin, /atribuição, transferência e encerramento ainda não estão disponíveis/);
   assert.match(composer, /createAdminSupportHumanReply/);
   assert.match(composer, /Resposta registrada com autoria e trilha de auditoria/);
+  assert.match(types, /support_conversation_replies: \{/);
+  assert.match(types, /rubi_create_support_conversation_reply: \{/);
 });
