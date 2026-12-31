@@ -7,6 +7,13 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("P09 human replies use a separate append-only record instead of mutating consumer/AI JSONB", () => {
   const sql = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.support_conversation_replies/);
+  assert.match(sql, /REVOKE ALL PRIVILEGES ON TABLE public\.support_conversations FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /GRANT SELECT \(id, user_id, messages, resolved, whatsapp_handoff, created_at, updated_at\)[\s\S]*TO authenticated/);
+  assert.match(sql, /GRANT INSERT \(user_id, messages, whatsapp_handoff\)[\s\S]*TO authenticated/);
+  assert.match(sql, /GRANT UPDATE \(messages, whatsapp_handoff\)[\s\S]*TO authenticated/);
+  assert.doesNotMatch(sql, /GRANT UPDATE ON TABLE public\.support_conversations TO authenticated/);
+  assert.match(sql, /assigned_to uuid REFERENCES auth\.users\(id\) ON DELETE SET NULL/);
+  assert.match(sql, /resolved_by uuid REFERENCES auth\.users\(id\) ON DELETE SET NULL/);
   assert.match(sql, /conversation_id uuid NOT NULL REFERENCES public\.support_conversations\(id\) ON DELETE CASCADE/);
   assert.match(sql, /author_user_id uuid REFERENCES auth\.users\(id\) ON DELETE SET NULL/);
   assert.match(sql, /body text NOT NULL CHECK \(char_length\(btrim\(body\)\) BETWEEN 1 AND 5000\)/);
