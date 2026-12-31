@@ -3,11 +3,16 @@ import { Activity, BookOpen, CheckCircle2, MessageCircle, RefreshCw, Search, Sen
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminSupportAnalytics } from "@/lib/admin-support.functions";
 import { SupportHumanReplies } from "@/support/SupportHumanReplies";
+import { SupportConversationActions } from "@/support/SupportConversationActions";
 
 interface SupportMessage { id?: string; type?: "bot" | "user" | string; text?: string; source?: string; }
 interface Conversation {
   id: string;
   consumerLabel: string;
+  assignedTo: string | null;
+  assignedLabel: string | null;
+  resolution_reason: string | null;
+  resolved_at: string | null;
   messages: unknown;
   resolved: boolean | null;
   whatsapp_handoff: boolean | null;
@@ -52,6 +57,7 @@ export function SupportAnalytics() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [faqCount, setFaqCount] = useState(0);
   const [activeUserCount, setActiveUserCount] = useState(0);
+  const [availableAssignees, setAvailableAssignees] = useState<{ userId: string; label: string; role: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "resolved">("open");
@@ -66,6 +72,7 @@ export function SupportAnalytics() {
       setConversations(result.conversations as Conversation[]);
       setFaqCount(result.faqCount);
       setActiveUserCount(result.activeUserCount);
+      setAvailableAssignees(result.availableAssignees);
     } catch (err) {
       console.error("Erro ao carregar analytics do suporte:", err);
       setError("Não foi possível carregar as análises agora.");
@@ -124,7 +131,7 @@ export function SupportAnalytics() {
 
       <Card className="rounded-3xl border-glass-border bg-glass-fallback backdrop-blur-xl">
         <CardHeader className="space-y-3">
-          <div><CardTitle className="text-sm font-black uppercase tracking-widest">Fila de conversas</CardTitle><p className="mt-1 text-xs text-muted-foreground">Consulta e resposta humana auditada (Owner ou Administrador de Suporte autorizado); atribuição, transferência e encerramento ainda não estão disponíveis.</p></div>
+          <div><CardTitle className="text-sm font-black uppercase tracking-widest">Fila de conversas</CardTitle><p className="mt-1 text-xs text-muted-foreground">Atendimento humano com autoria, atribuição, transferência e encerramento auditados. Prioridade e SLA permanecem sem definição aprovada.</p></div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -154,6 +161,15 @@ export function SupportAnalytics() {
               <div className="mt-4 space-y-2 border-t border-border/60 pt-3">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{messages.length} mensagens · {userMessageCount(conversation.messages)} perguntas</p>
                 {messages.map((message, index) => <div key={message.id ?? index} className={`max-w-[92%] rounded-xl p-3 text-sm ${message.type === "user" ? "ml-auto bg-primary/10" : "bg-muted/70"}`}><p className="mb-1 text-[10px] font-black uppercase text-muted-foreground">{message.type === "user" ? "Consumidor" : message.type === "bot" ? "Assistente" : "Origem não identificada"}</p><p className="whitespace-pre-wrap break-words">{message.text ?? "Mensagem sem texto disponível."}</p></div>)}
+                <SupportConversationActions
+                  conversationId={conversation.id}
+                  assignedTo={conversation.assignedTo}
+                  assignedLabel={conversation.assignedLabel}
+                  availableAssignees={availableAssignees}
+                  resolved={conversation.resolved === true}
+                  resolutionReason={conversation.resolution_reason}
+                  onChanged={load}
+                />
                 {!conversation.resolved && <SupportHumanReplies conversationId={conversation.id} />}
               </div>
             </details>;
