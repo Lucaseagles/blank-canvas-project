@@ -64,15 +64,21 @@ test("Partner grants are filtered to verified and approved partner account",()=>
 });
 test("Master is authorized server-side by verified database role, not by email",()=>{
  const guard=read("./auth-guards.server.ts");
+ const routeAccess=read("./admin-route-access.functions.ts");
  const layout=read("../routes/admin.tsx");
  const sidebar=read("../components/admin/AdminSidebar.tsx");
  assert.doesNotMatch(guard,/OWNER_EMAIL|userEmail/);
  assert.match(guard,/_role: "owner"/);
  assert.match(guard,/requireSupabaseAuth/);
  assert.match(guard,/hasRole !== true/);
+ assert.match(routeAccess,/middleware\\(\\[requireSupportRole\\]\\)/);
+ assert.match(routeAccess,/_role: "owner"/);
+ assert.match(routeAccess,/role: "owner"/);
  assert.doesNotMatch(layout,/OWNER_EMAIL/);
+ assert.match(layout,/getAdminRouteAccess/);
+ assert.match(layout,/access\.role/);
  assert.doesNotMatch(sidebar,/OWNER_EMAIL/);
- assert.match(layout,/_role: "owner"/);
+ assert.match(sidebar,/role==="support_admin"/);
  assert.match(sidebar,/_role:"owner"/);
 });
 
