@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("authorized support roles expose a read-only inbox with open/resolved filters and no raw user identifiers", () => {
+test("authorized support roles expose the consumer inbox with audited replies and no raw user identifiers", () => {
   const api = read("./admin-support.functions.ts");
   const ui = read("../support/SupportAnalytics.tsx");
 
@@ -16,6 +16,7 @@ test("authorized support roles expose a read-only inbox with open/resolved filte
   assert.ok(api.includes("consumerLabel: profileLabels.get(user_id) ?? \"Consumidor sem nome\""));
   assert.ok(api.includes("map(({ user_id, ...conversation }) => ({"));
   assert.ok(ui.includes("Consumidor: {conversation.consumerLabel}"));
+  assert.ok(ui.includes("SupportHumanReplies conversationId={conversation.id}"));
   assert.ok(api.includes("return { conversations: sanitizedConversations, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   assert.ok(!api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   for (const phrase of [
