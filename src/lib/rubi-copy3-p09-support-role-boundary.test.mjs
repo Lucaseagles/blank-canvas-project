@@ -82,7 +82,7 @@ test("support audit history reuses the existing audit log with support-only scop
   assert.match(component, /sem expor IDs internos ou e-mails/);
   assert.match(component, /Ref\./);
   assert.match(component, /entry.assignmentSummary/);
-  assert.doesNotMatch(component, /previous_value|new_value/);
+  assert.doesNotMatch(component, /actor_user_id|entity_id|previous_value|new_value/);
   assert.match(route, /useState\("analytics"\)/);
   assert.match(route, /TabsTrigger value="audit"/);
   assert.match(route, /TabsContent value="audit"/);
