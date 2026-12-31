@@ -75,7 +75,7 @@ test("support audit history reuses the existing audit log with support-only scop
   assert.match(api, /row\.entity_id\.slice\(0, 8\)/);
   assert.doesNotMatch(api, /actor_email/);
   const auditReturn = api.slice(api.indexOf("return (data ?? []).map"));
-  assert.doesNotMatch(auditReturn, /^\\s*(previous_value|new_value)\\s*:/m);
+  assert.doesNotMatch(auditReturn, /^\s*(previous_value|new_value)\s*:/m);
   assert.match(api, /assignmentSummary/);
   assert.match(component, /getSupportAuditHistory/);
   assert.match(component, /RUBI_SUPPORT_FAQ_STATUS_CHANGED/);
