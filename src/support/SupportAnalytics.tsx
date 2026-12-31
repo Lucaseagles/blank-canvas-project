@@ -11,6 +11,8 @@ interface Conversation {
   consumerLabel: string;
   assignedTo: string | null;
   assignedLabel: string | null;
+  resolvedBy: string | null;
+  resolvedByLabel: string | null;
   resolution_reason: string | null;
   resolved_at: string | null;
   messages: unknown;
@@ -85,13 +87,15 @@ export function SupportAnalytics() {
 
   const total = conversations.length;
   const resolved = conversations.filter((conversation) => conversation.resolved === true).length;
+  const humanResolved = conversations.filter((conversation) => conversation.resolved === true && Boolean(conversation.resolved_at && conversation.resolvedBy && conversation.resolution_reason)).length;
   const handoffs = conversations.filter((conversation) => conversation.whatsapp_handoff === true).length;
   const questions = conversations.reduce((sum, conversation) => sum + userMessageCount(conversation.messages), 0);
   const avgMessages = total ? conversations.reduce((sum, conversation) => sum + messageCount(conversation.messages), 0) / total : 0;
   const cards = [
     { title: "Conversas", value: total.toLocaleString("pt-BR"), icon: MessageCircle, detail: "Até 500 registros recentes" },
     { title: "Perguntas", value: questions.toLocaleString("pt-BR"), icon: Activity, detail: "Mensagens de usuários" },
-    { title: "Marcadas como resolvidas", value: resolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Sinalizador legado; não comprova atendimento humano" },
+    { title: "Marcadas como resolvidas", value: resolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Inclui registros antigos sem evidência completa" },
+    { title: "Encerradas com registro humano", value: humanResolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Data, responsável e motivo registrados" },
     { title: "WhatsApp", value: handoffs.toLocaleString("pt-BR"), icon: Send, detail: "Handoffs registrados" },
     { title: "Usuários", value: activeUserCount.toLocaleString("pt-BR"), icon: Users, detail: "Em até 500 conversas recentes" },
     { title: "Base ativa", value: faqCount.toLocaleString("pt-BR"), icon: BookOpen, detail: "Artigos disponíveis" },
@@ -118,7 +122,7 @@ export function SupportAnalytics() {
   return (
     <section className="space-y-6" aria-label="Análises do suporte">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-black uppercase italic tracking-tight">Performance do Suporte</h2><p className="mt-1 text-xs text-muted-foreground">Métricas calculadas dos registros de conversa. O sinalizador de resolução não comprova resposta ou conclusão por uma pessoa da equipe.</p></div>
+        <div><h2 className="text-xl font-black uppercase italic tracking-tight">Performance do Suporte</h2><p className="mt-1 text-xs text-muted-foreground">Métricas calculadas dos registros de conversa. Registros antigos podem conter apenas o sinalizador; novas resoluções registram responsável, data e motivo.</p></div>
         <button type="button" onClick={() => void load()} className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/70 px-3 text-xs font-bold hover:bg-muted"><RefreshCw className="h-4 w-4" />Atualizar</button>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -165,6 +169,8 @@ export function SupportAnalytics() {
                   conversationId={conversation.id}
                   assignedTo={conversation.assignedTo}
                   assignedLabel={conversation.assignedLabel}
+                  resolvedByLabel={conversation.resolvedByLabel}
+                  resolvedAt={conversation.resolved_at}
                   availableAssignees={availableAssignees}
                   resolved={conversation.resolved === true}
                   resolutionReason={conversation.resolution_reason}
