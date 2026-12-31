@@ -62,6 +62,9 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(bubble, /\.limit\(10\)/);
   assert.match(bubble, /\.in\("conversation_id", conversationIds\)/);
   assert.match(bubble, /window\.addEventListener\("rubi:open-support", openSupport\)/);
+  assert.match(bubble, /sessionStorage\.getItem\(pendingOpenKey\)/);
+  assert.match(bubble, /sessionStorage\.removeItem\(pendingOpenKey\)/);
+
   const alerts = read("../routes/alerts.tsx");
   assert.match(alerts, /notif\.type === "support_reply"/);
   assert.match(alerts, /Abrir atendimento/);
@@ -91,6 +94,8 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
 
 
   assert.match(alerts, /window\.dispatchEvent\(new Event\("rubi:open-support"\)\)/);
+  assert.match(alerts, /sessionStorage\.setItem\("rubi_open_support_after_hydration", "1"\)/);
+
 
   const historyQuery = bubble.slice(bubble.indexOf('select("id,created_at,resolved,messages")'), bubble.indexOf('from("support_conversation_replies")'));
   assert.ok(!historyQuery.includes('.eq("resolved", false)'));
