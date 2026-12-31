@@ -169,11 +169,15 @@ BEGIN
     'templates', (SELECT count(*) FROM public.notification_templates),
     'active_templates', (SELECT count(*) FROM public.notification_templates WHERE is_active),
     'logs_30d', (SELECT count(*) FROM public.notification_logs WHERE created_at >= now()-interval '30 days'),
-    'sent_30d', (SELECT count(*) FROM public.notification_logs WHERE created_at >= now()-interval '30 days' AND status IN ('sent','delivered','success')),
+    'queued_30d', (SELECT count(*) FROM public.notification_logs WHERE created_at >= now()-interval '30 days' AND status IN ('queued','pending')),
+    'sent_30d', (SELECT count(*) FROM public.notification_logs WHERE created_at >= now()-interval '30 days' AND status IN ('sent','success')),
+    'delivered_30d', (SELECT count(*) FROM public.notification_logs WHERE created_at >= now()-interval '30 days' AND status = 'delivered'),
     'failed_30d', (SELECT count(*) FROM public.notification_logs WHERE created_at >= now()-interval '30 days' AND status IN ('failed','error')),
+    'read_30d', (SELECT count(*) FROM public.notifications WHERE created_at >= now()-interval '30 days' AND read IS TRUE),
+    'unread_30d', (SELECT count(*) FROM public.notifications WHERE created_at >= now()-interval '30 days' AND read IS FALSE),
     'users_with_push', (SELECT count(DISTINCT user_id) FROM public.push_subscriptions),
     'retention_enabled', (SELECT count(*) FROM public.notification_preferences WHERE retention_enabled IS TRUE AND retention_choice_at IS NOT NULL),
-    'push_enabled', (SELECT count(*) FROM public.notification_preferences WHERE push_enabled),
+    'push_enabled', (SELECT count(*) FROM public.notification_preferences WHERE push_enabled IS TRUE),
     'last_sent_at', (SELECT max(sent_at) FROM public.notification_logs)
   ) INTO result;
   RETURN result;
