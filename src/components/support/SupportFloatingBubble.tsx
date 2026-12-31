@@ -85,6 +85,7 @@ export function SupportFloatingBubble() {
   const authContextRef = React.useRef<{ userId: string | null; generation: number }>({ userId: null, generation: 0 });
 
   const loadHumanReplies = React.useCallback(async () => {
+    const generation = authContextRef.current.generation;
     setHumanRepliesLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -106,6 +107,8 @@ export function SupportFloatingBubble() {
         .order("created_at", { ascending: true })
         .limit(100);
       if (error) throw error;
+      const { data: currentAuth } = await supabase.auth.getUser();
+      if (generation !== authContextRef.current.generation || currentAuth.user?.id !== user.id || (authContextRef.current.userId && authContextRef.current.userId !== user.id)) return;
       setHumanReplies(Array.isArray(data) ? data as HumanReply[] : []);
     } catch (error) {
       console.error("Support human replies load failed", error);
@@ -136,6 +139,7 @@ export function SupportFloatingBubble() {
       if (!nextUserId) return;
 
       const savedMessages = await conversationPersister.resume();
+      await loadHumanReplies();
       if (!cancelled && generation === authContextRef.current.generation && authContextRef.current.userId === nextUserId && savedMessages?.length) {
         setMessages(savedMessages);
       }
