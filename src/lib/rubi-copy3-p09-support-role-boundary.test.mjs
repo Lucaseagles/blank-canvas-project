@@ -16,6 +16,8 @@ test("support_admin receives only the support-center route through server-side a
   assert.match(access, /data\.pathname === "\/admin\/support"/);
   assert.match(layout, /getAdminRouteAccess/);
   assert.match(layout, /if \(!access\.allowed\)/);
+  assert.match(layout, /authorizedPath !== pathname/);
+  assert.match(layout, /setAuthorizedPath\(pathname\)/);
   assert.match(layout, /navigate\(\{ to: "\/admin\/support", replace: true \}\)/);
   assert.match(sidebar, /role==="support_admin"\?ADMIN_ROUTES\.filter\(route=>route\.path==="\/admin\/support"\)/);
   assert.match(layout, /role=\{adminRole \?\? "owner"\}/);
