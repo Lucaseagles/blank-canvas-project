@@ -13,4 +13,10 @@ test("P08 product notifications resolve to the canonical product route instead o
   assert.match(route, /Link to="\/product\/\$slug" params=\{\{ slug: notif\.products\.slug \}\}/);
   assert.match(route, /Produto indisponível/);
   assert.doesNotMatch(route, /Link to="\/search" search=\{\{ q: notif\.title \}\}/);
+  assert.match(route, /function notificationCategoryLabel\(type: unknown\)/);
+  assert.match(route, /case "price_alert":[\s\S]*?return "Produtos e ofertas"/);
+  assert.match(route, /case "content_affinity":[\s\S]*?return "Conteúdos"/);
+  assert.match(route, /case "retention":[\s\S]*?return "Descobertas RUBI"/);
+  assert.match(route, /notificationCategoryLabel\(notif\.type\)/);
+  assert.match(route, /return "Atualização"/);
 });
