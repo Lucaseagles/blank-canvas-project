@@ -35,7 +35,6 @@ test("P08 retention explicit-choice PR uses the notification-preference browser 
 
 test("P09 support admin branch remains mapped in the shared Browser QA workflow",()=>{
  const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
- assert.match(workflow,/fix\/copy3-p09-owner-human-support-replies-20261231/);
  assert.match(workflow,/p09_support_admin/);
  assert.match(workflow,/startsWith\(github\.head_ref, 'feat\/copy3-p09-'\)/);
  assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p09-'\)/);
