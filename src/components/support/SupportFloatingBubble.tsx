@@ -7,7 +7,7 @@ import { createSupportConversationPersister } from "@/lib/support-conversation-p
 
 type SupportMessage = { id: string; type: "bot" | "user"; text: string; source?: "faq" | "ai" | "fallback" | "error" };
 type FAQ = { question: string; answer: string; keywords: string[] | null; priority: number };
-type HumanReply = { id: string; body: string; created_at: string };
+type HumanReply = { id: string; conversation_id: string; conversationCreatedAt: string; body: string; created_at: string };
 
 const FALLBACK_FAQS: FAQ[] = [
   { question: "Como funciona o link de afiliado?", answer: "Nós ajudamos você a descobrir produtos e ofertas. Ao clicar no link de afiliado, você é direcionado ao marketplace de origem para concluir a compra por lá. 🎯", keywords: ["afiliado", "link", "como funciona"], priority: 10 },
@@ -90,26 +90,29 @@ export function SupportFloatingBubble() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setHumanReplies([]); return; }
-      const { data: conversation, error: conversationError } = await (supabase as any)
+      const { data: conversations, error: conversationError } = await (supabase as any)
         .from("support_conversations")
-        .select("id")
+        .select("id,created_at")
         .eq("user_id", user.id)
-        .eq("resolved", false)
         .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(10);
       if (conversationError) throw conversationError;
-      if (!conversation?.id) { setHumanReplies([]); return; }
+      const conversationIds = Array.isArray(conversations) ? conversations.map((conversation: { id: string }) => conversation.id) : [];
+      if (!conversationIds.length) { setHumanReplies([]); return; }
+      const conversationDates = new Map((conversations ?? []).map((conversation: { id: string; created_at: string }) => [conversation.id, conversation.created_at]));
       const { data, error } = await (supabase as any)
         .from("support_conversation_replies")
-        .select("id,body,created_at")
-        .eq("conversation_id", conversation.id)
+        .select("id,conversation_id,body,created_at")
+        .in("conversation_id", conversationIds)
         .order("created_at", { ascending: true })
-        .limit(100);
+        .limit(200);
       if (error) throw error;
       const { data: currentAuth } = await supabase.auth.getUser();
       if (generation !== authContextRef.current.generation || currentAuth.user?.id !== user.id || (authContextRef.current.userId && authContextRef.current.userId !== user.id)) return;
-      setHumanReplies(Array.isArray(data) ? data as HumanReply[] : []);
+      setHumanReplies(Array.isArray(data) ? data.map((reply: { id: string; conversation_id: string; body: string; created_at: string }) => ({
+        ...reply,
+        conversationCreatedAt: conversationDates.get(reply.conversation_id) ?? "Data indisponível",
+      })) as HumanReply[] : []);
     } catch (error) {
       console.error("Support human replies load failed", error);
     } finally {
@@ -274,7 +277,7 @@ export function SupportFloatingBubble() {
             {humanReplies.map((reply) => <div key={reply.id} className="flex max-w-[90%] gap-2">
               <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Headset className="h-4 w-4" /></div>
               <div className="rounded-2xl rounded-tl-md border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-sm leading-relaxed">
-                <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-primary">Equipe RUBI · Atendimento humano</p>
+                <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-primary">Equipe RUBI · Atendimento humano</p><p className="mb-1 text-[9px] text-muted-foreground">Solicitação iniciada: {new Date(reply.conversationCreatedAt).toLocaleDateString("pt-BR")}</p>
                 <p className="whitespace-pre-line">{reply.body}</p>
               </div>
             </div>)}
