@@ -73,3 +73,8 @@ The `/alerts` action also queues the open intent in `sessionStorage` before disp
 The existing service worker now resolves the relative `/alerts` URL against its registration scope and focuses an already-open `/alerts` tab instead of comparing a relative path to an absolute browser URL or opening a duplicate tab.
 
 Push click destinations are restricted to the app's own origin; malformed or cross-origin URLs fall back to the app root. Existing same-origin `/alerts` tabs are focused when available.
+
+
+## P07 retention interaction
+
+The new `support_conversation_replies` table references `support_conversations` with `ON DELETE CASCADE`. The production `support_conversations.user_id` FK currently cascades from `auth.users`. Therefore, after the reviewed migrations are released, deleting a consumer Auth account would also delete the human support replies associated with that conversation. This is an erasure candidate, not a retention guarantee; P07 must decide whether support records are deleted, anonymized or retained under an approved legal/operational basis before account closure is implemented. No account deletion was performed.
