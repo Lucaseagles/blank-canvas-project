@@ -10,6 +10,6 @@ test("support transcript labels only known user and bot message types as such", 
   assert.match(source, /message\.type === "user" \? "Consumidor" : message\.type === "bot" \? "Assistente" : "Origem não identificada"/);
   assert.match(source, /message\.type === "bot" \? "Assistente" : "Origem não identificada"/);
   assert.match(composer, /Equipe RUBI/);
-  assert.match(source, /somente Owner nesta etapa/);
+  assert.match(source, /Owner ou Administrador de Suporte autorizado/);
   assert.match(source, /atribuição, transferência e encerramento ainda não estão disponíveis/);
 });
