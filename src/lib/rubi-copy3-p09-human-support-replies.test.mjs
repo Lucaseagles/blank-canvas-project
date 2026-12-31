@@ -89,6 +89,8 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.doesNotMatch(adminSupport, /payload:\s*\{[^}]*p256dh/);
   assert.doesNotMatch(adminSupport, /payload:\s*\{[^}]*auth:/);
   assert.doesNotMatch(adminSupport, /error_message:[^\n]*(?:p256dh|auth:)/);
+  assert.doesNotMatch(adminSupport, /pushDispatchError\.message/);
+
   assert.doesNotMatch(pushHelper, /admin@example\.com/);
   assert.match(pushHelper, /email\.endsWith\('\@example\.com'\)/);
 
