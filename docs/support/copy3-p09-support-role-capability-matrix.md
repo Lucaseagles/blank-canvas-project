@@ -53,3 +53,17 @@
 Each authenticated human reply now creates one generic in-app `support_reply` notification in the same database transaction as the append-only reply and audit event. The notification does not copy the message body, does not expose agent text in push payloads, and does not claim external Push/email delivery. It appears in the existing consumer notification inbox; the consumer opens the existing support bubble to read the full authenticated reply. The migration must be applied through the authorized release process before this is live.
 
 The existing `/alerts` page renders an **Abrir atendimento** action for `support_reply` notifications. It marks the notification read and dispatches a scoped browser event; the single global `SupportFloatingBubble` mounted by `__root.tsx` listens for that event and opens the existing support conversation UI. No second support widget or route is created.
+
+
+## Push attempt for human support replies
+
+After the support RPC commits the append-only reply and in-app notification, the existing server-only `sendPushNotification` helper is used for a best-effort Web Push attempt:
+
+- Recipient is re-read from the locked support conversation; browser input never supplies the target user ID.
+- Push is attempted only when the user's existing `push_enabled` preference is not false and the user has an existing browser Push subscription.
+- The Push title/body are generic and contain no agent message text. The payload points to `/alerts`, where the in-app **Abrir atendimento** action opens the existing support bubble.
+- A provider-accepted response is logged as `sent` with its HTTP status; it is **not** called delivered. HTTP 404/410 removes the expired subscription and records a failure. Other provider errors are recorded without logging endpoints or subscription keys.
+- Missing VAPID public/private keys or a real `mailto:` contact (the `example.com` placeholder is rejected) records a failed attempt; the in-app reply/notification remains successful.
+- Push is best-effort and cannot roll back the human reply. No provider callback or device-delivery receipt is claimed.
+
+The current connected Supabase project has not had these migrations or any Edge Function deployed. Runtime Push still depends on the VAPID secrets being configured through the authorized release process.
