@@ -18,6 +18,7 @@ test("support_admin receives only the support-center route through server-side a
   assert.match(layout, /navigate\(\{ to: "\/admin\/support", replace: true \}\)/);
   assert.match(sidebar, /role==="support_admin"\?ADMIN_ROUTES\.filter\(route=>route\.path==="\/admin\/support"\)/);
   assert.match(layout, /role=\{adminRole \?\? "owner"\}/);
+  assert.doesNotMatch(access, /commercial_admin/);
 });
 
 test("support FAQ, inbox and human replies use the same least-privilege support guard", () => {
@@ -38,7 +39,6 @@ test("support FAQ, inbox and human replies use the same least-privilege support 
   assert.match(migration, /resolution_reason = v_reason/);
   assert.match(migration, /RUBI_SUPPORT_CONVERSATION_ASSIGNED/);
   assert.match(migration, /RUBI_SUPPORT_CONVERSATION_RESOLVED/);
-  assert.doesNotMatch(access, /commercial_admin/);
 });
 
 test("Founding Master can grant support_admin only; commercial_admin remains ungranted", () => {
