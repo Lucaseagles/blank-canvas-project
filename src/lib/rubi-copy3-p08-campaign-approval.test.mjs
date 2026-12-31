@@ -13,6 +13,7 @@ test("P08 campaign creation and edits return to pending approval and never activ
   assert.match(sql, /approved_by uuid REFERENCES auth\.users/i);
   assert.match(sql, /VALUES\(new_name,new_description,new_starts,new_ends,'scheduled','pending',NULL,NULL\)/i);
   assert.match(sql, /approval_status='pending', approved_at=NULL, approved_by=NULL/i);
+  assert.match(sql, /Ended campaign cannot be edited; duplicate it instead/);
   assert.match(sql, /IF new_status='active' THEN RAISE EXCEPTION 'Campaign must be approved before activation'/i);
   assert.match(api, /export const approveCampaign = createServerFn/);
   assert.match(api, /p_action: "approve"/);
