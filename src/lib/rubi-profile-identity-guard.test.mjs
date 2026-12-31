@@ -75,7 +75,7 @@ test("Copy3 P07 sensitive account restrictions require and audit an Owner justif
   const types = readFileSync(new URL("../integrations/supabase/types.ts", import.meta.url), "utf8");
 
   assert.match(definition, /p_reason text/);
-  assert.match(definition, /char_length\(normalized_reason\) NOT BETWEEN 1 AND 1000/);
+  assert.match(definition, /char_length\(v_reason\) NOT BETWEEN 1 AND 1000/);
   assert.match(definition, /FOR UPDATE/);
   assert.match(definition, /v_actor IS NULL OR NOT EXISTS[\s\S]*?r\.role::text = 'owner'/);
   assert.match(definition, /auth\.uid\(\) IS NOT NULL AND auth\.uid\(\) IS DISTINCT FROM v_actor/);
@@ -83,7 +83,7 @@ test("Copy3 P07 sensitive account restrictions require and audit an Owner justif
   assert.match(definition, /v_entity_id_type = 'uuid'/);
   assert.match(definition, /v_entity_id_type = 'text'/);
   assert.match(definition, /USER_BAN_STATUS_CHANGED/);
-  assert.match(definition, /jsonb_build_object\('is_banned', p_banned, 'reason', normalized_reason\)/);
+  assert.match(definition, /jsonb_build_object\('is_banned', p_banned, 'reason', v_reason\)/);
   assert.match(copy3AdminAuthMigration, /REVOKE ALL ON FUNCTION public\.admin_set_profile_banned\(uuid, boolean, text, uuid\)[\s\S]*FROM PUBLIC, anon, authenticated/);
   assert.match(copy3AdminAuthMigration, /GRANT EXECUTE ON FUNCTION public\.admin_set_profile_banned\(uuid, boolean, text, uuid\)[\s\S]*TO service_role/);
   assert.match(api, /reason: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(1000\)/);
