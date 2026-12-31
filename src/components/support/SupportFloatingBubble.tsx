@@ -95,6 +95,7 @@ export function SupportFloatingBubble() {
   const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
   const [humanReplies, setHumanReplies] = React.useState<HumanReply[]>([]);
+  const [authUserId, setAuthUserId] = React.useState<string | null>(null);
   const [supportHistory, setSupportHistory] = React.useState<SupportHistory[]>([]);
   const [humanRepliesLoading, setHumanRepliesLoading] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
@@ -139,8 +140,8 @@ export function SupportFloatingBubble() {
   }, []);
 
   React.useEffect(() => {
-    if (isOpen) void loadHumanReplies();
-  }, [isOpen, loadHumanReplies]);
+    if (isOpen && authUserId) void loadHumanReplies();
+  }, [isOpen, authUserId, loadHumanReplies]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -150,6 +151,7 @@ export function SupportFloatingBubble() {
       const nextUserId = user?.id ?? null;
       if (nextUserId !== authContextRef.current.userId) {
         authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setAuthUserId(nextUserId);
         setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
         setIsTyping(false);
         setIsHandoffPending(false);
@@ -161,7 +163,6 @@ export function SupportFloatingBubble() {
       if (!nextUserId) return;
 
       const savedMessages = await conversationPersister.resume();
-      await loadHumanReplies();
       if (!cancelled && generation === authContextRef.current.generation && authContextRef.current.userId === nextUserId && savedMessages?.length) {
         setMessages(savedMessages);
       }
@@ -172,6 +173,7 @@ export function SupportFloatingBubble() {
       const nextUserId = session?.user?.id ?? null;
       if (nextUserId !== authContextRef.current.userId) {
         authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setAuthUserId(nextUserId);
         setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
         setIsTyping(false);
         setIsHandoffPending(false);
