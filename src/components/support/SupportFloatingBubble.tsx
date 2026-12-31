@@ -52,6 +52,12 @@ export function SupportFloatingBubble() {
   const [isTyping, setIsTyping] = React.useState(false);
   const [faqs, setFaqs] = React.useState<FAQ[]>(FALLBACK_FAQS);
   const [whatsappNumber, setWhatsappNumber] = React.useState("5581995734813");
+  React.useEffect(() => {
+    const openSupport = () => setIsOpen(true);
+    window.addEventListener("rubi:open-support", openSupport);
+    return () => window.removeEventListener("rubi:open-support", openSupport);
+  }, []);
+
   const conversationPersister = React.useMemo(() => createSupportConversationPersister({
     getUser: async () => {
       const { data: { user } } = await supabase.auth.getUser();
