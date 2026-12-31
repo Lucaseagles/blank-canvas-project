@@ -27,18 +27,20 @@ function NotificationIntelligencePage() {
         <Metric icon={Send} title="Status sent / success" value={d.sent_30d ?? 0}/>
         <Metric icon={CheckCircle2} title="Status delivered registrado" value={d.delivered_30d ?? 0}/>
         <Metric icon={XCircle} title="Falhas" value={d.failed_30d ?? 0}/>
+        <Metric icon={Activity} title="Outros status / desconhecidos" value={d.other_status_30d ?? 0}/>
         <Metric icon={Activity} title="Outros status" value={d.other_status_30d ?? 0}/>
       </div>
-      <p className="text-xs text-muted-foreground">“Status sent / success” e “Status delivered registrado” são contagens de estados gravados no log. Sem callback/recibo do provedor comprovado, delivered continua sendo status interno, não prova de entrega.</p>
+      <p className="text-xs text-muted-foreground">“Status sent / success” e “Status delivered registrado” são contagens de estados gravados no log. Sem callback/recibo do provedor comprovado, delivered continua sendo status interno, não prova de entrega. Status diferentes dos mapeados são exibidos separadamente como desconhecidos.</p>
     </section>
     <section aria-label="Leitura na central do aplicativo" className="space-y-3">
       <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Central do aplicativo · últimos 30 dias</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric icon={Eye} title="Lidas no aplicativo" value={d.read_30d ?? 0}/>
         <Metric icon={Bell} title="Não lidas no aplicativo" value={d.unread_30d ?? 0}/>
+        <Metric icon={Activity} title="Leitura sem estado informado" value={d.read_unknown_30d ?? 0}/>
         <Metric icon={Activity} title="Leitura indisponível" value={d.read_unknown_30d ?? 0}/>
       </div>
-      <p className="text-xs text-muted-foreground">Leitura na central é um estado interno do aplicativo; não comprova abertura de e-mail ou entrega de Push. Registros sem estado de leitura permanecem separados.</p>
+      <p className="text-xs text-muted-foreground">Leitura na central é um estado interno do aplicativo; não comprova abertura de e-mail ou entrega de Push. Registros sem estado de leitura são mostrados separadamente, sem serem classificados como lidos ou não lidos. Registros sem estado de leitura permanecem separados.</p>
     </section>
     <section aria-label="Configurações de notificação" className="space-y-3">
       <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Configurações e disponibilidade</h2>
