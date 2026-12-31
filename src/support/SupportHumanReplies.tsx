@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { listAdminSupportHumanReplies, createAdminSupportHumanReply } from "@/lib/admin-support.functions";
 
@@ -14,7 +14,8 @@ export function SupportHumanReplies({ conversationId }: { conversationId: string
   const createReply = useServerFn(createAdminSupportHumanReply);
   const [replies, setReplies] = useState<Reply[]>([]);
   const [body, setBody] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -24,6 +25,7 @@ export function SupportHumanReplies({ conversationId }: { conversationId: string
     setError(null);
     try {
       setReplies(await listReplies({ data: { conversationId } }));
+      setLoaded(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível carregar as respostas.");
     } finally {
@@ -31,7 +33,6 @@ export function SupportHumanReplies({ conversationId }: { conversationId: string
     }
   };
 
-  useEffect(() => { void load(); }, [conversationId]);
 
   const send = async () => {
     if (!body.trim() || sending) return;
@@ -54,7 +55,7 @@ export function SupportHumanReplies({ conversationId }: { conversationId: string
     <div className="mt-4 space-y-3 border-t border-border/60 pt-3">
       <div className="space-y-2">
         <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Respostas humanas · Equipe RUBI</p>
-        {loading ? <p className="text-xs text-muted-foreground">Carregando respostas…</p> : replies.length ? replies.map((reply) => (
+        {!loaded && !loading ? <button type="button" onClick={() => void load()} className="rounded-xl border px-3 py-2 text-xs font-bold">Carregar respostas registradas</button> : loading ? <p className="text-xs text-muted-foreground">Carregando respostas…</p> : replies.length ? replies.map((reply) => (
           <div key={reply.id} className="rounded-xl border border-primary/15 bg-primary/5 p-3">
             <p className="mb-1 text-[10px] font-bold text-muted-foreground">Equipe RUBI · {formatDate(reply.created_at)}</p>
             <p className="whitespace-pre-wrap break-words text-sm">{reply.body}</p>
