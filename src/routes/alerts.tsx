@@ -397,6 +397,7 @@ function AlertsPage() {
                           className="h-8 rounded-lg text-xs"
                           onClick={() => {
                             if (!notif.read) markReadMutation.mutate(notif.id);
+                            try { window.sessionStorage.setItem("rubi_open_support_after_hydration", "1"); } catch { /* storage may be unavailable */ }
                             window.dispatchEvent(new Event("rubi:open-support"));
                           }}
                         >
