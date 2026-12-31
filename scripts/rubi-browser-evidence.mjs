@@ -75,6 +75,10 @@ export const RUBI_TEST_MATRIX=[
  {id:"consumer_loading_bridge_videos_desktop",title:"Vídeos Ponte encerra carregamento em vídeos, vazio ou erro",project:"desktop",area:"Consumidor · Vídeos Ponte",kind:"browser_fixture"},
  {id:"consumer_loading_auth_mobile",title:"Login do consumidor mantém formulário e libera nova tentativa após falha",project:"mobile",area:"Consumidor · Login · erro recuperável",kind:"browser_fixture"},
  {id:"consumer_loading_auth_desktop",title:"Login do consumidor mantém formulário e libera nova tentativa após falha",project:"desktop",area:"Consumidor · Login · erro recuperável",kind:"browser_fixture"},
+ {id:"p09_support_consumer_mobile",title:"P09 — consumidor autenticado recebe resposta humana e abre o atendimento",project:"mobile",area:"P09 · Suporte do consumidor · mobile",kind:"authenticated_required"},
+ {id:"p09_support_consumer_desktop",title:"P09 — consumidor autenticado recebe resposta humana e abre o atendimento",project:"desktop",area:"P09 · Suporte do consumidor · desktop",kind:"authenticated_required"},
+ {id:"p09_support_owner_admin",title:"P09 — Owner acessa suporte e audita resposta humana",project:null,area:"P09 · Painel Owner · suporte",kind:"authenticated_required"},
+ {id:"p09_support_agent_admin",title:"P09 — Administrador de Suporte permanece restrito ao módulo de suporte",project:null,area:"P09 · Papel Administrador de Suporte",kind:"authenticated_required"},
 ];
 const outcomes=new Set(["passed","failed","skipped","timedOut","interrupted"]);
 function collect(specs,results=[],prefix=""){
@@ -103,6 +107,7 @@ export function rubiBrowserEvidenceMarkdown(matrix,origin){
  const header=["# RUBI Eagles — Evidências de homologação em navegador",
   `**Origem informada:** ${origin||"não configurada"}`,
   (matrix.length > 0 && matrix.every(item => item.id.startsWith("home_") || item.id.startsWith("feed_") || item.id.startsWith("search_") || item.id.startsWith("categories_") || item.id.startsWith("store_") || item.id.startsWith("video_") || item.id.startsWith("guest_")) ? "**Escopo:** Entrada pública do consumidor, RUBI Store e guardas anônimas em mobile/desktop. Sem compras nem autenticação com usuários reais." : matrix.length > 0 && matrix.some(item => item.id.startsWith("consumer_loading_")) && matrix.some(item => item.id.startsWith("video_loading_") || item.id.startsWith("video_dynamic_reveal_")) ? "**Escopo:** Pilar 04 · Vídeos em mobile/desktop e carregamento/sessão do consumidor em Feed, Favoritos, Perfil, Categorias, Cupons, Vídeos Ponte e autenticação. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("history_alerts_")) ? "**Escopo:** Histórico e Alertas em mobile/desktop; estado vazio, incompatibilidade de schema, erro recuperável e entrada de visitante. Sem compras nem escrita no Supabase." : matrix.length > 0 && matrix.every(item => item.id.startsWith("video_loading_") || item.id.startsWith("video_dynamic_reveal_")) ? "**Escopo:** Pilar 04 · Vídeos em mobile/desktop; carregamento, estado vazio/erro recuperável e revelação de seções dinâmicas. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("consumer_loading_")) ? "**Escopo:** Carregamento e sessão do consumidor em mobile/desktop; Feed, Favoritos, Perfil, Categorias, Cupons, Vídeos Ponte e autenticação. Sem compras." : matrix.length > 0 && matrix.every(item => item.id.startsWith("products_")) ? "**Escopo:** Pilar 05 · Achadinhos em mobile/desktop; navegação SPA, acesso direto, recarga, consulta real, filtros, estado vazio e erro/retry. Sem compras, sem autenticação com usuários reais." : "**Escopo:** Pilares 01, 02, 03 e 05 em mobile/desktop; teclado básico; navegação SPA; catálogo carregado, vazio e erro/retry; loja pública e restrições para visitantes anônimos. Sem compras, sem autenticação com usuários reais."),
+  (matrix.length > 0 && matrix.every(item => item.id.startsWith("p09_support_")) ? "**Escopo:** Pilar 09 · suporte do consumidor e painel de suporte. Esta execução pública não autentica consumidores, Owner ou Administrador de Suporte; os quatro cenários ficam explicitamente pendentes de E2E autenticado." : ""),
   "| Área | Verificação | Resultado |","|---|---|---|"];
  const body=matrix.map(x=>`| ${x.area} | ${x.id} | ${x.state} |`);
  const footer=["","## Pendências que NÃO podem ser consideradas aprovadas",
@@ -121,7 +126,8 @@ export function filterRubiBrowserEvidenceForScope(completeMatrix,scope){
   public_entry:["home_","feed_","search_","categories_","store_","video_mobile","video_desktop","guest_"],
   achadinhos:["products_"],history_alerts:["history_alerts_"],
   video_feed:["video_loading_","video_dynamic_reveal_"],
-  consumer_loading:["consumer_loading_"]
+  consumer_loading:["consumer_loading_"],
+  p09_support_admin:["p09_support_"]
  };
  return prefixes[scope]
   ?completeMatrix.filter(item=>prefixes[scope].some(prefix=>item.id.startsWith(prefix)))
