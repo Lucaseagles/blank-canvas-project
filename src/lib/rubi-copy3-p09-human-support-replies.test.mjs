@@ -84,6 +84,8 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(serviceWorker, /new URL\(event\.notification\.data\?\.url/);
   assert.match(serviceWorker, /clientUrl\.pathname === urlToOpen\.pathname/);
   assert.match(serviceWorker, /openWindow\(urlToOpen\.href\)/);
+  assert.match(serviceWorker, /requestedUrl\.origin === scopeUrl\.origin/);
+
 
   assert.match(adminSupport, /Support reply push dispatch could not complete/);
   assert.match(adminSupport, /Push subscription is missing encryption keys and was removed/);
