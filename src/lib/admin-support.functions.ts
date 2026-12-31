@@ -247,7 +247,7 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
     } catch (pushDispatchError) {
       // Keep the support reply successful even if preference lookup, subscription
       // lookup or log persistence fails. Do not log endpoints or subscription keys.
-      console.error("Support reply push dispatch could not complete:", pushDispatchError instanceof Error ? pushDispatchError.message : "Unknown error");
+      console.error("Support reply push dispatch could not complete (non-blocking).");
     }
     return { id: replyId };
   });
