@@ -2839,6 +2839,10 @@ export type Database = {
       }
       support_conversations: {
         Row: {
+          assigned_to: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          resolution_reason: string | null
           created_at: string
           id: string
           messages: Json
@@ -2848,6 +2852,10 @@ export type Database = {
           whatsapp_handoff: boolean
         }
         Insert: {
+          assigned_to?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolution_reason?: string | null
           created_at?: string
           id?: string
           messages?: Json
@@ -2857,6 +2865,10 @@ export type Database = {
           whatsapp_handoff?: boolean
         }
         Update: {
+          assigned_to?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolution_reason?: string | null
           created_at?: string
           id?: string
           messages?: Json
@@ -3442,6 +3454,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      rubi_assign_support_conversation: {
+        Args: {
+          p_actor: string
+          p_conversation_id: string
+          p_target: string | null
+        }
+        Returns: undefined
+      }
+      rubi_resolve_support_conversation: {
+        Args: {
+          p_actor: string
+          p_conversation_id: string
+          p_reason: string
+        }
+        Returns: undefined
+      }
       rubi_create_support_conversation_reply: {
         Args: {
           p_actor: string
