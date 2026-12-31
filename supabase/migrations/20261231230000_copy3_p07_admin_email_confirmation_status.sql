@@ -64,4 +64,67 @@ REVOKE ALL ON FUNCTION public.admin_list_users(integer, integer, text, boolean)
 GRANT EXECUTE ON FUNCTION public.admin_list_users(integer, integer, text, boolean)
   TO service_role;
 
+
+-- Sensitive account restrictions require a recorded operator justification.
+DROP FUNCTION public.admin_set_profile_banned(uuid, boolean, uuid);
+
+CREATE OR REPLACE FUNCTION public.admin_set_profile_banned(
+  p_user_id uuid,
+  p_banned boolean,
+  p_reason text,
+  p_actor uuid DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  old_value boolean;
+  actor uuid := coalesce(auth.uid(), p_actor);
+  actor_email text;
+  normalized_reason text := btrim(coalesce(p_reason, ''));
+BEGIN
+  IF auth.uid() IS NOT NULL AND NOT public.has_role(auth.uid(), 'owner') THEN
+    RAISE EXCEPTION 'Unauthorized';
+  END IF;
+  IF p_user_id IS NULL OR char_length(normalized_reason) NOT BETWEEN 1 AND 1000 THEN
+    RAISE EXCEPTION 'A reason between 1 and 1000 characters is required';
+  END IF;
+
+  SELECT is_banned
+    INTO old_value
+    FROM public.profiles
+   WHERE user_id = p_user_id
+   FOR UPDATE;
+  IF old_value IS NULL THEN
+    RETURN false;
+  END IF;
+
+  UPDATE public.profiles
+     SET is_banned = p_banned,
+         updated_at = now()
+   WHERE user_id = p_user_id;
+
+  SELECT email INTO actor_email FROM auth.users WHERE id = actor;
+  INSERT INTO public.admin_audit_log (
+    actor_user_id, actor_email, action_type, entity_type, entity_id, previous_value, new_value
+  ) VALUES (
+    actor,
+    actor_email,
+    'USER_BAN_STATUS_CHANGED',
+    'profiles',
+    p_user_id,
+    jsonb_build_object('is_banned', old_value),
+    jsonb_build_object('is_banned', p_banned, 'reason', normalized_reason)
+  );
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_set_profile_banned(uuid, boolean, text, uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_set_profile_banned(uuid, boolean, text, uuid)
+  TO service_role;
+
 COMMIT;
