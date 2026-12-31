@@ -8,6 +8,21 @@ import { createSupportConversationPersister } from "@/lib/support-conversation-p
 type SupportMessage = { id: string; type: "bot" | "user"; text: string; source?: "faq" | "ai" | "fallback" | "error" };
 type FAQ = { question: string; answer: string; keywords: string[] | null; priority: number };
 type HumanReply = { id: string; conversation_id: string; conversationCreatedAt: string | null; body: string; created_at: string };
+type SupportHistory = { id: string; created_at: string; messages: SupportMessage[] };
+
+function normalizeSupportHistoryMessages(value: unknown): SupportMessage[] {
+  let parsed = value;
+  if (typeof parsed === "string") {
+    try { parsed = JSON.parse(parsed); } catch { return []; }
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.flatMap((item, index) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    if ((record.type !== "user" && record.type !== "bot") || typeof record.text !== "string") return [];
+    return [{ id: typeof record.id === "string" ? record.id : "history-" + index, type: record.type, text: record.text.slice(0, 5000) } as SupportMessage];
+  });
+}
 
 const FALLBACK_FAQS: FAQ[] = [
   { question: "Como funciona o link de afiliado?", answer: "Nós ajudamos você a descobrir produtos e ofertas. Ao clicar no link de afiliado, você é direcionado ao marketplace de origem para concluir a compra por lá. 🎯", keywords: ["afiliado", "link", "como funciona"], priority: 10 },
@@ -80,6 +95,7 @@ export function SupportFloatingBubble() {
   const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
   const [humanReplies, setHumanReplies] = React.useState<HumanReply[]>([]);
+  const [supportHistory, setSupportHistory] = React.useState<SupportHistory[]>([]);
   const [humanRepliesLoading, setHumanRepliesLoading] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const authContextRef = React.useRef<{ userId: string | null; generation: number }>({ userId: null, generation: 0 });
@@ -92,13 +108,14 @@ export function SupportFloatingBubble() {
       if (!user) { setHumanReplies([]); return; }
       const { data: conversations, error: conversationError } = await (supabase as any)
         .from("support_conversations")
-        .select("id,created_at")
+        .select("id,created_at,resolved,messages")
         .eq("user_id", user.id)
         .order("updated_at", { ascending: false })
         .limit(10);
       if (conversationError) throw conversationError;
       const conversationIds = Array.isArray(conversations) ? conversations.map((conversation: { id: string }) => conversation.id) : [];
-      if (!conversationIds.length) { setHumanReplies([]); return; }
+      if (!conversationIds.length) { setHumanReplies([]); setSupportHistory([]); return; }
+      setSupportHistory((conversations ?? []).filter((conversation: { resolved?: boolean }) => conversation.resolved === true).map((conversation: { id: string; created_at: string; messages: unknown }) => ({ id: conversation.id, created_at: conversation.created_at, messages: normalizeSupportHistoryMessages(conversation.messages) })));
       const conversationDates = new Map((conversations ?? []).map((conversation: { id: string; created_at: string }) => [conversation.id, conversation.created_at]));
       const { data, error } = await (supabase as any)
         .from("support_conversation_replies")
@@ -281,6 +298,21 @@ export function SupportFloatingBubble() {
                 <p className="whitespace-pre-line">{reply.body}</p>
               </div>
             </div>)}
+            {supportHistory.length > 0 && <details className="rounded-xl border border-border/70 bg-background/70 p-3">
+              <summary className="cursor-pointer text-xs font-bold">{"Solicitações anteriores (" + supportHistory.length + ")"}</summary>
+              <div className="mt-3 space-y-2">
+                {supportHistory.map((conversation) => <details key={conversation.id} className="rounded-lg bg-muted/50 p-2">
+                  <summary className="cursor-pointer text-[11px] font-semibold">Encerrada · {new Date(conversation.created_at).toLocaleDateString("pt-BR")}</summary>
+                  <div className="mt-2 space-y-2">
+                    {conversation.messages.map((message) => <div key={message.id} className={cn("rounded-lg p-2 text-xs", message.type === "user" ? "ml-4 bg-primary/10" : "mr-4 bg-background")}>
+                      <p className="mb-1 text-[9px] font-black uppercase text-muted-foreground">{message.type === "user" ? "Você" : "Assistente"}</p>
+                      <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                    </div>)}
+                    {!conversation.messages.length && <p className="text-[10px] text-muted-foreground">Histórico de mensagens indisponível.</p>}
+                  </div>
+                </details>)}
+              </div>
+            </details>}
             {humanRepliesLoading && <p className="text-center text-[10px] text-muted-foreground">Verificando respostas da equipe…</p>}
             {humanReplies.length > 0 && <button type="button" onClick={() => void loadHumanReplies()} className="mx-auto block rounded-full border px-3 py-1.5 text-[10px] font-bold text-muted-foreground hover:bg-muted">Atualizar respostas da equipe</button>}
             {isTyping && <div className="flex items-center gap-2 text-muted-foreground"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted"><Bot className="h-4 w-4" /></div><div className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-xs font-bold"><Loader2 className="h-4 w-4 animate-spin" /> Processando…</div></div>}
