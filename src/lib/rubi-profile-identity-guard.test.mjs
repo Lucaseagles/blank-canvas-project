@@ -77,6 +77,11 @@ test("Copy3 P07 sensitive account restrictions require and audit an Owner justif
   assert.match(definition, /p_reason text/);
   assert.match(definition, /char_length\(normalized_reason\) NOT BETWEEN 1 AND 1000/);
   assert.match(definition, /FOR UPDATE/);
+  assert.match(definition, /v_actor IS NULL OR NOT EXISTS[\s\S]*?r\.role::text = 'owner'/);
+  assert.match(definition, /auth\.uid\(\) IS NOT NULL AND auth\.uid\(\) IS DISTINCT FROM v_actor/);
+  assert.match(definition, /v_old_value IS NOT DISTINCT FROM p_banned/);
+  assert.match(definition, /v_entity_id_type = 'uuid'/);
+  assert.match(definition, /v_entity_id_type = 'text'/);
   assert.match(definition, /USER_BAN_STATUS_CHANGED/);
   assert.match(definition, /jsonb_build_object\('is_banned', p_banned, 'reason', normalized_reason\)/);
   assert.match(copy3AdminAuthMigration, /REVOKE ALL ON FUNCTION public\.admin_set_profile_banned\(uuid, boolean, text, uuid\)[\s\S]*FROM PUBLIC, anon, authenticated/);
