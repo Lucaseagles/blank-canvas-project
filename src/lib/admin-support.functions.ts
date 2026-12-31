@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireOwnerRole } from "@/lib/auth-guards.server";
+import { sanitizeSupportMessages } from "@/lib/rubi-support-message-sanitizer";
 
 const LimitSchema = z.object({ limit: z.number().int().min(1).max(500).default(500) });
 
@@ -56,7 +57,11 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
     if (usersError) throw new Error(usersError.message);
     if (faqError) throw new Error(faqError.message);
     const activeUserCount = new Set((userRows ?? []).map((row) => row.user_id).filter(Boolean)).size;
-    return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };
+    const sanitizedConversations = (conversations ?? []).map((conversation) => ({
+      ...conversation,
+      messages: sanitizeSupportMessages(conversation.messages),
+    }));
+    return { conversations: sanitizedConversations, activeUserCount, faqCount: Number(faqCount ?? 0) };
   });
 
 export const getAdminSupportGaps = createServerFn({ method: "POST" })
