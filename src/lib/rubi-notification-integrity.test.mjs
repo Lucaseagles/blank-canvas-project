@@ -103,7 +103,7 @@ test("push preference updates compensate when device subscription changes fail",
 
 test("consumer discovery preferences use the unique user key for an atomic upsert", () => {
   const profile = read("../routes/profile.tsx");
-  assert.match(profile, /\.from\("user_preferences"\)\.upsert\(\{ user_id: userId, preferred_categories: selectedCategories, preferred_marketplaces: selectedMarketplaces \}, \{ onConflict: "user_id" \}\)/);
+  assert.match(profile, /\.from\("user_preferences"\)\s*\.upsert\(\{\s*user_id: userId,\s*preferred_categories: selectedCategories,\s*preferred_marketplaces: selectedMarketplaces,?\s*\},\s*\{ onConflict: "user_id" \}\)\s*\.select\("user_id"\)\s*\.maybeSingle\(\)/);
   assert.doesNotMatch(profile, /\.from\("user_preferences"\)\.select\("id"\)/);
 });
 
