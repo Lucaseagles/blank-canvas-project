@@ -7,7 +7,7 @@ import { createSupportConversationPersister } from "@/lib/support-conversation-p
 
 type SupportMessage = { id: string; type: "bot" | "user"; text: string; source?: "faq" | "ai" | "fallback" | "error" };
 type FAQ = { question: string; answer: string; keywords: string[] | null; priority: number };
-type HumanReply = { id: string; conversation_id: string; conversationCreatedAt: string; body: string; created_at: string };
+type HumanReply = { id: string; conversation_id: string; conversationCreatedAt: string | null; body: string; created_at: string };
 
 const FALLBACK_FAQS: FAQ[] = [
   { question: "Como funciona o link de afiliado?", answer: "Nós ajudamos você a descobrir produtos e ofertas. Ao clicar no link de afiliado, você é direcionado ao marketplace de origem para concluir a compra por lá. 🎯", keywords: ["afiliado", "link", "como funciona"], priority: 10 },
@@ -111,7 +111,7 @@ export function SupportFloatingBubble() {
       if (generation !== authContextRef.current.generation || currentAuth.user?.id !== user.id || (authContextRef.current.userId && authContextRef.current.userId !== user.id)) return;
       setHumanReplies(Array.isArray(data) ? data.map((reply: { id: string; conversation_id: string; body: string; created_at: string }) => ({
         ...reply,
-        conversationCreatedAt: conversationDates.get(reply.conversation_id) ?? "Data indisponível",
+        conversationCreatedAt: conversationDates.get(reply.conversation_id) ?? null,
       })) as HumanReply[] : []);
     } catch (error) {
       console.error("Support human replies load failed", error);
@@ -277,7 +277,7 @@ export function SupportFloatingBubble() {
             {humanReplies.map((reply) => <div key={reply.id} className="flex max-w-[90%] gap-2">
               <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Headset className="h-4 w-4" /></div>
               <div className="rounded-2xl rounded-tl-md border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-sm leading-relaxed">
-                <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-primary">Equipe RUBI · Atendimento humano</p><p className="mb-1 text-[9px] text-muted-foreground">Solicitação iniciada: {new Date(reply.conversationCreatedAt).toLocaleDateString("pt-BR")}</p>
+                <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-primary">Equipe RUBI · Atendimento humano</p><p className="mb-1 text-[9px] text-muted-foreground">Solicitação iniciada: {reply.conversationCreatedAt ? new Date(reply.conversationCreatedAt).toLocaleDateString("pt-BR") : "Data indisponível"}</p>
                 <p className="whitespace-pre-line">{reply.body}</p>
               </div>
             </div>)}
