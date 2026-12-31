@@ -168,3 +168,14 @@ This is a concrete reason not to implement account closure as a direct `auth.use
 - [ ] Idempotent closure workflow with authenticated re-check, session revocation, explicit confirmation, audit, rollback strategy and negative tests.
 
 **No deletion was attempted.** This catalog result is a release/design gate, not permission to mutate any account.
+
+
+## Existing privacy-rights objects in production — 2026-12-31
+
+A read-only search of `pg_tables` and `pg_proc` for object names containing `privacy`, `consent`, `export`, `delet` or `erasure` returned:
+
+- No public table for privacy requests, consent records, data exports, deletion requests or erasure jobs.
+- No public function for consumer export, privacy-request intake, consent revocation or account erasure.
+- The only name match was `public.rubi_delete_banner_audited(p_id uuid, p_actor uuid)`, which deletes an editorial banner and is unrelated to consumer account rights.
+
+This confirms that P07 data portability, purpose-versioned consent/revocation and account-closure orchestration are not available as a production workflow today. It is a metadata-only name search, not proof that no similarly named behavior exists in application code; it does, however, show that no canonical public database object is currently exposed for these rights journeys.
