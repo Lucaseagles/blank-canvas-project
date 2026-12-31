@@ -73,26 +73,44 @@ export const updateNotificationPreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { data: current, error: readError } = await supabase
+    const updatedAt = new Date().toISOString();
+    // Update only the fields supplied by this request. Reading and then
+    // upserting the full row can overwrite a different field saved by a
+    // concurrent tab or device.
+    const updateProvidedFields = () => supabase
       .from("notification_preferences")
-      .select("push_enabled,retention_enabled,frequency_cap_days")
+      .update({
+        ...(data.push_enabled !== undefined ? { push_enabled: data.push_enabled } : {}),
+        ...(data.retention_enabled !== undefined ? { retention_enabled: data.retention_enabled } : {}),
+        ...(data.frequency_cap_days !== undefined ? { frequency_cap_days: data.frequency_cap_days } : {}),
+        updated_at: updatedAt,
+      })
       .eq("user_id", userId)
-      .maybeSingle();
-    if (readError) throw readError;
-
-    const { data: saved, error } = await supabase
-      .from("notification_preferences")
-      .upsert({
-        user_id: userId,
-        push_enabled: data.push_enabled ?? current?.push_enabled ?? true,
-        retention_enabled: data.retention_enabled ?? current?.retention_enabled ?? true,
-        frequency_cap_days: data.frequency_cap_days ?? current?.frequency_cap_days ?? 1,
-        updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" })
       .select("user_id")
       .maybeSingle();
-    if (error) throw error;
-    if (!saved) throw new Error("Notification preferences could not be saved.");
+
+    const { data: updated, error: updateError } = await updateProvidedFields();
+    if (updateError) throw updateError;
+    if (updated) return { success: true };
+
+    // First-write race: another request may insert the row after this UPDATE
+    // found no row. Insert defaults only for the initial row; on a unique-key
+    // collision, retry the partial UPDATE so unrelated fields remain intact.
+    const { error: insertError } = await supabase
+      .from("notification_preferences")
+      .insert({
+        user_id: userId,
+        push_enabled: data.push_enabled ?? true,
+        retention_enabled: data.retention_enabled ?? true,
+        frequency_cap_days: data.frequency_cap_days ?? 1,
+        updated_at: updatedAt,
+      });
+    if (!insertError) return { success: true };
+    if (insertError.code !== "23505") throw insertError;
+
+    const { data: concurrentUpdate, error: concurrentUpdateError } = await updateProvidedFields();
+    if (concurrentUpdateError) throw concurrentUpdateError;
+    if (!concurrentUpdate) throw new Error("Notification preferences could not be saved.");
     return { success: true };
   });
 
