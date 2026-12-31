@@ -7,5 +7,8 @@ const source = readFileSync(new URL("../support/SupportAnalytics.tsx", import.me
 test("support transcript labels only known user and bot message types as such", () => {
   assert.match(source, /last\.type === "user" \? "Consumidor" : last\.type === "bot" \? "Assistente" : "Origem não identificada"/);
   assert.match(source, /message\.type === "user" \? "Consumidor" : message\.type === "bot" \? "Assistente" : "Origem não identificada"/);
-  assert.match(source, /Respostas humanas, atribuição e encerramento ainda não estão disponíveis\./);
+  assert.match(source, /message\.type === "bot" \? "Assistente" : "Origem não identificada"/);
+  assert.match(source, /Equipe RUBI/);
+  assert.match(source, /somente Owner nesta etapa/);
+  assert.match(source, /atribuição, transferência e encerramento ainda não estão disponíveis/);
 });
