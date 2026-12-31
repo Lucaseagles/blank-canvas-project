@@ -174,3 +174,38 @@ export const resolveAdminSupportConversation = createServerFn({ method: "POST" }
     if (error) throw new Error(error.message);
     return { success: true };
   });
+
+
+export const getSupportAuditHistory = createServerFn({ method: "GET" })
+  .middleware([requireSupportRole])
+  .handler(async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("admin_audit_log")
+      .select("id,actor_user_id,action_type,entity_type,created_at")
+      .in("entity_type", ["support_conversation", "support_faq"])
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw new Error(error.message);
+
+    const actorIds = [...new Set((data ?? []).map((row) => row.actor_user_id).filter((id): id is string => Boolean(id)))];
+    const displayNames = new Map<string, string>();
+    if (actorIds.length) {
+      const { data: profiles, error: profileError } = await supabaseAdmin
+        .from("profiles")
+        .select("user_id,display_name")
+        .in("user_id", actorIds);
+      if (profileError) throw new Error(profileError.message);
+      for (const profile of profiles ?? []) {
+        if (profile.user_id) displayNames.set(profile.user_id, profile.display_name?.trim() || "Administrador");
+      }
+    }
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      actionType: row.action_type,
+      resourceLabel: row.entity_type === "support_faq" ? "Base de conhecimento" : "Atendimento",
+      actorLabel: row.actor_user_id ? displayNames.get(row.actor_user_id) ?? "Administrador" : "Ator não identificado",
+      createdAt: row.created_at,
+    }));
+  });
