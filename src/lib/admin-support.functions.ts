@@ -172,7 +172,8 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
             const vapidConfigured = Boolean(
               process.env["VAPID_PUBLIC_KEY"] &&
               process.env["VAPID_PRIVATE_KEY"] &&
-              process.env["VAPID_EMAIL"]?.startsWith("mailto:"),
+              process.env["VAPID_EMAIL"]?.startsWith("mailto:") &&
+              !process.env["VAPID_EMAIL"]?.endsWith("@example.com"),
             );
             if (!vapidConfigured) {
               await supabaseAdmin.from("notification_logs").insert({
