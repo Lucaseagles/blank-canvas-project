@@ -2867,6 +2867,38 @@ export type Database = {
         }
         Relationships: []
       }
+      support_conversation_replies: {
+        Row: {
+          author_user_id: string
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          author_user_id: string
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_user_id?: string
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_conversation_replies_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_conversations"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       support_faq: {
         Row: {
           answer: string
@@ -3410,6 +3442,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      rubi_create_support_conversation_reply: {
+        Args: {
+          p_actor: string
+          p_body: string
+          p_conversation_id: string
+        }
+        Returns: string
+      }
       record_consumer_interest_signal: {
         Args: {
           p_category_id: string
