@@ -242,3 +242,22 @@ test("notification preference writes patch only requested fields and recover con
   assert.match(update, /const \{ data: concurrentUpdate, error: concurrentUpdateError \} = await updateProvidedFields\(\)/);
   assert.match(update, /if \(!concurrentUpdate\) throw new Error\("Notification preferences could not be saved\."\)/);
 });
+
+
+test("Retention Pulse sends only after an explicit per-user choice and fails closed for legacy defaults", () => {
+  const migration = read("../../supabase/migrations/20261231210000_copy3_p08_retention_explicit_choice.sql");
+  const api = read("../lib/push.functions.ts");
+  const hook = read("../hooks/useNotificationPreferences.ts");
+  const profile = read("../routes/profile.tsx");
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS retention_choice_at timestamptz/);
+  assert.match(migration, /ALTER COLUMN retention_enabled SET DEFAULT false/);
+  assert.match(migration, /coalesce\(np\.retention_enabled, false\) = true/);
+  assert.match(migration, /np\.retention_choice_at IS NOT NULL/);
+  assert.match(migration, /retention_enabled IS TRUE AND retention_choice_at IS NOT NULL/);
+  assert.doesNotMatch(migration, /UPDATE public\.notification_preferences/);
+  assert.match(api, /retention_choice_at: updatedAt/);
+  assert.match(api, /data\.retention_enabled === true && data\.retention_choice_at !== null/);
+  assert.match(hook, /retention_enabled: false/);
+  assert.match(hook, /retention_choice_at: null/);
+  assert.match(profile, /O reengajamento automático permanece desativado até você ativar esta opção/);
+});
