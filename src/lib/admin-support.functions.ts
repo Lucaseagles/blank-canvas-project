@@ -2,7 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupportRole } from "@/lib/auth-guards.server";
 import { sanitizeSupportMessages } from "@/lib/rubi-support-message-sanitizer";
-import { sendPushNotification } from "@/lib/push.server";
 
 const LimitSchema = z.object({ limit: z.number().int().min(1).max(500).default(500) });
 const SupportConversationIdSchema = z.object({ conversationId: z.string().uuid() });
@@ -184,6 +183,7 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
                 payload: { channel: "push", conversation_id: data.conversationId, reason: "vapid_not_configured" },
               });
             } else {
+              const { sendPushNotification } = await import("@/lib/push.server");
               await Promise.all(subscriptions.map(async (subscription) => {
                 const p256dh = subscription.p256dh;
                 const auth = subscription.auth;
