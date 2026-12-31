@@ -7,7 +7,6 @@ const source = readFileSync(new URL("../support/SupportAnalytics.tsx", import.me
 test("support analytics does not present the legacy resolved flag as a human-service resolution rate", () => {
   assert.match(source, /Marcadas como resolvidas/);
   assert.match(source, /Encerradas com registro humano/);
-  assert.match(source, /Encerradas com registro humano/);
   assert.match(source, /Inclui registros antigos sem evidência completa/);
   assert.match(source, /Registros antigos podem conter apenas o sinalizador; novas resoluções registram responsável, data e motivo/);
   assert.doesNotMatch(source, /resolutionRate/);
