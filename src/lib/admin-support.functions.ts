@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireOwnerRole } from "@/lib/auth-guards.server";
+import { requireSupportRole } from "@/lib/auth-guards.server";
 import { sanitizeSupportMessages } from "@/lib/rubi-support-message-sanitizer";
 
 const LimitSchema = z.object({ limit: z.number().int().min(1).max(500).default(500) });
@@ -49,7 +49,7 @@ function extractUnansweredSupportQuestions(conversations: unknown[]) {
 }
 
 export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
-  .middleware([requireOwnerRole])
+  .middleware([requireSupportRole])
   .inputValidator((data: unknown) => LimitSchema.parse(data ?? {}))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -80,7 +80,7 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
   });
 
 export const getAdminSupportGaps = createServerFn({ method: "POST" })
-  .middleware([requireOwnerRole])
+  .middleware([requireSupportRole])
   .inputValidator((data: unknown) => LimitSchema.parse(data ?? {}))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -99,7 +99,7 @@ export const getAdminSupportGaps = createServerFn({ method: "POST" })
   });
 
 export const listAdminSupportHumanReplies = createServerFn({ method: "GET" })
-  .middleware([requireOwnerRole])
+  .middleware([requireSupportRole])
   .inputValidator((data: unknown) => SupportConversationIdSchema.parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -114,7 +114,7 @@ export const listAdminSupportHumanReplies = createServerFn({ method: "GET" })
   });
 
 export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
-  .middleware([requireOwnerRole])
+  .middleware([requireSupportRole])
   .inputValidator((data: unknown) => SupportReplySchema.parse(data))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
