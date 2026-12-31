@@ -64,7 +64,7 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
     if (faqError) throw new Error(faqError.message);
     if (roleError) throw new Error(roleError.message);
     const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];
-    const assigneeIds = [...new Set([...(roleRows ?? []).map((row) => row.user_id), ...(conversations ?? []).map((row) => row.assigned_to).filter(Boolean)])];
+    const assigneeIds = [...new Set([...(roleRows ?? []).map((row) => row.user_id), ...(conversations ?? []).map((row) => row.assigned_to).filter(Boolean), ...(conversations ?? []).map((row) => row.resolved_by).filter(Boolean)])];
     const profileIds = [...new Set([...consumerIds, ...assigneeIds])];
     const { data: profiles, error: profilesError } = profileIds.length
       ? await supabaseAdmin.from("profiles").select("user_id,display_name").in("user_id", profileIds)
@@ -75,9 +75,11 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
         ? [[profile.user_id, profile.display_name.trim().slice(0, 120)] as const]
         : []
     ));
-    const sanitizedConversations = (conversations ?? []).map(({ user_id, assigned_to, ...conversation }) => ({
+    const sanitizedConversations = (conversations ?? []).map(({ user_id, assigned_to, resolved_by, ...conversation }) => ({
       ...conversation,
       assignedTo: assigned_to,
+      resolvedBy: resolved_by,
+      resolvedByLabel: resolved_by ? displayNames.get(resolved_by) ?? "Administrador sem nome" : null,
       assignedLabel: assigned_to ? displayNames.get(assigned_to) ?? "Administrador sem nome" : null,
       consumerLabel: displayNames.get(user_id) ?? "Consumidor sem nome",
       messages: sanitizeSupportMessages(conversation.messages),
