@@ -83,7 +83,7 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(adminSupport, /Support reply push dispatch could not complete/);
   assert.match(adminSupport, /Push subscription is missing encryption keys and was removed/);
   const replyRpcIndex = adminSupport.indexOf('rpc("rubi_create_support_conversation_reply"');
-  const pushIndex = adminSupport.indexOf("sendPushNotification(subscription");
+  const pushIndex = adminSupport.indexOf("sendPushNotification({ endpoint: subscription.endpoint");
   assert.ok(replyRpcIndex >= 0 && pushIndex > replyRpcIndex, "push must run only after the in-app reply RPC commits");
 
   assert.doesNotMatch(adminSupport, /payload:\s*\{[^}]*p256dh/);
