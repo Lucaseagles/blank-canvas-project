@@ -72,7 +72,7 @@ test("P09 admin inbox exposes audited reply, assignment, transfer and resolution
   assert.match(types, /rubi_create_support_conversation_reply: \{/);
   assert.match(actions, /assignAdminSupportConversation/);
   assert.match(actions, /resolveAdminSupportConversation/);
-  assert.match(api, /reason: z\\.string\\(\\)\\.trim\\(\\)\\.min\\(1\\)\\.max\\(1000\\)/);
+  assert.ok(api.includes("reason: z.string().trim().min(1).max(1000)"));
   assert.match(actions, /Responsável atual/);
   assert.match(migration, /rubi_assign_support_conversation/);
   assert.match(migration, /rubi_resolve_support_conversation/);
