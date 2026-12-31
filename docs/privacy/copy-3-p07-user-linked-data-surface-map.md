@@ -126,3 +126,11 @@ These are effective privilege observations, not proof that every operation is ex
 
 - No DDL, DML, grants, policies, migration repair, Edge Function deployment, Storage mutation, or production data modification was performed.
 - The connected production schema and the GitHub Sprint Mãe are currently at different release states. The Copy 3 implementation is reviewable in GitHub, but runtime security/functionality remains pending until the authorized migration/deployment sequence and post-release checks are completed.
+
+
+### Storage catalog check
+
+- The connected production Storage catalog returned one bucket: `rubi-creative-license-evidence`, marked private, with a 10 MiB file-size limit.
+- `storage.objects` reported zero rows at the time of the catalog listing.
+- The inspected `storage.objects` policy was a narrowly scoped Owner policy for the `videos` bucket path; it does not constitute a consumer-upload or avatar export/deletion workflow.
+- This is a point-in-time metadata observation only. It does not inspect object bytes, external copies, signed URLs, backup retention or Auth metadata.
