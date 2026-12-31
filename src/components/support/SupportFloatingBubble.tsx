@@ -53,8 +53,15 @@ export function SupportFloatingBubble() {
   const [faqs, setFaqs] = React.useState<FAQ[]>(FALLBACK_FAQS);
   const [whatsappNumber, setWhatsappNumber] = React.useState("5581995734813");
   React.useEffect(() => {
-    const openSupport = () => setIsOpen(true);
+    const pendingOpenKey = "rubi_open_support_after_hydration";
+    const openSupport = () => {
+      setIsOpen(true);
+      try { window.sessionStorage.removeItem(pendingOpenKey); } catch { /* storage may be unavailable */ }
+    };
     window.addEventListener("rubi:open-support", openSupport);
+    try {
+      if (window.sessionStorage.getItem(pendingOpenKey) === "1") openSupport();
+    } catch { /* storage may be unavailable */ }
     return () => window.removeEventListener("rubi:open-support", openSupport);
   }, []);
 
