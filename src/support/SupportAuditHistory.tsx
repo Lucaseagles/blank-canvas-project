@@ -11,6 +11,7 @@ const ACTION_LABELS: Record<string, string> = {
   RUBI_SUPPORT_CONVERSATION_RESOLVED: "Solicitação encerrada",
   RUBI_SUPPORT_FAQ_CREATED: "Artigo de ajuda criado",
   RUBI_SUPPORT_FAQ_UPDATED: "Artigo de ajuda atualizado",
+  RUBI_SUPPORT_FAQ_STATUS_CHANGED: "Status do artigo de ajuda alterado",
   RUBI_SUPPORT_FAQ_DELETED: "Artigo de ajuda removido",
 };
 
