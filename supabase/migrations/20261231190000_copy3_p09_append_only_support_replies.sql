@@ -92,4 +92,134 @@ REVOKE ALL ON FUNCTION public.rubi_create_support_conversation_reply(uuid, text,
 GRANT EXECUTE ON FUNCTION public.rubi_create_support_conversation_reply(uuid, text, uuid)
   TO service_role;
 
+
+-- Extend the existing conversation record; do not introduce a parallel ticket table.
+ALTER TABLE public.support_conversations
+  ADD COLUMN IF NOT EXISTS assigned_to uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS resolved_at timestamptz,
+  ADD COLUMN IF NOT EXISTS resolved_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS resolution_reason text;
+
+CREATE INDEX IF NOT EXISTS support_conversations_assigned_to_open_idx
+  ON public.support_conversations (assigned_to, updated_at DESC)
+  WHERE resolved IS NOT TRUE;
+
+CREATE OR REPLACE FUNCTION public.rubi_assign_support_conversation(
+  p_conversation_id uuid,
+  p_target uuid,
+  p_actor uuid
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $rubi$
+DECLARE
+  v_previous_assignee uuid;
+  v_resolved boolean;
+BEGIN
+  IF p_actor IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.user_roles r
+    WHERE r.user_id = p_actor AND r.role IN ('owner', 'support_admin')
+  ) THEN
+    RAISE EXCEPTION 'Owner or Support Admin authorization required';
+  END IF;
+
+  IF p_target IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.user_roles r
+    WHERE r.user_id = p_target AND r.role IN ('owner', 'support_admin')
+  ) THEN
+    RAISE EXCEPTION 'Assignee must be an Owner or Support Admin';
+  END IF;
+
+  SELECT c.assigned_to, c.resolved
+    INTO v_previous_assignee, v_resolved
+  FROM public.support_conversations c
+  WHERE c.id = p_conversation_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Support conversation not found';
+  END IF;
+  IF v_resolved IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Resolved conversations cannot be reassigned';
+  END IF;
+
+  UPDATE public.support_conversations
+  SET assigned_to = p_target, updated_at = now()
+  WHERE id = p_conversation_id;
+
+  INSERT INTO public.admin_audit_log (
+    actor_user_id, action_type, entity_type, entity_id, previous_value, new_value
+  ) VALUES (
+    p_actor, 'RUBI_SUPPORT_CONVERSATION_ASSIGNED', 'support_conversation', p_conversation_id::text,
+    jsonb_build_object('assigned_to', v_previous_assignee),
+    jsonb_build_object('assigned_to', p_target)
+  );
+END;
+$rubi$;
+
+CREATE OR REPLACE FUNCTION public.rubi_resolve_support_conversation(
+  p_conversation_id uuid,
+  p_reason text,
+  p_actor uuid
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $rubi$
+DECLARE
+  v_resolved boolean;
+  v_reason text := btrim(coalesce(p_reason, ''));
+BEGIN
+  IF p_actor IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.user_roles r
+    WHERE r.user_id = p_actor AND r.role IN ('owner', 'support_admin')
+  ) THEN
+    RAISE EXCEPTION 'Owner or Support Admin authorization required';
+  END IF;
+
+  IF p_conversation_id IS NULL OR char_length(v_reason) NOT BETWEEN 1 AND 1000 THEN
+    RAISE EXCEPTION 'A resolution reason between 1 and 1000 characters is required';
+  END IF;
+
+  SELECT c.resolved INTO v_resolved
+  FROM public.support_conversations c
+  WHERE c.id = p_conversation_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Support conversation not found';
+  END IF;
+  IF v_resolved IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Support conversation is already resolved';
+  END IF;
+
+  UPDATE public.support_conversations
+  SET resolved = true,
+      resolved_at = now(),
+      resolved_by = p_actor,
+      resolution_reason = v_reason,
+      updated_at = now()
+  WHERE id = p_conversation_id;
+
+  INSERT INTO public.admin_audit_log (
+    actor_user_id, action_type, entity_type, entity_id, previous_value, new_value
+  ) VALUES (
+    p_actor, 'RUBI_SUPPORT_CONVERSATION_RESOLVED', 'support_conversation', p_conversation_id::text,
+    jsonb_build_object('resolved', false),
+    jsonb_build_object('resolved', true, 'reason_length', char_length(v_reason))
+  );
+END;
+$rubi$;
+
+REVOKE ALL ON FUNCTION public.rubi_assign_support_conversation(uuid, uuid, uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rubi_assign_support_conversation(uuid, uuid, uuid)
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.rubi_resolve_support_conversation(uuid, text, uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rubi_resolve_support_conversation(uuid, text, uuid)
+  TO service_role;
+
 COMMIT;
