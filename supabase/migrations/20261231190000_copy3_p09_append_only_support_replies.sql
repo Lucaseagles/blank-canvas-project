@@ -4,7 +4,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS public.support_conversation_replies (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   conversation_id uuid NOT NULL REFERENCES public.support_conversations(id) ON DELETE CASCADE,
-  author_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  author_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   body text NOT NULL CHECK (char_length(btrim(body)) BETWEEN 1 AND 5000),
   created_at timestamptz NOT NULL DEFAULT now()
 );
