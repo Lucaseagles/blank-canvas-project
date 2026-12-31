@@ -41,3 +41,24 @@ test("user-ban audit supports both text and UUID entity_id schemas", () => {
   assert.match(smoke, /rubi.qa.partner_id/);
 });
 
+
+test("Copy3 P07 extends the canonical Owner ban RPC with mandatory justification without weakening its audit contract", () => {
+  const copy3 = read("../../supabase/migrations/20261231230000_copy3_p07_admin_email_confirmation_status.sql");
+  const smoke = read("../../scripts/rubi-local-admin-user-ban-audit-smoke.sql");
+
+  assert.match(copy3, /DROP FUNCTION public\.admin_set_profile_banned\(uuid, boolean, uuid\)/);
+  assert.match(copy3, /p_reason text/);
+  assert.match(copy3, /char_length\(v_reason\) NOT BETWEEN 1 AND 1000/);
+  assert.match(copy3, /v_actor IS NULL OR NOT EXISTS[\s\S]*?r\.role::text = 'owner'/);
+  assert.match(copy3, /auth\.uid\(\) IS NOT NULL AND auth\.uid\(\) IS DISTINCT FROM v_actor/);
+  assert.match(copy3, /FOR UPDATE/);
+  assert.match(copy3, /v_old_value IS NOT DISTINCT FROM p_banned/);
+  assert.match(copy3, /v_entity_id_type = 'uuid'/);
+  assert.match(copy3, /v_entity_id_type = 'text'/);
+  assert.match(copy3, /jsonb_build_object\('is_banned', p_banned, 'reason', v_reason\)/);
+  assert.match(copy3, /REVOKE ALL ON FUNCTION public\.admin_set_profile_banned\(uuid, boolean, text, uuid\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(copy3, /GRANT EXECUTE ON FUNCTION public\.admin_set_profile_banned\(uuid, boolean, text, uuid\)[\s\S]*TO service_role/);
+  assert.match(handler, /p_reason:\s*data\.reason/);
+  assert.match(smoke, /admin_set_profile_banned\(uuid,boolean,text,uuid\)/);
+  assert.match(smoke, /QA authorized account restriction/);
+});

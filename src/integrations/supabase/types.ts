@@ -3506,18 +3506,17 @@ export type Database = {
           current_tier_id: string
           display_name: string
           email: string
+          email_confirmed_at: string | null
           is_banned: boolean
           role: string
           total_referrals: number
           user_id: string
         }[]
       }
-      admin_set_profile_banned:
-        | { Args: { p_banned: boolean; p_user_id: string }; Returns: boolean }
-        | {
-            Args: { p_actor?: string; p_banned: boolean; p_user_id: string }
-            Returns: boolean
-          }
+      admin_set_profile_banned: {
+        Args: { p_actor?: string; p_banned: boolean; p_reason: string; p_user_id: string }
+        Returns: boolean
+      }
       append_admin_audit: {
         Args: {
           p_action_type: string

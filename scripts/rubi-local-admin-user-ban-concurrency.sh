@@ -23,7 +23,7 @@ SELECT count(*)
  WHERE actor_user_id = :'master_id'::uuid
    AND action_type = 'USER_BAN_STATUS_CHANGED'
    AND entity_type = 'profiles'
-   AND entity_id = :'target_id';
+   AND entity_id::text = :'target_id'::text;
 SQL
 )"
 
@@ -34,7 +34,7 @@ BEGIN;
 SET LOCAL ROLE service_role;
 SELECT pg_sleep(0.2);
 SELECT public.admin_set_profile_banned(
-  :'target_id'::uuid, true, :'master_id'::uuid
+  :'target_id'::uuid, true, 'QA concurrent account restriction', :'master_id'::uuid
 );
 COMMIT;
 SQL
@@ -55,7 +55,7 @@ SELECT count(*)
  WHERE actor_user_id = :'master_id'::uuid
    AND action_type = 'USER_BAN_STATUS_CHANGED'
    AND entity_type = 'profiles'
-   AND entity_id = :'target_id';
+   AND entity_id::text = :'target_id'::text;
 SQL
 )"
 
