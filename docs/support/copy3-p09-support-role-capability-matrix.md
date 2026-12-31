@@ -1,0 +1,44 @@
+# Copy 03/09 — P09 Support Role Capability Matrix
+
+**Status:** implemented in the Copy 03/09 review branch; migration not applied to Supabase.
+
+## Capability matrix
+
+| Capability | Shadow Master / Owner | Administrador de Suporte | Administrador Comercial |
+|---|---|---|---|
+| Open the general admin area | Allowed | Denied | Denied |
+| Open `/admin/support` | Allowed | Allowed | Denied |
+| Read consumer support conversations | Allowed | Allowed | Denied |
+| See consumer display name for support context | Allowed | Allowed | Denied |
+| Read human support replies | Allowed | Allowed | Denied |
+| Create a human reply | Allowed | Allowed | Denied |
+| Manage support FAQ and knowledge base | Allowed | Allowed | Denied |
+| Assign / transfer an open conversation | Allowed | Allowed | Denied |
+| Resolve a conversation with a required reason | Allowed | Allowed | Denied |
+| Manage admin roles or protected settings | Allowed | Denied | Denied |
+| Access commercial, financial or partner modules | Allowed | Denied | Not enabled in this Copy |
+
+## Enforcement
+
+- The admin parent route calls a server function protected by `requireSupportRole`.
+- A `support_admin` is allowed only on the exact `/admin/support` route. The sidebar also exposes only that route.
+- Support server functions use `requireSupportRole`; other admin server functions remain Owner-only.
+- The reply, assignment and resolution RPCs independently validate the actor role. Assignment targets must be Owner or `support_admin`.
+- The founding Master is the only actor allowed to grant/revoke limited roles. The current UI permits only `support_admin`; `commercial_admin` remains disabled.
+- Consumer privileges on `support_conversations` are column-scoped: the consumer can read conversation content and update only messages/handoff. Internal assignment and resolution columns are not selectable, insertable or updatable by the consumer.
+- Human replies are append-only and separate from the legacy consumer/AI JSONB transcript. Consumer RLS permits reading replies only for their own conversation.
+- Relevant actions write to the existing `admin_audit_log`; no parallel audit table is introduced.
+
+## Deliberately not defined
+
+- Priority levels are not enabled because the business has not approved their meanings.
+- No SLA duration or response-time promise is configured.
+- `commercial_admin` is not granted until the commercial notification/campaign module has its own reviewed capability matrix.
+- No account is automatically assigned a new role.
+
+## Verification still required
+
+- CI checks on the exact PR HEAD.
+- Michele's review.
+- Authenticated E2E with one Owner, one support_admin, one commercial_admin and one ordinary consumer, including positive and negative route/API attempts, mobile and desktop.
+- Migration/runtime RLS verification in an approved environment. No production or staging writes were performed during this implementation.
