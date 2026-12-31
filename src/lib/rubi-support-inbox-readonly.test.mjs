@@ -20,7 +20,7 @@ test("authorized support roles expose the consumer inbox with audited replies an
   assert.ok(ui.includes("<SupportConversationActions"));
   assert.ok(ui.includes("resolvedByLabel={conversation.resolvedByLabel}"));
   assert.ok(ui.includes("Atendimento humano com autoria, atribuição, transferência e encerramento auditados"));
-  assert.ok(api.includes("return { conversations: sanitizedConversations, availableAssignees, currentActorId: context.userId, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
+  assert.ok(api.includes("return { conversations: sanitizedConversations, availableAssignees, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   assert.ok(!api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   for (const phrase of [
     "Fila de conversas",
