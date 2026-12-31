@@ -258,6 +258,9 @@ test("Retention Pulse sends only after an explicit per-user choice and fails clo
   assert.match(admin, /Não lidas no aplicativo/);
   assert.match(admin, /Outros status \/ desconhecidos/);
   assert.match(admin, /Leitura sem estado informado/);
+  assert.doesNotMatch(admin, /title="Outros status"/);
+  assert.doesNotMatch(admin, /title="Leitura indisponível"/);
+
   assert.match(admin, /sem estado de leitura são mostrados separadamente/);
   assert.match(admin, /Sem callback\/recibo do provedor comprovado/);
   assert.match(adminApi, /middleware\(\[requireOwnerRole\]\)/);
