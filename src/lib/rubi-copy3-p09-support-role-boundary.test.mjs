@@ -24,6 +24,7 @@ test("support_admin receives only the support-center route through server-side a
   assert.doesNotMatch(access, /commercial_admin/);
   assert.ok(matrix.includes("Open `/admin/support` | Allowed | Allowed | Denied"));
   assert.ok(matrix.includes("Read support-scoped audit history | Allowed | Allowed | Denied"));
+  assert.ok(matrix.includes("Read global administrative audit | Allowed | Denied | Denied"));
   assert.match(matrix, /Priority levels are not enabled/);
   assert.match(matrix, /No SLA duration or response-time promise/);
 });
