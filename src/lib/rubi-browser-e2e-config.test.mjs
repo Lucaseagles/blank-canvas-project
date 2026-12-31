@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {browserTarget,RUBI_BROWSER_PATHS,sameOriginNavigation,externalCheckoutNotPermitted} from "../../scripts/rubi-browser-e2e-config.mjs";
 import {readFileSync} from "node:fs";
+import {RUBI_TEST_MATRIX,filterRubiBrowserEvidenceForScope,rubiBrowserEvidenceMarkdown} from "../../scripts/rubi-browser-evidence.mjs";
 
 test("Live-browser target must be verified bare HTTPS origin",()=>{
  assert.equal(browserTarget("https://rubi.example.com/"),"https://rubi.example.com");
@@ -40,4 +41,13 @@ test("P09 support admin branch remains mapped in the shared Browser QA workflow"
  assert.match(workflow,/startsWith\(github\.head_ref, 'fix\/copy3-p09-'\)/);
  assert.match(workflow,/P09 support changes have dedicated integration and regression checks/);
  assert.doesNotMatch(workflow,/github\.head_ref == 'fix\/copy3-p09-owner-human-support-replies-20261231'/);
+});
+
+test("P09 public browser workflow reports authenticated support checks as not run, never as passed",()=>{
+ const matrix=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p09_support_admin");
+ assert.equal(matrix.length,4);
+ assert.ok(matrix.every(item=>item.kind==="authenticated_required"));
+ const report=rubiBrowserEvidenceMarkdown(matrix,"https://blank-canvas-creator-8535.lovable.app");
+ assert.match(report,/Pilar 09/);
+ assert.match(report,/não autentica consumidores, Owner ou Administrador de Suporte/);
 });
