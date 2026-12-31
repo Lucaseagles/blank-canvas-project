@@ -41,11 +41,11 @@ test("existing owner-only guard remains the default until each capability is del
   assert.match(types, /"support_admin"/);
 });
 
-test("limited roles cannot be granted before capability and RLS enforcement", () => {
+test("only the implemented support_admin capability can be granted; commercial_admin remains blocked", () => {
   assert.match(server, /if \(data\.grant\)[\s\S]*Concessão bloqueada/i);
-  assert.match(component, /<Button type="button" disabled>/);
-  assert.match(component, /Concessão desativada por segurança/i);
-  assert.match(component, /Revogação de atribuições existentes continua disponível/i);
+  assert.match(component, /onClick=\\{\\(\\) => manage\\(targetId, role, true\\)\\}/);
+  assert.match(component, /Administrador Comercial permanece bloqueado/i);
+  assert.match(component, /Nenhuma conta recebe acesso automaticamente/i);
 });
 
 test("limited role governance exposes masked audit history for role changes", () => {
