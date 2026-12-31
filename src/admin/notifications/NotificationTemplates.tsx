@@ -40,7 +40,8 @@ export function NotificationTemplates() {
   if (!items.length) return <div className="p-5 text-sm text-muted-foreground">Nenhum modelo de notificação cadastrado.</div>;
 
   return (
-    <div className="space-y-4">\n      <p className="text-xs text-muted-foreground">Ativar ou desativar um modelo não dispara mensagens; apenas controla sua disponibilidade para os fluxos que o utilizam.</p>
+    <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">Ativar ou desativar um modelo não dispara mensagens; apenas controla sua disponibilidade para os fluxos que o utilizam.</p>
       {items.map((item) => (
         <div key={item.id} className="p-5 rounded-2xl border border-glass-border bg-glass">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
