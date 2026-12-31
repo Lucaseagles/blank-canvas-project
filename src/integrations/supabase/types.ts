@@ -3500,6 +3500,7 @@ export type Database = {
           current_tier_id: string
           display_name: string
           email: string
+          email_confirmed_at: string | null
           is_banned: boolean
           role: string
           total_referrals: number
