@@ -45,9 +45,9 @@ DECLARE
 BEGIN
   IF p_actor IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.user_roles r
-    WHERE r.user_id = p_actor AND r.role = 'owner'
+    WHERE r.user_id = p_actor AND r.role IN ('owner', 'support_admin')
   ) THEN
-    RAISE EXCEPTION 'Owner authorization required';
+    RAISE EXCEPTION 'Owner or Support Admin authorization required';
   END IF;
 
   IF p_conversation_id IS NULL OR char_length(v_body) NOT BETWEEN 1 AND 5000 THEN
