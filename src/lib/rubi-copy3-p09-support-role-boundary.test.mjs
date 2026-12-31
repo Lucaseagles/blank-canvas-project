@@ -60,3 +60,19 @@ test("Founding Master can grant support_admin only; commercial_admin remains ung
   assert.match(ui, /Administrador Comercial permanece bloqueado/);
   assert.match(ui, /Nenhuma conta recebe acesso automaticamente/);
 });
+
+test("support audit history reuses the existing audit log with support-only scope and minimal actor data", () => {
+  const api = read("./admin-support.functions.ts");
+  const component = read("../support/SupportAuditHistory.tsx");
+  const route = read("../routes/admin/support.tsx");
+  assert.match(api, /export const getSupportAuditHistory/);
+  assert.match(api, /\.middleware\(\[requireSupportRole\]\)/);
+  assert.match(api, /from\("admin_audit_log"\)/);
+  assert.match(api, /\.in\("entity_type", \["support_conversation", "support_faq"\]\)/);
+  assert.match(api, /\.limit\(100\)/);
+  assert.doesNotMatch(api, /actor_email|previous_value|new_value/);
+  assert.match(component, /getSupportAuditHistory/);
+  assert.match(component, /sem expor IDs internos ou e-mails/);
+  assert.match(route, /TabsTrigger value="audit"/);
+  assert.match(route, /TabsContent value="audit"/);
+});
