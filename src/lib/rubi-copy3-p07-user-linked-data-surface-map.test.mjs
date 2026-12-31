@@ -29,5 +29,9 @@ test("P07 data surface map names the user-linked schema candidates and their saf
   assert.match(map, /hub_partner_commission_payouts/);
   assert.match(map, /rubi_creator_team_members/);
   assert.match(map, /No deletion was attempted/);
+  assert.match(map, /Existing privacy-rights objects in production/);
+  assert.match(map, /No public table for privacy requests, consent records, data exports, deletion requests or erasure jobs/);
+  assert.match(map, /rubi_delete_banner_audited/);
+
 
 });
