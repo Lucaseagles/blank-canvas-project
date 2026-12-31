@@ -15,8 +15,8 @@ test("support analytics does not present the legacy resolved flag as a human-ser
 
 test("support conversation filters describe the stored flag instead of implying a staffed ticket queue", () => {
   assert.match(source, /Não marcadas como resolvidas/);
-  assert.match(source, /Marcada como resolvida/);
-  assert.match(source, /Não marcada como resolvida/);
+  assert.match(source, /Marcadas como resolvidas/);
+  assert.match(source, /Não marcadas como resolvidas/);
   assert.match(source, /Atendimento humano com autoria, atribuição, transferência e encerramento auditados/);
   assert.match(source, /"Em atendimento"/);
   assert.match(source, /"Pendente"/);
