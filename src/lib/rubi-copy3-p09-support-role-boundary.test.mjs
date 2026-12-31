@@ -20,7 +20,7 @@ test("support_admin receives only the support-center route through server-side a
   assert.match(sidebar, /role==="support_admin"\?ADMIN_ROUTES\.filter\(route=>route\.path==="\/admin\/support"\)/);
   assert.match(layout, /role=\{adminRole \?\? "owner"\}/);
   assert.doesNotMatch(access, /commercial_admin/);
-  assert.match(matrix, /Administrador de Suporte \| Allowed \| Denied/);
+  assert.ok(matrix.includes("Open `/admin/support` | Allowed | Allowed | Denied"));
   assert.match(matrix, /Priority levels are not enabled/);
   assert.match(matrix, /No SLA duration or response-time promise/);
 });
