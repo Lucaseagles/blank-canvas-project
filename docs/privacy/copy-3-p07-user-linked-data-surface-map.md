@@ -77,3 +77,17 @@ The list below is extracted from `src/integrations/supabase/types.ts` at the bas
 - [ ] Four-profile authenticated E2E and privacy review passed on one final SHA.
 
 **Conclusion:** this map makes the next P07 implementation safer and more precise; it is not a substitute for the missing rights journeys. No migration, production write, data deletion or account mutation was performed.
+
+
+## Read-only production catalog reconciliation — 2026-12-31
+
+A read-only catalog inspection was performed against the connected `heartful-helper-box` project. No row contents were queried, and no write, DDL, migration, policy change, or account operation was performed.
+
+- Public tables/views returned by the catalog listing: **127**; every returned public table had RLS enabled. RLS being enabled does not prove that policies/grants are correct or that all user data is included in an export.
+- Storage schema objects returned: **10**; `storage.objects` reported **0 rows** at inspection time. The listing also showed bucket metadata, so Storage ownership and bucket policies remain part of the full audit.
+- Public tables with a direct user/actor/owner/creator/assignee identity column or FK to `auth.users` in the catalog: **40**. Candidate list: `profiles`, `favorites`, `notifications`, `user_points`, `point_transactions`, `user_badges`, `user_missions`, `user_preferences`, `analytics_events`, `user_roles`, `user_interests`, `price_alerts`, `recently_shown`, `user_rewards`, `referrals`, `referral_events`, `notification_preferences`, `push_subscriptions`, `user_segments`, `popup_events`, `ab_assignments`, `content_affinity_log`, `whatsapp_messages`, `support_conversations`, `search_history`, `video_watch_progress`, `hidden_from_recently_viewed`, `browsing_history`, `admin_audit_log`, `scheduled_posts`, `support_chat_log`, `notification_logs`, `collection_candidates`, `strategy_orchestrations`, `commercial_profiles`, `hub_b2b_quote_requests`, `rubi_master_delegations`, `rubi_primary_master`, `rubi_creative_licenses`, `rubi_creator_fit_reviews`.
+- This live catalog surfaced additional tables not present in the generated TypeScript map, including `commercial_profiles`, `scheduled_posts`, `hub_b2b_quote_requests`, `rubi_master_delegations`, `rubi_primary_master`, `rubi_creative_licenses` and `rubi_creator_fit_reviews`. This confirms generated types alone are insufficient.
+- Some rows are actor/audit or role records, not consumer-owned profile data. Some tables link through `commercial_profiles` rather than directly to `auth.users`; some records contain invitee/other-user IDs. They must not be blindly exported or deleted as if every row were exclusively owned by the requester.
+- A table with RLS enabled may still have an overly broad policy or grants; the next step must inspect effective policies, grants, function/service-role writers, and all foreign-key paths before implementing an export or account closure.
+
+**Snapshot limitation:** the list is a catalog-level identity-link scan, not a completed call-graph, Storage object ownership, Auth metadata/session, third-party processor, or legal-retention inventory. It does not authorize account erasure.
