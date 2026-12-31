@@ -182,7 +182,7 @@ export const getSupportAuditHistory = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
       .from("admin_audit_log")
-      .select("id,actor_user_id,action_type,entity_type,created_at")
+      .select("id,actor_user_id,action_type,entity_type,entity_id,created_at")
       .in("entity_type", ["support_conversation", "support_faq"])
       .order("created_at", { ascending: false })
       .limit(100);
@@ -205,6 +205,7 @@ export const getSupportAuditHistory = createServerFn({ method: "GET" })
       id: row.id,
       actionType: row.action_type,
       resourceLabel: row.entity_type === "support_faq" ? "Base de conhecimento" : "Atendimento",
+      reference: row.entity_id ? row.entity_id.slice(0, 8) : null,
       actorLabel: row.actor_user_id ? displayNames.get(row.actor_user_id) ?? "Administrador" : "Ator não identificado",
       createdAt: row.created_at,
     }));
