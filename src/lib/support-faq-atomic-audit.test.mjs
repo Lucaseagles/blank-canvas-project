@@ -8,8 +8,8 @@ test("Owner knowledge-base reads include inactive rows and all mutations use the
   const api = read("./support-faq-admin.functions.ts");
   const ui = read("../support/SupportKnowledgeBase.tsx");
   const migration = read("../../supabase/migrations/20261127110000_rubi_support_faq_atomic_audit.sql");
-  assert.match(api, /getAdminSupportFaq[\s\S]*middleware\(\[requireOwnerRole\]\)/);
-  assert.match(api, /manageAdminSupportFaq[\s\S]*middleware\(\[requireOwnerRole\]\)/);
+  assert.match(api, /getAdminSupportFaq[\s\S]*middleware\(\[requireSupportRole\]\)/);
+  assert.match(api, /manageAdminSupportFaq[\s\S]*middleware\(\[requireSupportRole\]\)/);
   assert.match(api, /p_actor:\s*context\.userId/);
   assert.match(api, /rpc\("rubi_manage_support_faq_audited"/);
   assert.match(api, /select\("id,question,answer,keywords,priority,is_active,created_at,updated_at"\)/);
