@@ -220,3 +220,20 @@ test("consumer can configure the retention notification frequency cap with suppo
   assert.match(profile, /disabled=\{prefsLoading \|\| !!prefsError \|\| updatePreferences\.isPending\}/);
   assert.match(api, /frequency_cap_days: z\.coerce\.number\(\)\.int\(\)\.min\(0\)\.max\(30\)/);
 });
+
+test("notification preference writes patch only requested fields and recover concurrent first inserts", () => {
+  const api = read("../lib/push.functions.ts");
+  const update = api.slice(
+    api.indexOf("export const updateNotificationPreferences"),
+    api.indexOf("export const getNotificationPreferences"),
+  );
+  assert.match(update, /const updateProvidedFields = \(\) => supabase[\s\S]*?\.update\(\{/);
+  assert.match(update, /data\.push_enabled !== undefined/);
+  assert.match(update, /data\.retention_enabled !== undefined/);
+  assert.match(update, /data\.frequency_cap_days !== undefined/);
+  assert.doesNotMatch(update, /\.upsert\(/);
+  assert.match(update, /\.insert\(\{[\s\S]*?push_enabled: data\.push_enabled \?\? true/);
+  assert.match(update, /insertError\.code !== "23505"/);
+  assert.match(update, /const \{ data: concurrentUpdate, error: concurrentUpdateError \} = await updateProvidedFields\(\)/);
+  assert.match(update, /if \(!concurrentUpdate\) throw new Error\("Notification preferences could not be saved\."\)/);
+});
