@@ -388,6 +388,22 @@ function AlertsPage() {
                     <p className="text-xs text-muted-foreground font-medium leading-relaxed">
                       {notif.body}
                     </p>
+                    {notif.type === "support_reply" && (
+                      <div className="pt-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 rounded-lg text-xs"
+                          onClick={() => {
+                            if (!notif.read) markReadMutation.mutate(notif.id);
+                            window.dispatchEvent(new Event("rubi:open-support"));
+                          }}
+                        >
+                          Abrir atendimento
+                        </Button>
+                      </div>
+                    )}
                     {!notif.read && (
                       <div className="pt-2 flex items-center gap-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-primary" />
