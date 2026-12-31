@@ -67,3 +67,5 @@ After the support RPC commits the append-only reply and in-app notification, the
 - Push is best-effort and cannot roll back the human reply. No provider callback or device-delivery receipt is claimed.
 
 The current connected Supabase project has not had these migrations or any Edge Function deployed. Runtime Push still depends on the VAPID secrets being configured through the authorized release process.
+
+The `/alerts` action also queues the open intent in `sessionStorage` before dispatching the event. The globally mounted support bubble is intentionally deferred with the consumer chrome; when it mounts, it consumes the pending intent and opens. This avoids losing the tap during the deferred 1.2-second shell hydration window.
