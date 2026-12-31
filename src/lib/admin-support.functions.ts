@@ -185,6 +185,17 @@ export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
               });
             } else {
               await Promise.all(subscriptions.map(async (subscription) => {
+                if (!subscription.p256dh || !subscription.auth) {
+                  await supabaseAdmin.from("push_subscriptions").delete().eq("id", subscription.id).eq("user_id", recipientId);
+                  await supabaseAdmin.from("notification_logs").insert({
+                    user_id: recipientId,
+                    type: "support_reply_push",
+                    status: "failed",
+                    error_message: "Push subscription is missing encryption keys and was removed.",
+                    payload: { channel: "push", conversation_id: data.conversationId, reason: "invalid_subscription" },
+                  });
+                  return;
+                }
                 try {
                   const result = await sendPushNotification(subscription, {
                     title: "A equipe RUBI respondeu",
