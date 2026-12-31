@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("P09 human replies use a separate append-only record instead of mutating consumer/AI JSONB", () => {
+  const sql = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.support_conversation_replies/);
+  assert.match(sql, /conversation_id uuid NOT NULL REFERENCES public\.support_conversations\(id\) ON DELETE CASCADE/);
+  assert.match(sql, /author_user_id uuid NOT NULL REFERENCES auth\.users\(id\) ON DELETE RESTRICT/);
+  assert.match(sql, /body text NOT NULL CHECK \(char_length\(btrim\(body\)\) BETWEEN 1 AND 5000\)/);
+  assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(sql, /Consumers read human replies in their own conversations/);
+  assert.match(sql, /c\.user_id = auth\.uid\(\)/);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.support_conversation_replies FROM PUBLIC, anon, authenticated/);
+  assert.match(sql, /GRANT SELECT ON TABLE public\.support_conversation_replies TO authenticated/);
+  assert.doesNotMatch(sql, /GRANT (INSERT|UPDATE|DELETE).*support_conversation_replies TO authenticated/i);
+  assert.match(sql, /FOR UPDATE/);
+  assert.match(sql, /Only open support conversations accept replies/);
+  assert.match(sql, /RUBI_SUPPORT_HUMAN_REPLY_CREATED/);
+  assert.match(sql, /body_length/);
+  assert.doesNotMatch(sql, /jsonb_build_object\([^\n]*body['"]/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.rubi_create_support_conversation_reply\(uuid, text, uuid\)\s+TO service_role/);
+});
+
+test("P09 administrative reply functions are Owner-only and derive author from authenticated server context", () => {
+  const api = read("./admin-support.functions.ts");
+  const listStart = api.indexOf("export const listAdminSupportHumanReplies");
+  const sendStart = api.indexOf("export const createAdminSupportHumanReply");
+  assert.ok(listStart >= 0 && sendStart > listStart);
+  const listBlock = api.slice(listStart, sendStart);
+  const sendBlock = api.slice(sendStart);
+  assert.match(listBlock, /\.middleware\(\[requireOwnerRole\]\)/);
+  assert.match(listBlock, /\.eq\("conversation_id", data\.conversationId\)/);
+  assert.match(listBlock, /\.limit\(200\)/);
+  assert.match(sendBlock, /\.middleware\(\[requireOwnerRole\]\)/);
+  assert.match(sendBlock, /body: z\.string\(\)\.trim\(\)\.min\(1\)\.max\(5000\)/);
+  assert.match(sendBlock, /p_actor: context\.userId/);
+  assert.match(sendBlock, /rubi_create_support_conversation_reply/);
+});
+
+test("P09 consumer bubble reads only RLS-visible replies and labels human authors separately from AI", () => {
+  const bubble = read("../components/support/SupportFloatingBubble.tsx");
+  assert.match(bubble, /from\("support_conversation_replies"\)/);
+  assert.match(bubble, /select\("id,body,created_at"\)/);
+  assert.match(bubble, /Equipe RUBI · Atendimento humano/);
+  assert.match(bubble, /humanReplies\.map/);
+  assert.match(bubble, /Atualizar respostas da equipe/);
+  assert.match(bubble, /setHumanReplies\(\[\]\)/);
+});
+
+test("P09 admin inbox exposes audited reply composer without claiming assignment or closure", () => {
+  const admin = read("../support/SupportAnalytics.tsx");
+  const composer = read("../support/SupportHumanReplies.tsx");
+  assert.match(admin, /SupportHumanReplies conversationId=\{conversation\.id\}/);
+  assert.match(admin, /somente Owner nesta etapa/);
+  assert.match(admin, /atribuição, transferência e encerramento ainda não estão disponíveis/);
+  assert.match(composer, /createAdminSupportHumanReply/);
+  assert.match(composer, /Resposta registrada com autoria e trilha de auditoria/);
+});
