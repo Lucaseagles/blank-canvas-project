@@ -23,7 +23,7 @@ test("notification preferences persist through the authenticated user's existing
   const consumer = read("../hooks/useNotificationPreferences.ts");
   assert.match(api, /const \{ supabase, userId \} = context/);
   assert.match(api, /\.from\("notification_preferences"\)/);
-  assert.match(api, /onConflict: "user_id"/);
+  assert.match(api, /const updateProvidedFields = \(\) => supabase[\s\S]*?\.update\(\{/);\n  assert.match(api, /insertError\.code !== "23505"/);
   assert.match(api, /\.eq\("user_id", userId\)/);
   assert.match(consumer, /await webPush\.subscribe\(\)/);
   assert.match(consumer, /await webPush\.unsubscribe\(\)/);
