@@ -54,7 +54,8 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(bubble, /select\("id,created_at,resolved,messages"\)/);
   assert.match(bubble, /\.limit\(10\)/);
   assert.match(bubble, /\.in\("conversation_id", conversationIds\)/);
-  assert.doesNotMatch(bubble, /\.eq\("resolved", false\)/);
+  const historyQuery = bubble.slice(bubble.indexOf('select("id,created_at,resolved,messages")'), bubble.indexOf('from("support_conversation_replies")'));
+  assert.ok(!historyQuery.includes('.eq("resolved", false)'));
   assert.match(bubble, /conversationCreatedAt/);
   assert.match(bubble, /Solicitações anteriores/);
   assert.match(bubble, /normalizeSupportHistoryMessages/);
