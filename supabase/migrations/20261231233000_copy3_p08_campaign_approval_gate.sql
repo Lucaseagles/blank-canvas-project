@@ -79,6 +79,7 @@ BEGIN
    ELSE
      SELECT c.* INTO old_campaign FROM public.campaigns c WHERE c.id=p_campaign_id FOR UPDATE;
      IF NOT FOUND THEN RAISE EXCEPTION 'Campaign not found'; END IF;
+     IF old_campaign.status='ended' THEN RAISE EXCEPTION 'Ended campaign cannot be edited; duplicate it instead'; END IF;
      new_id:=p_campaign_id;
      UPDATE public.campaigns c
         SET name=new_name, description=new_description, starts_at=new_starts, ends_at=new_ends,
