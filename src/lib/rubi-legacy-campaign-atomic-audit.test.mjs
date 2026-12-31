@@ -5,8 +5,8 @@ const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 test("legacy campaign lifecycle is atomic, restricted and records Owner audit",()=>{
  const api=read("./campaigns.functions.ts");
  const sql=read("../../supabase/migrations/20261115130000_rubi_legacy_campaign_atomic_audit.sql");
- assert.equal((api.match(/rpc\("rubi_mutate_legacy_campaign_audited"/g)??[]).length,4);
- assert.equal((api.match(/p_actor: context\.userId/g)??[]).length,4);
+ assert.equal((api.match(/rpc\("rubi_mutate_legacy_campaign_audited"/g)??[]).length,5);
+ assert.equal((api.match(/p_actor: context\.userId/g)??[]).length,5);
  assert.match(api,/requireOwnerRole/);
  assert.match(sql,/security invoker set search_path=''/);
  assert.match(sql,/r\.role='owner'/);
