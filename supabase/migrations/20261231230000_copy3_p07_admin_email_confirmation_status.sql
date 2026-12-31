@@ -66,6 +66,7 @@ GRANT EXECUTE ON FUNCTION public.admin_list_users(integer, integer, text, boolea
 
 
 -- Sensitive account restrictions require a recorded operator justification.
+-- Preserve the existing Owner identity binding, row lock, idempotency and audit entity type compatibility.
 DROP FUNCTION public.admin_set_profile_banned(uuid, boolean, uuid);
 
 CREATE OR REPLACE FUNCTION public.admin_set_profile_banned(
@@ -73,32 +74,46 @@ CREATE OR REPLACE FUNCTION public.admin_set_profile_banned(
   p_banned boolean,
   p_reason text,
   p_actor uuid DEFAULT NULL
-)
-RETURNS boolean
+) RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
-  old_value boolean;
-  actor uuid := coalesce(auth.uid(), p_actor);
-  actor_email text;
-  normalized_reason text := btrim(coalesce(p_reason, ''));
+  v_actor uuid := coalesce(auth.uid(), p_actor);
+  v_actor_email text;
+  v_old_value boolean;
+  v_entity_id_type text;
+  v_reason text := btrim(coalesce(p_reason, ''));
 BEGIN
-  IF auth.uid() IS NOT NULL AND NOT public.has_role(auth.uid(), 'owner') THEN
-    RAISE EXCEPTION 'Unauthorized';
+  IF v_actor IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.user_roles r
+    WHERE r.user_id = v_actor AND r.role::text = 'owner'
+  ) THEN
+    RAISE EXCEPTION 'Owner authorization required';
   END IF;
-  IF p_user_id IS NULL OR char_length(normalized_reason) NOT BETWEEN 1 AND 1000 THEN
+
+  IF auth.uid() IS NOT NULL AND auth.uid() IS DISTINCT FROM v_actor THEN
+    RAISE EXCEPTION 'Actor identity mismatch';
+  END IF;
+
+  IF p_user_id IS NULL OR char_length(v_reason) NOT BETWEEN 1 AND 1000 THEN
     RAISE EXCEPTION 'A reason between 1 and 1000 characters is required';
   END IF;
 
-  SELECT is_banned
-    INTO old_value
-    FROM public.profiles
-   WHERE user_id = p_user_id
+  SELECT p.is_banned
+    INTO v_old_value
+    FROM public.profiles p
+   WHERE p.user_id = p_user_id
    FOR UPDATE;
-  IF old_value IS NULL THEN
+
+  IF NOT FOUND THEN
     RETURN false;
+  END IF;
+
+  -- A retry for the already-persisted state is a no-op, not a duplicate audit event.
+  IF v_old_value IS NOT DISTINCT FROM p_banned THEN
+    RETURN true;
   END IF;
 
   UPDATE public.profiles
@@ -106,18 +121,40 @@ BEGIN
          updated_at = now()
    WHERE user_id = p_user_id;
 
-  SELECT email INTO actor_email FROM auth.users WHERE id = actor;
-  INSERT INTO public.admin_audit_log (
-    actor_user_id, actor_email, action_type, entity_type, entity_id, previous_value, new_value
-  ) VALUES (
-    actor,
-    actor_email,
-    'USER_BAN_STATUS_CHANGED',
-    'profiles',
-    p_user_id,
-    jsonb_build_object('is_banned', old_value),
-    jsonb_build_object('is_banned', p_banned, 'reason', normalized_reason)
-  );
+  SELECT u.email::text INTO v_actor_email
+    FROM auth.users u
+   WHERE u.id = v_actor;
+
+  SELECT pg_catalog.format_type(a.atttypid, a.atttypmod)
+    INTO v_entity_id_type
+    FROM pg_catalog.pg_attribute a
+   WHERE a.attrelid = 'public.admin_audit_log'::regclass
+     AND a.attname = 'entity_id'
+     AND a.attnum > 0
+     AND NOT a.attisdropped;
+
+  IF v_entity_id_type = 'uuid' THEN
+    INSERT INTO public.admin_audit_log(
+      actor_user_id, actor_email, action_type, entity_type, entity_id,
+      previous_value, new_value
+    ) VALUES (
+      v_actor, v_actor_email, 'USER_BAN_STATUS_CHANGED', 'profiles', p_user_id,
+      jsonb_build_object('is_banned', v_old_value),
+      jsonb_build_object('is_banned', p_banned, 'reason', v_reason)
+    );
+  ELSIF v_entity_id_type = 'text' THEN
+    INSERT INTO public.admin_audit_log(
+      actor_user_id, actor_email, action_type, entity_type, entity_id,
+      previous_value, new_value
+    ) VALUES (
+      v_actor, v_actor_email, 'USER_BAN_STATUS_CHANGED', 'profiles', p_user_id::text,
+      jsonb_build_object('is_banned', v_old_value),
+      jsonb_build_object('is_banned', p_banned, 'reason', v_reason)
+    );
+  ELSE
+    RAISE EXCEPTION 'Unsupported admin_audit_log.entity_id type';
+  END IF;
+
   RETURN true;
 END;
 $function$;
@@ -126,5 +163,4 @@ REVOKE ALL ON FUNCTION public.admin_set_profile_banned(uuid, boolean, text, uuid
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.admin_set_profile_banned(uuid, boolean, text, uuid)
   TO service_role;
-
 COMMIT;
