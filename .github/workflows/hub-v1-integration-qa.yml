@@ -206,6 +206,8 @@ jobs:
         run: npm run test:rubi-story-staging
       - name: RUBI privileged content notification worker hardening regression
         run: npm run test:rubi-content-notification-worker
+      - name: Copy 03/09 P07 authenticated profile identity status regression
+        run: node --test src/lib/rubi-copy3-p07-auth-email-status.test.mjs
       - name: Copy 03/09 P09 support conversation boundary and resolution semantics regressions
         run: node --test src/lib/rubi-support-conversation-boundary.test.mjs src/lib/rubi-support-resolution-semantics.test.mjs src/lib/rubi-support-gap-adjacency.test.mjs src/lib/rubi-support-message-attribution.test.mjs src/lib/rubi-support-search-diacritics.test.mjs src/lib/rubi-support-gap-message-shapes.test.mjs src/lib/rubi-support-analytics-message-sanitization.test.mjs
       # P09 analytics payload sanitization is included above and must remain part of the integrated support contract suite.
