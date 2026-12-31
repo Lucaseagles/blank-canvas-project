@@ -24,6 +24,22 @@ function withPageTimeout<T>(request: Promise<T>, message: string): Promise<T> {
   return Promise.race([request, timeout]).finally(() => clearTimeout(timeoutId));
 }
 
+function notificationCategoryLabel(type: unknown): string {
+  switch (type) {
+    case "price_alert":
+    case "price_drop":
+      return "Produtos e ofertas";
+    case "content_affinity":
+      return "Conteúdos";
+    case "retention":
+      return "Descobertas RUBI";
+    case "welcome":
+      return "Conta";
+    default:
+      return "Atualização";
+  }
+}
+
 export const Route = createFileRoute("/alerts")({
   head: () => ({
     meta: [
@@ -378,9 +394,14 @@ function AlertsPage() {
                   </div>
                   <div className="flex-1 space-y-1">
                     <div className="flex justify-between items-start">
-                      <h4 className={`text-sm font-black uppercase tracking-tight italic ${!notif.read && 'text-primary'}`}>
-                        {notif.title}
-                      </h4>
+                      <div className="min-w-0 space-y-1">
+                        <span className="inline-flex rounded-full border border-primary/15 bg-primary/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                          {notificationCategoryLabel(notif.type)}
+                        </span>
+                        <h4 className={`text-sm font-black uppercase tracking-tight italic ${!notif.read && 'text-primary'}`}>
+                          {notif.title}
+                        </h4>
+                      </div>
                       <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                         {formatDistanceToNow(new Date(notif.created_at), { addSuffix: true })}
                       </span>
@@ -399,13 +420,15 @@ function AlertsPage() {
                       </div>
                     )}
                   </div>
-                  {notif.product_id && (
+                  {notif.product_id && notif.products?.slug ? (
                     <Button variant="ghost" size="icon" className="w-8 h-8 rounded-lg" asChild>
-                      <Link to="/search" search={{ q: notif.title }}>
+                      <Link to="/product/$slug" params={{ slug: notif.products.slug }} aria-label={`Abrir produto relacionado: ${notif.title}`}>
                         <ExternalLink size={14} />
                       </Link>
                     </Button>
-                  )}
+                  ) : notif.product_id ? (
+                    <span className="self-center text-[10px] font-medium text-muted-foreground">Produto indisponível</span>
+                  ) : null}
                 </div>
               ))}
             </div>

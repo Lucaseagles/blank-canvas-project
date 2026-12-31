@@ -164,7 +164,7 @@ export const getNotifications = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data, error } = await supabase
       .from("notifications")
-      .select("id,user_id,type,title,body,product_id,read,created_at")
+      .select("id,user_id,type,title,body,product_id,read,created_at,products(slug)")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(100);
