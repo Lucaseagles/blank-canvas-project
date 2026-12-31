@@ -69,7 +69,7 @@ test("P09 consumer bubble reads only RLS-visible replies and labels human author
   assert.match(alerts, /notif\.type === 'support_reply' \? <Headset size=\{20\}/);
   const adminSupport = read("./admin-support.functions.ts");
   const pushHelper = read("./push.server.ts");
-  assert.match(adminSupport, /sendPushNotification\(subscription/);
+  assert.match(adminSupport, /sendPushNotification\(\{ endpoint: subscription\.endpoint, p256dh, auth \}/);
   assert.match(adminSupport, /preferences\?\.push_enabled !== false/);
   assert.match(adminSupport, /\.from\("push_subscriptions"\)[\s\S]*?\.eq\("user_id", recipientId\)/);
   assert.match(adminSupport, /type: "support_reply_push"/);
