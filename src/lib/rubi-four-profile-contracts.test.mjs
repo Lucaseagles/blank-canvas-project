@@ -71,7 +71,7 @@ test("Master is authorized server-side by verified database role, not by email",
  assert.match(guard,/_role: "owner"/);
  assert.match(guard,/requireSupabaseAuth/);
  assert.match(guard,/hasRole !== true/);
- assert.match(routeAccess,/middleware\\(\\[requireSupportRole\\]\\)/);
+ assert.ok(routeAccess.includes(".middleware([requireSupportRole])"));
  assert.match(routeAccess,/_role: "owner"/);
  assert.match(routeAccess,/role: "owner"/);
  assert.doesNotMatch(layout,/OWNER_EMAIL/);
