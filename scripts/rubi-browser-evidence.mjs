@@ -136,7 +136,8 @@ export function filterRubiBrowserEvidenceForScope(completeMatrix,scope){
   consumer_loading:["consumer_loading_"],
   p07_privacy_transparency:["p07_"],
   p08_notification_preferences:["p08_"],
-  p09_support_admin:["p09_support_"]
+  p09_support_admin:["p09_support_"],
+  copy3_all:["p07_","p08_","p09_support_"]
  };
  return prefixes[scope]
   ?completeMatrix.filter(item=>prefixes[scope].some(prefix=>item.id.startsWith(prefix)))
