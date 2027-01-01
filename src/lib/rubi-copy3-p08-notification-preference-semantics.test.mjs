@@ -47,10 +47,10 @@ test("P08 preference audit reflects the current false-by-default Retention seman
     "push_enabled=true",
     "retention_enabled=false",
     "retention_choice_at=null",
-    "uma escolha explícita de Retention Pulse",
-    "Não converter esses controles em consentimento geral de analytics",
+    "escolha explícita para Retention Pulse",
+    "Não converter Push/Retention em consentimento geral de analytics",
     "Não misturar prova social, WhatsApp, Push e Retention",
     "Não escrever em produção ou staging",
-    "sem replay/runtime nesta Copy",
+    "Não executar replay/runtime nesta Copy sem autorização explícita do Owner",
   ]) assert.ok(audit.includes(phrase), "missing P08 preference audit contract: " + phrase);
 });
