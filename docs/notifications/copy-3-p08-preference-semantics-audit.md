@@ -29,6 +29,7 @@ Portanto, o estado sem linha não habilita Retention Pulse e não é apresentado
 - Aceita somente Push, Retention e limite de frequência.
 - Valida frequência inteira entre 0 e 30.
 - Usa o userId do contexto, nunca um ID de usuário fornecido pelo navegador.
+- A gravação usa o cliente server-only supabaseAdmin; retention_choice_at não recebe grant de escrita para authenticated. O middleware valida a sessão antes da escrita.
 - Atualiza somente os campos enviados, evitando sobrescrever alterações concorrentes feitas em outra aba/dispositivo.
 - Uma escolha explícita de Retention grava retention_choice_at.
 - Na primeira gravação, defaults são aplicados apenas aos campos não enviados; em corrida de inserção, a função repete a atualização parcial após conflito de chave única.
@@ -76,3 +77,20 @@ Portanto, o estado sem linha não habilita Retention Pulse e não é apresentado
 - [x] Preservar separação entre Push, Retention e prova social.
 - [ ] Homologar frequência 0 e rollback em ambiente autorizado.
 - [ ] Confirmar copy final de interface e semântica operacional do Push com Owner/privacidade.
+
+
+## 7. Notification Intelligence — contrato de métricas corrigido em 2027-01-01
+
+A inspeção do painel e da RPC mostrou que a interface consumia queued_30d, delivered_30d, other_status_30d, read_30d, unread_30d e read_unknown_30d, mas a RPC antiga não devolvia esses campos. A UI usava fallback zero, ocultando a divergência do contrato. A função antiga também incluía status delivered dentro de sent_30d, embora o painel exibisse os dois indicadores separadamente.
+
+A chamada server-side também usava supabaseAdmin (service_role), enquanto a RPC antiga dependia de auth.uid(). A conexão service_role não representa a sessão Owner em auth.uid(); por isso a verificação interna precisava receber e revalidar explicitamente o actor confiável que o middleware Owner já autenticou.
+
+A migration 20270101020000_copy3_p08_notification_intelligence_metrics.sql:
+- altera a RPC para receber p_actor uuid e validar public.has_role(p_actor, 'owner');
+- mantém execução exclusiva para service_role, sem liberar a RPC diretamente para authenticated/anon/PUBLIC;
+- devolve todos os campos consumidos pelo painel;
+- separa pending/queued, sent/success, delivered, failed/error e status desconhecidos;
+- separa lidas, não lidas e leitura desconhecida na central do aplicativo;
+- conta Retention somente quando retention_enabled=true e retention_choice_at não é nulo.
+
+Limite: delivered continua sendo status interno registrado, não comprovante de entrega no dispositivo. Sem recibo verificável do provedor, não se deve apresentar esse número como entrega confirmada. A migration está apenas no branch/PR; não foi aplicada ao Supabase conectado.
