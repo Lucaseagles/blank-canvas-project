@@ -50,6 +50,8 @@ test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer pol
     "Users manage their own notifications",
     "Users manage their notification preferences",
     "Users can update own support conversations",
+    "Users can create own support conversations",
+    "Users can view own support conversations",
   ]) assert.ok(workflow.includes(`"${name}"`), `missing legacy-policy detection: ${name}`);
   assert.ok(workflow.includes("legacyPoliciesStillPresent"));
   assert.ok(workflow.includes("missingCopy3Rls"));
