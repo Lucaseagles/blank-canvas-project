@@ -78,3 +78,8 @@ Push click destinations are restricted to the app's own origin; malformed or cro
 ## P07 retention interaction
 
 The new `support_conversation_replies` table references `support_conversations` with `ON DELETE CASCADE`. The production `support_conversations.user_id` FK currently cascades from `auth.users`. Therefore, after the reviewed migrations are released, deleting a consumer Auth account would also delete the human support replies associated with that conversation. This is an erasure candidate, not a retention guarantee; P07 must decide whether support records are deleted, anonymized or retained under an approved legal/operational basis before account closure is implemented. No account deletion was performed.
+
+
+## Latest human reply window — 2027-01-01
+
+The consumer support bubble and administrative reply view each request a bounded window of up to 200 human replies. The query selects the newest 200 rows (`created_at DESC`, `id DESC` as a stable tie-breaker), then reverses the result for chronological display. An ascending query with `LIMIT 200` would silently return the oldest 200 and hide later agent responses once a conversation exceeded the cap. The regression is part of Hub V1 Integration QA. This is a bounded latest window, not an unbounded transcript export; older replies remain in the underlying record and P07 export/retention policy.
