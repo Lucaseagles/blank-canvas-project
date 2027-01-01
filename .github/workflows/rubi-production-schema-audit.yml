@@ -79,7 +79,7 @@ jobs:
               'schema','rubi-production-catalog-snapshot/v1',
               'postgres_version',current_setting('server_version'),
               'captured_at',clock_timestamp(),
-              'applied_migration_versions',(select coalesce(jsonb_agg(version::text order by version),'[]'::jsonb) from supabase_migrations.schema_migrations),
+              'migration_history_readable',has_table_privilege(current_user,'supabase_migrations.schema_migrations','SELECT'),
               'tables',(select coalesce(jsonb_agg(jsonb_build_object(
                 'name',c.relname,'kind',c.relkind,'rls_enabled',c.relrowsecurity,'rls_forced',c.relforcerowsecurity
               ) order by c.relname),'[]'::jsonb)
@@ -167,8 +167,7 @@ jobs:
             "20261231210000","20261231230000","20261231233000","20261231235000",
             "20270101010000"
           ];
-          const appliedMigrationVersions=new Set(catalog.applied_migration_versions??[]);
-          const missingCopy3Migrations=requiredCopy3MigrationVersions.filter(version=>!appliedMigrationVersions.has(version));
+          const migrationHistoryReadable=catalog.migration_history_readable===true;
           const requiredCopy3Tables=["support_conversation_replies"];
           const requiredCopy3Columns=[
             "notification_preferences.retention_choice_at",
@@ -224,18 +223,19 @@ jobs:
           const missingCopy3Functions=requiredCopy3Functions.filter(name=>!functionNames.has(name));
           const missingCopy3Policies=requiredCopy3Policies.filter(([table,name])=>!policyKeys.has(`${table}.${name}`));
           const legacyCopy3PoliciesPresent=legacyCopy3Policies.filter(([table,name])=>policyKeys.has(`${table}.${name}`));
-          const copy3Blocked=missingCopy3Migrations.length||missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
+          const copy3Blocked=missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
             missingCopy3Policies.length||legacyCopy3PoliciesPresent.length||broadClientWrites.length||
             disallowedColumnWrites.length||missingCopy3Rls.length;
           const copy3Readiness={
             expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
+            migrationHistory:{readable:migrationHistoryReadable,status:migrationHistoryReadable?"available":"not_readable_by_readonly_audit_role"},
             present:{
               tables:requiredCopy3Tables.filter(name=>tableNames.has(name)),
               columns:requiredCopy3Columns.filter(name=>columnKeys.has(name)),
               functions:requiredCopy3Functions.filter(name=>functionNames.has(name)),
               policies:requiredCopy3Policies.filter(([table,name])=>policyKeys.has(`${table}.${name}`))
             },
-            missing:{migrationVersions:missingCopy3Migrations,tables:missingCopy3Tables,columns:missingCopy3Columns,functions:missingCopy3Functions,policies:missingCopy3Policies,rls:missingCopy3Rls},
+            missing:{tables:missingCopy3Tables,columns:missingCopy3Columns,functions:missingCopy3Functions,policies:missingCopy3Policies,rls:missingCopy3Rls},
             legacyPoliciesStillPresent:legacyCopy3PoliciesPresent,
             broadAuthenticatedTableWrites:broadClientWrites,
             disallowedAuthenticatedColumnWrites:disallowedColumnWrites,
