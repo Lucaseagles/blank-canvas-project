@@ -2847,6 +2847,10 @@ export type Database = {
       }
       support_conversations: {
         Row: {
+          assigned_to: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          resolution_reason: string | null
           created_at: string
           id: string
           messages: Json
@@ -2856,6 +2860,10 @@ export type Database = {
           whatsapp_handoff: boolean
         }
         Insert: {
+          assigned_to?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolution_reason?: string | null
           created_at?: string
           id?: string
           messages?: Json
@@ -2865,6 +2873,10 @@ export type Database = {
           whatsapp_handoff?: boolean
         }
         Update: {
+          assigned_to?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolution_reason?: string | null
           created_at?: string
           id?: string
           messages?: Json
@@ -2874,6 +2886,38 @@ export type Database = {
           whatsapp_handoff?: boolean
         }
         Relationships: []
+      }
+      support_conversation_replies: {
+        Row: {
+          author_user_id: string | null
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          author_user_id?: string | null
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_user_id?: string | null
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_conversation_replies_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_conversations"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       support_faq: {
         Row: {
@@ -3418,6 +3462,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      rubi_assign_support_conversation: {
+        Args: { p_actor: string; p_conversation_id: string; p_target: string | null }
+        Returns: undefined
+      }
+      rubi_resolve_support_conversation: {
+        Args: { p_actor: string; p_conversation_id: string; p_reason: string }
+        Returns: undefined
+      }
+      rubi_create_support_conversation_reply: {
+        Args: { p_actor: string; p_body: string; p_conversation_id: string }
+        Returns: string
+      }
       record_consumer_interest_signal: {
         Args: {
           p_category_id: string
