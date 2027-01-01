@@ -76,3 +76,8 @@ Portanto, o estado sem linha não habilita Retention Pulse e não é apresentado
 - [x] Preservar separação entre Push, Retention e prova social.
 - [ ] Homologar frequência 0 e rollback em ambiente autorizado.
 - [ ] Confirmar copy final de interface e semântica operacional do Push com Owner/privacidade.
+
+
+## Server-owned explicit-choice timestamp — 2027-01-01
+
+`retention_choice_at` is evidence that the authenticated consumer explicitly changed Retention Pulse. It is written only inside `updateNotificationPreferences`, after `requireSupabaseAuth` establishes `context.userId`. The function uses the server-only `supabaseAdmin` client and derives the target row from that trusted context; the browser never supplies a target user ID. The authenticated database grants intentionally do not include column-level INSERT/UPDATE on `retention_choice_at`, preventing direct browser clients from forging the explicit-choice timestamp. This is a server-function authorization boundary and must be revalidated in the approved runtime environment after the migration release.
