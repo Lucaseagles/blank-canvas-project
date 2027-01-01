@@ -6,10 +6,11 @@ const workflow = readFileSync(new URL("../../.github/workflows/rubi-production-s
 
 test("Copy 03/09 production snapshot checks migration history for every Copy 3 migration", () => {
   assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
+  assert.ok(workflow.includes("migration_history_readable"));
+  assert.ok(workflow.includes("not_readable_by_readonly_audit_role"));
   for (const version of ["20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000"]) {
     assert.ok(workflow.includes(`"${version}"`), `missing Copy 3 migration version: ${version}`);
   }
-  assert.ok(workflow.includes("missingCopy3Migrations"));
 });
 
 test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisites", () => {
