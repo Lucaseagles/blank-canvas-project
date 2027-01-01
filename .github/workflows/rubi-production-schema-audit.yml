@@ -102,7 +102,7 @@ jobs:
               ) order by c.relname),'[]'::jsonb)
                 from pg_class c join pg_namespace n on n.oid=c.relnamespace
                 where n.nspname='public' and c.relname in
-                  ('notifications','notification_preferences','support_conversations')),
+                  ('notifications','notification_preferences','support_conversations','notification_templates','notification_logs')),
               'anon_table_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'table',c.relname,
                 'select',has_table_privilege('anon',c.oid,'SELECT')
