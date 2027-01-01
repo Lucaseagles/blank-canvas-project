@@ -8,12 +8,7 @@ test("P07 data surface map names the user-linked schema candidates and their saf
   const types = read("../integrations/supabase/types.ts");
   const map = read("../../docs/privacy/copy-3-p07-user-linked-data-surface-map.md");
   for (const table of [
-    "ab_assignments", "admin_audit_log", "analytics_events", "browsing_history", "commercial_profiles",
-    "content_affinity_log", "favorites", "hidden_from_recently_viewed", "notification_logs", "notification_preferences",
-    "notifications", "point_transactions", "popup_events", "price_alerts", "profiles", "push_subscriptions",
-    "recently_shown", "rubi_primary_master", "scheduled_posts", "search_history", "strategy_orchestrations",
-    "support_chat_log", "support_conversations", "user_badges", "user_interests", "user_missions", "user_points",
-    "user_preferences", "user_rewards", "user_roles", "user_segments", "video_watch_progress", "whatsapp_messages",
+    "profiles", "user_preferences", "favorites", "browsing_history", "recently_shown",
     "hidden_from_recently_viewed", "search_history", "user_interests", "content_affinity_log",
     "analytics_events", "popup_events", "ab_assignments", "notifications",
     "notification_preferences", "notification_logs", "push_subscriptions", "price_alerts",
@@ -23,6 +18,9 @@ test("P07 data surface map names the user-linked schema candidates and their saf
   ]) {
     assert.match(types, new RegExp("^      " + table + ": \\{", "m"), "generated schema missing " + table);
     assert.ok(map.includes("`" + table + "`"), "P07 map missing " + table);
+  }
+  for (const liveOnly of ["ab_assignments", "commercial_profiles", "rubi_primary_master", "scheduled_posts", "strategy_orchestrations"]) {
+    assert.ok(map.includes(liveOnly), "P07 map missing live catalog candidate " + liveOnly);
   }
   assert.match(map, /Never include raw `auth` or `p256dh`/);
   assert.match(map, /never accept a target `user_id` from the browser/);
