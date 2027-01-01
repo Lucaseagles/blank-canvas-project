@@ -237,6 +237,10 @@ jobs:
         run: node --test src/lib/rubi-legacy-campaign-atomic-audit.test.mjs
       - name: RUBI P08 campaign approval gate regression
         run: node --test src/lib/rubi-copy3-p08-campaign-approval.test.mjs
+      - name: RUBI P08 approved campaign schedule runner regression
+        run: node --test src/lib/rubi-copy3-p08-campaign-schedule-runner.test.mjs
+      - name: RUBI P08 scheduled campaign worker integration regression
+        run: node --test src/lib/rubi-copy3-p08-campaign-scheduled-worker.test.mjs
       - name: RUBI launch QA atomic audit test
         run: node --test src/lib/rubi-launch-qa-atomic-audit.test.mjs
       - name: RUBI offer-group atomic audit regression
