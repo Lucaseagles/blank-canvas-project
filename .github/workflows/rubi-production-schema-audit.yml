@@ -103,6 +103,20 @@ jobs:
                 from pg_class c join pg_namespace n on n.oid=c.relnamespace
                 where n.nspname='public' and c.relname in
                   ('notifications','notification_preferences','support_conversations','notification_templates','notification_logs')),
+              'public_maintenance_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
+                'role',r.role_name,'table',c.relname,
+                'truncate',has_table_privilege(r.role_name,c.oid,'TRUNCATE'),
+                'references',has_table_privilege(r.role_name,c.oid,'REFERENCES'),
+                'trigger',has_table_privilege(r.role_name,c.oid,'TRIGGER'),
+                'maintain',has_table_privilege(r.role_name,c.oid,'MAINTAIN')
+              ) order by r.role_name,c.relname),'[]'::jsonb)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                cross join (values ('anon'),('authenticated')) as r(role_name)
+                where n.nspname='public' and c.relkind in ('r','p')
+                  and (has_table_privilege(r.role_name,c.oid,'TRUNCATE')
+                    or has_table_privilege(r.role_name,c.oid,'REFERENCES')
+                    or has_table_privilege(r.role_name,c.oid,'TRIGGER')
+                    or has_table_privilege(r.role_name,c.oid,'MAINTAIN'))),
               'anon_table_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'table',c.relname,
                 'select',has_table_privilege('anon',c.oid,'SELECT')
@@ -170,7 +184,7 @@ jobs:
           const functionNames=new Set(catalog.functions.map(x=>x.signature.slice(0,x.signature.indexOf("("))));
           const policyKeys=new Set(catalog.policies.map(x=>`${x.table}.${x.name}`));
           const requiredCopy3MigrationVersions=[
-            "20261229220000","20261229230000","20261231190000","20261231200000",
+            "20261126011000","20261229220000","20261229230000","20261231190000","20261231200000",
             "20261231210000","20261231230000","20261231233000","20261231235000",
             "20270101010000","20270101020000","20270101030000"
           ];
@@ -214,6 +228,7 @@ jobs:
             ["support_conversations","Users can view own support conversations"]
           ];
           const tableWriteNames=new Set(["notifications","notification_preferences","support_conversations","notification_logs"]);
+          const broadPublicMaintenancePrivileges=catalog.public_maintenance_privileges??[];
           const broadClientWrites=(catalog.authenticated_table_privileges??[])
             .filter(x=>tableWriteNames.has(x.table)&&(x.insert||x.update||x.delete));
           const allowedColumnWrites={
@@ -244,7 +259,7 @@ jobs:
           ];
           const copy3Blocked=missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
             missingCopy3Policies.length||legacyCopy3PoliciesPresent.length||broadClientWrites.length||
-            disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length;
+            disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||broadPublicMaintenancePrivileges.length;
           const copy3Readiness={
             expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
             migrationHistory:{readable:migrationHistoryReadable,status:migrationHistoryReadable?"available":"not_readable_by_readonly_audit_role"},
@@ -259,6 +274,7 @@ jobs:
             broadAuthenticatedTableWrites:broadClientWrites,
             disallowedAuthenticatedColumnWrites:disallowedColumnWrites,
             clientReadableAdminNotificationTables:clientReadableAdminTables,
+            broadPublicMaintenancePrivileges,
             status:copy3Blocked?"blocked_by_copy3_production_prerequisites":migrationHistoryReadable?"present":"schema_present_migration_history_unverified"
           };
           const report={
