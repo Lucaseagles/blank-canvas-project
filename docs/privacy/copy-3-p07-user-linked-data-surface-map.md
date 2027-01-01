@@ -193,3 +193,29 @@ The following additions were verified in the current Copy 03 GitHub integration 
 - These migrations and server changes are still GitHub review-branch code. The remote migration registry inspected on 2026-12-31 did not contain these Copy 03 migrations; no production write or deployment is implied here.
 
 The new support reply FK makes the P07 policy decision concrete: account closure currently cannot be implemented by blindly deleting Auth users, because that would cascade through the support conversation and its human replies. The Owner/privacy decision must explicitly determine deletion, anonymization or retention before account closure is shipped.
+
+
+## Focused live identity-column and Storage bucket sweep — 2027-01-01
+
+A further read-only query against the connected production catalog searched information_schema.columns for direct identity-bearing columns (user_id, owner_id, created_by, author_user_id, consumer_id, profile_id, actor_user_id) across public and storage. It did not select application rows or inspect message content.
+
+### Direct identity-column matches in public
+
+The following 34 public relations had at least one of those identity columns:
+
+ab_assignments, admin_audit_log, analytics_events, browsing_history, commercial_profiles, content_affinity_log, favorites, hidden_from_recently_viewed, notification_logs, notification_preferences, notifications, point_transactions, popup_events, price_alerts, profiles, push_subscriptions, recently_shown, rubi_primary_master, scheduled_posts, search_history, strategy_orchestrations, support_chat_log, support_conversations, user_badges, user_interests, user_missions, user_points, user_preferences, user_rewards, user_roles, user_segments, video_watch_progress, whatsapp_messages.
+
+These are candidates for classification, not a statement that every row belongs to the consumer. admin_audit_log, user_roles, scheduled_posts and strategy_orchestrations may represent actor/administrator or operational records. commercial_profiles and rubi_primary_master have special business/Owner constraints. Any export must be purpose-limited and any closure must preserve shared, financial, security and Owner records.
+
+### Storage identity surfaces and bucket metadata
+
+The same identity-column sweep found storage.buckets.owner_id, storage.objects.owner_id, storage.s3_multipart_uploads.owner_id and storage.s3_multipart_uploads_parts.owner_id. The bucket catalog returned one private bucket, rubi-creative-license-evidence, with a 10 MiB limit and PDF/PNG/JPEG allowlist.
+
+This bucket is creative-license evidence, not a consumer avatar or profile-media store. Its contents, ownership and retention cannot be assumed to be part of consumer self-service export. The earlier point-in-time catalog reported zero rows in storage.objects; this sweep did not inspect object bytes or re-count objects.
+
+### Remaining scope
+
+- This direct-column sweep does not discover indirect FK ownership where the child table has no identity column, JSON-embedded identifiers, edge-function secrets, Auth metadata/sessions, browser storage, provider-side data or backups.
+- It is not a full call-graph or retention/legal inventory.
+- It strengthens the table-level candidate map but does not approve an export allowlist or account-deletion graph.
+- No writes, migrations, policy/grant changes, object reads, account operations or deployments were performed.
