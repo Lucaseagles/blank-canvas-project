@@ -14,7 +14,7 @@ test("P07 data surface map names the user-linked schema candidates and their saf
     "notification_preferences", "notification_logs", "push_subscriptions", "price_alerts",
     "point_transactions", "user_points", "user_badges", "user_missions", "user_rewards",
     "referrals", "referral_events", "user_segments", "video_watch_progress",
-    "support_conversations", "support_chat_log", "whatsapp_messages", "user_roles", "admin_audit_log",
+    "support_conversations", "support_conversation_replies", "support_chat_log", "whatsapp_messages", "user_roles", "admin_audit_log",
   ]) {
     assert.match(types, new RegExp("^      " + table + ": \\{", "m"), "generated schema missing " + table);
     assert.ok(map.includes("`" + table + "`"), "P07 map missing " + table);
@@ -29,6 +29,11 @@ test("P07 data surface map names the user-linked schema candidates and their saf
   assert.match(map, /hub_partner_commission_payouts/);
   assert.match(map, /rubi_creator_team_members/);
   assert.match(map, /No deletion was attempted/);
+  assert.match(map, /support_conversation_replies/);
+  assert.match(map, /retention_choice_at/);
+  assert.match(map, /ON DELETE CASCADE/);
+  assert.match(map, /type support_reply/);
+  assert.match(map, /not proof that the connected production project has received the migrations/);
   assert.match(map, /Existing privacy-rights objects in production/);
   assert.match(map, /No public table for privacy requests, consent records, data exports, deletion requests or erasure jobs/);
   assert.match(map, /rubi_delete_banner_audited/);
