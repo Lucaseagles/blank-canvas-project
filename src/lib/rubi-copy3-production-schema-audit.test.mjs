@@ -62,5 +62,6 @@ test("Copy 03/09 audit verifies authenticated table and column grants without mo
   assert.ok(workflow.includes("disallowedAuthenticatedColumnWrites"));
   assert.ok(workflow.includes("productionWritePerformed:false"));
   assert.ok(workflow.includes("blocked_by_copy3_production_prerequisites"));
+  assert.ok(workflow.includes("schema_present_migration_history_unverified"));
   assert.ok(workflow.includes("This audit is read-only and does not apply migrations"));
 });
