@@ -52,5 +52,8 @@ test("P08 preference audit reflects the current false-by-default Retention seman
     "Não misturar prova social, WhatsApp, Push e Retention",
     "Não escrever em produção ou staging",
     "Não executar replay/runtime nesta Copy sem autorização explícita do Owner",
+    "Notification Intelligence — contrato de métricas corrigido em 2027-01-01",
+    "A conexão service_role não representa a sessão Owner em auth.uid()",
+    "separa pending/queued, sent/success, delivered, failed/error e status desconhecidos",
   ]) assert.ok(audit.includes(phrase), "missing P08 preference audit contract: " + phrase);
 });
