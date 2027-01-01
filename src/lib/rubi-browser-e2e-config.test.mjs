@@ -35,6 +35,13 @@ test("P08 branches use prefix-based notification-preference scope",()=>{
   assert.doesNotMatch(workflow,/github\.head_ref == 'fix\/copy3-p08-retention-explicit-choice-20261231'/);
 });
 
+
+test("P08 retention explicit-choice PR uses the notification-preference browser scope",()=>{
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ assert.ok(workflow.includes("fix/copy3-p08-retention-explicit-choice-20261231"));
+ assert.match(workflow,/p08_notification_preferences/);
+ assert.match(workflow,/P08 Retention Pulse explicit-choice changes have dedicated notification integrity/);
+});
 test("P09 support admin branch remains mapped in the shared Browser QA workflow",()=>{
  const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
  assert.match(workflow,/p09_support_admin/);

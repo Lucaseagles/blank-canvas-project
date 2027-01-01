@@ -66,7 +66,7 @@ test("notification preferences are retrieved and cached for the authenticated us
   const hook = read("../hooks/useNotificationPreferences.ts");
   assert.match(api, /export const getNotificationPreferences = createServerFn/);
   assert.match(api, /\.from\("notification_preferences"\)[\s\S]*?\.eq\("user_id", userId\)/);
-  assert.match(api, /push_enabled: true,[\s\S]*?retention_enabled: true,[\s\S]*?frequency_cap_days: 1/);
+  assert.match(api, /push_enabled: true,[\s\S]*?retention_enabled: false,[\s\S]*?retention_choice_at: null,[\s\S]*?frequency_cap_days: 1/);
   assert.match(hook, /queryKey: \["notification-preferences", userId\]/);
   assert.match(hook, /enabled: !!userId/);
   assert.match(hook, /preferences: preferencesQuery\.data \?\? DEFAULT_PREFERENCES/);
@@ -80,6 +80,8 @@ test("profile discloses system defaults when notification preferences have no ex
   assert.match(profile, /!prefsLoading && !prefsError && !prefs\?\.updated_at/);
   assert.match(profile, /As opções de notificações exibidas estão nos padrões atuais do sistema/);
   assert.match(profile, /Ainda não há registro de uma alteração explícita dessas preferências nesta conta/);
+  assert.match(profile, /!prefsLoading && !prefsError && !prefs\?\.retention_choice_at/);
+  assert.match(profile, /O reengajamento automático permanece desativado até você ativar esta opção/);
 });
 
 test("consumer notification settings use the shared persisted preferences hook without a duplicate direct query", () => {
@@ -231,10 +233,58 @@ test("notification preference writes patch only requested fields and recover con
   assert.match(update, /const updateProvidedFields = \(\) => supabase[\s\S]*?\.update\(\{/);
   assert.match(update, /data\.push_enabled !== undefined/);
   assert.match(update, /data\.retention_enabled !== undefined/);
+  assert.match(update, /retention_choice_at: updatedAt/);
+  assert.match(update, /retention_enabled: data\.retention_enabled \?\? false/);
   assert.match(update, /data\.frequency_cap_days !== undefined/);
   assert.doesNotMatch(update, /\.upsert\(/);
   assert.match(update, /\.insert\(\{[\s\S]*?push_enabled: data\.push_enabled \?\? true/);
   assert.match(update, /insertError\.code !== "23505"/);
   assert.match(update, /const \{ data: concurrentUpdate, error: concurrentUpdateError \} = await updateProvidedFields\(\)/);
   assert.match(update, /if \(!concurrentUpdate\) throw new Error\("Notification preferences could not be saved\."\)/);
+});
+
+
+test("Retention Pulse sends only after an explicit per-user choice and fails closed for legacy defaults", () => {
+  const migration = read("../../supabase/migrations/20261231210000_copy3_p08_retention_explicit_choice.sql");
+  const api = read("../lib/push.functions.ts");
+  const hook = read("../hooks/useNotificationPreferences.ts");
+  const profile = read("../routes/profile.tsx");
+  const admin = read("../routes/admin/notification-intelligence.tsx");
+  const adminApi = read("./notification-intelligence.functions.ts");
+  assert.match(admin, /Reengajamento com escolha explícita/);
+  assert.match(admin, /Status sent \/ success/);
+  assert.match(admin, /Status delivered registrado/);
+  assert.match(admin, /Lidas no aplicativo/);
+  assert.match(admin, /Não lidas no aplicativo/);
+  assert.match(admin, /Outros status \/ desconhecidos/);
+  assert.match(admin, /Leitura sem estado informado/);
+  assert.doesNotMatch(admin, /title="Outros status"/);
+  assert.doesNotMatch(admin, /title="Leitura indisponível"/);
+
+  assert.match(admin, /sem estado de leitura são mostrados separadamente/);
+  assert.match(admin, /Sem callback\/recibo do provedor comprovado/);
+  assert.match(adminApi, /middleware\(\[requireOwnerRole\]\)/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.get_notification_intelligence\(\)[\s\S]*FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_notification_intelligence\(\)[\s\S]*TO service_role/);
+  assert.doesNotMatch(migration, /has_role\(auth\.uid\(\)/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS retention_choice_at timestamptz/);
+  assert.match(migration, /ALTER COLUMN retention_enabled SET DEFAULT false/);
+  assert.ok(migration.includes("SET search_path = ''"));
+  assert.match(migration, /coalesce\(np\.retention_enabled, false\) = true/);
+  assert.match(migration, /np\.retention_choice_at IS NOT NULL/);
+  assert.ok(migration.includes("WHERE np.user_id = v_user.user_id\n     FOR UPDATE"));
+  assert.match(migration, /retention_enabled IS TRUE AND retention_choice_at IS NOT NULL/);
+  assert.ok(migration.includes("status IN ('queued','pending')"));
+  assert.ok(migration.includes("status IN ('sent','success')"));
+  assert.ok(migration.includes("status = 'delivered'"));
+  assert.ok(migration.includes("status NOT IN ('queued','pending','sent','success','delivered','failed','error')"));
+  assert.ok(migration.includes("read_unknown_30d"));
+  assert.ok(migration.includes("public.notifications WHERE created_at >= now()-interval '30 days' AND read IS TRUE"));
+  assert.ok(migration.includes("public.notifications WHERE created_at >= now()-interval '30 days' AND read IS FALSE"));
+  assert.doesNotMatch(migration, /UPDATE public\.notification_preferences/);
+  assert.match(api, /retention_choice_at: updatedAt/);
+  assert.match(api, /data\.retention_enabled === true && data\.retention_choice_at !== null/);
+  assert.match(hook, /retention_enabled: false/);
+  assert.match(hook, /retention_choice_at: null/);
+  assert.match(profile, /O reengajamento automático permanece desativado até você ativar esta opção/);
 });

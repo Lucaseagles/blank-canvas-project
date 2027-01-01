@@ -81,7 +81,7 @@ export const updateNotificationPreferences = createServerFn({ method: "POST" })
       .from("notification_preferences")
       .update({
         ...(data.push_enabled !== undefined ? { push_enabled: data.push_enabled } : {}),
-        ...(data.retention_enabled !== undefined ? { retention_enabled: data.retention_enabled } : {}),
+        ...(data.retention_enabled !== undefined ? { retention_enabled: data.retention_enabled, retention_choice_at: updatedAt } : {}),
         ...(data.frequency_cap_days !== undefined ? { frequency_cap_days: data.frequency_cap_days } : {}),
         updated_at: updatedAt,
       })
@@ -101,7 +101,8 @@ export const updateNotificationPreferences = createServerFn({ method: "POST" })
       .insert({
         user_id: userId,
         push_enabled: data.push_enabled ?? true,
-        retention_enabled: data.retention_enabled ?? true,
+        retention_enabled: data.retention_enabled ?? false,
+        ...(data.retention_enabled !== undefined ? { retention_choice_at: updatedAt } : {}),
         frequency_cap_days: data.frequency_cap_days ?? 1,
         updated_at: updatedAt,
       });
@@ -121,14 +122,17 @@ export const getNotificationPreferences = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     const { data, error } = await supabase
       .from("notification_preferences")
-      .select("push_enabled,retention_enabled,frequency_cap_days,updated_at")
+      .select("push_enabled,retention_enabled,retention_choice_at,frequency_cap_days,updated_at")
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw error;
-    return data ?? {
-      push_enabled: true,
-      retention_enabled: true,
-      frequency_cap_days: 1,
-      updated_at: null
-    };
+    return data
+      ? { ...data, retention_enabled: data.retention_enabled === true && data.retention_choice_at !== null }
+      : {
+          push_enabled: true,
+          retention_enabled: false,
+          retention_choice_at: null,
+          frequency_cap_days: 1,
+          updated_at: null
+        };
   });
