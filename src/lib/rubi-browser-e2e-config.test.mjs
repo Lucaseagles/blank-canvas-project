@@ -56,7 +56,7 @@ test("P09 public browser workflow reports authenticated support checks as not ru
  assert.equal(matrix.length,5);
  assert.ok(matrix.every(item=>item.kind==="authenticated_required"));
  const report=rubiBrowserEvidenceMarkdown(matrix,"https://blank-canvas-creator-8535.lovable.app");
- assert.match(report,/Pilar 09/);
+ assert.match(report,/P09 ·/);
  assert.match(report,/não autentica consumidores, Owner ou Administrador de Suporte/);
 });
 
@@ -74,8 +74,8 @@ test("Copy 3 P07 and P08 branch prefixes receive dedicated authenticated evidenc
  assert.equal(p08.length,5);
  assert.ok(p07.every(item=>item.kind==="authenticated_required"));
  assert.ok(p08.every(item=>item.kind==="authenticated_required"));
- assert.match(rubiBrowserEvidenceMarkdown(p07,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 07/);
- assert.match(rubiBrowserEvidenceMarkdown(p08,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 08/);
+ assert.match(rubiBrowserEvidenceMarkdown(p07,"https://blank-canvas-creator-8535.lovable.app"),/P07 ·/);
+ assert.match(rubiBrowserEvidenceMarkdown(p08,"https://blank-canvas-creator-8535.lovable.app"),/P08 ·/);
 });
 
 
@@ -91,7 +91,12 @@ test("Copy 03/09 Sprint Mãe reports all P07-P09 authenticated scenarios as a co
  assert.ok(matrix.some(item=>item.id==="p08_owner_campaign_approval"));
  assert.ok(matrix.some(item=>item.id==="p09_support_commercial_admin_denied"));
  const report=rubiBrowserEvidenceMarkdown(matrix,"https://blank-canvas-creator-8535.lovable.app");
- assert.match(report,/Pilar 07/);
- assert.match(report,/Pilar 08/);
- assert.match(report,/Pilar 09/);
+ assert.match(report,/Pilares 07, 08 e 09/);
+ assert.match(report,/P07 ·/);
+ assert.match(report,/P08 ·/);
+ assert.match(report,/P09 ·/);
+ assert.match(report,/15 cenários autenticados/);
+ assert.match(report,/todos permanecem pendentes de E2E autenticado/);
+ assert.doesNotMatch(report,/\| undefined \|/);
+ assert.equal((report.match(/\| not_run \|/g)||[]).length,15);
 });
