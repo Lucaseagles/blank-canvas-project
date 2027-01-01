@@ -76,3 +76,12 @@ Portanto, o estado sem linha não habilita Retention Pulse e não é apresentado
 - [x] Preservar separação entre Push, Retention e prova social.
 - [ ] Homologar frequência 0 e rollback em ambiente autorizado.
 - [ ] Confirmar copy final de interface e semântica operacional do Push com Owner/privacidade.
+
+
+## 8. P08 — fechamento da leitura administrativa de templates e logs
+
+A reconciliação read-only de produção encontrou privilégios SELECT concedidos a anon/authenticated em notification_templates e notification_logs. As policies existentes restringem as linhas a Owner, mas o acesso direto do navegador não é mais necessário: as telas de templates e histórico já usam server functions com requireOwnerRole e cliente server-only.
+
+A migration 20270101030000_copy3_p08_notification_admin_read_boundary.sql revoga todos os privilégios de PUBLIC/anon/authenticated nessas duas tabelas e mantém o acesso operacional via service_role. As policies RLS Owner existentes permanecem como defesa adicional; não são removidas. O helper legado de leitura direta pelo cliente é removido, pois as telas já usam os server functions existentes.
+
+A alteração não cria tabela, rota ou componente novo. Nenhuma alteração de dados ou deploy foi realizado.
