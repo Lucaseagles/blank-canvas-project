@@ -36,6 +36,9 @@ test("P07 data surface map names the user-linked schema candidates and their saf
   assert.match(map, /storage\.buckets\.owner_id/);
   assert.match(map, /rubi-creative-license-evidence/);
   assert.match(map, /not a full call-graph or retention\/legal inventory/);
+  assert.match(map, /anon \| 66 \| 66 \| 66 \| 0/);
+  assert.match(map, /authenticated \| 70 \| 70 \| 70 \| 0/);
+  assert.match(map, /RLS does not protect TRUNCATE/);
   assert.match(map, /support_conversation_replies/);
   assert.match(map, /retention_choice_at/);
   assert.match(map, /ON DELETE CASCADE/);
