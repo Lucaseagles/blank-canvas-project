@@ -165,7 +165,7 @@ jobs:
           const requiredCopy3MigrationVersions=[
             "20261229220000","20261229230000","20261231190000","20261231200000",
             "20261231210000","20261231230000","20261231233000","20261231235000",
-            "20270101010000"
+            "20270101010000","20270101020000"
           ];
           const migrationHistoryReadable=catalog.migration_history_readable===true;
           const requiredCopy3Tables=["support_conversation_replies"];
@@ -183,7 +183,8 @@ jobs:
             "rubi_process_due_campaigns",
             "rubi_create_support_conversation_reply",
             "rubi_assign_support_conversation",
-            "rubi_resolve_support_conversation"
+            "rubi_resolve_support_conversation",
+            "get_notification_intelligence"
           ];
           const requiredCopy3Policies=[
             ["notifications","Authenticated users read own notifications"],
