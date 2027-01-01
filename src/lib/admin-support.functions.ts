@@ -125,10 +125,11 @@ export const listAdminSupportHumanReplies = createServerFn({ method: "GET" })
       .from("support_conversation_replies")
       .select("id,body,created_at")
       .eq("conversation_id", data.conversationId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(200);
     if (error) throw new Error(error.message);
-    return (replies ?? []) as { id: string; body: string; created_at: string }[];
+    return (replies ?? []).reverse() as { id: string; body: string; created_at: string }[];
   });
 
 export const createAdminSupportHumanReply = createServerFn({ method: "POST" })
