@@ -8,7 +8,7 @@ test("Copy 03/09 production snapshot declares expected migrations and respects r
   assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
   assert.ok(workflow.includes("migration_history_readable"));
   assert.ok(workflow.includes("not_readable_by_readonly_audit_role"));
-  for (const version of ["20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000","20270101020000"]) {
+  for (const version of ["20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000","20270101020000","20270101030000"]) {
     assert.ok(workflow.includes(`"${version}"`), `missing Copy 3 migration version: ${version}`);
   }
 });
@@ -40,6 +40,8 @@ test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer pol
   for (const name of [
     "Authenticated users read own notifications",
     "Authenticated users mark own unread notifications as read",
+    "Owners can manage notification templates",
+    "Owners can view notification logs",
     "Users read own notification preferences",
     "Users create own notification preferences",
     "Users update own notification preferences",
@@ -61,6 +63,9 @@ test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer pol
 test("Copy 03/09 audit verifies authenticated table and column grants without modifying production", () => {
   assert.ok(workflow.includes("'authenticated_table_privileges'"));
   assert.ok(workflow.includes("'authenticated_column_privileges'"));
+  assert.ok(workflow.includes("'anon_table_privileges'"));
+  assert.ok(workflow.includes("clientReadableAdminTables"));
+  assert.ok(workflow.includes("clientReadableAdminNotificationTables"));
   assert.ok(workflow.includes("broadAuthenticatedTableWrites"));
   assert.ok(workflow.includes("disallowedAuthenticatedColumnWrites"));
   assert.ok(workflow.includes("productionWritePerformed:false"));
