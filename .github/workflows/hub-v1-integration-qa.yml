@@ -247,6 +247,68 @@ jobs:
         run: node --test src/lib/rubi-notification-template-atomic-audit.test.mjs
       - name: Copy 03/09 P08 admin notification read boundary regression
         run: node --test src/lib/rubi-copy3-p08-admin-read-boundary.test.mjs
+      - name: RUBI supplier CSV transactional audit tests
+        run: node --test src/lib/rubi-supplier-csv-atomic-audit.test.mjs
+      - name: RUBI video and bridge-video atomic audit regression
+        run: node --test src/lib/rubi-video-atomic-audit.test.mjs
+      - name: RUBI video playback resolver regression
+        run: node --test src/lib/rubi-video-playback.test.mjs
+      - name: RUBI unified video feed, legacy schema compatibility and source attribution regression
+        run: npm run test:rubi-unified-video-feed
+      - name: RUBI private video upload and signed playback regression
+        run: node --test src/lib/rubi-video-storage-sprint222.test.mjs
+      - name: RUBI social strategy atomic audit regression
+        run: node --test src/lib/rubi-social-strategy-atomic-audit.test.mjs
+      - name: RUBI Secure Hub Vault search-path hardening regression
+        run: node --test src/lib/rubi-secure-hub-vault-search-path.test.mjs
+      - name: RUBI partner grants server-only regression
+        run: node --test src/lib/rubi-partner-grants-server-only.test.mjs
+      - name: RUBI partner Creator Studio product association and audited moderation
+        run: npm run test:rubi-partner-creator-studio
+      - name: Supabase recent migration version uniqueness regression
+        run: npm run test:rubi-migration-versions
+      - name: RUBI production migration release manifest safety regression
+        run: npm run test:rubi-migration-release-manifest
+      - name: RUBI deterministic migration release inventory regression
+        run: npm run test:rubi-migration-inventory
+      - name: Generate immutable migration inventory artifact
+        run: |
+          mkdir -p "$RUNNER_TEMP/rubi-migration-release"
+          node scripts/rubi-migration-release-inventory.mjs > "$RUNNER_TEMP/rubi-migration-release/inventory.json"
+          node --input-type=module -e "import fs from 'node:fs'; const p=process.env.RUNNER_TEMP+'/rubi-migration-release/inventory.json'; const d=JSON.parse(fs.readFileSync(p,'utf8')); console.log(JSON.stringify({gitHead:d.gitHead,counts:d.counts,baseline:d.baseline},null,2));"
+      - name: Upload migration inventory evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-migration-release-inventory-${{ github.sha }}
+          path: ${{ runner.temp }}/rubi-migration-release/inventory.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: RUBI unified finance schema security contracts
+        run: npm run test:rubi-finance-schema
+      - name: RUBI partner commission overpayment reconciliation regression
+        run: node --test src/lib/rubi-partner-finance-overpayment-guard.test.mjs
+      - name: RUBI finance atomic allocation and reversal regression
+        run: npm run test:rubi-finance-operations
+      - name: RUBI legacy finance migration readiness regression
+        run: npm run test:rubi-legacy-finance-readiness
+      - name: RUBI partner acquisition-to-purchase attribution decision contract
+        run: npm run test:rubi-partner-attribution-decision
+      - name: RUBI partner attribution, evidence, payouts and finance idempotency contracts
+        run: >-
+          node --test
+          src/lib/rubi-partner-checkout-attribution-gate.test.mjs
+          src/lib/rubi-partner-reconciliation-evidence.test.mjs
+          src/lib/rubi-partner-partial-payouts.test.mjs
+          src/lib/rubi-partner-payout-pagination.test.mjs
+          src/lib/rubi-partner-statement-pagination.test.mjs
+          src/lib/rubi-finance-source-idempotency-sprint273.test.mjs
+      - name: RUBI exact multi-currency conversion regression
+        run: npm run test:rubi-finance-fx
+      - name: RUBI commerce journey and external evidence contract regression
+        run: npm run test:rubi-commerce-journey
+      - name: RUBI profile privilege hardening regression
+        run: node --test src/lib/rubi-profile-privilege-hardening.test.mjs
+      - name: RUBI profile identity and admin RPC guard regression
         run: node --test src/lib/rubi-profile-identity-guard.test.mjs src/lib/admin-user-ban-atomic-audit.test.mjs
       - name: RUBI A/B exposure retry and deduplication regression
         run: node --test src/lib/rubi-ab-exposure.test.mjs
