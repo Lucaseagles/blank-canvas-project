@@ -8,7 +8,7 @@ test("Copy 03/09 production snapshot declares expected migrations and respects r
   assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
   assert.ok(workflow.includes("migration_history_readable"));
   assert.ok(workflow.includes("not_readable_by_readonly_audit_role"));
-  for (const version of ["20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000","20270101020000","20270101030000"]) {
+  for (const version of ["20261126011000","20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000","20270101020000","20270101030000"]) {
     assert.ok(workflow.includes(`"${version}"`), `missing Copy 3 migration version: ${version}`);
   }
 });
@@ -64,6 +64,12 @@ test("Copy 03/09 audit verifies authenticated table and column grants without mo
   assert.ok(workflow.includes("'authenticated_table_privileges'"));
   assert.ok(workflow.includes("'authenticated_column_privileges'"));
   assert.ok(workflow.includes("'anon_table_privileges'"));
+  assert.ok(workflow.includes("'public_maintenance_privileges'"));
+  assert.ok(workflow.includes("has_table_privilege(r.role_name,c.oid,'TRUNCATE')"));
+  assert.ok(workflow.includes("has_table_privilege(r.role_name,c.oid,'REFERENCES')"));
+  assert.ok(workflow.includes("has_table_privilege(r.role_name,c.oid,'TRIGGER')"));
+  assert.ok(workflow.includes("has_table_privilege(r.role_name,c.oid,'MAINTAIN')"));
+  assert.ok(workflow.includes("broadPublicMaintenancePrivileges"));
   assert.ok(workflow.includes("clientReadableAdminTables"));
   assert.ok(workflow.includes("clientReadableAdminNotificationTables"));
   assert.ok(workflow.includes("broadAuthenticatedTableWrites"));
