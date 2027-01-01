@@ -40,7 +40,7 @@ test("P08 activation rejects campaigns without recorded approval", () => {
   const route = read("../routes/admin/campaigns.tsx");
   assert.match(sql, /old_campaign\.approval_status<>'approved' OR old_campaign\.approved_at IS NULL OR old_campaign\.approved_by IS NULL/);
   assert.match(sql, /Campaign must be approved before activation/);
-  assert.match(sql, /old_campaign\\.starts_at>now\\(\\)[\\s\\S]*Campaign cannot be activated before its scheduled start/);
-  assert.match(route, /campaign\\.approval_status === "approved" && Date\\.now\\(\\) >= new Date\\(campaign\\.starts_at\\)\\.getTime\\(\\) && Date\\.now\\(\\) < new Date\\(campaign\\.ends_at\\)\\.getTime\\?/);
+  assert.match(sql, /old_campaign\.starts_at>now\(\)[\s\\S]*Campaign cannot be activated before its scheduled start/);
+  assert.match(route, /campaign\.approval_status === "approved" && Date\.now\(\) >= new Date\(campaign\.starts_at\)\.getTime\(\) && Date\.now\(\) < new Date\(campaign\.ends_at\)\.getTime\?/);
   assert.match(sql, /RUBI_CAMPAIGN_DUPLICATED_PENDING_APPROVAL/);
 });
