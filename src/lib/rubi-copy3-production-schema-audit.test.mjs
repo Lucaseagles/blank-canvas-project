@@ -4,6 +4,14 @@ import { readFileSync } from "node:fs";
 
 const workflow = readFileSync(new URL("../../.github/workflows/rubi-production-schema-audit.yml", import.meta.url), "utf8");
 
+test("Copy 03/09 production snapshot checks migration history for every Copy 3 migration", () => {
+  assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
+  for (const version of ["20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000"]) {
+    assert.ok(workflow.includes(`"${version}"`), `missing Copy 3 migration version: ${version}`);
+  }
+  assert.ok(workflow.includes("missingCopy3Migrations"));
+});
+
 test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisites", () => {
   for (const table of ["support_conversation_replies"]) {
     assert.ok(workflow.includes(`"${table}"`), `missing Copy 3 table prerequisite: ${table}`);
