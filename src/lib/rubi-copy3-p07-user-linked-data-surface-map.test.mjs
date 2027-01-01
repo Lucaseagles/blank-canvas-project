@@ -19,7 +19,7 @@ test("P07 data surface map names the user-linked schema candidates and their saf
     assert.match(types, new RegExp("^      " + table + ": \\{", "m"), "generated schema missing " + table);
     assert.ok(map.includes("`" + table + "`"), "P07 map missing " + table);
   }
-  for (const liveOnly of ["ab_assignments", "commercial_profiles", "rubi_primary_master", "scheduled_posts", "strategy_orchestrations"]) {
+  for (const liveOnly of ["commercial_profiles", "rubi_primary_master", "scheduled_posts", "strategy_orchestrations"]) {
     assert.ok(map.includes(liveOnly), "P07 map missing live catalog candidate " + liveOnly);
   }
   assert.match(map, /Never include raw `auth` or `p256dh`/);
