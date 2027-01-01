@@ -138,13 +138,14 @@ export function SupportFloatingBubble() {
         .from("support_conversation_replies")
         .select("id,conversation_id,body,created_at")
         .in("conversation_id", conversationIds)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(200);
       if (error) throw error;
       const { data: currentAuth } = await supabase.auth.getUser();
       if (generation !== authContextRef.current.generation || currentAuth.user?.id !== user.id || (authContextRef.current.userId && authContextRef.current.userId !== user.id)) return;
       setSupportHistory(nextSupportHistory);
-      setHumanReplies(Array.isArray(data) ? data.map((reply: { id: string; conversation_id: string; body: string; created_at: string }) => ({
+      setHumanReplies(Array.isArray(data) ? [...data].reverse().map((reply: { id: string; conversation_id: string; body: string; created_at: string }) => ({
         ...reply,
         conversationCreatedAt: conversationDates.get(reply.conversation_id) ?? null,
       })) as HumanReply[] : []);
