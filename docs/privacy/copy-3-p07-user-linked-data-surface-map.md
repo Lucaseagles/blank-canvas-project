@@ -219,3 +219,17 @@ This bucket is creative-license evidence, not a consumer avatar or profile-media
 - It is not a full call-graph or retention/legal inventory.
 - It strengthens the table-level candidate map but does not approve an export allowlist or account-deletion graph.
 - No writes, migrations, policy/grant changes, object reads, account operations or deployments were performed.
+
+
+## Public-table maintenance ACL counts — 2027-01-01
+
+A read-only aggregation of information_schema.role_table_grants on the connected production project counted the following direct maintenance privileges on public relations:
+
+| Role | TRUNCATE | REFERENCES | TRIGGER | MAINTAIN |
+|---|---:|---:|---:|---:|
+| anon | 66 | 66 | 66 | 0 |
+| authenticated | 70 | 70 | 70 | 0 |
+
+The existing migration 20261126011000_rubi_public_table_privilege_hardening.sql is the canonical repository change intended to revoke these legacy privileges and adjust future defaults. The connected migration registry still ends at 20261118001747, so that hardening is not recorded as applied in the inspected project. This is a global release prerequisite, not a new Copy 3 migration; do not duplicate it or apply it from this audit.
+
+RLS does not protect TRUNCATE. These counts are privilege metadata, not proof that each table contains consumer data or that each operation is reachable through the REST API. The production readiness gate now checks these privileges across public tables and reports any remaining grants. No privilege, policy or data was changed.
