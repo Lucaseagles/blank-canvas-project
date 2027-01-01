@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const workflow = readFileSync(new URL("../../.github/workflows/rubi-production-schema-audit.yml", import.meta.url), "utf8");
+
+test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisites", () => {
+  for (const table of ["support_conversation_replies"]) {
+    assert.ok(workflow.includes(`"${table}"`), `missing Copy 3 table prerequisite: ${table}`);
+  }
+  for (const column of [
+    "notification_preferences.retention_choice_at",
+    "support_conversations.assigned_to",
+    "support_conversations.resolved_at",
+    "support_conversations.resolved_by",
+    "support_conversations.resolution_reason",
+    "campaigns.approval_status",
+    "campaigns.approved_at",
+    "campaigns.approved_by",
+  ]) assert.ok(workflow.includes(`"${column}"`), `missing Copy 3 column prerequisite: ${column}`);
+  for (const fn of [
+    "rubi_process_due_campaigns",
+    "rubi_create_support_conversation_reply",
+    "rubi_assign_support_conversation",
+    "rubi_resolve_support_conversation",
+  ]) assert.ok(workflow.includes(`"${fn}"`), `missing Copy 3 function prerequisite: ${fn}`);
+});
+
+test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer policies", () => {
+  for (const name of [
+    "Authenticated users read own notifications",
+    "Authenticated users mark own unread notifications as read",
+    "Users read own notification preferences",
+    "Users create own notification preferences",
+    "Users update own notification preferences",
+    "Consumers read own support conversations",
+    "Consumers create own open support conversations",
+    "Consumers update own open support conversations",
+  ]) assert.ok(workflow.includes(`"${name}"`), `missing least-privilege policy: ${name}`);
+  for (const name of [
+    "Users manage their own notifications",
+    "Users manage their notification preferences",
+    "Users can update own support conversations",
+  ]) assert.ok(workflow.includes(`"${name}"`), `missing legacy-policy detection: ${name}`);
+  assert.ok(workflow.includes("legacyPoliciesStillPresent"));
+  assert.ok(workflow.includes("missingCopy3Rls"));
+});
+
+test("Copy 03/09 audit verifies authenticated table and column grants without modifying production", () => {
+  assert.ok(workflow.includes("'authenticated_table_privileges'"));
+  assert.ok(workflow.includes("'authenticated_column_privileges'"));
+  assert.ok(workflow.includes("broadAuthenticatedTableWrites"));
+  assert.ok(workflow.includes("disallowedAuthenticatedColumnWrites"));
+  assert.ok(workflow.includes("productionWritePerformed:false"));
+  assert.ok(workflow.includes("blocked_by_copy3_production_prerequisites"));
+  assert.ok(workflow.includes("This audit is read-only and does not apply migrations"));
+});
