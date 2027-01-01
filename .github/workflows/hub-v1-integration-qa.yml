@@ -130,6 +130,8 @@ jobs:
 
       - name: Copy 03/09 P07 user-linked data surface map contract
         run: node --test src/lib/rubi-copy3-p07-user-linked-data-surface-map.test.mjs
+      - name: Copy 03/09 P07 live identity-column inventory contract
+        run: node --test src/lib/rubi-copy3-p07-user-linked-data-surface-map.test.mjs
       - name: RUBI analytics privacy RLS and least-privilege regression
         run: node --test src/lib/rubi-analytics-privacy-hardening.test.mjs
       - name: RUBI movement performance tests
