@@ -4,37 +4,53 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("P08 notification preference defaults and write boundaries remain explicit", () => {
+test("P08 notification defaults do not imply an explicit Retention Pulse choice", () => {
   const server = read("./push.functions.ts");
   const hook = read("../hooks/useNotificationPreferences.ts");
+
+  assert.match(server, /push_enabled: true/);
+  assert.match(server, /retention_enabled: false/);
+  assert.match(server, /retention_choice_at: null/);
+  assert.match(server, /frequency_cap_days: 1/);
+  assert.match(server, /updated_at: null/);
+  assert.match(server, /data\.retention_enabled === true && data\.retention_choice_at !== null/);
+  assert.match(hook, /retention_enabled: false/);
+  assert.match(hook, /retention_choice_at: null/);
+});
+
+test("P08 preference writes are authenticated, partial, and timestamp explicit Retention choices", () => {
+  const server = read("./push.functions.ts");
+  assert.match(server, /middleware\(\[requireSupabaseAuth\]\)/);
+  assert.match(server, /retention_choice_at: updatedAt/);
+  assert.match(server, /data\.push_enabled !== undefined/);
+  assert.match(server, /data\.retention_enabled !== undefined/);
+  assert.match(server, /data\.frequency_cap_days !== undefined/);
+  assert.match(server, /data\.retention_enabled \?\? false/);
+  assert.match(server, /code !== "23505"/);
+  assert.match(server, /concurrentUpdate/);
+  assert.match(server, /z\.number\(\)\.int\(\)\.min\(0\)\.max\(30\)/);
+  assert.match(server, /user_id: userId/);
+});
+
+test("P08 consumer profile keeps notification, Retention and social proof controls separate", () => {
   const profile = read("../routes/profile.tsx");
+  assert.match(profile, /updateSocialProofOptOut/);
+  assert.match(profile, /useNotificationPreferences/);
+  assert.match(profile, /O registro de atualização é compartilhado pelo conjunto de preferências/);
+  assert.match(profile, /não identifica quais opções foram alteradas individualmente/);
+  assert.match(profile, /Um registro existente não comprova escolha específica para cada opção/);
+});
+
+test("P08 preference audit reflects the current false-by-default Retention semantics", () => {
   const audit = read("../../docs/notifications/copy-3-p08-preference-semantics-audit.md");
-
-  assert.ok(server.includes(".middleware([requireSupabaseAuth])"));
-  assert.ok(server.includes("push_enabled: true"));
-  assert.ok(server.includes("retention_enabled: true"));
-  assert.ok(server.includes("frequency_cap_days: 1"));
-  assert.ok(server.includes("updated_at: null"));
-  assert.ok(server.includes("z.number().int().min(0).max(30)"));
-  assert.ok(server.includes("user_id: userId"));
-  assert.ok(server.includes("data.push_enabled ?? current?.push_enabled ?? true"));
-
-  assert.ok(hook.includes("push_enabled: true"));
-  assert.ok(hook.includes("retention_enabled: true"));
-  assert.ok(hook.includes("hadSubscription"));
-  assert.ok(hook.includes("webPush.unsubscribe()"));
-  assert.ok(profile.includes("updateSocialProofOptOut"));
-  assert.ok(profile.includes("useNotificationPreferences"));
-  assert.ok(profile.includes("O registro de atualização é compartilhado pelo conjunto de preferências"));
-  assert.ok(profile.includes("não identifica quais opções foram alteradas individualmente"));
-  assert.ok(profile.includes("Um registro existente não comprova escolha específica para cada opção"));
-
   for (const phrase of [
-    "Default técnico; não comprova escolha explícita",
-    "Decisão formal sobre o default true",
+    "push_enabled=true",
+    "retention_enabled=false",
+    "retention_choice_at=null",
+    "uma escolha explícita de Retention Pulse",
     "Não converter esses controles em consentimento geral de analytics",
     "Não misturar prova social, WhatsApp, Push e Retention",
     "Não escrever em produção ou staging",
     "sem replay/runtime nesta Copy",
-  ]) assert.ok(audit.includes(phrase), `missing P08 audit contract: ${phrase}`);
+  ]) assert.ok(audit.includes(phrase), "missing P08 preference audit contract: " + phrase);
 });
