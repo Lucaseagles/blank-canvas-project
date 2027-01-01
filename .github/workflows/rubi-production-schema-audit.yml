@@ -239,7 +239,7 @@ jobs:
             legacyPoliciesStillPresent:legacyCopy3PoliciesPresent,
             broadAuthenticatedTableWrites:broadClientWrites,
             disallowedAuthenticatedColumnWrites:disallowedColumnWrites,
-            status:copy3Blocked?"blocked_by_copy3_production_prerequisites":"present"
+            status:copy3Blocked?"blocked_by_copy3_production_prerequisites":migrationHistoryReadable?"present":"schema_present_migration_history_unverified"
           };
           const report={
             schema:"rubi-production-schema-audit-result/v1",
