@@ -139,6 +139,10 @@ jobs:
               echo "::notice::P09 support-role and admin-route changes require authenticated role E2E; this public-entry browser suite does not impersonate support users."
             elif [ "$GITHUB_HEAD_REF" = "feat/copy3-p09-support-resolution-semantics-20261230" ] || [ "$GITHUB_HEAD_REF" = "fix/copy3-p09-support-gap-adjacency-20261230" ] || [ "$GITHUB_HEAD_REF" = "fix/copy3-p09-support-message-attribution-20261230" ] || [ "$GITHUB_HEAD_REF" = "fix/copy3-p09-support-search-diacritics-20261230" ]; then
               echo "::notice::P09 support-administration changes have dedicated integration and regression checks; this public-entry browser suite is not an authenticated support-agent workflow test."
+            elif [[ "$GITHUB_HEAD_REF" == feat/copy3-p08-* || "$GITHUB_HEAD_REF" == fix/copy3-p08-* ]]; then
+              echo "::notice::P08 notification preference and campaign changes have dedicated integrity, build and integration checks; this public-entry browser suite does not authenticate consumers or Owner. Authenticated preference/admin E2E remains a separate gate."
+            elif [[ "$GITHUB_HEAD_REF" == feat/copy3-p09-* || "$GITHUB_HEAD_REF" == fix/copy3-p09-* ]]; then
+              echo "::notice::P09 support changes have dedicated integration and regression checks; this public-entry browser suite does not impersonate authenticated support agents. Authenticated role E2E remains a separate gate."
             elif [ "$GITHUB_HEAD_REF" = "feat/copy3-p07-social-proof-state-transparency-20261230" ] || [ "$GITHUB_HEAD_REF" = "audit/copy3-pilares-07-09-20261229" ]; then
               echo "::notice::Copy 03/09 P07 privacy transparency and Sprint Mãe changes have dedicated integrity, build and integration checks; this public-entry browser suite is not an authenticated profile-consent homologation."
             else
