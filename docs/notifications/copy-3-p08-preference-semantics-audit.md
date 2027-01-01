@@ -1,80 +1,78 @@
 # Copy 03/09 — Pilar 08: semântica das preferências de notificação
 
-Data: 30/12/2026  
-Base de código inspecionada: `main` em `8872737657fd0dca7753c23096ab36e8726af8e0`.  
-Escopo: leitura estática dos defaults, leitura/escrita server-side e consumo no perfil. Sem alteração funcional ou de banco.
+Data: 01/01/2027  
+Base de código inspecionada: branch de integração da Sprint Mãe #624.  
+Escopo: leitura estática dos defaults, leitura/escrita server-side e consumo no perfil. Sem alteração de dados ou runtime.
 
-## 1. Resultado executivo
+## 1. Resultado executivo atualizado
 
-A implementação possui preferências de conta para Web Push, Retention Pulse e limite de frequência. A leitura e escrita passam por server functions autenticadas, e a tela de perfil separa os controles por finalidade.
+A implementação atual distingue preferência padrão de escolha explícita para Retention Pulse:
 
-Há, porém, uma distinção importante que precisa ficar explícita na experiência e na governança: quando ainda não existe linha em `notification_preferences`, o servidor e o hook aplicam defaults efetivos `push_enabled=true`, `retention_enabled=true` e `frequency_cap_days=1`. O campo `updated_at=null` permite reconhecer que a linha ainda não foi persistida, mas a UI atualmente consome o fallback e pode apresentar Retention Pulse como habilitado.
+- Sem linha em notification_preferences, o servidor retorna push_enabled=true, retention_enabled=false, retention_choice_at=null, frequency_cap_days=1 e updated_at=null.
+- O hook useNotificationPreferences usa os mesmos defaults.
+- Mesmo que uma linha antiga contenha retention_enabled=true, a leitura efetiva só retorna Retention habilitado quando retention_choice_at também não é nulo.
+- Quando o usuário envia explicitamente retention_enabled, a escrita grava retention_choice_at com o instante da escolha.
 
-Isso não prova que houve consentimento explícito do usuário. É um default operacional da implementação. O responsável pelo produto/privacidade deve decidir se esses recursos são preferências de serviço, comunicações opcionais ou outro enquadramento, e alinhar texto, default e comportamento real antes de alterar o valor.
+Portanto, o estado sem linha não habilita Retention Pulse e não é apresentado como escolha explícita. O Push mantém seu default técnico separado; isso não comprova inscrição válida de dispositivo nem entrega de mensagem.
 
 ## 2. Fluxo comprovado
 
 ### Leitura
-- `getNotificationPreferences` exige `requireSupabaseAuth`.
-- Consulta apenas a linha do usuário autenticado.
-- Sem linha, retorna defaults efetivos true/true/1 e `updated_at: null`.
+- getNotificationPreferences exige requireSupabaseAuth.
+- Consulta somente a linha vinculada ao userId do contexto autenticado.
+- Seleciona push_enabled, retention_enabled, retention_choice_at, frequency_cap_days e updated_at.
+- Retention só é efetivamente true quando retention_enabled === true e retention_choice_at !== null.
+- Sem linha, retorna Push true, Retention false, frequência 1 e timestamps nulos.
 
 ### Escrita
-- `updateNotificationPreferences` exige autenticação.
-- Aceita somente `push_enabled`, `retention_enabled` e `frequency_cap_days`.
+- updateNotificationPreferences exige autenticação.
+- Aceita somente Push, Retention e limite de frequência.
 - Valida frequência inteira entre 0 e 30.
-- Faz upsert com `user_id` do contexto autenticado, não fornecido pelo cliente.
-- Preserva valores atuais quando um campo não é enviado e aplica defaults apenas se ainda não houver valor.
+- Usa o userId do contexto, nunca um ID de usuário fornecido pelo navegador.
+- Atualiza somente os campos enviados, evitando sobrescrever alterações concorrentes feitas em outra aba/dispositivo.
+- Uma escolha explícita de Retention grava retention_choice_at.
+- Na primeira gravação, defaults são aplicados apenas aos campos não enviados; em corrida de inserção, a função repete a atualização parcial após conflito de chave única.
 
-### Hook de consumo
-- `useNotificationPreferences` usa o mesmo fallback true/true/1 quando query não retorna dado.
-- Atualiza cache após sucesso e informa o resultado por toast.
-- A habilitação de Push faz subscribe do dispositivo antes de persistir a preferência; em falha, tenta remover somente a assinatura criada nessa tentativa.
-- A desabilitação persiste primeiro a preferência e depois remove a assinatura; em falha, tenta restaurar o estado anterior.
+### Hook e interface
+- useNotificationPreferences mantém Retention false e retention_choice_at=null no fallback local.
+- O fluxo de inscrição/desinscrição Web Push preserva o rollback de assinatura em caso de falha.
+- Prova social permanece em controle próprio; não é intercambiável com Push ou Retention.
+- O perfil exibe controles separados e avisa que o timestamp de atualização é compartilhado pelo conjunto de preferências, não identificando isoladamente cada alteração.
 
-### Interface
-- `NotificationSettings` separa Web Push, Retention Pulse e prova social.
-- Web Push considera também suporte/estado da assinatura do dispositivo.
-- Retention Pulse reflete `retention_enabled`.
-- Prova social usa controle próprio; não é intercambiável com Push ou Retention.
+## 3. Matriz de semântica atual
 
-## 3. Matriz de semântica
-
-| Estado persistido | Resposta efetiva atual | Interpretação segura |
+| Estado | Resposta efetiva | Interpretação |
 |---|---|---|
-| Sem linha | true / true / 1, updated_at null | Default técnico; não comprova escolha explícita |
-| Linha com Push false | Push desativado | Preferência persistida |
-| Linha com Retention false | Retention desativado | Preferência persistida |
-| Linha com frequência 0–30 | Limite persistido | Regra operacional |
-| Erro ao consultar | Hook sinaliza erro; tela de perfil desabilita alterações | Não tratar falha como escolha do usuário |
+| Sem linha | Push true / Retention false / frequência 1 / timestamps nulos | Defaults técnicos; nenhuma escolha explícita de Retention |
+| Linha com Retention true e retention_choice_at nulo | Retention false | Valor legado não comprova escolha explícita |
+| Linha com Retention true e timestamp preenchido | Retention true | Escolha registrada |
+| Linha com Retention false e timestamp preenchido | Retention false | Recusa/desativação explicitamente registrada |
+| Erro de leitura | Hook sinaliza erro | Não tratar falha como escolha |
+| Frequência 0–30 | Limite persistido | Regra operacional, interpretação 0 a homologar |
 
-## 4. Riscos e decisões pendentes
+## 4. Riscos e decisões ainda pendentes
 
-1. Definir com produto/privacidade se Retention Pulse é comunicação opcional ou recurso esperado do serviço.
-2. Definir se o default true deve permanecer para contas sem linha, ou se o estado desconhecido deve ser representado separadamente.
-3. Se a decisão for mudar defaults, avaliar compatibilidade dos workers e campanhas antes de alterar o backend.
-4. Exibir no perfil a diferença entre configuração padrão e escolha salva, caso essa distinção seja necessária para a decisão aprovada.
-5. Confirmar como frequência `0` é interpretada por todos os produtores/consumidores.
-6. Confirmar se Push enabled sem assinatura válida representa preferência de conta ou canal efetivamente disponível.
-7. Preservar o rollback do subscribe/unsubscribe e testar falhas de rede e corrida de sessão.
+1. Confirmar com Owner/privacidade a semântica operacional do Push default true e se o estado deve ser apresentado como preferência de conta, inscrição do dispositivo ou ambos.
+2. Homologar a interpretação de frequência 0 em todos os produtores e consumidores.
+3. Homologar subscribe/unsubscribe, rollback, troca de conta e falhas concorrentes em ambiente autorizado.
+4. Confirmar o texto final de interface para distinguir default de escolha salva.
+5. Não inferir entrega de Push a partir de preferência habilitada, tentativa de envio ou log sent.
 
 ## 5. Guardrails
 
-- Não converter esses controles em consentimento geral de analytics.
-- Não alterar defaults sem revisão dos workers, campanhas e critérios do Pilar 08.
-- Não afirmar que Push foi entregue ao dispositivo só porque a preferência está habilitada ou um log registra envio.
+- Não converter Push/Retention em consentimento geral de analytics.
 - Não misturar prova social, WhatsApp, Push e Retention.
+- Não afirmar entrega real ao dispositivo sem recibo do canal.
 - Não criar outra tabela de preferências.
 - Não escrever em produção ou staging.
+- Não executar replay/runtime nesta Copy sem autorização explícita do Owner.
 
 ## 6. Critérios de aceite
 
-- [x] Rastrear defaults de leitura server-side e no hook.
-- [x] Rastrear validação e identidade server-side na escrita.
-- [x] Registrar semântica de `updated_at=null`.
-- [x] Documentar subscribe/unsubscribe e rollback.
-- [x] Preservar separação de finalidades.
-- [ ] Decisão formal sobre o default true para contas sem linha.
-- [ ] Homologar interpretação de frequência 0 e limites dos workers.
-- [ ] Homologar falhas/rollback somente após decisão Owner e autorização explícita de ambiente; sem replay/runtime nesta Copy.
-- [ ] Confirmar copy de interface após decisão de produto/privacidade.
+- [x] Confirmar defaults atuais server-side e no hook.
+- [x] Distinguir default técnico de escolha explícita de Retention.
+- [x] Confirmar timestamp de escolha e escrita parcial concorrente.
+- [x] Registrar autenticação e vínculo ao usuário do contexto.
+- [x] Preservar separação entre Push, Retention e prova social.
+- [ ] Homologar frequência 0 e rollback em ambiente autorizado.
+- [ ] Confirmar copy final de interface e semântica operacional do Push com Owner/privacidade.
