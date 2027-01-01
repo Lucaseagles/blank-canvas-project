@@ -9,6 +9,7 @@ test("consumer support can maintain only its own open conversation; resolution r
   const component = read("../components/support/SupportFloatingBubble.tsx");
   const schema = read("../../supabase/migrations/20260901015000_sprint27_part3_support.sql");
   const admin = read("./admin-support.functions.ts");
+  const copy3 = read("../../supabase/migrations/20261231190000_copy3_p09_append_only_support_replies.sql");
 
   assert.match(migration, /REVOKE ALL ON TABLE public\.support_conversations FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /DROP POLICY IF EXISTS "Users can view own support conversations"/);
@@ -29,7 +30,12 @@ test("consumer support can maintain only its own open conversation; resolution r
   assert.match(component, /\.update\(\{ messages: nextMessages, whatsapp_handoff: handoff \}\)/);
   assert.match(component, /\.eq\("id", conversationId\)[\s\S]*?\.eq\("user_id", userId\)/);
   assert.doesNotMatch(component, /resolved:\s*(?:true|false)/);
-  assert.match(admin, /middleware\(\[requireOwnerRole\]\)/);
+  assert.ok(admin.includes(".middleware([requireSupportRole])"));
+  assert.ok(copy3.includes("REVOKE ALL PRIVILEGES ON TABLE public.support_conversations FROM PUBLIC, anon, authenticated;"));
+  assert.ok(copy3.includes("GRANT SELECT (id, user_id, messages, resolved, whatsapp_handoff, created_at, updated_at)"));
+  assert.ok(copy3.includes("GRANT INSERT (user_id, messages, whatsapp_handoff)"));
+  assert.ok(copy3.includes("GRANT UPDATE (messages, whatsapp_handoff)"));
+  assert.ok(!copy3.includes("GRANT UPDATE ON TABLE public.support_conversations TO authenticated"));
 });
 
 

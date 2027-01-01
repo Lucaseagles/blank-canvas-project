@@ -211,7 +211,7 @@ jobs:
       - name: Copy 03/09 P07 authenticated profile identity status regression
         run: node --test src/lib/rubi-copy3-p07-auth-email-status.test.mjs
       - name: Copy 03/09 P09 support conversation boundary and resolution semantics regressions
-        run: node --test src/lib/rubi-support-conversation-boundary.test.mjs src/lib/rubi-support-resolution-semantics.test.mjs src/lib/rubi-support-gap-adjacency.test.mjs src/lib/rubi-support-message-attribution.test.mjs src/lib/rubi-support-search-diacritics.test.mjs src/lib/rubi-support-gap-message-shapes.test.mjs src/lib/rubi-support-analytics-message-sanitization.test.mjs
+        run: node --test src/lib/rubi-support-conversation-boundary.test.mjs src/lib/rubi-support-resolution-semantics.test.mjs src/lib/rubi-support-gap-adjacency.test.mjs src/lib/rubi-support-message-attribution.test.mjs src/lib/rubi-support-search-diacritics.test.mjs src/lib/rubi-support-gap-message-shapes.test.mjs src/lib/rubi-support-analytics-message-sanitization.test.mjs src/lib/rubi-copy3-p09-human-support-replies.test.mjs src/lib/rubi-copy3-p09-support-role-boundary.test.mjs src/lib/rubi-support-inbox-readonly.test.mjs src/lib/support-faq-atomic-audit.test.mjs src/lib/rubi-admin-profiles.test.mjs
       # P09 analytics payload sanitization is included above and must remain part of the integrated support contract suite.
       - name: Copy 03/09 P08 notification product destination regression
         run: node --test src/lib/rubi-copy3-p08-notification-product-destination.test.mjs
