@@ -3461,27 +3461,15 @@ export type Database = {
     }
     Functions: {
       rubi_assign_support_conversation: {
-        Args: {
-          p_actor: string
-          p_conversation_id: string
-          p_target: string | null
-        }
+        Args: { p_actor: string; p_conversation_id: string; p_target: string | null }
         Returns: undefined
       }
       rubi_resolve_support_conversation: {
-        Args: {
-          p_actor: string
-          p_conversation_id: string
-          p_reason: string
-        }
+        Args: { p_actor: string; p_conversation_id: string; p_reason: string }
         Returns: undefined
       }
       rubi_create_support_conversation_reply: {
-        Args: {
-          p_actor: string
-          p_body: string
-          p_conversation_id: string
-        }
+        Args: { p_actor: string; p_body: string; p_conversation_id: string }
         Returns: string
       }
       record_consumer_interest_signal: {
@@ -3575,6 +3563,12 @@ export type Database = {
           display_name: string
           email: string
           email_confirmed_at: string | null
+          is_banned: boolean
+          role: string
+          total_referrals: number
+          user_id: string
+        }[]
+      }
       admin_set_profile_banned: {
         Args: { p_actor?: string; p_banned: boolean; p_reason: string; p_user_id: string }
         Returns: boolean
