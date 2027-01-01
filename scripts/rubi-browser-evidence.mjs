@@ -79,14 +79,17 @@ export const RUBI_TEST_MATRIX=[
  {id:"p07_profile_privacy_desktop",title:"P07 — consumidor autenticado consulta e atualiza suas configurações de privacidade",project:"desktop",area:"P07 · Perfil e privacidade · desktop",kind:"authenticated_required"},
  {id:"p07_data_export_request",title:"P07 — consumidor solicita e recebe exportação integral dos próprios dados",project:null,area:"P07 · Portabilidade de dados",kind:"authenticated_required"},
  {id:"p07_account_closure",title:"P07 — consumidor confirma encerramento seguro e recebe resultado auditável",project:null,area:"P07 · Encerramento de conta",kind:"authenticated_required"},
+ {id:"p07_owner_privacy_audit",title:"P07 — Owner revisa trilha de direitos, retenção e acesso administrativo",project:null,area:"P07 · Governança de privacidade · Owner",kind:"authenticated_required"},
  {id:"p08_notification_preferences_mobile",title:"P08 — consumidor altera preferências persistidas e estado explícito de reengajamento",project:"mobile",area:"P08 · Preferências de notificação · mobile",kind:"authenticated_required"},
  {id:"p08_notification_preferences_desktop",title:"P08 — consumidor altera preferências persistidas e estado explícito de reengajamento",project:"desktop",area:"P08 · Preferências de notificação · desktop",kind:"authenticated_required"},
  {id:"p08_notification_history",title:"P08 — consumidor consulta histórico e marca notificações como lidas",project:null,area:"P08 · Histórico de notificações",kind:"authenticated_required"},
  {id:"p08_owner_notification_intelligence",title:"P08 — Owner consulta métricas separadas de envio, entrega e leitura",project:null,area:"P08 · Notification Intelligence · Owner",kind:"authenticated_required"},
+ {id:"p08_owner_campaign_approval",title:"P08 — Owner aprova campanha e verifica janela de agendamento",project:null,area:"P08 · Aprovação e agendamento de campanhas · Owner",kind:"authenticated_required"},
  {id:"p09_support_consumer_mobile",title:"P09 — consumidor autenticado recebe resposta humana e abre o atendimento",project:"mobile",area:"P09 · Suporte do consumidor · mobile",kind:"authenticated_required"},
  {id:"p09_support_consumer_desktop",title:"P09 — consumidor autenticado recebe resposta humana e abre o atendimento",project:"desktop",area:"P09 · Suporte do consumidor · desktop",kind:"authenticated_required"},
  {id:"p09_support_owner_admin",title:"P09 — Owner acessa suporte e audita resposta humana",project:null,area:"P09 · Painel Owner · suporte",kind:"authenticated_required"},
- {id:"p09_support_agent_admin",title:"P09 — Administrador de Suporte permanece restrito ao módulo de suporte",project:null,area:"P09 · Papel Administrador de Suporte",kind:"authenticated_required"},
+ {id:"p09_support_agent_admin",title:"P09 — Administrador de Suporte responde, transfere e resolve atendimento com auditoria",project:null,area:"P09 · Papel Administrador de Suporte",kind:"authenticated_required"},
+ {id:"p09_support_commercial_admin_denied",title:"P09 — Administrador Comercial não acessa conversas, respostas nem auditoria de suporte",project:null,area:"P09 · Negação de acesso do Administrador Comercial",kind:"authenticated_required"},
 ];
 const outcomes=new Set(["passed","failed","skipped","timedOut","interrupted"]);
 function collect(specs,results=[],prefix=""){
