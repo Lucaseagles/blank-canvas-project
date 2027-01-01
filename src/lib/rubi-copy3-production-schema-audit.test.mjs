@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const workflow = readFileSync(new URL("../../.github/workflows/rubi-production-schema-audit.yml", import.meta.url), "utf8");
 
-test("Copy 03/09 production snapshot checks migration history for every Copy 3 migration", () => {
+test("Copy 03/09 production snapshot declares expected migrations and respects read-only history access", () => {
   assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
   assert.ok(workflow.includes("migration_history_readable"));
   assert.ok(workflow.includes("not_readable_by_readonly_audit_role"));
