@@ -56,7 +56,7 @@ export const getAdminSupportAnalytics = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: conversations, error: conversationsError }, { count: faqCount, error: faqError }, { data: roleRows, error: roleError }] = await Promise.all([
-      supabaseAdmin.from("support_conversations").select("id,user_id,assigned_to,messages,resolved,whatsapp_handoff,created_at,updated_at,resolved_at,resolved_by,resolution_reason").order("created_at", { ascending: false }).limit(data.limit),
+      supabaseAdmin.from("support_conversations").select("id,user_id,assigned_to,messages,resolved,whatsapp_handoff,created_at,updated_at,resolved_at,resolved_by,resolution_reason").order("updated_at", { ascending: false }).limit(data.limit),
       supabaseAdmin.from("support_faq").select("id", { count: "exact", head: true }).eq("is_active", true),
       supabaseAdmin.from("user_roles").select("user_id,role").in("role", ["owner", "support_admin"]).limit(200),
     ]);
