@@ -28,7 +28,7 @@ The list below is extracted from `src/integrations/supabase/types.ts` at the bas
 | `popup_events` | popup rule, event type, timestamp | Behavioral telemetry; purpose classification required. |
 | `ab_assignments` | experiment, variant, assignment time | Experiment assignment; identify whether it is still active and whether it contains personal profiling. |
 | `notifications` | type, title/body, product, read state and time | Consumer inbox content; own rows only. |
-| `notification_preferences` | Push/retention choices, frequency, timestamps | Consumer settings; server-managed `last_retention_sent_at` is not a consumer-editable preference. |
+| `notification_preferences` | Push/retention choices, `retention_choice_at`, frequency and timestamps | Consumer settings; `retention_choice_at` distinguishes an explicit Retention choice from a default; server-managed `last_retention_sent_at` is not a consumer-editable preference. |
 | `notification_logs` | status, payload, error, type, timestamps | Operational logs; payload may contain other people's or provider data. Require redaction and role-specific access. |
 | `push_subscriptions` | endpoint, `p256dh`, `auth`, timestamps | Endpoint and cryptographic subscription material. Never include raw `auth` or `p256dh` secrets in an export or audit response. |
 | `price_alerts` | product, target price, active/triggered state and timestamps | Consumer-created alert settings. |
@@ -40,6 +40,7 @@ The list below is extracted from `src/integrations/supabase/types.ts` at the bas
 | `user_segments` | segment and calculation time | Derived segmentation; explain the derivation and purpose. |
 | `video_watch_progress` | video, playback position and update time | Viewing history; purpose/retention classification required. |
 | `support_conversations` | conversation JSONB, resolution/handoff flags and timestamps | Support transcript may contain personal data or third-party content. Export with redaction and participant checks. |
+| `support_conversation_replies` | append-only human reply body, conversation ID, author user ID and timestamp | Human support content. Export only for the conversation owner, retain author attribution where appropriate, and redact third-party content. Its FK cascades from the parent conversation; do not treat cascade as an approved retention policy. |
 | `support_chat_log` | question, session, source, AI metadata and confidence | Support/AI interaction data; sanitize model/provider metadata and third-party content. |
 | `whatsapp_messages` | message text, product, status and timestamps | Communication content; include only own records and redact phone/provider secrets. |
 | `user_roles` | role assignments | Security/authorization data. Do not expose privileged role data as editable consumer profile fields. |
@@ -179,3 +180,16 @@ A read-only search of `pg_tables` and `pg_proc` for object names containing `pri
 - The only name match was `public.rubi_delete_banner_audited(p_id uuid, p_actor uuid)`, which deletes an editorial banner and is unrelated to consumer account rights.
 
 This confirms that P07 data portability, purpose-versioned consent/revocation and account-closure orchestration are not available as a production workflow today. It is a metadata-only name search, not proof that no similarly named behavior exists in application code; it does, however, show that no canonical public database object is currently exposed for these rights journeys.
+
+
+## Copy 03 repository additions — 2027-01-01
+
+The following additions were verified in the current Copy 03 GitHub integration branch after the original generated-type/catalog snapshot above. They are repository-code facts, not proof that the connected production project has received the migrations.
+
+- notification_preferences now includes retention_choice_at. The current server read treats Retention Pulse as enabled only when retention_enabled is true and retention_choice_at is non-null. A missing row defaults to Push true, Retention false, frequency cap 1 and null timestamps.
+- support_conversation_replies is a new append-only human support reply surface. The reply body is linked to support_conversations; the parent FK uses ON DELETE CASCADE and author_user_id uses ON DELETE SET NULL. It must be included in any future consumer export/redaction map and in the P07 retention decision.
+- Human replies also create a generic in-app notifications row with type support_reply. The notification contains no agent reply body; the consumer opens the existing support bubble to read the reply.
+- The best-effort Web Push attempt is logged separately. Provider acceptance/status is not proof of device delivery, and raw endpoint/encryption keys must never be included in export output.
+- These migrations and server changes are still GitHub review-branch code. The remote migration registry inspected on 2026-12-31 did not contain these Copy 03 migrations; no production write or deployment is implied here.
+
+The new support reply FK makes the P07 policy decision concrete: account closure currently cannot be implemented by blindly deleting Auth users, because that would cascade through the support conversation and its human replies. The Owner/privacy decision must explicitly determine deletion, anonymization or retention before account closure is shipped.
