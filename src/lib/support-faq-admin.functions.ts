@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireOwnerRole } from "./auth-guards.server";
+import { requireSupportRole } from "./auth-guards.server";
 
 const faqPayload = z.object({
   question: z.string().trim().min(1).max(300),
@@ -17,7 +17,7 @@ const mutationInput = z.discriminatedUnion("action", [
 ]);
 
 export const getAdminSupportFaq = createServerFn({ method: "GET" })
-  .middleware([requireOwnerRole])
+  .middleware([requireSupportRole])
   .handler(async () => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await (supabaseAdmin as any).from("support_faq")
@@ -29,7 +29,7 @@ export const getAdminSupportFaq = createServerFn({ method: "GET" })
   });
 
 export const manageAdminSupportFaq = createServerFn({ method: "POST" })
-  .middleware([requireOwnerRole])
+  .middleware([requireSupportRole])
   .validator((input: unknown) => mutationInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

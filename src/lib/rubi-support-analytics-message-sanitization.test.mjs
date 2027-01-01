@@ -4,15 +4,15 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("support analytics sanitizes legacy JSONB messages before returning them to the browser", () => {
+test("support inbox sanitizes legacy JSONB messages before returning them to the browser", () => {
   const api = read("./admin-support.functions.ts");
   const sanitizer = read("./rubi-support-message-sanitizer.ts");
   const ui = read("../support/SupportAnalytics.tsx");
 
   assert.ok(api.includes('import { sanitizeSupportMessages } from "@/lib/rubi-support-message-sanitizer";'));
   assert.ok(api.includes("messages: sanitizeSupportMessages(conversation.messages)"));
-  assert.ok(api.includes("return { conversations: sanitizedConversations, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
-  assert.ok(api.includes(".middleware([requireOwnerRole])"));
+  assert.ok(api.includes("return { conversations: sanitizedConversations, availableAssignees, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
+  assert.ok(api.includes(".middleware([requireSupportRole])"));
 
   assert.ok(sanitizer.includes("if (!Array.isArray(value)) return [];"));
   assert.ok(sanitizer.includes("message === null || Array.isArray(message)"));
@@ -30,7 +30,7 @@ test("support analytics sanitizes legacy JSONB messages before returning them to
   assert.ok(ui.includes("candidate[\"text\"]"));
 });
 
-test("support analytics response retains only the message fields needed by the read-only inbox", () => {
+test("support inbox response retains only the message fields needed by support operations", () => {
   const sanitizer = read("./rubi-support-message-sanitizer.ts");
   for (const field of ["id", "type", "text", "source"]) {
     assert.ok(sanitizer.includes(`const ${field} = candidate["${field}"]`));

@@ -2,10 +2,19 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, BookOpen, CheckCircle2, MessageCircle, RefreshCw, Search, Send, Users, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAdminSupportAnalytics } from "@/lib/admin-support.functions";
+import { SupportHumanReplies } from "@/support/SupportHumanReplies";
+import { SupportConversationActions } from "@/support/SupportConversationActions";
 
 interface SupportMessage { id?: string; type?: "bot" | "user" | string; text?: string; source?: string; }
 interface Conversation {
   id: string;
+  consumerLabel: string;
+  assignedTo: string | null;
+  assignedLabel: string | null;
+  resolvedBy: string | null;
+  resolvedByLabel: string | null;
+  resolution_reason: string | null;
+  resolved_at: string | null;
   messages: unknown;
   resolved: boolean | null;
   whatsapp_handoff: boolean | null;
@@ -50,6 +59,7 @@ export function SupportAnalytics() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [faqCount, setFaqCount] = useState(0);
   const [activeUserCount, setActiveUserCount] = useState(0);
+  const [availableAssignees, setAvailableAssignees] = useState<{ userId: string; label: string; role: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "open" | "resolved">("open");
@@ -64,6 +74,7 @@ export function SupportAnalytics() {
       setConversations(result.conversations as Conversation[]);
       setFaqCount(result.faqCount);
       setActiveUserCount(result.activeUserCount);
+      setAvailableAssignees(result.availableAssignees);
     } catch (err) {
       console.error("Erro ao carregar analytics do suporte:", err);
       setError("Não foi possível carregar as análises agora.");
@@ -76,13 +87,15 @@ export function SupportAnalytics() {
 
   const total = conversations.length;
   const resolved = conversations.filter((conversation) => conversation.resolved === true).length;
+  const humanResolved = conversations.filter((conversation) => conversation.resolved === true && Boolean(conversation.resolved_at && conversation.resolvedBy && conversation.resolution_reason)).length;
   const handoffs = conversations.filter((conversation) => conversation.whatsapp_handoff === true).length;
   const questions = conversations.reduce((sum, conversation) => sum + userMessageCount(conversation.messages), 0);
   const avgMessages = total ? conversations.reduce((sum, conversation) => sum + messageCount(conversation.messages), 0) / total : 0;
   const cards = [
     { title: "Conversas", value: total.toLocaleString("pt-BR"), icon: MessageCircle, detail: "Até 500 registros recentes" },
     { title: "Perguntas", value: questions.toLocaleString("pt-BR"), icon: Activity, detail: "Mensagens de usuários" },
-    { title: "Marcadas como resolvidas", value: resolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Sinalizador legado; não comprova atendimento humano" },
+    { title: "Marcadas como resolvidas", value: resolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Inclui registros antigos sem evidência completa" },
+    { title: "Encerradas com registro humano", value: humanResolved.toLocaleString("pt-BR"), icon: CheckCircle2, detail: "Data, responsável e motivo registrados" },
     { title: "WhatsApp", value: handoffs.toLocaleString("pt-BR"), icon: Send, detail: "Handoffs registrados" },
     { title: "Usuários", value: activeUserCount.toLocaleString("pt-BR"), icon: Users, detail: "Em até 500 conversas recentes" },
     { title: "Base ativa", value: faqCount.toLocaleString("pt-BR"), icon: BookOpen, detail: "Artigos disponíveis" },
@@ -109,7 +122,7 @@ export function SupportAnalytics() {
   return (
     <section className="space-y-6" aria-label="Análises do suporte">
       <div className="flex items-center justify-between">
-        <div><h2 className="text-xl font-black uppercase italic tracking-tight">Performance do Suporte</h2><p className="mt-1 text-xs text-muted-foreground">Métricas calculadas dos registros de conversa. O sinalizador de resolução não comprova resposta ou conclusão por uma pessoa da equipe.</p></div>
+        <div><h2 className="text-xl font-black uppercase italic tracking-tight">Performance do Suporte</h2><p className="mt-1 text-xs text-muted-foreground">Métricas calculadas dos registros de conversa. Registros antigos podem conter apenas o sinalizador; novas resoluções registram responsável, data e motivo.</p></div>
         <button type="button" onClick={() => void load()} className="inline-flex h-9 items-center gap-2 rounded-xl border border-border/70 px-3 text-xs font-bold hover:bg-muted"><RefreshCw className="h-4 w-4" />Atualizar</button>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -122,7 +135,7 @@ export function SupportAnalytics() {
 
       <Card className="rounded-3xl border-glass-border bg-glass-fallback backdrop-blur-xl">
         <CardHeader className="space-y-3">
-          <div><CardTitle className="text-sm font-black uppercase tracking-widest">Fila de conversas</CardTitle><p className="mt-1 text-xs text-muted-foreground">Triagem administrativa em modo de consulta. Respostas humanas, atribuição e encerramento ainda não estão disponíveis.</p></div>
+          <div><CardTitle className="text-sm font-black uppercase tracking-widest">Fila de conversas</CardTitle><p className="mt-1 text-xs text-muted-foreground">Atendimento humano com autoria, atribuição, transferência e encerramento auditados. Prioridade e SLA permanecem sem definição aprovada.</p></div>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -146,12 +159,24 @@ export function SupportAnalytics() {
             const messages = parseMessages(conversation.messages);
             return <details key={conversation.id} className="group rounded-2xl border border-border/70 bg-background/60 p-4">
               <summary className="flex cursor-pointer list-none flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-black">Conversa {conversation.id.slice(0, 8)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-black uppercase ${conversation.resolved ? "bg-emerald-500/10 text-emerald-600" : "bg-sky-500/10 text-sky-600"}`}>{conversation.resolved ? "Marcada como resolvida" : "Não marcada como resolvida"}</span>{conversation.whatsapp_handoff && <span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-black uppercase text-primary">WhatsApp</span>}</div><p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">{latestMessage(conversation.messages)}</p></div>
+                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-black">Conversa {conversation.id.slice(0, 8)}</span><span className="text-[10px] font-semibold text-muted-foreground">Consumidor: {conversation.consumerLabel}</span><span className={`rounded-full px-2 py-1 text-[10px] font-black uppercase ${conversation.resolved ? "bg-emerald-500/10 text-emerald-600" : conversation.assignedTo ? "bg-amber-500/10 text-amber-700" : "bg-sky-500/10 text-sky-600"}`}>{conversation.resolved ? "Encerrada" : conversation.assignedTo ? "Em atendimento" : "Pendente"}</span>{conversation.assignedLabel && <span className="text-[10px] font-semibold text-muted-foreground">Responsável: {conversation.assignedLabel}</span> }{conversation.whatsapp_handoff && <span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-black uppercase text-primary">WhatsApp</span>}</div><p className="mt-2 line-clamp-2 break-words text-sm text-muted-foreground">{latestMessage(conversation.messages)}</p></div>
                 <span className="shrink-0 text-[10px] font-medium text-muted-foreground">{formatDate(activity)}</span>
               </summary>
               <div className="mt-4 space-y-2 border-t border-border/60 pt-3">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{messages.length} mensagens · {userMessageCount(conversation.messages)} perguntas</p>
                 {messages.map((message, index) => <div key={message.id ?? index} className={`max-w-[92%] rounded-xl p-3 text-sm ${message.type === "user" ? "ml-auto bg-primary/10" : "bg-muted/70"}`}><p className="mb-1 text-[10px] font-black uppercase text-muted-foreground">{message.type === "user" ? "Consumidor" : message.type === "bot" ? "Assistente" : "Origem não identificada"}</p><p className="whitespace-pre-wrap break-words">{message.text ?? "Mensagem sem texto disponível."}</p></div>)}
+                <SupportConversationActions
+                  conversationId={conversation.id}
+                  assignedTo={conversation.assignedTo}
+                  assignedLabel={conversation.assignedLabel}
+                  resolvedByLabel={conversation.resolvedByLabel}
+                  resolvedAt={conversation.resolved_at}
+                  availableAssignees={availableAssignees}
+                  resolved={conversation.resolved === true}
+                  resolutionReason={conversation.resolution_reason}
+                  onChanged={load}
+                />
+                {!conversation.resolved && <SupportHumanReplies conversationId={conversation.id} />}
               </div>
             </details>;
           })}
