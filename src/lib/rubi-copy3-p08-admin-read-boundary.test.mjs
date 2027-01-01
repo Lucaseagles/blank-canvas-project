@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -15,6 +15,10 @@ test("P08 admin notification reads are protected by the server-side Owner guard"
     assert.match(block, /\.middleware\(\[requireOwnerRole\]\)/);
     assert.match(block, /supabaseAdmin/);
   }
+});
+
+test("legacy direct-client notification reader is removed after server-only migration", () => {
+  assert.equal(existsSync(new URL("./supabase/notifications.ts", import.meta.url)), false);
 });
 
 test("admin template and history components do not read notification tables from the browser", () => {
@@ -37,6 +41,15 @@ test("notification admin readers expose only the fields needed by the existing s
   assert.match(api, /\.order\("type", \{ ascending: true \}\)[\s\S]*?\.limit\(200\)/);
   assert.match(api, /select\("id,type,status,sent_at"\)/);
   assert.match(api, /\.order\("sent_at", \{ ascending: false \}\)[\s\S]*?\.limit\(100\)/);
+});
+
+test("notification admin table grants are server-role-only while Owner RLS policies remain in place", () => {
+  const migration = read("../../supabase/migrations/20270101030000_copy3_p08_notification_admin_read_boundary.sql");
+  assert.match(migration, /REVOKE ALL ON TABLE public\.notification_templates, public\.notification_logs FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT ALL ON TABLE public\.notification_templates, public\.notification_logs TO service_role/);
+  assert.match(migration, /Owners can manage notification templates/);
+  assert.match(migration, /Owners can view notification logs/);
+  assert.doesNotMatch(migration, /DROP POLICY/i);
 });
 
 test("history UI does not present an internal status as proof of provider delivery", () => {
