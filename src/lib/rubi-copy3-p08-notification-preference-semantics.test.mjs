@@ -28,7 +28,7 @@ test("P08 preference writes are authenticated, partial, and timestamp explicit R
   assert.match(server, /data\.retention_enabled \?\? false/);
   assert.match(server, /code !== "23505"/);
   assert.match(server, /concurrentUpdate/);
-  assert.match(server, /z\.number\(\)\.int\(\)\.min\(0\)\.max\(30\)/);
+  assert.match(server, /z\.coerce\.number\(\)\.int\(\)\.min\(0\)\.max\(30\)/);
   assert.match(server, /user_id: userId/);
 });
 
