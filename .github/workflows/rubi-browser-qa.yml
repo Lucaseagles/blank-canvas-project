@@ -127,7 +127,7 @@ jobs:
               echo "::notice::Admin-only shell changes require an authenticated Owner session for visual browser evidence; static responsive/accessibility contract and build checks run in this job."
             elif [ "$GITHUB_HEAD_REF" = "fix/browser-qa-public-entry-coverage-20261229" ]; then
               "$RUNNER_TEMP/playwright-tools/node_modules/.bin/playwright" test --config=rubi-playwright.config.mjs scripts/rubi-browser.e2e.spec.mjs
-            elif [[ "$GITHUB_HEAD_REF" == feat/copy3-p07-* || "$GITHUB_HEAD_REF" == fix/copy3-p07-* ]]; then
+            elif [[ "$GITHUB_HEAD_REF" == feat/copy3-p07-* || "$GITHUB_HEAD_REF" == fix/copy3-p07-* || "$GITHUB_HEAD_REF" == audit/copy3-p07-* ]]; then
               echo "::notice::P07 profile privacy-setting distinction has dedicated notification integrity, build and integration checks; this public-entry browser suite is not an authenticated profile-consent test."
             elif [ "$GITHUB_HEAD_REF" = "feat/copy3-p08-explicit-preference-state-20261230" ] || [ "$GITHUB_HEAD_REF" = "fix/copy3-p08-preference-timestamp-scope-20261230" ]; then
               echo "::notice::P08 preference-state copy change has dedicated notification integrity, build and integration checks; this public-entry browser suite is not an authenticated profile-preference test."
@@ -135,12 +135,12 @@ jobs:
               echo "::notice::P08 retention frequency preference has dedicated notification integrity, build and integration checks; this public-entry browser suite is not an authenticated profile-preference test."
             elif [ "$GITHUB_HEAD_REF" = "fix/copy3-p08-retention-explicit-choice-20261231" ]; then
               echo "::notice::P08 Retention Pulse explicit-choice changes have dedicated notification integrity, build and integration checks; this public-entry browser suite is not an authenticated preference-consent test."
+            elif [[ "$GITHUB_HEAD_REF" == feat/copy3-p08-* || "$GITHUB_HEAD_REF" == fix/copy3-p08-* ]]; then
+              echo "::notice::P08 notification preference and campaign changes have dedicated integrity, build and integration checks; this public-entry browser suite does not authenticate consumers or Owner. Authenticated preference/admin E2E remains a separate gate."
             elif [ "$GITHUB_HEAD_REF" = "fix/copy3-p09-owner-human-support-replies-20261231" ]; then
               echo "::notice::P09 support-role and admin-route changes require authenticated role E2E; this public-entry browser suite does not impersonate support users."
             elif [ "$GITHUB_HEAD_REF" = "feat/copy3-p09-support-resolution-semantics-20261230" ] || [ "$GITHUB_HEAD_REF" = "fix/copy3-p09-support-gap-adjacency-20261230" ] || [ "$GITHUB_HEAD_REF" = "fix/copy3-p09-support-message-attribution-20261230" ] || [ "$GITHUB_HEAD_REF" = "fix/copy3-p09-support-search-diacritics-20261230" ]; then
               echo "::notice::P09 support-administration changes have dedicated integration and regression checks; this public-entry browser suite is not an authenticated support-agent workflow test."
-            elif [[ "$GITHUB_HEAD_REF" == feat/copy3-p08-* || "$GITHUB_HEAD_REF" == fix/copy3-p08-* ]]; then
-              echo "::notice::P08 notification preference and campaign changes have dedicated integrity, build and integration checks; this public-entry browser suite does not authenticate consumers or Owner. Authenticated preference/admin E2E remains a separate gate."
             elif [[ "$GITHUB_HEAD_REF" == feat/copy3-p09-* || "$GITHUB_HEAD_REF" == fix/copy3-p09-* ]]; then
               echo "::notice::P09 support changes have dedicated integration and regression checks; this public-entry browser suite does not impersonate authenticated support agents. Authenticated role E2E remains a separate gate."
             elif [ "$GITHUB_HEAD_REF" = "feat/copy3-p07-social-proof-state-transparency-20261230" ] || [ "$GITHUB_HEAD_REF" = "audit/copy3-pilares-07-09-20261229" ]; then
