@@ -169,6 +169,7 @@ BEGIN
      IF old_campaign.approval_status<>'approved' OR old_campaign.approved_at IS NULL OR old_campaign.approved_by IS NULL THEN
        RAISE EXCEPTION 'Campaign must be approved before activation';
      END IF;
+     IF old_campaign.starts_at>now() THEN RAISE EXCEPTION 'Campaign cannot be activated before its scheduled start'; END IF;
      IF old_campaign.ends_at<=now() THEN RAISE EXCEPTION 'Cannot activate expired campaign'; END IF;
      SELECT count(*) INTO channel_count FROM public.campaign_channels c
       WHERE c.campaign_id=new_id AND c.is_enabled=true;
