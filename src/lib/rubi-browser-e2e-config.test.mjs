@@ -77,3 +77,18 @@ test("Copy 3 P07 and P08 branch prefixes receive dedicated authenticated evidenc
  assert.match(rubiBrowserEvidenceMarkdown(p07,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 07/);
  assert.match(rubiBrowserEvidenceMarkdown(p08,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 08/);
 });
+
+
+test("Copy 03/09 Sprint Mãe reports all P07-P09 authenticated scenarios as a combined evidence scope",()=>{
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ const evidenceSource=readFileSync(new URL("../../scripts/rubi-browser-evidence.mjs",import.meta.url),"utf8");
+ assert.match(workflow,/github\.head_ref == 'audit\/copy3-pilares-07-09-20261229' && 'copy3_all'/);
+ assert.match(evidenceSource,/copy3_all:\["p07_","p08_","p09_support_"\]/);
+ const matrix=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"copy3_all");
+ assert.equal(matrix.length,12);
+ assert.ok(matrix.every(item=>item.kind==="authenticated_required"));
+ const report=rubiBrowserEvidenceMarkdown(matrix,"https://blank-canvas-creator-8535.lovable.app");
+ assert.match(report,/Pilar 07/);
+ assert.match(report,/Pilar 08/);
+ assert.match(report,/Pilar 09/);
+});
