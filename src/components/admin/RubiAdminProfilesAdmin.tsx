@@ -20,7 +20,7 @@ const roleLabel: Record<LimitedRole, string> = {
 
 export function RubiAdminProfilesAdmin() {
   const [targetId, setTargetId] = useState("");
-  const [role, setRole] = useState<LimitedRole>("commercial_admin");
+  const [role, setRole] = useState<LimitedRole>("support_admin");
   const load = useServerFn(listRubiAdminProfiles);
   const change = useServerFn(changeRubiAdminProfile);
   const cache = useQueryClient();
@@ -47,7 +47,7 @@ export function RubiAdminProfilesAdmin() {
         <div className="rounded-2xl bg-primary/10 p-3 text-primary"><ShieldCheck className="h-5 w-5" /></div>
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-black">Perfis administrativos</h2>
-          <p className="text-sm text-muted-foreground">Papéis separados do Master. A concessão só será liberada após a matriz de capacidades e RLS de cada módulo ser homologada.</p>
+          <p className="text-sm text-muted-foreground">Papéis separados do Master. A concessão de Suporte está liberada com escopo restrito; o perfil Comercial permanece bloqueado até a homologação do módulo correspondente.</p>
         </div>
         <Badge variant="outline">Fundador controla</Badge>
       </header>
@@ -71,24 +71,24 @@ export function RubiAdminProfilesAdmin() {
         <div className="grid gap-3 rounded-2xl border border-primary/15 bg-primary/[0.035] p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label className="space-y-1 text-sm font-semibold">
             Perfil
-            <Select value={role} disabled onValueChange={(value) => setRole(value as LimitedRole)}>
+            <Select value={role} onValueChange={(value) => setRole(value as LimitedRole)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="commercial_admin">Administrador Comercial</SelectItem>
+                <SelectItem value="commercial_admin" disabled>Administrador Comercial (pendente)</SelectItem>
                 <SelectItem value="support_admin">Administrador de Suporte</SelectItem>
               </SelectContent>
             </Select>
           </label>
           <label className="space-y-1 text-sm font-semibold">
             ID de conta já cadastrada
-            <Input value={targetId} disabled onChange={(event) => setTargetId(event.target.value.trim())} placeholder="Concessão temporariamente bloqueada" className="font-mono text-xs" />
+            <Input value={targetId} onChange={(event) => setTargetId(event.target.value.trim())} placeholder="UUID da conta já cadastrada" className="font-mono text-xs" />
           </label>
-          <Button type="button" disabled>
+          <Button type="button" disabled={mutation.isPending || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId)} onClick={() => manage(targetId, role, true)}>
             <UserPlus className="mr-2 h-4 w-4" /> Conceder acesso
           </Button>
         </div>
       )}
-      <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs leading-5 text-muted-foreground">Concessão desativada por segurança. A migration apenas cria os tipos de papel; nenhuma conta recebe acesso. A ativação exige matriz de capacidades, guards de servidor, RLS/grants e testes por módulo. Revogação de atribuições existentes continua disponível.</p>
+      <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.04] p-3 text-xs leading-5 text-muted-foreground">Concessão de Administrador de Suporte disponível apenas ao Master fundador, com acesso restrito à Central de Suporte e respostas auditadas. Administrador Comercial permanece bloqueado até a implementação e homologação de seus módulos. Nenhuma conta recebe acesso automaticamente; revogações continuam auditadas.</p>
       <RubiAdminAuditHistory entityTypes={["user_role"]} title="Histórico de perfis administrativos" description="Revogações e alterações de perfil registradas, com autor mascarado e resumo seguro antes/depois." />
     </section>
   );

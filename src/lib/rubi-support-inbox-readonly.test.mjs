@@ -4,19 +4,27 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("Owner support analytics exposes a read-only inbox with open/resolved filters and no raw user identifiers", () => {
+test("authorized support roles expose the consumer inbox with audited replies and no raw user identifiers", () => {
   const api = read("./admin-support.functions.ts");
   const ui = read("../support/SupportAnalytics.tsx");
 
-  assert.ok(api.includes(".middleware([requireOwnerRole])"));
-  assert.ok(api.includes('.select("id,messages,resolved,whatsapp_handoff,created_at,updated_at")'));
-  assert.ok(api.includes('.select("user_id").not("user_id", "is", null)'));
-  assert.ok(api.includes("const activeUserCount = new Set((userRows ?? []).map((row) => row.user_id).filter(Boolean)).size;"));
-  assert.ok(api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
-  assert.ok(!api.includes('.select("id,user_id,messages,resolved,whatsapp_handoff,created_at,updated_at")'));
+  assert.ok(api.includes(".middleware([requireSupportRole])"));
+  assert.ok(api.includes('.select("id,user_id,assigned_to,messages,resolved,whatsapp_handoff,created_at,updated_at,resolved_at,resolved_by,resolution_reason")'));
+  assert.ok(api.includes('.from("profiles").select("user_id,display_name").in("user_id", profileIds)'));
+  assert.ok(api.includes("const consumerIds = [...new Set((conversations ?? []).map((row) => row.user_id).filter(Boolean))];"));
+  assert.ok(api.includes("const activeUserCount = consumerIds.length;"));
+  assert.ok(api.includes("consumerLabel: displayNames.get(user_id) ?? \"Consumidor sem nome\""));
+  assert.ok(api.includes("map(({ user_id, assigned_to, resolved_by, ...conversation }) => ({"));
+  assert.ok(ui.includes("Consumidor: {conversation.consumerLabel}"));
+  assert.ok(ui.includes("SupportHumanReplies conversationId={conversation.id}"));
+  assert.ok(ui.includes("<SupportConversationActions"));
+  assert.ok(ui.includes("resolvedByLabel={conversation.resolvedByLabel}"));
+  assert.ok(ui.includes("Atendimento humano com autoria, atribuição, transferência e encerramento auditados"));
+  assert.ok(api.includes("return { conversations: sanitizedConversations, availableAssignees, activeUserCount, faqCount: Number(faqCount ?? 0) };"));
+  assert.ok(!api.includes("return { conversations: conversations ?? [], activeUserCount, faqCount: Number(faqCount ?? 0) };"));
   for (const phrase of [
     "Fila de conversas",
-    "Triagem administrativa em modo de consulta",
+    "Atendimento humano com autoria, atribuição, transferência e encerramento auditados",
     'value: "open"',
     'value: "all"',
     'value: "resolved"',
