@@ -37,7 +37,10 @@ test("P08 campaign approval is Owner-only, validates configuration and records a
 
 test("P08 activation rejects campaigns without recorded approval", () => {
   const sql = read("../../supabase/migrations/20261231233000_copy3_p08_campaign_approval_gate.sql");
+  const route = read("../routes/admin/campaigns.tsx");
   assert.match(sql, /old_campaign\.approval_status<>'approved' OR old_campaign\.approved_at IS NULL OR old_campaign\.approved_by IS NULL/);
   assert.match(sql, /Campaign must be approved before activation/);
+  assert.ok(sql.includes("IF old_campaign.starts_at>now() THEN RAISE EXCEPTION 'Campaign cannot be activated before its scheduled start'; END IF;"));
+  assert.ok(route.includes('campaign.approval_status === "approved" && Date.now() >= new Date(campaign.starts_at).getTime() && Date.now() < new Date(campaign.ends_at).getTime()'));
   assert.match(sql, /RUBI_CAMPAIGN_DUPLICATED_PENDING_APPROVAL/);
 });
