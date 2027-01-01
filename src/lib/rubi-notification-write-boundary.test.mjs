@@ -25,6 +25,8 @@ test("notification rows are server-created; consumers can only read and mark the
   assert.ok(migration.includes("REVOKE ALL ON TABLE public.notification_preferences FROM PUBLIC, anon, authenticated"));
   assert.ok(migration.includes("GRANT INSERT (user_id, push_enabled, retention_enabled, frequency_cap_days, updated_at)"));
   assert.ok(migration.includes("GRANT UPDATE (user_id, push_enabled, retention_enabled, frequency_cap_days, updated_at)"));
+  // The explicit-choice timestamp is server-owned; never grant browser column writes.
+  assert.doesNotMatch(migration, /GRANT (?:INSERT|UPDATE) \([^)]*retention_choice_at/);
   assert.ok(migration.includes('CREATE POLICY "Users read own notification preferences"'));
   assert.ok(migration.includes('CREATE POLICY "Users create own notification preferences"'));
   assert.ok(migration.includes('CREATE POLICY "Users update own notification preferences"'));
