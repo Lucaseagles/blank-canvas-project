@@ -45,8 +45,8 @@ test("notification admin readers expose only the fields needed by the existing s
 
 test("notification admin table grants are server-role-only while Owner RLS policies remain in place", () => {
   const migration = read("../../supabase/migrations/20270101030000_copy3_p08_notification_admin_read_boundary.sql");
-  assert.match(migration, /REVOKE ALL ON TABLE public\.notification_templates, public\.notification_logs FROM PUBLIC, anon, authenticated/);
-  assert.match(migration, /GRANT ALL ON TABLE public\.notification_templates, public\.notification_logs TO service_role/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.notification_templates, public\.notification_logs\\s+FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /GRANT ALL ON TABLE public\.notification_templates, public\.notification_logs\\s+TO service_role/);
   assert.doesNotMatch(migration, /DROP POLICY/i);
 });
 
