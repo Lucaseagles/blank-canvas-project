@@ -8,6 +8,8 @@ test("Copy 03/09 production snapshot declares expected migrations and respects r
   assert.ok(workflow.includes("has_table_privilege(current_user,c.oid,'SELECT')"));
   assert.ok(workflow.includes("n.nspname='supabase_migrations' and c.relname='schema_migrations'"));
   assert.ok(workflow.includes("migration_history_readable"));
+  assert.ok(workflow.includes("has_schema_privilege(current_user,'supabase_migrations','USAGE')"));
+  assert.ok(workflow.includes("migration_history_schema_usage"));
   assert.ok(workflow.includes("migration_versions"));
   assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
   assert.ok(workflow.includes("missingCopy3MigrationVersions"));
