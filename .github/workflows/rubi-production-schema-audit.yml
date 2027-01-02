@@ -79,6 +79,7 @@ jobs:
               'schema','rubi-production-catalog-snapshot/v1',
               'postgres_version',current_setting('server_version'),
               'captured_at',clock_timestamp(),
+              'migration_history_readable',has_table_privilege(current_user,'supabase_migrations.schema_migrations','SELECT'),
               'tables',(select coalesce(jsonb_agg(jsonb_build_object(
                 'name',c.relname,'kind',c.relkind,'rls_enabled',c.relrowsecurity,'rls_forced',c.relforcerowsecurity
               ) order by c.relname),'[]'::jsonb)
@@ -91,6 +92,46 @@ jobs:
                 from pg_attribute a join pg_class c on c.oid=a.attrelid
                 join pg_namespace n on n.oid=c.relnamespace
                 where n.nspname='public' and c.relkind in ('r','p','v','m','f')
+                  and a.attnum>0 and not a.attisdropped),
+              'authenticated_table_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',c.relname,
+                'select',has_table_privilege('authenticated',c.oid,'SELECT'),
+                'insert',has_table_privilege('authenticated',c.oid,'INSERT'),
+                'update',has_table_privilege('authenticated',c.oid,'UPDATE'),
+                'delete',has_table_privilege('authenticated',c.oid,'DELETE')
+              ) order by c.relname),'[]'::jsonb)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                where n.nspname='public' and c.relname in
+                  ('notifications','notification_preferences','support_conversations','notification_templates','notification_logs')),
+              'public_maintenance_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
+                'role',r.role_name,'table',c.relname,
+                'truncate',has_table_privilege(r.role_name,c.oid,'TRUNCATE'),
+                'references',has_table_privilege(r.role_name,c.oid,'REFERENCES'),
+                'trigger',has_table_privilege(r.role_name,c.oid,'TRIGGER'),
+                'maintain',has_table_privilege(r.role_name,c.oid,'MAINTAIN')
+              ) order by r.role_name,c.relname),'[]'::jsonb)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                cross join (values ('anon'),('authenticated')) as r(role_name)
+                where n.nspname='public' and c.relkind in ('r','p')
+                  and (has_table_privilege(r.role_name,c.oid,'TRUNCATE')
+                    or has_table_privilege(r.role_name,c.oid,'REFERENCES')
+                    or has_table_privilege(r.role_name,c.oid,'TRIGGER')
+                    or has_table_privilege(r.role_name,c.oid,'MAINTAIN'))),
+              'anon_table_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',c.relname,
+                'select',has_table_privilege('anon',c.oid,'SELECT')
+              ) order by c.relname),'[]'::jsonb)
+                from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                where n.nspname='public' and c.relname in ('notification_templates','notification_logs')),
+              'authenticated_column_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
+                'table',c.relname,'column',a.attname,
+                'insert',has_column_privilege('authenticated',c.oid,a.attname,'INSERT'),
+                'update',has_column_privilege('authenticated',c.oid,a.attname,'UPDATE')
+              ) order by c.relname,a.attnum),'[]'::jsonb)
+                from pg_attribute a join pg_class c on c.oid=a.attrelid
+                join pg_namespace n on n.oid=c.relnamespace
+                where n.nspname='public'
+                  and c.relname in ('notifications','notification_preferences','support_conversations')
                   and a.attnum>0 and not a.attisdropped),
               'constraints',(select coalesce(jsonb_agg(jsonb_build_object(
                 'table',c.relname,'name',con.conname,'type',con.contype,
@@ -139,6 +180,103 @@ jobs:
           const tableNames=new Set(catalog.tables.map(x=>x.name));
           const requiredForCandidate=["share_templates","share_card_config"];
           const missing=requiredForCandidate.filter(name=>!tableNames.has(name));
+          const columnKeys=new Set(catalog.columns.map(x=>`${x.table}.${x.name}`));
+          const functionNames=new Set(catalog.functions.map(x=>x.signature.slice(0,x.signature.indexOf("("))));
+          const policyKeys=new Set(catalog.policies.map(x=>`${x.table}.${x.name}`));
+          const requiredCopy3MigrationVersions=[
+            "20261126011000","20261229220000","20261229230000","20261231190000","20261231200000",
+            "20261231210000","20261231230000","20261231233000","20261231235000",
+            "20270101010000","20270101020000","20270101030000"
+          ];
+          const migrationHistoryReadable=catalog.migration_history_readable===true;
+          const requiredCopy3Tables=["support_conversation_replies"];
+          const requiredCopy3Columns=[
+            "notification_preferences.retention_choice_at",
+            "support_conversations.assigned_to",
+            "support_conversations.resolved_at",
+            "support_conversations.resolved_by",
+            "support_conversations.resolution_reason",
+            "campaigns.approval_status",
+            "campaigns.approved_at",
+            "campaigns.approved_by"
+          ];
+          const requiredCopy3Functions=[
+            "rubi_process_due_campaigns",
+            "rubi_create_support_conversation_reply",
+            "rubi_assign_support_conversation",
+            "rubi_resolve_support_conversation",
+            "get_notification_intelligence"
+          ];
+          const requiredCopy3Policies=[
+            ["notifications","Authenticated users read own notifications"],
+            ["notifications","Authenticated users mark own unread notifications as read"],
+            ["notification_templates","Owners can manage notification templates"],
+            ["notification_logs","Owners can view notification logs"],
+            ["notification_preferences","Users read own notification preferences"],
+            ["notification_preferences","Users create own notification preferences"],
+            ["notification_preferences","Users update own notification preferences"],
+            ["support_conversations","Consumers read own support conversations"],
+            ["support_conversations","Consumers create own open support conversations"],
+            ["support_conversations","Consumers update own open support conversations"]
+          ];
+          const legacyCopy3Policies=[
+            ["notifications","Users manage their own notifications"],
+            ["notifications","Users can manage their own notifications"],
+            ["notification_preferences","Users manage their notification preferences"],
+            ["support_conversations","Users can update own support conversations"],
+            ["support_conversations","Users can create own support conversations"],
+            ["support_conversations","Users can view own support conversations"]
+          ];
+          const tableWriteNames=new Set(["notifications","notification_preferences","support_conversations","notification_logs"]);
+          const broadPublicMaintenancePrivileges=catalog.public_maintenance_privileges??[];
+          const broadClientWrites=(catalog.authenticated_table_privileges??[])
+            .filter(x=>tableWriteNames.has(x.table)&&(x.insert||x.update||x.delete));
+          const allowedColumnWrites={
+            notifications:{insert:[],update:["read"]},
+            notification_preferences:{insert:["user_id","push_enabled","retention_enabled","frequency_cap_days","updated_at"],update:["user_id","push_enabled","retention_enabled","frequency_cap_days","updated_at"]},
+            support_conversations:{insert:["user_id","messages","whatsapp_handoff"],update:["messages","whatsapp_handoff"]}
+          };
+          const disallowedColumnWrites=(catalog.authenticated_column_privileges??[])
+            .filter(x=>{
+              const allowed=allowedColumnWrites[x.table];
+              return allowed&&((x.insert&&!allowed.insert.includes(x.column))||(x.update&&!allowed.update.includes(x.column)));
+            });
+          const requiredCopy3RlsTables=["notifications","notification_preferences","support_conversations","support_conversation_replies","campaigns","notification_templates","notification_logs"];
+          const missingCopy3Rls=requiredCopy3RlsTables.filter(name=>!catalog.tables.some(x=>x.name===name&&x.rls_enabled));
+          const missingCopy3Tables=requiredCopy3Tables.filter(name=>!tableNames.has(name));
+          const missingCopy3Columns=requiredCopy3Columns.filter(name=>!columnKeys.has(name));
+          const missingCopy3Functions=requiredCopy3Functions.filter(name=>!functionNames.has(name));
+          const missingCopy3Policies=requiredCopy3Policies.filter(([table,name])=>!policyKeys.has(`${table}.${name}`));
+          const legacyCopy3PoliciesPresent=legacyCopy3Policies.filter(([table,name])=>policyKeys.has(`${table}.${name}`));
+          const adminNotificationTables=new Set(["notification_templates","notification_logs"]);
+          const clientReadableAdminTables=[
+            ...(catalog.authenticated_table_privileges??[])
+              .filter(x=>adminNotificationTables.has(x.table)&&x.select)
+              .map(x=>({role:"authenticated",table:x.table})),
+            ...(catalog.anon_table_privileges??[])
+              .filter(x=>adminNotificationTables.has(x.table)&&x.select)
+              .map(x=>({role:"anon",table:x.table}))
+          ];
+          const copy3Blocked=missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
+            missingCopy3Policies.length||legacyCopy3PoliciesPresent.length||broadClientWrites.length||
+            disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||broadPublicMaintenancePrivileges.length;
+          const copy3Readiness={
+            expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
+            migrationHistory:{readable:migrationHistoryReadable,status:migrationHistoryReadable?"available":"not_readable_by_readonly_audit_role"},
+            present:{
+              tables:requiredCopy3Tables.filter(name=>tableNames.has(name)),
+              columns:requiredCopy3Columns.filter(name=>columnKeys.has(name)),
+              functions:requiredCopy3Functions.filter(name=>functionNames.has(name)),
+              policies:requiredCopy3Policies.filter(([table,name])=>policyKeys.has(`${table}.${name}`))
+            },
+            missing:{tables:missingCopy3Tables,columns:missingCopy3Columns,functions:missingCopy3Functions,policies:missingCopy3Policies,rls:missingCopy3Rls},
+            legacyPoliciesStillPresent:legacyCopy3PoliciesPresent,
+            broadAuthenticatedTableWrites:broadClientWrites,
+            disallowedAuthenticatedColumnWrites:disallowedColumnWrites,
+            clientReadableAdminNotificationTables:clientReadableAdminTables,
+            broadPublicMaintenancePrivileges,
+            status:copy3Blocked?"blocked_by_copy3_production_prerequisites":migrationHistoryReadable?"present":"schema_present_migration_history_unverified"
+          };
           const report={
             schema:"rubi-production-schema-audit-result/v1",
             auditExecution:"passed",
@@ -153,6 +291,7 @@ jobs:
               policies:catalog.policies.length,functions:catalog.functions.length,
               triggers:catalog.triggers.length,enums:catalog.enums.length
             },
+            copy3Readiness,
             candidatePrerequisites:{
               expected:requiredForCandidate,
               present:requiredForCandidate.filter(name=>tableNames.has(name)),
@@ -164,6 +303,7 @@ jobs:
           await writeFile(process.env.RUNNER_TEMP+"/rubi-production-schema-audit-result.json",JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify(report,null,2));
           if(missing.length) console.log("::warning::Production catalog is missing candidate prerequisites; keep that migration blocked until its prerequisite is deployed through an approved path.");
+          if(copy3Blocked) console.log("::warning::Copy 03/09 is not production-ready: required tables/columns/functions/policies or least-privilege grants are missing. This audit is read-only and does not apply migrations.");
           NODE
 
       - name: Upload sanitized production schema audit evidence

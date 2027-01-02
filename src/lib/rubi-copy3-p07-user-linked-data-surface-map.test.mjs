@@ -19,6 +19,9 @@ test("P07 data surface map names the user-linked schema candidates and their saf
     assert.match(types, new RegExp("^      " + table + ": \\{", "m"), "generated schema missing " + table);
     assert.ok(map.includes("`" + table + "`"), "P07 map missing " + table);
   }
+  for (const liveOnly of ["commercial_profiles", "rubi_primary_master", "scheduled_posts", "strategy_orchestrations"]) {
+    assert.ok(map.includes(liveOnly), "P07 map missing live catalog candidate " + liveOnly);
+  }
   assert.match(map, /Never include raw `auth` or `p256dh`/);
   assert.match(map, /never accept a target `user_id` from the browser/);
   assert.match(map, /not a substitute for the missing rights journeys/);
@@ -29,6 +32,13 @@ test("P07 data surface map names the user-linked schema candidates and their saf
   assert.match(map, /hub_partner_commission_payouts/);
   assert.match(map, /rubi_creator_team_members/);
   assert.match(map, /No deletion was attempted/);
+  assert.match(map, /34 public relations had at least one of those identity columns/);
+  assert.match(map, /storage\.buckets\.owner_id/);
+  assert.match(map, /rubi-creative-license-evidence/);
+  assert.match(map, /not a full call-graph or retention\/legal inventory/);
+  assert.match(map, /anon \| 66 \| 66 \| 66 \| 0/);
+  assert.match(map, /authenticated \| 70 \| 70 \| 70 \| 0/);
+  assert.match(map, /RLS does not protect TRUNCATE/);
   assert.match(map, /support_conversation_replies/);
   assert.match(map, /retention_choice_at/);
   assert.match(map, /ON DELETE CASCADE/);
