@@ -617,6 +617,9 @@ export type Database = {
       }
       campaigns: {
         Row: {
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           audience_segment: string | null
           conditions: Json
           created_at: string
@@ -632,6 +635,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           audience_segment?: string | null
           conditions?: Json
           created_at?: string
@@ -1518,6 +1524,7 @@ export type Database = {
           id: string
           last_retention_sent_at: string | null
           push_enabled: boolean
+          retention_choice_at: string | null
           retention_enabled: boolean
           updated_at: string
           user_id: string
@@ -1528,6 +1535,7 @@ export type Database = {
           id?: string
           last_retention_sent_at?: string | null
           push_enabled?: boolean
+          retention_choice_at?: string | null
           retention_enabled?: boolean
           updated_at?: string
           user_id: string
@@ -1538,6 +1546,7 @@ export type Database = {
           id?: string
           last_retention_sent_at?: string | null
           push_enabled?: boolean
+          retention_choice_at?: string | null
           retention_enabled?: boolean
           updated_at?: string
           user_id?: string
@@ -2839,6 +2848,10 @@ export type Database = {
       }
       support_conversations: {
         Row: {
+          assigned_to: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          resolution_reason: string | null
           created_at: string
           id: string
           messages: Json
@@ -2848,6 +2861,10 @@ export type Database = {
           whatsapp_handoff: boolean
         }
         Insert: {
+          assigned_to?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolution_reason?: string | null
           created_at?: string
           id?: string
           messages?: Json
@@ -2857,6 +2874,10 @@ export type Database = {
           whatsapp_handoff?: boolean
         }
         Update: {
+          assigned_to?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolution_reason?: string | null
           created_at?: string
           id?: string
           messages?: Json
@@ -2866,6 +2887,38 @@ export type Database = {
           whatsapp_handoff?: boolean
         }
         Relationships: []
+      }
+      support_conversation_replies: {
+        Row: {
+          author_user_id: string | null
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          author_user_id?: string | null
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_user_id?: string | null
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_conversation_replies_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_conversations"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       support_faq: {
         Row: {
@@ -3410,6 +3463,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      rubi_assign_support_conversation: {
+        Args: { p_actor: string; p_conversation_id: string; p_target: string | null }
+        Returns: undefined
+      }
+      rubi_resolve_support_conversation: {
+        Args: { p_actor: string; p_conversation_id: string; p_reason: string }
+        Returns: undefined
+      }
+      rubi_create_support_conversation_reply: {
+        Args: { p_actor: string; p_body: string; p_conversation_id: string }
+        Returns: string
+      }
       record_consumer_interest_signal: {
         Args: {
           p_category_id: string
@@ -3500,18 +3565,17 @@ export type Database = {
           current_tier_id: string
           display_name: string
           email: string
+          email_confirmed_at: string | null
           is_banned: boolean
           role: string
           total_referrals: number
           user_id: string
         }[]
       }
-      admin_set_profile_banned:
-        | { Args: { p_banned: boolean; p_user_id: string }; Returns: boolean }
-        | {
-            Args: { p_actor?: string; p_banned: boolean; p_user_id: string }
-            Returns: boolean
-          }
+      admin_set_profile_banned: {
+        Args: { p_actor?: string; p_banned: boolean; p_reason: string; p_user_id: string }
+        Returns: boolean
+      }
       append_admin_audit: {
         Args: {
           p_action_type: string
@@ -3665,7 +3729,7 @@ export type Database = {
         Args: { p_field_key: string; p_platform_id: string }
         Returns: string
       }
-      get_notification_intelligence: { Args: never; Returns: Json }
+      get_notification_intelligence: { Args: { p_actor: string }; Returns: Json }
       get_opportunity_alerts: {
         Args: { p_status?: string }
         Returns: {

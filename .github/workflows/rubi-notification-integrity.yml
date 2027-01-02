@@ -6,6 +6,7 @@ on:
       - 'src/lib/push.functions.ts'
       - 'src/lib/engagement.functions.ts'
       - 'src/routes/alerts.tsx'
+      - 'src/routes/profile.tsx'
       - 'src/lib/rubi-notification-integrity.test.mjs'
       - 'src/hooks/useWebPush.ts'
       - 'src/hooks/useNotificationPreferences.ts'

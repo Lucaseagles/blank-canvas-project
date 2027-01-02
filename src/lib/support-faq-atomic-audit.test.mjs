@@ -4,15 +4,21 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("Owner knowledge-base reads include inactive rows and all mutations use the audited server RPC", () => {
+test("Owner and support_admin knowledge-base reads include inactive rows and mutations use the audited server RPC", () => {
   const api = read("./support-faq-admin.functions.ts");
   const ui = read("../support/SupportKnowledgeBase.tsx");
   const migration = read("../../supabase/migrations/20261127110000_rubi_support_faq_atomic_audit.sql");
-  assert.match(api, /getAdminSupportFaq[\s\S]*middleware\(\[requireOwnerRole\]\)/);
-  assert.match(api, /manageAdminSupportFaq[\s\S]*middleware\(\[requireOwnerRole\]\)/);
+  const roleMigration = read("../../supabase/migrations/20261231200000_copy3_p09_support_admin_faq_authorization.sql");
+  assert.match(api, /getAdminSupportFaq[\s\S]*middleware\(\[requireSupportRole\]\)/);
+  assert.match(api, /manageAdminSupportFaq[\s\S]*middleware\(\[requireSupportRole\]\)/);
   assert.match(api, /p_actor:\s*context\.userId/);
   assert.match(api, /rpc\("rubi_manage_support_faq_audited"/);
   assert.match(api, /select\("id,question,answer,keywords,priority,is_active,created_at,updated_at"\)/);
+  assert.match(ui, /Prévia para o consumidor/);
+  assert.ok(ui.includes("is_active: existing?.is_active ?? true"));
+  assert.ok(roleMigration.includes("support_admin"));
+  assert.ok(roleMigration.includes("Owner or Support Admin access required"));
+  assert.ok(roleMigration.includes("to service_role"));
   assert.match(ui, /getAdminSupportFaq/);
   assert.match(ui, /manageAdminSupportFaq/);
   assert.doesNotMatch(ui, /from\("support_faq"\)\.(?:insert|update|delete)/);

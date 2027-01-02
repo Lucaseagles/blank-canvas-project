@@ -128,6 +128,10 @@ jobs:
       - name: RUBI distribution campaign uniqueness regression
         run: node --test src/lib/rubi-distribution-campaign-uniqueness.test.mjs
 
+      - name: Copy 03/09 P07 user-linked and live identity-column surface map contract
+        run: node --test src/lib/rubi-copy3-p07-user-linked-data-surface-map.test.mjs
+      - name: Copy 03/09 production schema and least-privilege readiness audit contract
+        run: node --test src/lib/rubi-copy3-production-schema-audit.test.mjs
       - name: RUBI analytics privacy RLS and least-privilege regression
         run: node --test src/lib/rubi-analytics-privacy-hardening.test.mjs
       - name: RUBI movement performance tests
@@ -206,6 +210,21 @@ jobs:
         run: npm run test:rubi-story-staging
       - name: RUBI privileged content notification worker hardening regression
         run: npm run test:rubi-content-notification-worker
+      - name: Copy 03/09 P07 authenticated profile identity status regression
+        run: node --test src/lib/rubi-copy3-p07-auth-email-status.test.mjs
+      - name: Copy 03/09 P09 support conversation boundary and resolution semantics regressions
+        run: node --test src/lib/rubi-support-conversation-boundary.test.mjs src/lib/rubi-support-resolution-semantics.test.mjs src/lib/rubi-support-gap-adjacency.test.mjs src/lib/rubi-support-message-attribution.test.mjs src/lib/rubi-support-search-diacritics.test.mjs src/lib/rubi-support-gap-message-shapes.test.mjs src/lib/rubi-support-analytics-message-sanitization.test.mjs src/lib/rubi-copy3-p09-human-support-replies.test.mjs src/lib/rubi-copy3-p09-support-role-boundary.test.mjs src/lib/rubi-support-inbox-readonly.test.mjs src/lib/support-faq-atomic-audit.test.mjs src/lib/rubi-admin-profiles.test.mjs
+      - name: Copy 03/09 P09 human reply activity ordering regression
+        run: node --test src/lib/rubi-copy3-p09-human-reply-activity.test.mjs
+      - name: Copy 03/09 P09 latest human replies window regression
+        run: node --test src/lib/rubi-copy3-p09-latest-human-replies.test.mjs
+      # P09 analytics payload sanitization is included above and must remain part of the integrated support contract suite.
+      - name: Copy 03/09 P08 notification product destination regression
+        run: node --test src/lib/rubi-copy3-p08-notification-product-destination.test.mjs
+      - name: Copy 03/09 P08 notification write-boundary contract regression
+        run: node --test src/lib/rubi-notification-write-boundary.test.mjs
+      - name: Copy 03/09 P08 notification preference semantics regression
+        run: node --test src/lib/rubi-copy3-p08-notification-preference-semantics.test.mjs
       - name: RUBI browser E2E config safety tests
         run: npm run test:rubi-browser-contract
       - name: RUBI browser evidence integrity tests
@@ -218,6 +237,12 @@ jobs:
         run: node --test src/lib/rubi-creative-license-access.test.mjs
       - name: RUBI legacy campaign atomic audit regression
         run: node --test src/lib/rubi-legacy-campaign-atomic-audit.test.mjs
+      - name: RUBI P08 campaign approval gate regression
+        run: node --test src/lib/rubi-copy3-p08-campaign-approval.test.mjs
+      - name: RUBI P08 approved campaign schedule runner regression
+        run: node --test src/lib/rubi-copy3-p08-campaign-schedule-runner.test.mjs
+      - name: RUBI P08 scheduled campaign worker integration regression
+        run: node --test src/lib/rubi-copy3-p08-campaign-scheduled-worker.test.mjs
       - name: RUBI launch QA atomic audit test
         run: node --test src/lib/rubi-launch-qa-atomic-audit.test.mjs
       - name: RUBI offer-group atomic audit regression
@@ -232,6 +257,8 @@ jobs:
         run: node --test src/lib/rubi-affiliate-csv-atomic-audit.test.mjs
       - name: RUBI notification templates atomic audit regression
         run: node --test src/lib/rubi-notification-template-atomic-audit.test.mjs
+      - name: Copy 03/09 P08 admin notification read boundary regression
+        run: node --test src/lib/rubi-copy3-p08-admin-read-boundary.test.mjs
       - name: RUBI supplier CSV transactional audit tests
         run: node --test src/lib/rubi-supplier-csv-atomic-audit.test.mjs
       - name: RUBI video and bridge-video atomic audit regression
@@ -294,7 +321,7 @@ jobs:
       - name: RUBI profile privilege hardening regression
         run: node --test src/lib/rubi-profile-privilege-hardening.test.mjs
       - name: RUBI profile identity and admin RPC guard regression
-        run: node --test src/lib/rubi-profile-identity-guard.test.mjs
+        run: node --test src/lib/rubi-profile-identity-guard.test.mjs src/lib/admin-user-ban-atomic-audit.test.mjs
       - name: RUBI A/B exposure retry and deduplication regression
         run: node --test src/lib/rubi-ab-exposure.test.mjs
       - name: RUBI smart collection atomic audit regression
@@ -363,6 +390,8 @@ jobs:
         run: node --test src/lib/admin-consumer-signals.test.mjs
       - name: RUBI audiovisual administration contract tests
         run: node --test src/lib/admin-audiovisual-preview-history.test.mjs src/lib/rubi-video-atomic-audit.test.mjs
+      - name: Copy 03/09 P08 notification intelligence metrics and Owner boundary regression
+        run: node --test src/lib/rubi-copy3-p08-notification-intelligence.test.mjs
       - name: TypeScript
         run: npx tsc --noEmit
       - name: ESLint

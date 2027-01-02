@@ -39,6 +39,22 @@ export const saveCampaign = createServerFn({ method: "POST" })
     return { success: true, id: String(changed.id) };
   });
 
+export const approveCampaign = createServerFn({ method: "POST" })
+  .middleware([requireOwnerRole])
+  .validator((input: unknown) => z.object({ id: UUID }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: changed, error } = await (supabaseAdmin as any).rpc("rubi_mutate_legacy_campaign_audited", {
+      p_action: "approve", p_campaign_id: data.id, p_payload: {},
+      p_channels: [], p_product_ids: [], p_social_channel_id: null, p_actor: context.userId
+    });
+    if (error) throw new Error(error.message);
+    if (!changed?.id || changed.approval_status !== "approved") {
+      throw new Error("A aprovação da campanha não foi registrada.");
+    }
+    return { success: true, id: String(changed.id), approval_status: "approved" as const };
+  });
+
 export const setCampaignStatus = createServerFn({ method: "POST" })
   .middleware([requireOwnerRole])
   .validator((input: unknown) => z.object({ id: UUID, status: CampaignStatus }).parse(input))

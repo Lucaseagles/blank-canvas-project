@@ -1,12 +1,31 @@
 import * as React from "react";
 import "./SupportFloatingBubble.css";
-import { Bot, ChevronDown, Loader2, MessageCircle, Phone, Send, Sparkles, User, X } from "lucide-react";
+import { Bot, ChevronDown, Headset, Loader2, MessageCircle, Phone, Send, Sparkles, User, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { createSupportConversationPersister } from "@/lib/support-conversation-persistence";
 
 type SupportMessage = { id: string; type: "bot" | "user"; text: string; source?: "faq" | "ai" | "fallback" | "error" };
 type FAQ = { question: string; answer: string; keywords: string[] | null; priority: number };
+type HumanReply = { id: string; conversation_id: string; conversationCreatedAt: string | null; body: string; created_at: string };
+type SupportHistory = { id: string; created_at: string; messages: SupportMessage[] };
+
+function normalizeSupportHistoryMessages(value: unknown): SupportMessage[] {
+  let parsed = value;
+  if (typeof parsed === "string") {
+    try { parsed = JSON.parse(parsed); } catch { return []; }
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.flatMap((item, index) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    const type = record["type"];
+    const text = record["text"];
+    const id = record["id"];
+    if ((type !== "user" && type !== "bot") || typeof text !== "string") return [];
+    return [{ id: typeof id === "string" ? id : "history-" + index, type, text: text.slice(0, 5000) } as SupportMessage];
+  });
+}
 
 const FALLBACK_FAQS: FAQ[] = [
   { question: "Como funciona o link de afiliado?", answer: "Nós ajudamos você a descobrir produtos e ofertas. Ao clicar no link de afiliado, você é direcionado ao marketplace de origem para concluir a compra por lá. 🎯", keywords: ["afiliado", "link", "como funciona"], priority: 10 },
@@ -33,6 +52,19 @@ export function SupportFloatingBubble() {
   const [isTyping, setIsTyping] = React.useState(false);
   const [faqs, setFaqs] = React.useState<FAQ[]>(FALLBACK_FAQS);
   const [whatsappNumber, setWhatsappNumber] = React.useState("5581995734813");
+  React.useEffect(() => {
+    const pendingOpenKey = "rubi_open_support_after_hydration";
+    const openSupport = () => {
+      setIsOpen(true);
+      try { window.sessionStorage.removeItem(pendingOpenKey); } catch { /* storage may be unavailable */ }
+    };
+    window.addEventListener("rubi:open-support", openSupport);
+    try {
+      if (window.sessionStorage.getItem(pendingOpenKey) === "1") openSupport();
+    } catch { /* storage may be unavailable */ }
+    return () => window.removeEventListener("rubi:open-support", openSupport);
+  }, []);
+
   const conversationPersister = React.useMemo(() => createSupportConversationPersister({
     getUser: async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -78,8 +110,55 @@ export function SupportFloatingBubble() {
   const [isHandoffPending, setIsHandoffPending] = React.useState(false);
   const [handoffError, setHandoffError] = React.useState<string | null>(null);
   const [messages, setMessages] = React.useState<SupportMessage[]>([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
+  const [humanReplies, setHumanReplies] = React.useState<HumanReply[]>([]);
+  const [authUserId, setAuthUserId] = React.useState<string | null>(null);
+  const [supportHistory, setSupportHistory] = React.useState<SupportHistory[]>([]);
+  const [humanRepliesLoading, setHumanRepliesLoading] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const authContextRef = React.useRef<{ userId: string | null; generation: number }>({ userId: null, generation: 0 });
+
+  const loadHumanReplies = React.useCallback(async () => {
+    const generation = authContextRef.current.generation;
+    setHumanRepliesLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setHumanReplies([]); setSupportHistory([]); return; }
+      const { data: conversations, error: conversationError } = await (supabase as any)
+        .from("support_conversations")
+        .select("id,created_at,resolved,messages")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false })
+        .limit(10);
+      if (conversationError) throw conversationError;
+      const conversationIds = Array.isArray(conversations) ? conversations.map((conversation: { id: string }) => conversation.id) : [];
+      if (!conversationIds.length) { setHumanReplies([]); setSupportHistory([]); return; }
+      const nextSupportHistory = (conversations ?? []).filter((conversation: { resolved?: boolean }) => conversation.resolved === true).map((conversation: { id: string; created_at: string; messages: unknown }) => ({ id: conversation.id, created_at: conversation.created_at, messages: normalizeSupportHistoryMessages(conversation.messages) }));
+      const conversationDates = new Map((conversations ?? []).map((conversation: { id: string; created_at: string }) => [conversation.id, conversation.created_at]));
+      const { data, error } = await (supabase as any)
+        .from("support_conversation_replies")
+        .select("id,conversation_id,body,created_at")
+        .in("conversation_id", conversationIds)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      const { data: currentAuth } = await supabase.auth.getUser();
+      if (generation !== authContextRef.current.generation || currentAuth.user?.id !== user.id || (authContextRef.current.userId && authContextRef.current.userId !== user.id)) return;
+      setSupportHistory(nextSupportHistory);
+      setHumanReplies(Array.isArray(data) ? [...data].reverse().map((reply: { id: string; conversation_id: string; body: string; created_at: string }) => ({
+        ...reply,
+        conversationCreatedAt: conversationDates.get(reply.conversation_id) ?? null,
+      })) as HumanReply[] : []);
+    } catch (error) {
+      console.error("Support human replies load failed", error);
+    } finally {
+      setHumanRepliesLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (isOpen && authUserId) void loadHumanReplies();
+  }, [isOpen, authUserId, loadHumanReplies]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -89,10 +168,13 @@ export function SupportFloatingBubble() {
       const nextUserId = user?.id ?? null;
       if (nextUserId !== authContextRef.current.userId) {
         authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setAuthUserId(nextUserId);
         setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
         setIsTyping(false);
         setIsHandoffPending(false);
         setHandoffError(null);
+        setHumanReplies([]);
+        setSupportHistory([]);
       }
       const generation = authContextRef.current.generation;
       if (!nextUserId) return;
@@ -108,10 +190,13 @@ export function SupportFloatingBubble() {
       const nextUserId = session?.user?.id ?? null;
       if (nextUserId !== authContextRef.current.userId) {
         authContextRef.current = { userId: nextUserId, generation: authContextRef.current.generation + 1 };
+        setAuthUserId(nextUserId);
         setMessages([{ id: "welcome", type: "bot", text: "Olá! Como posso ajudar você hoje? 👋" }]);
         setIsTyping(false);
         setIsHandoffPending(false);
         setHandoffError(null);
+        setHumanReplies([]);
+        setSupportHistory([]);
       }
       // Defer the session read until Supabase finishes its auth-state callback.
       void Promise.resolve().then(() => syncConversationForCurrentUser()).catch((error) => {
@@ -228,6 +313,30 @@ export function SupportFloatingBubble() {
           </header>
           <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Mensagens da conversa" className="flex-1 space-y-3 overflow-y-auto px-4 py-4 overscroll-contain">
             {messages.map((message) => <div key={message.id} className={cn("flex max-w-[90%] gap-2", message.type === "user" && "ml-auto flex-row-reverse")}><div className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted", message.type === "user" && "bg-primary text-primary-foreground")}>{message.type === "bot" ? <Bot className="h-4 w-4" /> : <User className="h-4 w-4" />}</div><div className={cn("whitespace-pre-line rounded-2xl rounded-tl-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed", message.type === "user" && "rounded-tr-md rounded-tl-2xl bg-primary text-primary-foreground")}>{message.text}</div></div>)}
+            {humanReplies.map((reply) => <div key={reply.id} className="flex max-w-[90%] gap-2">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Headset className="h-4 w-4" /></div>
+              <div className="rounded-2xl rounded-tl-md border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-sm leading-relaxed">
+                <p className="mb-1 text-[10px] font-black uppercase tracking-wide text-primary">Equipe RUBI · Atendimento humano</p><p className="mb-1 text-[9px] text-muted-foreground">Solicitação iniciada: {reply.conversationCreatedAt ? new Date(reply.conversationCreatedAt).toLocaleDateString("pt-BR") : "Data indisponível"}</p>
+                <p className="whitespace-pre-line">{reply.body}</p>
+              </div>
+            </div>)}
+            {supportHistory.length > 0 && <details className="rounded-xl border border-border/70 bg-background/70 p-3">
+              <summary className="cursor-pointer text-xs font-bold">{"Solicitações anteriores (" + supportHistory.length + ")"}</summary>
+              <div className="mt-3 space-y-2">
+                {supportHistory.map((conversation) => <details key={conversation.id} className="rounded-lg bg-muted/50 p-2">
+                  <summary className="cursor-pointer text-[11px] font-semibold">Encerrada · {new Date(conversation.created_at).toLocaleDateString("pt-BR")}</summary>
+                  <div className="mt-2 space-y-2">
+                    {conversation.messages.map((message) => <div key={message.id} className={cn("rounded-lg p-2 text-xs", message.type === "user" ? "ml-4 bg-primary/10" : "mr-4 bg-background")}>
+                      <p className="mb-1 text-[9px] font-black uppercase text-muted-foreground">{message.type === "user" ? "Você" : "Assistente"}</p>
+                      <p className="whitespace-pre-wrap break-words">{message.text}</p>
+                    </div>)}
+                    {!conversation.messages.length && <p className="text-[10px] text-muted-foreground">Histórico de mensagens indisponível.</p>}
+                  </div>
+                </details>)}
+              </div>
+            </details>}
+            {humanRepliesLoading && <p className="text-center text-[10px] text-muted-foreground">Verificando respostas da equipe…</p>}
+            {humanReplies.length > 0 && <button type="button" onClick={() => void loadHumanReplies()} className="mx-auto block rounded-full border px-3 py-1.5 text-[10px] font-bold text-muted-foreground hover:bg-muted">Atualizar respostas da equipe</button>}
             {isTyping && <div className="flex items-center gap-2 text-muted-foreground"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted"><Bot className="h-4 w-4" /></div><div className="flex items-center gap-2 rounded-2xl bg-muted px-4 py-3 text-xs font-bold"><Loader2 className="h-4 w-4 animate-spin" /> Processando…</div></div>}
             {messages.length === 1 && !isTyping && faqs.length > 0 && (
               <div aria-label="Perguntas frequentes" className="space-y-2 pt-2">

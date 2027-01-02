@@ -5,6 +5,7 @@ import { z } from "zod";
 export type AdminUserRow = {
   user_id: string;
   email: string | null;
+  email_confirmed_at: string | null;
   display_name: string | null;
   role: string;
   created_at: string | null;
@@ -20,7 +21,7 @@ const ListSchema = z.object({
   banned: z.boolean().nullable().optional(),
 });
 
-const BanSchema = z.object({ userId: z.string().uuid(), banned: z.boolean() });
+const BanSchema = z.object({ userId: z.string().uuid(), banned: z.boolean(), reason: z.string().trim().min(1).max(1000) });
 
 export const listAdminUsers = createServerFn({ method: "POST" })
   .middleware([requireOwnerRole])
@@ -51,6 +52,7 @@ export const setUserBanned = createServerFn({ method: "POST" })
     const { data: ok, error } = await (supabaseAdmin as any).rpc("admin_set_profile_banned", {
       p_user_id: data.userId,
       p_banned: data.banned,
+      p_reason: data.reason,
       p_actor: context.userId,
     });
     if (error) throw new Error(error.message);
