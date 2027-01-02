@@ -24,13 +24,7 @@ function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
-    env: {
-      ...process.env,
-      ...(command === "pg_dump"
-        ? { PGOPTIONS: "-c default_transaction_read_only=on", PGSSLMODE: "require" }
-        : { PGSSLMODE: "disable", PGOPTIONS: "-c search_path=public,extensions" }),
-      ...(options.env ?? {}),
-    },
+    env: { ...process.env, ...(options.env ?? {}) },
     ...options,
   });
   if (result.error) throw result.error;
@@ -41,6 +35,22 @@ function run(command, args, options = {}) {
   return result.stdout ?? "";
 }
 
+function runPg(command, args, mode = "local") {
+  const pgOptions = mode === "production"
+    ? "-c default_transaction_read_only=on"
+    : "-c search_path=public,extensions";
+  const sslMode = mode === "production" ? "require" : "disable";
+  return run("docker", [
+    "run", "--rm", "--network", "host",
+    "-v", root + ":/work",
+    "-v", process.cwd() + ":/repo:ro",
+    "-e", "PGOPTIONS=" + pgOptions,
+    "-e", "PGSSLMODE=" + sslMode,
+    "postgres:17.6",
+    command,
+    ...args,
+  ]);
+}
 function digest(value) {
   return createHash("sha256").update(value).digest("hex");
 }
@@ -62,10 +72,10 @@ async function main() {
   }
   report.migrationVersions = versions;
 
-  const productionRolesText = run("psql", [
+  const productionRolesText = runPg("psql", [
     productionUrl, "-X", "-v", "ON_ERROR_STOP=1", "-At",
     "-c", "select rolname from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres' order by rolname",
-  ], { env: { ...process.env, PGOPTIONS: "-c default_transaction_read_only=on", PGSSLMODE: "require" } });
+  ], "production");
   const productionRoleNames = productionRolesText.trim().split(/\r?\n/).filter(Boolean);
   const quoteIdentifier = value => '"' + value.replace(/"/g, '""') + '"';
   const quoteLiteral = value => "'" + value.replace(/'/g, "''") + "'";
@@ -74,15 +84,15 @@ async function main() {
     ") THEN CREATE ROLE " + quoteIdentifier(name) + " NOLOGIN; END IF; END $$;"
   ).join("\n");
   const dumpPath = path.join(root, "rubi-copy3-production-public-schema.sql");
-  run("pg_dump", [
+  runPg("pg_dump", [
     productionUrl,
     "--schema-only",
     "--schema=public",
     "--no-owner",
     "--no-comments",
     "--no-security-labels",
-    "--file=" + dumpPath,
-  ]);
+    "--file=/work/" + path.basename(dumpPath),
+  ], "production");
   const dump = await readFile(dumpPath, "utf8");
   if (!dump.trim()) throw new Error("Read-only production schema-only dump is empty.");
   report.productionSchemaSha256 = digest(dump);
@@ -189,9 +199,9 @@ CREATE OR REPLACE FUNCTION net.http_post(
 ) RETURNS bigint LANGUAGE sql AS $$ SELECT 1::bigint $$;
 ALTER DATABASE postgres SET search_path TO public, extensions;
 `;
-  run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-c", bootstrap]);
-  if (roleBootstrap.trim()) run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-c", roleBootstrap]);
-  run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-f", dumpPath]);
+  runPg("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-c", bootstrap]);
+  if (roleBootstrap.trim()) runPg("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-c", roleBootstrap]);
+  runPg("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-f", "/work/" + path.basename(dumpPath)]);
   report.baselineLoaded = true;
 
   const migrationDirectory = "supabase/migrations";
@@ -201,7 +211,7 @@ ALTER DATABASE postgres SET search_path TO public, extensions;
     if (matches.length !== 1) throw new Error("Expected exactly one SQL file for migration " + version + "; found " + matches.length);
     const file = path.join(migrationDirectory, matches[0]);
     const sql = await readFile(file, "utf8");
-    run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-f", file]);
+    runPg("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-f", "/repo/" + file]);
     report.appliedVersions.push(version);
     report.lastAppliedFileSha256 = digest(sql);
   }
@@ -341,7 +351,7 @@ SELECT jsonb_build_object(
   'support_replies_table_present',to_regclass('public.support_conversation_replies') IS NOT NULL
 )::text;
 `;
-  const validation = run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", validationSql]).trim();
+  const validation = runPg("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-At", "-c", validationSql]).trim();
   const result = JSON.parse(validation);
   report.validation = result;
   const failureKeys = [
