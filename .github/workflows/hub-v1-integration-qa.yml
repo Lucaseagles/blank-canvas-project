@@ -128,8 +128,10 @@ jobs:
       - name: RUBI distribution campaign uniqueness regression
         run: node --test src/lib/rubi-distribution-campaign-uniqueness.test.mjs
 
-      - name: Copy 03/09 P07 user-linked data surface map contract
+      - name: Copy 03/09 P07 user-linked and live identity-column surface map contract
         run: node --test src/lib/rubi-copy3-p07-user-linked-data-surface-map.test.mjs
+      - name: Copy 03/09 production schema and least-privilege readiness audit contract
+        run: node --test src/lib/rubi-copy3-production-schema-audit.test.mjs
       - name: RUBI analytics privacy RLS and least-privilege regression
         run: node --test src/lib/rubi-analytics-privacy-hardening.test.mjs
       - name: RUBI movement performance tests
@@ -239,6 +241,10 @@ jobs:
         run: node --test src/lib/rubi-legacy-campaign-atomic-audit.test.mjs
       - name: RUBI P08 campaign approval gate regression
         run: node --test src/lib/rubi-copy3-p08-campaign-approval.test.mjs
+      - name: RUBI P08 approved campaign schedule runner regression
+        run: node --test src/lib/rubi-copy3-p08-campaign-schedule-runner.test.mjs
+      - name: RUBI P08 scheduled campaign worker integration regression
+        run: node --test src/lib/rubi-copy3-p08-campaign-scheduled-worker.test.mjs
       - name: RUBI launch QA atomic audit test
         run: node --test src/lib/rubi-launch-qa-atomic-audit.test.mjs
       - name: RUBI offer-group atomic audit regression
