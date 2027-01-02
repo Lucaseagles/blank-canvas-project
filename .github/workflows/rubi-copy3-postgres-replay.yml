@@ -54,8 +54,21 @@ jobs:
       - name: Verify isolated PostgreSQL 17.6 service
         run: |
           set -euo pipefail
-          docker run --rm --network host postgres:17.6 psql "$RUBI_REPLAY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -c "select current_setting('server_version') || E'\\t' || current_setting('server_version_num')" | tee "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
-          grep -q $'^17\.6\t170006$' "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
+          docker run --rm --network host postgres:17.6 psql "$RUBI_REPLAY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -c "select current_setting('server_version_num')" | tee "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
+          grep -q '^170006
+
+      - name: Replay Copy3 migrations against read-only production schema snapshot
+        run: node scripts/rubi-copy3-postgres-replay.mjs
+
+      - name: Upload sanitized PostgreSQL replay result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-copy3-postgres-replay-${{ github.run_id }}
+          path: ${{ runner.temp }}/rubi-copy3-postgres-replay.json
+          if-no-files-found: warn
+          retention-days: 14
+ "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
 
       - name: Replay Copy3 migrations against read-only production schema snapshot
         run: node scripts/rubi-copy3-postgres-replay.mjs
