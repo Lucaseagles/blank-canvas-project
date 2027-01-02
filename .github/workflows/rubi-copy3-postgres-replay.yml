@@ -2,6 +2,13 @@ name: RUBI Copy3 — PostgreSQL 17.6 Production-Baseline Replay
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/rubi-copy3-postgres-replay.yml"
+      - ".github/workflows/rubi-production-schema-audit.yml"
+      - "scripts/rubi-copy3-postgres-replay.mjs"
+      - "src/lib/rubi-copy3-postgres-replay.test.mjs"
+      - "supabase/migrations/**"
   pull_request:
     paths:
       - ".github/workflows/rubi-copy3-postgres-replay.yml"
