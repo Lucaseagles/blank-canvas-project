@@ -314,6 +314,9 @@ jobs:
             ["support_conversations","Consumers update own open support conversations"]
           ];
           const legacyCopy3Policies=[
+            ["user_interests","Anyone can insert user_interests"],
+            ["user_interests","Anyone can update their interests"],
+            ["favorites","Anyone can insert favorites"],
             ["notifications","Users manage their own notifications"],
             ["notifications","Users can manage their own notifications"],
             ["notification_preferences","Users manage their notification preferences"],
