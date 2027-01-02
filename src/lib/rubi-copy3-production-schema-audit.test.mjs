@@ -5,6 +5,10 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(new URL("../../.github/workflows/rubi-production-schema-audit.yml", import.meta.url), "utf8");
 
 test("Copy 03/09 production snapshot declares expected migrations and respects read-only history access", () => {
+  const migrationBlock=workflow.match(/const requiredCopy3MigrationVersions=\\[([\\s\\S]*?)\\];/)?.[1]??"";
+  const migrationVersions=[...migrationBlock.matchAll(/"(\\d{14})"/g)].map(match=>match[1]);
+  assert.equal(new Set(migrationVersions).size,migrationVersions.length,"Copy3 migration versions must be unique");
+  assert.deepEqual(migrationVersions,[...migrationVersions].sort(),"Copy3 migration versions must be dependency-ordered");
   assert.ok(workflow.includes("has_table_privilege(current_user,c.oid,'SELECT')"));
   assert.ok(workflow.includes("n.nspname='supabase_migrations' and c.relname='schema_migrations'"));
   assert.ok(workflow.includes("migration_history_readable"));
@@ -131,6 +135,8 @@ test("Copy 03/09 audit verifies authenticated table and column grants without mo
   assert.ok(workflow.includes("disallowedAuthenticatedColumnWrites"));
   assert.ok(workflow.includes("productionWritePerformed:false"));
   assert.ok(workflow.includes("blocked_by_copy3_production_prerequisites"));
+  assert.ok(workflow.includes("missingCopy3BaseTables.length"));
+  assert.ok(workflow.includes("missingCopy3BaseFunctionSignatures.length"));
   assert.ok(workflow.includes("migration_history_schema_usage_missing"));
   assert.ok(workflow.includes("This audit is read-only and does not apply migrations"));
 });
