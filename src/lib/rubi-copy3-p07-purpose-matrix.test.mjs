@@ -84,3 +84,19 @@ test("Copy 3 P07 discovery events are not silently equated with consent or purch
   assert.match(matrix, /não presumir que a ação de salvar autorize analytics geral/i);
   assert.match(matrix, /não deve bloquear vídeo ou recompensa válida/i);
 });
+
+test("Copy 3 P07 matrix separates admin and partner actor telemetry from consumer events", () => {
+  for (const token of [
+    "src/routes/admin/videos.tsx",
+    "ADMIN_VIDEO_PUBLISHED",
+    "ADMIN_VIDEO_UNPUBLISHED",
+    "ADMIN_VIDEO_DELETED",
+    "src/components/partner/PartnerCreativeKit.tsx",
+    "RUBI_PARTNER_KIT_COPIED",
+    "não são ações do consumidor final",
+    "analytics não pode substituir autoria",
+    "não ampliar acesso do parceiro a dados de consumidor",
+  ]) {
+    assert.ok(matrix.includes(token), `missing actor-identity boundary: ${token}`);
+  }
+});
