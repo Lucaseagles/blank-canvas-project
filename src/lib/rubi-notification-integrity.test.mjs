@@ -21,9 +21,9 @@ test("push subscription persistence matches the live global endpoint uniqueness 
 test("notification preferences persist through the authenticated user's existing row", () => {
   const api = read("../lib/push.functions.ts");
   const consumer = read("../hooks/useNotificationPreferences.ts");
-  assert.match(api, /const \{ supabase, userId \} = context/);
+  assert.match(api, /const \{ supabaseAdmin \} = await import\("@\/integrations\/supabase\/client\.server"\)/);
   assert.match(api, /\.from\("notification_preferences"\)/);
-  assert.match(api, /const updateProvidedFields = \(\) => supabase[\s\S]*?\.update\(\{/);
+  assert.match(api, /const updateProvidedFields = \(\) => supabaseAdmin[\s\S]*?\.update\(\{/);
   assert.match(api, /insertError\.code !== "23505"/);
   assert.match(api, /\.eq\("user_id", userId\)/);
   assert.match(consumer, /await webPush\.subscribe\(\)/);
