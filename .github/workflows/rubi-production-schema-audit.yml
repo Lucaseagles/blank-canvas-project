@@ -180,10 +180,73 @@ jobs:
           " > "$RUNNER_TEMP/rubi-production-catalog.json"
 
           test -s "$RUNNER_TEMP/rubi-production-catalog.json"
+          history_readable="$(node -e 'const c=require(process.env.RUNNER_TEMP+"/rubi-production-catalog.json"); process.stdout.write(c.migration_history_readable===true?"true":"false")')"
+          if [[ "$history_readable" == "true" ]]; then
+            PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
+              select version::text || E'\\t' ||
+                     replace(encode(convert_to(coalesce(name,''),'UTF8'),'base64'), E'\\n','') || E'\\t' ||
+                     replace(encode(convert_to(coalesce(array_to_string(statements,E'\\n'),''),'UTF8'),'base64'), E'\\n','')
+              from supabase_migrations.schema_migrations
+              order by version
+            " > "$RUNNER_TEMP/rubi-production-history-statements.tsv"
+            test -s "$RUNNER_TEMP/rubi-production-history-statements.tsv"
+          else
+            : > "$RUNNER_TEMP/rubi-production-history-statements.tsv"
+          fi
           node --input-type=module <<'NODE'
           import {readFile,writeFile} from "node:fs/promises";
+          import {createHash} from "node:crypto";
+          import {buildMigrationInventory} from "./scripts/rubi-migration-release-inventory.mjs";
           const file=process.env.RUNNER_TEMP+"/rubi-production-catalog.json";
           const catalog=JSON.parse(await readFile(file,"utf8"));
+          const historyText=await readFile(process.env.RUNNER_TEMP+"/rubi-production-history-statements.tsv","utf8");
+          const historicalRows=historyText.trimEnd().split("\\n").filter(Boolean).map(line=>{
+            const parts=line.split("\\t");
+            if(parts.length!==3) throw new Error("Malformed read-only production migration-history export");
+            const [version,nameB64,sqlB64]=parts;
+            const sql=Buffer.from(sqlB64,"base64").toString("utf8");
+            return {
+              version,
+              name:Buffer.from(nameB64,"base64").toString("utf8"),
+              sha256:createHash("sha256").update(sql).digest("hex"),
+              normalizedSha256:createHash("sha256").update(sql.replace(/\\r\\n/g,"\\n").trimEnd()).digest("hex")
+            };
+          });
+          const migrationInventory=await buildMigrationInventory({gitHead:process.env.GITHUB_SHA});
+          const candidateMigrationRows=[];
+          for(const candidate of migrationInventory.candidates){
+            const content=await readFile("supabase/migrations/"+candidate.file,"utf8");
+            const normalizedSha256=createHash("sha256").update(content.replace(/\\r\\n/g,"\\n").trimEnd()).digest("hex");
+            const sameVersion=historicalRows.filter(row=>row.version===candidate.version);
+            const exactContentMatches=historicalRows.filter(row=>row.sha256===candidate.sha256||row.normalizedSha256===normalizedSha256);
+            const exactSameVersion=sameVersion.some(row=>row.sha256===candidate.sha256||row.normalizedSha256===normalizedSha256);
+            let status;
+            if(!catalog.migration_history_readable) status="history_unavailable";
+            else if(exactSameVersion) status="exact_version_and_content_match";
+            else if(exactContentMatches.length) status="exact_content_match_under_different_version";
+            else if(sameVersion.length) status="version_exists_content_differs";
+            else status="not_exactly_recorded_requires_catalog_equivalence";
+            candidateMigrationRows.push({
+              version:candidate.version,file:candidate.file,gitSha256:candidate.sha256,
+              exactVersionPresent:sameVersion.length>0,
+              exactContentMatchVersions:[...new Set(exactContentMatches.map(row=>row.version))],
+              status
+            });
+          }
+          const candidateMigrationReconciliation={
+            schema:"rubi-migration-content-reconciliation/v1",
+            gitHead:process.env.GITHUB_SHA,
+            baseline:migrationInventory.baseline.version,
+            productionHistoryReadable:catalog.migration_history_readable===true,
+            productionHistoryRows:historicalRows.length,
+            candidateFiles:candidateMigrationRows.length,
+            counts:Object.fromEntries(["exact_version_and_content_match","exact_content_match_under_different_version","version_exists_content_differs","not_exactly_recorded_requires_catalog_equivalence","history_unavailable"].map(status=>[status,candidateMigrationRows.filter(row=>row.status===status).length])),
+            rows:candidateMigrationRows,
+            rawProductionMigrationSqlUploaded:false,
+            interpretation:"Exact text matches prove a recorded SQL-content match only. No exact match is not proof a migration is pending; compare object definitions, dependencies, grants, RLS and provenance before any release decision."
+          };
+          await writeFile(process.env.RUNNER_TEMP+"/rubi-migration-content-reconciliation.json",JSON.stringify(candidateMigrationReconciliation,null,2)+"\\n");
+          const tableNames=new Set(catalog.tables.map(x=>x.name));
           const tableNames=new Set(catalog.tables.map(x=>x.name));
           const requiredForCandidate=["share_templates","share_card_config"];
           const missing=requiredForCandidate.filter(name=>!tableNames.has(name));
@@ -318,6 +381,7 @@ jobs:
             rawRowsExported:false,
             functionBodiesExported:false,
             catalogSnapshot:"rubi-production-catalog.json",
+            migrationContentReconciliation:"rubi-migration-content-reconciliation.json",
             postgresVersion:catalog.postgres_version,
             objectCounts:{
               tables:catalog.tables.length,columns:catalog.columns.length,
@@ -332,7 +396,7 @@ jobs:
               missing,
               status:missing.length?"blocked_by_missing_production_prerequisite":"present"
             },
-            interpretation:"A successful audit run means the read-only catalog and exact expected Copy3 migration versions were captured and classified. It does not claim full schema equivalence or authorize deployment."
+            interpretation:"A successful audit run means the read-only catalog, exact expected Copy3 migration versions and SQL-content matches against the recorded history were captured and classified. It does not claim full schema equivalence or authorize deployment."
           };
           await writeFile(process.env.RUNNER_TEMP+"/rubi-production-schema-audit-result.json",JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify(report,null,2));
@@ -348,5 +412,6 @@ jobs:
           path: |
             ${{ runner.temp }}/rubi-production-catalog.json
             ${{ runner.temp }}/rubi-production-schema-audit-result.json
+            ${{ runner.temp }}/rubi-migration-content-reconciliation.json
           if-no-files-found: warn
           retention-days: 14
