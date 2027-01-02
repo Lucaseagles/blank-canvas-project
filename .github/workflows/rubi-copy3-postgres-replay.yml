@@ -45,26 +45,16 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install PostgreSQL 17 client
+      - name: Verify PostgreSQL 17.6 client image
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y curl ca-certificates gnupg
-          sudo install -d /usr/share/postgresql-common/pgdg
-          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --batch --yes --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
-          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client-17
-          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
-          export PATH="/usr/lib/postgresql/17/bin:$PATH"
-          pg_dump --version
-          psql --version
-          pg_dump --version | grep -E ' 17\.'
+          docker run --rm postgres:17.6 pg_dump --version
+          docker run --rm postgres:17.6 psql --version
 
       - name: Verify isolated PostgreSQL 17.6 service
         run: |
           set -euo pipefail
-          psql "$RUBI_REPLAY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -c "select current_setting('server_version'), current_setting('server_version_num')"             | tee "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
+          docker run --rm --network host postgres:17.6 psql "$RUBI_REPLAY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -c "select current_setting('server_version'), current_setting('server_version_num')" | tee "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
           grep -q $'^17\.6\t170006$' "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
 
       - name: Replay Copy3 migrations against read-only production schema snapshot
