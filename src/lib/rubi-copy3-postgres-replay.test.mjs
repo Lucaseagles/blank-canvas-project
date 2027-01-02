@@ -16,7 +16,12 @@ test("Copy3 replay uses a plain PostgreSQL 17.6 GitHub service, not disposable S
 });
 
 test("Copy3 replay dumps production schema only in read-only mode and never uploads it", () => {
-  assert.match(script, /PGOPTIONS: "-c default_transaction_read_only=on"/);
+  assert.match(script, /default_transaction_read_only=on/);
+  assert.match(script, /PGSSLMODE/);
+  assert.match(script, /docker/);
+  assert.match(script, /postgres:17\.6/);
+  assert.doesNotMatch(workflow, /apt-get/);
+  assert.match(workflow, /docker run --rm --network host postgres:17\.6 psql/);
   assert.match(script, /--schema-only/);
   assert.match(script, /--schema=public/);
   assert.match(script, /--no-owner/);
