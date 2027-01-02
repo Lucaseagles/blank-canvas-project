@@ -29,6 +29,7 @@ function run(command, args, options = {}) {
       ...(command === "pg_dump"
         ? { PGOPTIONS: "-c default_transaction_read_only=on", PGSSLMODE: "require" }
         : { PGSSLMODE: "disable", PGOPTIONS: "-c search_path=public,extensions" }),
+      ...(options.env ?? {}),
     },
     ...options,
   });
@@ -61,13 +62,23 @@ async function main() {
   }
   report.migrationVersions = versions;
 
+  const productionRolesText = run("psql", [
+    productionUrl, "-X", "-v", "ON_ERROR_STOP=1", "-At",
+    "-c", "select rolname from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres' order by rolname",
+  ], { env: { ...process.env, PGOPTIONS: "-c default_transaction_read_only=on", PGSSLMODE: "require" } });
+  const productionRoleNames = productionRolesText.trim().split(/\\r?\\n/).filter(Boolean);
+  const quoteIdentifier = value => '"' + value.replace(/"/g, '""') + '"';
+  const quoteLiteral = value => "'" + value.replace(/'/g, "''") + "'";
+  const roleBootstrap = productionRoleNames.map(name =>
+    "DO $ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = " + quoteLiteral(name) +
+    ") THEN CREATE ROLE " + quoteIdentifier(name) + " NOLOGIN; END IF; END $;"
+  ).join("\\n");
   const dumpPath = path.join(root, "rubi-copy3-production-public-schema.sql");
   run("pg_dump", [
     productionUrl,
     "--schema-only",
     "--schema=public",
     "--no-owner",
-    "--no-privileges",
     "--no-comments",
     "--no-security-labels",
     "--file=" + dumpPath,
@@ -179,6 +190,7 @@ CREATE OR REPLACE FUNCTION net.http_post(
 ALTER DATABASE postgres SET search_path TO public, extensions;
 `;
   run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-c", bootstrap]);
+  if (roleBootstrap.trim()) run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-c", roleBootstrap]);
   run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-f", dumpPath]);
   report.baselineLoaded = true;
 
