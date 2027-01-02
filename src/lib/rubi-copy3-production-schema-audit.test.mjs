@@ -9,9 +9,16 @@ test("Copy 03/09 production snapshot declares expected migrations and respects r
   assert.ok(workflow.includes("n.nspname='supabase_migrations' and c.relname='schema_migrations'"));
   assert.ok(workflow.includes("migration_history_readable"));
   assert.ok(workflow.includes("migration_versions"));
+  assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
   assert.ok(workflow.includes("missingCopy3MigrationVersions"));
   assert.ok(workflow.includes("not_readable_by_readonly_audit_role"));
   assert.ok(workflow.includes("expected_copy3_migrations_not_recorded"));
+  assert.ok(workflow.includes("rubi-production-history-statements.tsv"));
+  assert.ok(workflow.includes("buildMigrationInventory"));
+  assert.ok(workflow.includes("exact_content_match_under_different_version"));
+  assert.ok(workflow.includes("not_exactly_recorded_requires_catalog_equivalence"));
+  assert.ok(workflow.includes("rawProductionMigrationSqlUploaded:false"));
+  assert.ok(workflow.includes("rubi-migration-content-reconciliation.json"));
   for (const version of ["20261126011000","20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000","20270101020000","20270101030000"]) {
     assert.ok(workflow.includes(`"${version}"`), `missing Copy 3 migration version: ${version}`);
   }
