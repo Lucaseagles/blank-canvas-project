@@ -15,6 +15,8 @@ test("Copy 03/09 production snapshot declares expected migrations and respects r
   assert.ok(workflow.includes('if [[ "$history_readable" == "true" ]]'));
   assert.ok(workflow.includes("supabase_migrations.schema_migrations"));
   assert.ok(workflow.includes("missingCopy3MigrationVersions"));
+  assert.ok(workflow.includes("migrationHistoryReadable"));
+  assert.ok(workflow.includes("?requiredCopy3MigrationVersions.filter"));
   assert.ok(workflow.includes("not_readable_by_readonly_audit_role"));
   assert.ok(workflow.includes("expected_copy3_migrations_not_recorded"));
   assert.ok(workflow.includes("rubi-production-history-statements.tsv"));
