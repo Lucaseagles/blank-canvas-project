@@ -60,6 +60,17 @@ O inventário abaixo é o conjunto de caminhos confirmados nesta rodada. Ele é 
 6. `video_watch_progress`, favoritos, busca e preferências declaradas têm componentes funcionais que não podem ser desligados como se fossem analytics opcional.
 7. O registro de candidatura comercial, a conclusão de onboarding, auditoria de segurança, antifraude e integridade operacional devem ser distinguidos de métricas opcionais de funil.
 
+### 2.2 Eventos de atores administrativos e parceiros — fronteira de identidade
+
+A busca complementar por chamadas de `trackEvent(` também encontrou eventos que não são ações do consumidor final:
+
+| Origem / arquivo | Evento / momento | Identidade e finalidade candidata | Fronteira obrigatória |
+|---|---|---|---|
+| `src/routes/admin/videos.tsx` | `ADMIN_VIDEO_PUBLISHED`, `ADMIN_VIDEO_UNPUBLISHED` após alteração de status e `ADMIN_VIDEO_DELETED` após exclusão | Atividade do ator administrativo sobre conteúdo de vídeo; a gravação usa o writer de analytics e pode ficar associada ao usuário autenticado | Não tratar analytics como trilha de auditoria suficiente. A mutação administrativa deve continuar coberta pelo mecanismo canônico de auditoria; analytics não pode substituir autoria, alvo, resultado ou histórico imutável. |
+| `src/components/partner/PartnerCreativeKit.tsx` | `RUBI_PARTNER_KIT_COPIED` após cópia bem-sucedida | Uso do kit pelo parceiro; metadata atual registra o template selecionado, enquanto o writer pode associar a conta autenticada | Classificar como atividade do perfil parceiro, não como evento de consumidor. Não ampliar acesso do parceiro a dados de consumidor nem misturar permissões/identidades. Incluir a atividade vinculada ao usuário no inventário de direitos conforme o escopo aprovado. |
+
+Esses pontos foram identificados por busca no código e inspeção dos callsites, mas não representam uma exaustão de todas as ações administrativas ou de parceiros. A trilha de auditoria operacional e a telemetria de produto continuam sendo superfícies distintas: a primeira preserva prova de mutação e ator; a segunda mede uso e não deve ser usada como substituta.
+
 ## 3. Matriz de finalidade — classificação provisória
 
 Esta tabela é uma pauta de decisão de produto/privacidade. Não declara base legal nem substitui avaliação jurídica.
