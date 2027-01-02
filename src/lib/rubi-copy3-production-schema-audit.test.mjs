@@ -46,6 +46,8 @@ test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisite
     "campaigns.approved_by",
   ]) assert.ok(workflow.includes(`"${column}"`), `missing Copy 3 column prerequisite: ${column}`);
   for (const fn of [
+    "rubi_get_aggregated_social_proof_counts",
+    "rubi_get_consumer_signal_aggregates",
     "rubi_process_due_campaigns",
     "rubi_create_support_conversation_reply",
     "rubi_assign_support_conversation",
