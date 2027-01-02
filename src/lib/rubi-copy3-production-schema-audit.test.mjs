@@ -8,7 +8,10 @@ test("Copy 03/09 production snapshot declares expected migrations and respects r
   assert.ok(workflow.includes("has_table_privilege(current_user,c.oid,'SELECT')"));
   assert.ok(workflow.includes("n.nspname='supabase_migrations' and c.relname='schema_migrations'"));
   assert.ok(workflow.includes("migration_history_readable"));
+  assert.ok(workflow.includes("migration_versions"));
+  assert.ok(workflow.includes("missingCopy3MigrationVersions"));
   assert.ok(workflow.includes("not_readable_by_readonly_audit_role"));
+  assert.ok(workflow.includes("expected_copy3_migrations_not_recorded"));
   for (const version of ["20261126011000","20261229220000","20261229230000","20261231190000","20261231200000","20261231210000","20261231230000","20261231233000","20261231235000","20270101010000","20270101020000","20270101030000"]) {
     assert.ok(workflow.includes(`"${version}"`), `missing Copy 3 migration version: ${version}`);
   }
@@ -35,6 +38,18 @@ test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisite
     "rubi_resolve_support_conversation",
     "get_notification_intelligence",
   ]) assert.ok(workflow.includes(`"${fn}"`), `missing Copy 3 function prerequisite: ${fn}`);
+  for (const signature of [
+    "rubi_process_due_campaigns(timestamp with time zone)",
+    "rubi_create_support_conversation_reply(uuid,text,uuid)",
+    "rubi_assign_support_conversation(uuid,uuid,uuid)",
+    "rubi_resolve_support_conversation(uuid,text,uuid)",
+    "get_notification_intelligence(uuid)",
+    "admin_list_users(integer,integer,text,boolean)",
+    "admin_set_profile_banned(uuid,boolean,text,uuid)",
+  ]) assert.ok(workflow.includes(`"${signature}"`), `missing exact Copy 3 function signature: ${signature}`);
+  for (const role of ["commercial_admin","support_admin"]) {
+    assert.ok(workflow.includes(`"${role}"`), `missing dedicated admin role check: ${role}`);
+  }
 });
 
 test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer policies", () => {
