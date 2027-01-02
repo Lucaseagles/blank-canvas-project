@@ -54,7 +54,7 @@ jobs:
       - name: Verify isolated PostgreSQL 17.6 service
         run: |
           set -euo pipefail
-          docker run --rm --network host postgres:17.6 psql "$RUBI_REPLAY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -c "select current_setting('server_version'), current_setting('server_version_num')" | tee "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
+          docker run --rm --network host postgres:17.6 psql "$RUBI_REPLAY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -c "select current_setting('server_version') || E'\\t' || current_setting('server_version_num')" | tee "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
           grep -q $'^17\.6\t170006$' "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
 
       - name: Replay Copy3 migrations against read-only production schema snapshot
