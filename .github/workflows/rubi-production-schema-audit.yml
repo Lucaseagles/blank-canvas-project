@@ -264,7 +264,7 @@ jobs:
             "rubi_mutate_legacy_campaign_audited(text,uuid,jsonb,text[],uuid[],uuid,uuid)",
             "run_retention_engine(integer)"
           ];
-          const recordedBaseFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\\./,"")));
+          const recordedBaseFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\./,"")));
           const missingCopy3BaseTables=requiredCopy3BaseTables.filter(name=>!tableNames.has(name));
           const missingCopy3BaseFunctionSignatures=requiredCopy3BaseFunctionSignatures.filter(signature=>!recordedBaseFunctionSignatures.has(signature));
           const requiredCopy3MigrationVersions=[
