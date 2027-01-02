@@ -91,6 +91,9 @@ test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer pol
     "Consumers update own open support conversations",
   ]) assert.ok(workflow.includes(`"${name}"`), `missing least-privilege policy: ${name}`);
   for (const name of [
+    "Anyone can insert user_interests",
+    "Anyone can update their interests",
+    "Anyone can insert favorites",
     "Users manage their own notifications",
     "Users manage their notification preferences",
     "Users can update own support conversations",
