@@ -80,6 +80,13 @@ jobs:
               'postgres_version',current_setting('server_version'),
               'captured_at',clock_timestamp(),
               'migration_history_readable',coalesce((select has_table_privilege(current_user,c.oid,'SELECT') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false),
+              'migration_versions',(case
+                when coalesce((select has_table_privilege(current_user,c.oid,'SELECT')
+                  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                  where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false)
+                then (select coalesce(jsonb_agg(version::text order by version::text),'[]'::jsonb)
+                  from supabase_migrations.schema_migrations)
+                else '[]'::jsonb end),
               'tables',(select coalesce(jsonb_agg(jsonb_build_object(
                 'name',c.relname,'kind',c.relkind,'rls_enabled',c.relrowsecurity,'rls_forced',c.relforcerowsecurity
               ) order by c.relname),'[]'::jsonb)
@@ -189,6 +196,22 @@ jobs:
             "20270101010000","20270101020000","20270101030000"
           ];
           const migrationHistoryReadable=catalog.migration_history_readable===true;
+          const recordedMigrationVersions=new Set(catalog.migration_versions??[]);
+          const missingCopy3MigrationVersions=requiredCopy3MigrationVersions.filter(version=>!recordedMigrationVersions.has(version));
+          const appRoleEnum=catalog.enums.find(entry=>entry.type==="app_role");
+          const requiredAdminRoleLabels=["owner","admin","user","commercial_admin","support_admin"];
+          const missingAdminRoleLabels=requiredAdminRoleLabels.filter(label=>!(appRoleEnum?.labels??[]).includes(label));
+          const requiredCopy3FunctionSignatures=[
+            "rubi_process_due_campaigns(timestamp with time zone)",
+            "rubi_create_support_conversation_reply(uuid,text,uuid)",
+            "rubi_assign_support_conversation(uuid,uuid,uuid)",
+            "rubi_resolve_support_conversation(uuid,text,uuid)",
+            "get_notification_intelligence(uuid)",
+            "admin_list_users(integer,integer,text,boolean)",
+            "admin_set_profile_banned(uuid,boolean,text,uuid)"
+          ];
+          const recordedFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\\./,"")));
+          const missingCopy3FunctionSignatures=requiredCopy3FunctionSignatures.filter(signature=>!recordedFunctionSignatures.has(signature));
           const requiredCopy3Tables=["support_conversation_replies"];
           const requiredCopy3Columns=[
             "notification_preferences.retention_choice_at",
@@ -257,12 +280,22 @@ jobs:
               .filter(x=>adminNotificationTables.has(x.table)&&x.select)
               .map(x=>({role:"anon",table:x.table}))
           ];
-          const copy3Blocked=missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
+          const copy3Blocked=!migrationHistoryReadable||missingCopy3MigrationVersions.length||
+            missingAdminRoleLabels.length||missingCopy3FunctionSignatures.length||
+            missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
             missingCopy3Policies.length||legacyCopy3PoliciesPresent.length||broadClientWrites.length||
             disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||broadPublicMaintenancePrivileges.length;
           const copy3Readiness={
             expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
-            migrationHistory:{readable:migrationHistoryReadable,status:migrationHistoryReadable?"available":"not_readable_by_readonly_audit_role"},
+            migrationHistory:{
+              readable:migrationHistoryReadable,
+              recordedVersions:recordedMigrationVersions.size,
+              missingExpectedVersions:missingCopy3MigrationVersions,
+              status:!migrationHistoryReadable?"not_readable_by_readonly_audit_role":
+                missingCopy3MigrationVersions.length?"expected_copy3_migrations_not_recorded":"expected_copy3_versions_recorded"
+            },
+            missingAdminRoleLabels,
+            missingFunctionSignatures:missingCopy3FunctionSignatures,
             present:{
               tables:requiredCopy3Tables.filter(name=>tableNames.has(name)),
               columns:requiredCopy3Columns.filter(name=>columnKeys.has(name)),
@@ -275,7 +308,7 @@ jobs:
             disallowedAuthenticatedColumnWrites:disallowedColumnWrites,
             clientReadableAdminNotificationTables:clientReadableAdminTables,
             broadPublicMaintenancePrivileges,
-            status:copy3Blocked?"blocked_by_copy3_production_prerequisites":migrationHistoryReadable?"present":"schema_present_migration_history_unverified"
+            status:copy3Blocked?"blocked_by_copy3_production_prerequisites":"present"
           };
           const report={
             schema:"rubi-production-schema-audit-result/v1",
@@ -298,7 +331,7 @@ jobs:
               missing,
               status:missing.length?"blocked_by_missing_production_prerequisite":"present"
             },
-            interpretation:"A successful audit run means the read-only catalog was captured and classified. It does not claim full schema equivalence or authorize deployment."
+            interpretation:"A successful audit run means the read-only catalog and exact expected Copy3 migration versions were captured and classified. It does not claim full schema equivalence or authorize deployment."
           };
           await writeFile(process.env.RUNNER_TEMP+"/rubi-production-schema-audit-result.json",JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify(report,null,2));
