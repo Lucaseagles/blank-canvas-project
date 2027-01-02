@@ -20,7 +20,9 @@ test("Copy3 replay dumps production schema only in read-only mode and never uplo
   assert.match(script, /--schema-only/);
   assert.match(script, /--schema=public/);
   assert.match(script, /--no-owner/);
-  assert.match(script, /--no-privileges/);
+  assert.doesNotMatch(script, /--no-privileges/);
+  assert.match(script, /productionRoleNames/);
+  assert.match(script, /roleBootstrap/);
   assert.match(script, /productionWritten: false/);
   assert.match(script, /productionRowsExported: false/);
   assert.match(script, /productionSchemaDumpUploaded: false/);
