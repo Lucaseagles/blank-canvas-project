@@ -79,7 +79,8 @@ jobs:
               'schema','rubi-production-catalog-snapshot/v1',
               'postgres_version',current_setting('server_version'),
               'captured_at',clock_timestamp(),
-              'migration_history_readable',coalesce((select has_table_privilege(current_user,c.oid,'SELECT') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false),
+              'migration_history_schema_usage',has_schema_privilege(current_user,'supabase_migrations','USAGE'),
+              'migration_history_readable',has_schema_privilege(current_user,'supabase_migrations','USAGE') and coalesce((select has_table_privilege(current_user,c.oid,'SELECT') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false),
               'tables',(select coalesce(jsonb_agg(jsonb_build_object(
                 'name',c.relname,'kind',c.relkind,'rls_enabled',c.relrowsecurity,'rls_forced',c.relforcerowsecurity
               ) order by c.relname),'[]'::jsonb)
@@ -102,7 +103,8 @@ jobs:
               ) order by c.relname),'[]'::jsonb)
                 from pg_class c join pg_namespace n on n.oid=c.relnamespace
                 where n.nspname='public' and c.relname in
-                  ('notifications','notification_preferences','support_conversations','notification_templates','notification_logs')),
+                  ('notifications','notification_preferences','support_conversations','notification_templates','notification_logs',
+                   'analytics_events','favorites','user_interests','search_history')),
               'public_maintenance_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'role',r.role_name,'table',c.relname,
                 'truncate',has_table_privilege(r.role_name,c.oid,'TRUNCATE'),
@@ -119,10 +121,14 @@ jobs:
                     or has_table_privilege(r.role_name,c.oid,'MAINTAIN'))),
               'anon_table_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'table',c.relname,
-                'select',has_table_privilege('anon',c.oid,'SELECT')
+                'select',has_table_privilege('anon',c.oid,'SELECT'),
+                'insert',has_table_privilege('anon',c.oid,'INSERT'),
+                'update',has_table_privilege('anon',c.oid,'UPDATE'),
+                'delete',has_table_privilege('anon',c.oid,'DELETE')
               ) order by c.relname),'[]'::jsonb)
                 from pg_class c join pg_namespace n on n.oid=c.relnamespace
-                where n.nspname='public' and c.relname in ('notification_templates','notification_logs')),
+                where n.nspname='public' and c.relname in
+                  ('notification_templates','notification_logs','analytics_events','favorites','user_interests','search_history')),
               'authenticated_column_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'table',c.relname,'column',a.attname,
                 'insert',has_column_privilege('authenticated',c.oid,a.attname,'INSERT'),
@@ -173,22 +179,122 @@ jobs:
           " > "$RUNNER_TEMP/rubi-production-catalog.json"
 
           test -s "$RUNNER_TEMP/rubi-production-catalog.json"
+          history_readable="$(node -e 'const c=require(process.env.RUNNER_TEMP+"/rubi-production-catalog.json"); process.stdout.write(c.migration_history_readable===true?"true":"false")')"
+          if [[ "$history_readable" == "true" ]]; then
+            PGOPTIONS='-c default_transaction_read_only=on' psql "$RUBI_PRODUCTION_READONLY_DB_URL" -X -v ON_ERROR_STOP=1 -At -c "
+              select version::text || E'\t' ||
+                     replace(encode(convert_to(coalesce(name,''),'UTF8'),'base64'), E'\n','') || E'\t' ||
+                     replace(encode(convert_to(coalesce(array_to_string(statements,E'\n'),''),'UTF8'),'base64'), E'\n','')
+              from supabase_migrations.schema_migrations
+              order by version
+            " > "$RUNNER_TEMP/rubi-production-history-statements.tsv"
+            test -s "$RUNNER_TEMP/rubi-production-history-statements.tsv"
+          else
+            : > "$RUNNER_TEMP/rubi-production-history-statements.tsv"
+          fi
           node --input-type=module <<'NODE'
           import {readFile,writeFile} from "node:fs/promises";
+          import {createHash} from "node:crypto";
+          import {buildMigrationInventory} from "./scripts/rubi-migration-release-inventory.mjs";
           const file=process.env.RUNNER_TEMP+"/rubi-production-catalog.json";
           const catalog=JSON.parse(await readFile(file,"utf8"));
+          const historyText=await readFile(process.env.RUNNER_TEMP+"/rubi-production-history-statements.tsv","utf8");
+          const historicalRows=historyText.trimEnd().split("\n").filter(Boolean).map(line=>{
+            const parts=line.split("\t");
+            if(parts.length!==3) throw new Error("Malformed read-only production migration-history export");
+            const [version,nameB64,sqlB64]=parts;
+            const sql=Buffer.from(sqlB64,"base64").toString("utf8");
+            return {
+              version,
+              name:Buffer.from(nameB64,"base64").toString("utf8"),
+              sha256:createHash("sha256").update(sql).digest("hex"),
+              normalizedSha256:createHash("sha256").update(sql.replace(/\r\n/g,"\n").trimEnd()).digest("hex")
+            };
+          });
+          const migrationInventory=await buildMigrationInventory({gitHead:process.env.GITHUB_SHA});
+          const candidateMigrationRows=[];
+          for(const candidate of migrationInventory.candidates){
+            const content=await readFile("supabase/migrations/"+candidate.file,"utf8");
+            const normalizedSha256=createHash("sha256").update(content.replace(/\r\n/g,"\n").trimEnd()).digest("hex");
+            const sameVersion=historicalRows.filter(row=>row.version===candidate.version);
+            const exactContentMatches=historicalRows.filter(row=>row.sha256===candidate.sha256||row.normalizedSha256===normalizedSha256);
+            const exactSameVersion=sameVersion.some(row=>row.sha256===candidate.sha256||row.normalizedSha256===normalizedSha256);
+            let status;
+            if(!catalog.migration_history_readable) status="history_unavailable";
+            else if(exactSameVersion) status="exact_version_and_content_match";
+            else if(exactContentMatches.length) status="exact_content_match_under_different_version";
+            else if(sameVersion.length) status="version_exists_content_differs";
+            else status="not_exactly_recorded_requires_catalog_equivalence";
+            candidateMigrationRows.push({
+              version:candidate.version,file:candidate.file,gitSha256:candidate.sha256,
+              exactVersionPresent:sameVersion.length>0,
+              exactContentMatchVersions:[...new Set(exactContentMatches.map(row=>row.version))],
+              status
+            });
+          }
+          const candidateMigrationReconciliation={
+            schema:"rubi-migration-content-reconciliation/v1",
+            gitHead:process.env.GITHUB_SHA,
+            baseline:migrationInventory.baseline.version,
+            productionHistoryReadable:catalog.migration_history_readable===true,
+            productionHistoryRows:historicalRows.length,
+            candidateFiles:candidateMigrationRows.length,
+            counts:Object.fromEntries(["exact_version_and_content_match","exact_content_match_under_different_version","version_exists_content_differs","not_exactly_recorded_requires_catalog_equivalence","history_unavailable"].map(status=>[status,candidateMigrationRows.filter(row=>row.status===status).length])),
+            rows:candidateMigrationRows,
+            rawProductionMigrationSqlUploaded:false,
+            interpretation:"Exact text matches prove a recorded SQL-content match only. No exact match is not proof a migration is pending; compare object definitions, dependencies, grants, RLS and provenance before any release decision."
+          };
+          await writeFile(process.env.RUNNER_TEMP+"/rubi-migration-content-reconciliation.json",JSON.stringify(candidateMigrationReconciliation,null,2)+"\n");
           const tableNames=new Set(catalog.tables.map(x=>x.name));
           const requiredForCandidate=["share_templates","share_card_config"];
           const missing=requiredForCandidate.filter(name=>!tableNames.has(name));
           const columnKeys=new Set(catalog.columns.map(x=>`${x.table}.${x.name}`));
           const functionNames=new Set(catalog.functions.map(x=>x.signature.slice(0,x.signature.indexOf("("))));
           const policyKeys=new Set(catalog.policies.map(x=>`${x.table}.${x.name}`));
+          const requiredCopy3BaseTables=[
+            "profiles","user_roles","admin_audit_log","analytics_events","favorites","user_interests",
+            "search_history","user_preferences","browsing_history","hidden_from_recently_viewed",
+            "notifications","notification_preferences","notification_logs","notification_templates",
+            "push_subscriptions","support_conversations","support_faq","campaigns","campaign_channels",
+            "campaign_products","products","automation_rules","rubi_primary_master"
+          ];
+          const requiredCopy3BaseFunctionSignatures=[
+            "has_role(uuid,app_role)",
+            "log_automation_activity(uuid,jsonb,text,text)",
+            "rubi_mutate_legacy_campaign_audited(text,uuid,jsonb,text[],uuid[],uuid,uuid)",
+            "run_retention_engine(integer)"
+          ];
+          const recordedBaseFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\./,"")));
+          const missingCopy3BaseTables=requiredCopy3BaseTables.filter(name=>!tableNames.has(name));
+          const missingCopy3BaseFunctionSignatures=requiredCopy3BaseFunctionSignatures.filter(signature=>!recordedBaseFunctionSignatures.has(signature));
           const requiredCopy3MigrationVersions=[
-            "20261126011000","20261229220000","20261229230000","20261231190000","20261231200000",
+            "20261126011000","20261126020000","20261127235900","20261226120000","20261226123000",
+            "20261229123000","20261229140000","20261229140100","20261229170000","20261229220000","20261229230000","20261231190000","20261231200000",
             "20261231210000","20261231230000","20261231233000","20261231235000",
             "20270101010000","20270101020000","20270101030000"
           ];
           const migrationHistoryReadable=catalog.migration_history_readable===true;
+          const recordedMigrationVersions=new Set(historicalRows.map(row=>row.version));
+          const missingCopy3MigrationVersions=migrationHistoryReadable
+            ?requiredCopy3MigrationVersions.filter(version=>!recordedMigrationVersions.has(version))
+            :[];
+          const appRoleEnum=catalog.enums.find(entry=>entry.type==="app_role");
+          const requiredAdminRoleLabels=["owner","admin","user","commercial_admin","support_admin"];
+          const missingAdminRoleLabels=requiredAdminRoleLabels.filter(label=>!(appRoleEnum?.labels??[]).includes(label));
+          const requiredCopy3FunctionSignatures=[
+            "rubi_get_aggregated_social_proof_counts(uuid,timestamp with time zone)",
+            "rubi_get_consumer_signal_aggregates(uuid)",
+            "rubi_process_due_campaigns(timestamp with time zone)",
+            "rubi_create_support_conversation_reply(uuid,text,uuid)",
+            "rubi_assign_support_conversation(uuid,uuid,uuid)",
+            "rubi_resolve_support_conversation(uuid,text,uuid)",
+            "get_notification_intelligence(uuid)",
+            "admin_list_users(integer,integer,text,boolean)",
+            "admin_set_profile_banned(uuid,boolean,text,uuid)",
+            "rubi_manage_admin_profile(uuid,uuid,app_role,boolean)"
+          ];
+          const recordedFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\./,"")));
+          const missingCopy3FunctionSignatures=requiredCopy3FunctionSignatures.filter(signature=>!recordedFunctionSignatures.has(signature));
           const requiredCopy3Tables=["support_conversation_replies"];
           const requiredCopy3Columns=[
             "notification_preferences.retention_choice_at",
@@ -201,6 +307,8 @@ jobs:
             "campaigns.approved_by"
           ];
           const requiredCopy3Functions=[
+            "rubi_get_aggregated_social_proof_counts",
+            "rubi_get_consumer_signal_aggregates",
             "rubi_process_due_campaigns",
             "rubi_create_support_conversation_reply",
             "rubi_assign_support_conversation",
@@ -208,6 +316,8 @@ jobs:
             "get_notification_intelligence"
           ];
           const requiredCopy3Policies=[
+            ["analytics_events","Users can view their own events"],
+            ["search_history","Users can delete own search history"],
             ["notifications","Authenticated users read own notifications"],
             ["notifications","Authenticated users mark own unread notifications as read"],
             ["notification_templates","Owners can manage notification templates"],
@@ -220,6 +330,9 @@ jobs:
             ["support_conversations","Consumers update own open support conversations"]
           ];
           const legacyCopy3Policies=[
+            ["user_interests","Anyone can insert user_interests"],
+            ["user_interests","Anyone can update their interests"],
+            ["favorites","Anyone can insert favorites"],
             ["notifications","Users manage their own notifications"],
             ["notifications","Users can manage their own notifications"],
             ["notification_preferences","Users manage their notification preferences"],
@@ -241,7 +354,7 @@ jobs:
               const allowed=allowedColumnWrites[x.table];
               return allowed&&((x.insert&&!allowed.insert.includes(x.column))||(x.update&&!allowed.update.includes(x.column)));
             });
-          const requiredCopy3RlsTables=["notifications","notification_preferences","support_conversations","support_conversation_replies","campaigns","notification_templates","notification_logs"];
+          const requiredCopy3RlsTables=["analytics_events","favorites","user_interests","search_history","notifications","notification_preferences","support_conversations","support_conversation_replies","campaigns","notification_templates","notification_logs"];
           const missingCopy3Rls=requiredCopy3RlsTables.filter(name=>!catalog.tables.some(x=>x.name===name&&x.rls_enabled));
           const missingCopy3Tables=requiredCopy3Tables.filter(name=>!tableNames.has(name));
           const missingCopy3Columns=requiredCopy3Columns.filter(name=>!columnKeys.has(name));
@@ -257,12 +370,39 @@ jobs:
               .filter(x=>adminNotificationTables.has(x.table)&&x.select)
               .map(x=>({role:"anon",table:x.table}))
           ];
-          const copy3Blocked=missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
+          const anonPrivacyTableWrites=(catalog.anon_table_privileges??[]).filter(x=>
+            (["favorites","user_interests"].includes(x.table)&&(x.insert||x.update||x.delete))||
+            (x.table==="analytics_events"&&(x.select||x.update||x.delete))||
+            (x.table==="search_history"&&x.delete)
+          );
+          const authenticatedP07PrivilegeViolations=(catalog.authenticated_table_privileges??[]).filter(x=>
+            (x.table==="analytics_events"&&(!x.select||!x.insert||x.update||x.delete))||
+            (x.table==="favorites"&&(!x.select||!x.insert||!x.delete))||
+            (x.table==="user_interests"&&(!x.select||!x.insert||!x.update))||
+            (x.table==="search_history"&&!x.delete)
+          );
+          const copy3Blocked=!migrationHistoryReadable||missingCopy3MigrationVersions.length||
+            missingCopy3BaseTables.length||missingCopy3BaseFunctionSignatures.length||
+            missingAdminRoleLabels.length||missingCopy3FunctionSignatures.length||
+            missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
             missingCopy3Policies.length||legacyCopy3PoliciesPresent.length||broadClientWrites.length||
-            disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||broadPublicMaintenancePrivileges.length;
+            disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||
+            anonPrivacyTableWrites.length||authenticatedP07PrivilegeViolations.length||broadPublicMaintenancePrivileges.length;
           const copy3Readiness={
-            expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
-            migrationHistory:{readable:migrationHistoryReadable,status:migrationHistoryReadable?"available":"not_readable_by_readonly_audit_role"},
+            expected:{baseTables:requiredCopy3BaseTables,baseFunctionSignatures:requiredCopy3BaseFunctionSignatures,migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
+            migrationHistory:{
+              schemaUsage:catalog.migration_history_schema_usage===true,
+              readable:migrationHistoryReadable,
+              recordedVersions:recordedMigrationVersions.size,
+              missingExpectedVersions:missingCopy3MigrationVersions,
+              status:!catalog.migration_history_schema_usage?"migration_history_schema_usage_missing":
+                !migrationHistoryReadable?"not_readable_by_readonly_audit_role":
+                missingCopy3MigrationVersions.length?"expected_copy3_migrations_not_recorded":"expected_copy3_versions_recorded"
+            },
+            missingBaseTables:missingCopy3BaseTables,
+            missingBaseFunctionSignatures:missingCopy3BaseFunctionSignatures,
+            missingAdminRoleLabels,
+            missingFunctionSignatures:missingCopy3FunctionSignatures,
             present:{
               tables:requiredCopy3Tables.filter(name=>tableNames.has(name)),
               columns:requiredCopy3Columns.filter(name=>columnKeys.has(name)),
@@ -274,8 +414,10 @@ jobs:
             broadAuthenticatedTableWrites:broadClientWrites,
             disallowedAuthenticatedColumnWrites:disallowedColumnWrites,
             clientReadableAdminNotificationTables:clientReadableAdminTables,
+            anonPrivacyTableWrites,
+            authenticatedP07PrivilegeViolations,
             broadPublicMaintenancePrivileges,
-            status:copy3Blocked?"blocked_by_copy3_production_prerequisites":migrationHistoryReadable?"present":"schema_present_migration_history_unverified"
+            status:copy3Blocked?"blocked_by_copy3_production_prerequisites":"present"
           };
           const report={
             schema:"rubi-production-schema-audit-result/v1",
@@ -284,6 +426,7 @@ jobs:
             rawRowsExported:false,
             functionBodiesExported:false,
             catalogSnapshot:"rubi-production-catalog.json",
+            migrationContentReconciliation:"rubi-migration-content-reconciliation.json",
             postgresVersion:catalog.postgres_version,
             objectCounts:{
               tables:catalog.tables.length,columns:catalog.columns.length,
@@ -298,7 +441,7 @@ jobs:
               missing,
               status:missing.length?"blocked_by_missing_production_prerequisite":"present"
             },
-            interpretation:"A successful audit run means the read-only catalog was captured and classified. It does not claim full schema equivalence or authorize deployment."
+            interpretation:"A successful audit run means the read-only catalog, exact expected Copy3 migration versions and SQL-content matches against the recorded history were captured and classified. It does not claim full schema equivalence or authorize deployment."
           };
           await writeFile(process.env.RUNNER_TEMP+"/rubi-production-schema-audit-result.json",JSON.stringify(report,null,2)+"\n");
           console.log(JSON.stringify(report,null,2));
@@ -314,5 +457,6 @@ jobs:
           path: |
             ${{ runner.temp }}/rubi-production-catalog.json
             ${{ runner.temp }}/rubi-production-schema-audit-result.json
+            ${{ runner.temp }}/rubi-migration-content-reconciliation.json
           if-no-files-found: warn
           retention-days: 14
