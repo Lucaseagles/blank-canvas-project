@@ -353,10 +353,12 @@ jobs:
           const copy3Readiness={
             expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
             migrationHistory:{
+              schemaUsage:catalog.migration_history_schema_usage===true,
               readable:migrationHistoryReadable,
               recordedVersions:recordedMigrationVersions.size,
               missingExpectedVersions:missingCopy3MigrationVersions,
-              status:!migrationHistoryReadable?"not_readable_by_readonly_audit_role":
+              status:!catalog.migration_history_schema_usage?"migration_history_schema_usage_missing":
+                !migrationHistoryReadable?"not_readable_by_readonly_audit_role":
                 missingCopy3MigrationVersions.length?"expected_copy3_migrations_not_recorded":"expected_copy3_versions_recorded"
             },
             missingAdminRoleLabels,
