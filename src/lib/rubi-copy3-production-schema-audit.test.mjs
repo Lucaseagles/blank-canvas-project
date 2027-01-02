@@ -32,6 +32,12 @@ test("Copy 03/09 production snapshot declares expected migrations and respects r
 });
 
 test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisites", () => {
+  for (const table of ["profiles","user_roles","admin_audit_log","analytics_events","favorites","user_interests","search_history","user_preferences","browsing_history","hidden_from_recently_viewed","notifications","notification_preferences","notification_logs","notification_templates","push_subscriptions","support_conversations","support_faq","campaigns","campaign_channels","campaign_products","products","automation_rules","rubi_primary_master"]) {
+    assert.ok(workflow.includes(`"${table}"`), `missing Copy 3 base dependency: ${table}`);
+  }
+  for (const signature of ["has_role(uuid,app_role)","log_automation_activity(uuid,jsonb,text,text)","rubi_mutate_legacy_campaign_audited(text,uuid,jsonb,text[],uuid[],uuid,uuid)","run_retention_engine(integer)"]) {
+    assert.ok(workflow.includes(`"${signature}"`), `missing Copy 3 base function: ${signature}`);
+  }
   for (const table of ["support_conversation_replies"]) {
     assert.ok(workflow.includes(`"${table}"`), `missing Copy 3 table prerequisite: ${table}`);
   }
