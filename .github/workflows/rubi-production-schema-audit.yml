@@ -103,7 +103,8 @@ jobs:
               ) order by c.relname),'[]'::jsonb)
                 from pg_class c join pg_namespace n on n.oid=c.relnamespace
                 where n.nspname='public' and c.relname in
-                  ('notifications','notification_preferences','support_conversations','notification_templates','notification_logs')),
+                  ('notifications','notification_preferences','support_conversations','notification_templates','notification_logs',
+                   'analytics_events','favorites','user_interests','search_history')),
               'public_maintenance_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'role',r.role_name,'table',c.relname,
                 'truncate',has_table_privilege(r.role_name,c.oid,'TRUNCATE'),
@@ -120,10 +121,14 @@ jobs:
                     or has_table_privilege(r.role_name,c.oid,'MAINTAIN'))),
               'anon_table_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'table',c.relname,
-                'select',has_table_privilege('anon',c.oid,'SELECT')
+                'select',has_table_privilege('anon',c.oid,'SELECT'),
+                'insert',has_table_privilege('anon',c.oid,'INSERT'),
+                'update',has_table_privilege('anon',c.oid,'UPDATE'),
+                'delete',has_table_privilege('anon',c.oid,'DELETE')
               ) order by c.relname),'[]'::jsonb)
                 from pg_class c join pg_namespace n on n.oid=c.relnamespace
-                where n.nspname='public' and c.relname in ('notification_templates','notification_logs')),
+                where n.nspname='public' and c.relname in
+                  ('notification_templates','notification_logs','analytics_events','favorites','user_interests','search_history')),
               'authenticated_column_privileges',(select coalesce(jsonb_agg(jsonb_build_object(
                 'table',c.relname,'column',a.attname,
                 'insert',has_column_privilege('authenticated',c.oid,a.attname,'INSERT'),
@@ -247,7 +252,8 @@ jobs:
           const functionNames=new Set(catalog.functions.map(x=>x.signature.slice(0,x.signature.indexOf("("))));
           const policyKeys=new Set(catalog.policies.map(x=>`${x.table}.${x.name}`));
           const requiredCopy3MigrationVersions=[
-            "20261126011000","20261229123000","20261229140000","20261229140100","20261229220000","20261229230000","20261231190000","20261231200000",
+            "20261126011000","20261126020000","20261127235900","20261226120000","20261226123000",
+            "20261229123000","20261229140000","20261229140100","20261229170000","20261229220000","20261229230000","20261231190000","20261231200000",
             "20261231210000","20261231230000","20261231233000","20261231235000",
             "20270101010000","20270101020000","20270101030000"
           ];
@@ -260,6 +266,8 @@ jobs:
           const requiredAdminRoleLabels=["owner","admin","user","commercial_admin","support_admin"];
           const missingAdminRoleLabels=requiredAdminRoleLabels.filter(label=>!(appRoleEnum?.labels??[]).includes(label));
           const requiredCopy3FunctionSignatures=[
+            "rubi_get_aggregated_social_proof_counts(uuid,timestamp with time zone)",
+            "rubi_get_consumer_signal_aggregates(uuid)",
             "rubi_process_due_campaigns(timestamp with time zone)",
             "rubi_create_support_conversation_reply(uuid,text,uuid)",
             "rubi_assign_support_conversation(uuid,uuid,uuid)",
@@ -283,6 +291,8 @@ jobs:
             "campaigns.approved_by"
           ];
           const requiredCopy3Functions=[
+            "rubi_get_aggregated_social_proof_counts",
+            "rubi_get_consumer_signal_aggregates",
             "rubi_process_due_campaigns",
             "rubi_create_support_conversation_reply",
             "rubi_assign_support_conversation",
@@ -290,6 +300,8 @@ jobs:
             "get_notification_intelligence"
           ];
           const requiredCopy3Policies=[
+            ["analytics_events","Users can view their own events"],
+            ["search_history","Users can delete own search history"],
             ["notifications","Authenticated users read own notifications"],
             ["notifications","Authenticated users mark own unread notifications as read"],
             ["notification_templates","Owners can manage notification templates"],
@@ -323,7 +335,7 @@ jobs:
               const allowed=allowedColumnWrites[x.table];
               return allowed&&((x.insert&&!allowed.insert.includes(x.column))||(x.update&&!allowed.update.includes(x.column)));
             });
-          const requiredCopy3RlsTables=["notifications","notification_preferences","support_conversations","support_conversation_replies","campaigns","notification_templates","notification_logs"];
+          const requiredCopy3RlsTables=["analytics_events","favorites","user_interests","search_history","notifications","notification_preferences","support_conversations","support_conversation_replies","campaigns","notification_templates","notification_logs"];
           const missingCopy3Rls=requiredCopy3RlsTables.filter(name=>!catalog.tables.some(x=>x.name===name&&x.rls_enabled));
           const missingCopy3Tables=requiredCopy3Tables.filter(name=>!tableNames.has(name));
           const missingCopy3Columns=requiredCopy3Columns.filter(name=>!columnKeys.has(name));
@@ -339,11 +351,23 @@ jobs:
               .filter(x=>adminNotificationTables.has(x.table)&&x.select)
               .map(x=>({role:"anon",table:x.table}))
           ];
+          const anonPrivacyTableWrites=(catalog.anon_table_privileges??[]).filter(x=>
+            (["favorites","user_interests"].includes(x.table)&&(x.insert||x.update||x.delete))||
+            (x.table==="analytics_events"&&(x.select||x.update||x.delete))||
+            (x.table==="search_history"&&x.delete)
+          );
+          const authenticatedP07PrivilegeViolations=(catalog.authenticated_table_privileges??[]).filter(x=>
+            (x.table==="analytics_events"&&(!x.select||!x.insert||x.update||x.delete))||
+            (x.table==="favorites"&&(!x.select||!x.insert||!x.delete))||
+            (x.table==="user_interests"&&(!x.select||!x.insert||!x.update))||
+            (x.table==="search_history"&&!x.delete)
+          );
           const copy3Blocked=!migrationHistoryReadable||missingCopy3MigrationVersions.length||
             missingAdminRoleLabels.length||missingCopy3FunctionSignatures.length||
             missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
             missingCopy3Policies.length||legacyCopy3PoliciesPresent.length||broadClientWrites.length||
-            disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||broadPublicMaintenancePrivileges.length;
+            disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||
+            anonPrivacyTableWrites.length||authenticatedP07PrivilegeViolations.length||broadPublicMaintenancePrivileges.length;
           const copy3Readiness={
             expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
             migrationHistory:{
@@ -368,6 +392,8 @@ jobs:
             broadAuthenticatedTableWrites:broadClientWrites,
             disallowedAuthenticatedColumnWrites:disallowedColumnWrites,
             clientReadableAdminNotificationTables:clientReadableAdminTables,
+            anonPrivacyTableWrites,
+            authenticatedP07PrivilegeViolations,
             broadPublicMaintenancePrivileges,
             status:copy3Blocked?"blocked_by_copy3_production_prerequisites":"present"
           };
