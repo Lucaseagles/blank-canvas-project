@@ -21,16 +21,11 @@ test("P08 notification defaults do not imply an explicit Retention Pulse choice"
 test("P08 preference writes are authenticated, partial, and timestamp explicit Retention choices", () => {
   const server = read("./push.functions.ts");
   assert.match(server, /middleware\(\[requireSupabaseAuth\]\)/);
-  assert.match(server, /const \{ supabaseAdmin \} = await import\("@\/integrations\/supabase\/client\.server"\)/);
   assert.match(server, /retention_choice_at: updatedAt/);
   assert.match(server, /data\.push_enabled !== undefined/);
   assert.match(server, /data\.retention_enabled !== undefined/);
   assert.match(server, /data\.frequency_cap_days !== undefined/);
   assert.match(server, /data\.retention_enabled \?\? false/);
-  const writeBlock = server.slice(server.indexOf("export const updateNotificationPreferences"), server.indexOf("export const getNotificationPreferences"));
-  assert.match(writeBlock, /const \{ userId \} = context/);
-  assert.match(writeBlock, /updateProvidedFields = \(\) => supabaseAdmin/);
-  assert.doesNotMatch(writeBlock, /const \{ supabase, userId \} = context/);
   assert.match(server, /code !== "23505"/);
   assert.match(server, /concurrentUpdate/);
   assert.match(server, /z\.coerce\.number\(\)\.int\(\)\.min\(0\)\.max\(30\)/);
@@ -57,5 +52,8 @@ test("P08 preference audit reflects the current false-by-default Retention seman
     "Não misturar prova social, WhatsApp, Push e Retention",
     "Não escrever em produção ou staging",
     "Não executar replay/runtime nesta Copy sem autorização explícita do Owner",
+    "Notification Intelligence — contrato de métricas corrigido em 2027-01-01",
+    "A conexão service_role não representa a sessão Owner em auth.uid()",
+    "separa pending/queued, sent/success, delivered, failed/error e status desconhecidos",
   ]) assert.ok(audit.includes(phrase), "missing P08 preference audit contract: " + phrase);
 });

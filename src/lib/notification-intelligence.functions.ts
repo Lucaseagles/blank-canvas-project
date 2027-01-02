@@ -19,9 +19,13 @@ export type AdminNotificationLog = {
 
 export const getNotificationIntelligence = createServerFn({ method: "GET" })
   .middleware([requireOwnerRole])
-  .handler(async () => {
+  .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await (supabaseAdmin as any).rpc("get_notification_intelligence");
+    // The service-role RPC has no end-user auth.uid(); pass the Owner identity
+    // established by requireOwnerRole and re-check it inside the database function.
+    const { data, error } = await supabaseAdmin.rpc("get_notification_intelligence", {
+      p_actor: context.userId,
+    });
     if (error) throw error;
     return data ?? {};
   });
