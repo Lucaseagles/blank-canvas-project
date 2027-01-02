@@ -12,7 +12,11 @@ function NotificationIntelligencePage() {
   const query = useQuery({ queryKey: ["notification-intelligence"], queryFn: () => getData({ data: undefined }) });
   if (query.isLoading) return <div className="container mx-auto px-4 py-12 text-sm text-muted-foreground">Carregando Notification Intelligence…</div>;
   if (query.isError) return <div className="container mx-auto px-4 py-12 text-sm text-destructive">Falha ao carregar: {query.error.message}</div>;
-  const d = query.data ?? {};
+  const d = query.data && typeof query.data === "object" && !Array.isArray(query.data) ? query.data : {};
+  const metric = (key: string): number => {
+    const value = d[key];
+    return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  };
   return <div className="container mx-auto space-y-8 px-4 py-8 lg:px-8 lg:py-12">
     <header>
       <div className="mb-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest"><Bell className="h-3 w-3"/> Notification Intelligence</div>
@@ -22,31 +26,31 @@ function NotificationIntelligencePage() {
     <section aria-label="Processamento de notificações" className="space-y-3">
       <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Processamento · últimos 30 dias</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric icon={Bell} title="Logs registrados" value={d.logs_30d ?? 0}/>
-        <Metric icon={Activity} title="Na fila" value={d.queued_30d ?? 0}/>
-        <Metric icon={Send} title="Status sent / success" value={d.sent_30d ?? 0}/>
-        <Metric icon={CheckCircle2} title="Status delivered registrado" value={d.delivered_30d ?? 0}/>
-        <Metric icon={XCircle} title="Falhas" value={d.failed_30d ?? 0}/>
-        <Metric icon={Activity} title="Outros status / desconhecidos" value={d.other_status_30d ?? 0}/>
+        <Metric icon={Bell} title="Logs registrados" value={metric("logs_30d")}/>
+        <Metric icon={Activity} title="Na fila" value={metric("queued_30d")}/>
+        <Metric icon={Send} title="Status sent / success" value={metric("sent_30d")}/>
+        <Metric icon={CheckCircle2} title="Status delivered registrado" value={metric("delivered_30d")}/>
+        <Metric icon={XCircle} title="Falhas" value={metric("failed_30d")}/>
+        <Metric icon={Activity} title="Outros status / desconhecidos" value={metric("other_status_30d")}/>
       </div>
       <p className="text-xs text-muted-foreground">“Status sent / success” e “Status delivered registrado” são contagens de estados gravados no log. Sem callback/recibo do provedor comprovado, delivered continua sendo status interno, não prova de entrega. Status diferentes dos mapeados são exibidos separadamente como desconhecidos.</p>
     </section>
     <section aria-label="Leitura na central do aplicativo" className="space-y-3">
       <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Central do aplicativo · últimos 30 dias</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric icon={Eye} title="Lidas no aplicativo" value={d.read_30d ?? 0}/>
-        <Metric icon={Bell} title="Não lidas no aplicativo" value={d.unread_30d ?? 0}/>
-        <Metric icon={Activity} title="Leitura sem estado informado" value={d.read_unknown_30d ?? 0}/>
+        <Metric icon={Eye} title="Lidas no aplicativo" value={metric("read_30d")}/>
+        <Metric icon={Bell} title="Não lidas no aplicativo" value={metric("unread_30d")}/>
+        <Metric icon={Activity} title="Leitura sem estado informado" value={metric("read_unknown_30d")}/>
       </div>
       <p className="text-xs text-muted-foreground">Leitura na central é um estado interno do aplicativo; não comprova abertura de e-mail ou entrega de Push. Registros sem estado de leitura são mostrados separadamente, sem serem classificados como lidos ou não lidos. Registros sem estado de leitura permanecem separados.</p>
     </section>
     <section aria-label="Configurações de notificação" className="space-y-3">
       <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">Configurações e disponibilidade</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric icon={Bell} title="Templates ativos" value={d.active_templates ?? 0}/>
-        <Metric icon={Users} title="Assinaturas Push registradas" value={d.users_with_push ?? 0}/>
-        <Metric icon={Users} title="Reengajamento com escolha explícita" value={d.retention_enabled ?? 0}/>
-        <Metric icon={Bell} title="Preferências com Push habilitado" value={d.push_enabled ?? 0}/>
+        <Metric icon={Bell} title="Templates ativos" value={metric("active_templates")}/>
+        <Metric icon={Users} title="Assinaturas Push registradas" value={metric("users_with_push")}/>
+        <Metric icon={Users} title="Reengajamento com escolha explícita" value={metric("retention_enabled")}/>
+        <Metric icon={Bell} title="Preferências com Push habilitado" value={metric("push_enabled")}/>
       </div>
       <p className="text-xs text-muted-foreground">Push habilitado nas preferências e assinatura Push registrada são indicadores distintos; ambos dependem também da permissão do navegador e da configuração do provedor.</p>
     </section>
