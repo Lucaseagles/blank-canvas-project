@@ -191,7 +191,7 @@ jobs:
           const functionNames=new Set(catalog.functions.map(x=>x.signature.slice(0,x.signature.indexOf("("))));
           const policyKeys=new Set(catalog.policies.map(x=>`${x.table}.${x.name}`));
           const requiredCopy3MigrationVersions=[
-            "20261126011000","20261229220000","20261229230000","20261231190000","20261231200000",
+            "20261126011000","20261229140000","20261229140100","20261229220000","20261229230000","20261231190000","20261231200000",
             "20261231210000","20261231230000","20261231233000","20261231235000",
             "20270101010000","20270101020000","20270101030000"
           ];
@@ -208,7 +208,8 @@ jobs:
             "rubi_resolve_support_conversation(uuid,text,uuid)",
             "get_notification_intelligence(uuid)",
             "admin_list_users(integer,integer,text,boolean)",
-            "admin_set_profile_banned(uuid,boolean,text,uuid)"
+            "admin_set_profile_banned(uuid,boolean,text,uuid)",
+            "rubi_manage_admin_profile(uuid,uuid,app_role,boolean)"
           ];
           const recordedFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\./,"")));
           const missingCopy3FunctionSignatures=requiredCopy3FunctionSignatures.filter(signature=>!recordedFunctionSignatures.has(signature));
