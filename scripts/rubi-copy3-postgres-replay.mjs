@@ -189,9 +189,8 @@ ALTER DATABASE postgres SET search_path TO public, extensions;
     if (matches.length !== 1) throw new Error("Expected exactly one SQL file for migration " + version + "; found " + matches.length);
     const file = path.join(migrationDirectory, matches[0]);
     const sql = await readFile(file, "utf8");
-    report.appliedVersions.push(version);
     run("psql", [localUrl, "-X", "-v", "ON_ERROR_STOP=1", "-f", file]);
-    report.appliedVersions = [...report.appliedVersions];
+    report.appliedVersions.push(version);
     report.lastAppliedFileSha256 = digest(sql);
   }
 
