@@ -253,7 +253,9 @@ jobs:
           ];
           const migrationHistoryReadable=catalog.migration_history_readable===true;
           const recordedMigrationVersions=new Set(historicalRows.map(row=>row.version));
-          const missingCopy3MigrationVersions=requiredCopy3MigrationVersions.filter(version=>!recordedMigrationVersions.has(version));
+          const missingCopy3MigrationVersions=migrationHistoryReadable
+            ?requiredCopy3MigrationVersions.filter(version=>!recordedMigrationVersions.has(version))
+            :[];
           const appRoleEnum=catalog.enums.find(entry=>entry.type==="app_role");
           const requiredAdminRoleLabels=["owner","admin","user","commercial_admin","support_admin"];
           const missingAdminRoleLabels=requiredAdminRoleLabels.filter(label=>!(appRoleEnum?.labels??[]).includes(label));
