@@ -251,6 +251,22 @@ jobs:
           const columnKeys=new Set(catalog.columns.map(x=>`${x.table}.${x.name}`));
           const functionNames=new Set(catalog.functions.map(x=>x.signature.slice(0,x.signature.indexOf("("))));
           const policyKeys=new Set(catalog.policies.map(x=>`${x.table}.${x.name}`));
+          const requiredCopy3BaseTables=[
+            "profiles","user_roles","admin_audit_log","analytics_events","favorites","user_interests",
+            "search_history","user_preferences","browsing_history","hidden_from_recently_viewed",
+            "notifications","notification_preferences","notification_logs","notification_templates",
+            "push_subscriptions","support_conversations","support_faq","campaigns","campaign_channels",
+            "campaign_products","products","automation_rules","rubi_primary_master"
+          ];
+          const requiredCopy3BaseFunctionSignatures=[
+            "has_role(uuid,app_role)",
+            "log_automation_activity(uuid,jsonb,text,text)",
+            "rubi_mutate_legacy_campaign_audited(text,uuid,jsonb,text[],uuid[],uuid,uuid)",
+            "run_retention_engine(integer)"
+          ];
+          const recordedBaseFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\\./,"")));
+          const missingCopy3BaseTables=requiredCopy3BaseTables.filter(name=>!tableNames.has(name));
+          const missingCopy3BaseFunctionSignatures=requiredCopy3BaseFunctionSignatures.filter(signature=>!recordedBaseFunctionSignatures.has(signature));
           const requiredCopy3MigrationVersions=[
             "20261126011000","20261126020000","20261127235900","20261226120000","20261226123000",
             "20261229123000","20261229140000","20261229140100","20261229170000","20261229220000","20261229230000","20261231190000","20261231200000",
@@ -366,13 +382,14 @@ jobs:
             (x.table==="search_history"&&!x.delete)
           );
           const copy3Blocked=!migrationHistoryReadable||missingCopy3MigrationVersions.length||
+            missingCopy3BaseTables.length||missingCopy3BaseFunctionSignatures.length||
             missingAdminRoleLabels.length||missingCopy3FunctionSignatures.length||
             missingCopy3Tables.length||missingCopy3Columns.length||missingCopy3Functions.length||
             missingCopy3Policies.length||legacyCopy3PoliciesPresent.length||broadClientWrites.length||
             disallowedColumnWrites.length||missingCopy3Rls.length||clientReadableAdminTables.length||
             anonPrivacyTableWrites.length||authenticatedP07PrivilegeViolations.length||broadPublicMaintenancePrivileges.length;
           const copy3Readiness={
-            expected:{migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
+            expected:{baseTables:requiredCopy3BaseTables,baseFunctionSignatures:requiredCopy3BaseFunctionSignatures,migrationVersions:requiredCopy3MigrationVersions,tables:requiredCopy3Tables,columns:requiredCopy3Columns,functions:requiredCopy3Functions,policies:requiredCopy3Policies},
             migrationHistory:{
               schemaUsage:catalog.migration_history_schema_usage===true,
               readable:migrationHistoryReadable,
@@ -382,6 +399,8 @@ jobs:
                 !migrationHistoryReadable?"not_readable_by_readonly_audit_role":
                 missingCopy3MigrationVersions.length?"expected_copy3_migrations_not_recorded":"expected_copy3_versions_recorded"
             },
+            missingBaseTables:missingCopy3BaseTables,
+            missingBaseFunctionSignatures:missingCopy3BaseFunctionSignatures,
             missingAdminRoleLabels,
             missingFunctionSignatures:missingCopy3FunctionSignatures,
             present:{
