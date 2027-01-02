@@ -79,11 +79,13 @@ jobs:
               'schema','rubi-production-catalog-snapshot/v1',
               'postgres_version',current_setting('server_version'),
               'captured_at',clock_timestamp(),
-              'migration_history_readable',coalesce((select has_table_privilege(current_user,c.oid,'SELECT') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false),
+              'migration_history_schema_usage',has_schema_privilege(current_user,'supabase_migrations','USAGE'),
+              'migration_history_readable',has_schema_privilege(current_user,'supabase_migrations','USAGE') and coalesce((select has_table_privilege(current_user,c.oid,'SELECT') from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false),
               'migration_versions',(case
-                when coalesce((select has_table_privilege(current_user,c.oid,'SELECT')
-                  from pg_class c join pg_namespace n on n.oid=c.relnamespace
-                  where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false)
+                when has_schema_privilege(current_user,'supabase_migrations','USAGE')
+                  and coalesce((select has_table_privilege(current_user,c.oid,'SELECT')
+                    from pg_class c join pg_namespace n on n.oid=c.relnamespace
+                    where n.nspname='supabase_migrations' and c.relname='schema_migrations' and c.relkind in ('r','p')),false)
                 then (select coalesce(jsonb_agg(version::text order by version::text),'[]'::jsonb)
                   from supabase_migrations.schema_migrations)
                 else '[]'::jsonb end),
