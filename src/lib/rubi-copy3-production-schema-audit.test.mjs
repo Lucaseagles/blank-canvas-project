@@ -47,6 +47,10 @@ test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisite
     "admin_list_users(integer,integer,text,boolean)",
     "admin_set_profile_banned(uuid,boolean,text,uuid)",
   ]) assert.ok(workflow.includes(`"${signature}"`), `missing exact Copy 3 function signature: ${signature}`);
+  for (const version of ["20261229140000","20261229140100"]) {
+    assert.ok(workflow.includes(`"${version}"`), `missing admin role migration version: ${version}`);
+  }
+  assert.ok(workflow.includes('"rubi_manage_admin_profile(uuid,uuid,app_role,boolean)"'));
   for (const role of ["commercial_admin","support_admin"]) {
     assert.ok(workflow.includes(`"${role}"`), `missing dedicated admin role check: ${role}`);
   }
