@@ -40,7 +40,7 @@ test("P08 scheduled workflow requests only the OIDC permission and serializes wo
   assert.match(workflow, /group: scheduled-publishing-worker/);
   assert.match(workflow, /cancel-in-progress: false/);
   assert.match(workflow, /audience=scheduled-publishing/);
-  assert.match(worker, /const EXPECTED_REF = "refs\\/heads\\/main"/);
+  assert.ok(worker.includes('const EXPECTED_REF = "refs/heads/main"'));
   assert.doesNotMatch(workflow, /SUPABASE_SERVICE_ROLE_KEY|TELEGRAM_BOT_TOKEN|VAPID_PRIVATE_KEY/);
 });
 
