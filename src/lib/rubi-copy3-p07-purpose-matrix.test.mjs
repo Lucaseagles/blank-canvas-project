@@ -66,7 +66,7 @@ test("Copy 3 P07 discovery rows retain purpose and non-blocking functional bound
     ["CategoryStrip.tsx", "clique em categoria", "categorias declaradas separadas"],
     ["BannerCarousel.tsx", "banner_view", "promotion_click", "destino devem continuar acessíveis sem analytics opcional"],
     ["videos.tsx", "video_start", "video_complete", "recompensa válida"],
-    ["useEngagement.tsx", "favorito confirmado", "não condicionar persistência do favorito à telemetria"],
+    ["useEngagement.tsx", "após mutação de favorito confirmada", "não condicionar persistência do favorito à telemetria"],
     ["profile.tsx", "PREFERENCE_UPDATED", "não presumir que a ação de salvar autorize analytics geral"],
   ];
 
