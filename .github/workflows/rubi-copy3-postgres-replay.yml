@@ -7,6 +7,7 @@ on:
       - ".github/workflows/rubi-copy3-postgres-replay.yml"
       - ".github/workflows/rubi-production-schema-audit.yml"
       - "scripts/rubi-copy3-postgres-replay.mjs"
+      - "src/lib/rubi-copy3-postgres-replay.test.mjs"
       - "supabase/migrations/**"
 
 permissions:
