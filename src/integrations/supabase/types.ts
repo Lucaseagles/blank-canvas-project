@@ -3729,7 +3729,7 @@ export type Database = {
         Args: { p_field_key: string; p_platform_id: string }
         Returns: string
       }
-      get_notification_intelligence: { Args: never; Returns: Json }
+      get_notification_intelligence: { Args: { p_actor: string }; Returns: Json }
       get_opportunity_alerts: {
         Args: { p_status?: string }
         Returns: {
