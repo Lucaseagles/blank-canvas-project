@@ -61,6 +61,7 @@ test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisite
     "admin_list_users(integer,integer,text,boolean)",
     "admin_set_profile_banned(uuid,boolean,text,uuid)",
   ]) assert.ok(workflow.includes(`"${signature}"`), `missing exact Copy 3 function signature: ${signature}`);
+  assert.ok(workflow.includes('"20261229123000"'), "missing browser maintenance privilege hardening migration");
   for (const version of ["20261229140000","20261229140100"]) {
     assert.ok(workflow.includes(`"${version}"`), `missing admin role migration version: ${version}`);
   }
