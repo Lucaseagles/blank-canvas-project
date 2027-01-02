@@ -210,7 +210,7 @@ jobs:
             "admin_list_users(integer,integer,text,boolean)",
             "admin_set_profile_banned(uuid,boolean,text,uuid)"
           ];
-          const recordedFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\\./,"")));
+          const recordedFunctionSignatures=new Set(catalog.functions.map(entry=>entry.signature.replace(/^public\./,"")));
           const missingCopy3FunctionSignatures=requiredCopy3FunctionSignatures.filter(signature=>!recordedFunctionSignatures.has(signature));
           const requiredCopy3Tables=["support_conversation_replies"];
           const requiredCopy3Columns=[
