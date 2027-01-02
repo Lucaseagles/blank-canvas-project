@@ -49,7 +49,7 @@ test("Copy 3 P07 matrix forbids premature UI, schema and implicit consent", () =
   assert.match(matrix, /Não presumir que ausência de registro signifique aceitação/i);
   assert.match(matrix, /Não criar booleano global de consentimento/i);
   assert.match(matrix, /replay em PostgreSQL descartável/i);
-  assert.match(matrix, /Nenhuma alteração de produção\\/staging/i);
+  assert.match(matrix, /Nenhuma alteração de produção\/staging/i);
 });
 
 test("Copy 3 P07 matrix requires consent denial to preserve essential journeys", () => {
