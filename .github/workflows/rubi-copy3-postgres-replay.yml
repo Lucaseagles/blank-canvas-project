@@ -1,0 +1,77 @@
+name: RUBI Copy3 — PostgreSQL 17.6 Production-Baseline Replay
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/rubi-copy3-postgres-replay.yml"
+      - ".github/workflows/rubi-production-schema-audit.yml"
+      - "scripts/rubi-copy3-postgres-replay.mjs"
+      - "supabase/migrations/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rubi-copy3-postgres-replay-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  replay-copy3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: rubi_replay
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      RUBI_PRODUCTION_READONLY_DB_URL: ${{ secrets.RUBI_PRODUCTION_READONLY_DB_URL }}
+      RUBI_REPLAY_DATABASE_URL: postgresql://postgres:rubi_replay@127.0.0.1:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install PostgreSQL 17 client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y curl ca-certificates gnupg
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+          pg_dump --version
+          psql --version
+          pg_dump --version | grep -E ' 17\.'
+
+      - name: Verify isolated PostgreSQL 17.6 service
+        run: |
+          set -euo pipefail
+          psql "$RUBI_REPLAY_DATABASE_URL" -X -v ON_ERROR_STOP=1 -At -c "select current_setting('server_version'), current_setting('server_version_num')"             | tee "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
+          grep -q $'^17\.6\t170006$' "$RUNNER_TEMP/rubi-replay-postgres-version.tsv"
+
+      - name: Replay Copy3 migrations against read-only production schema snapshot
+        run: node scripts/rubi-copy3-postgres-replay.mjs
+
+      - name: Upload sanitized PostgreSQL replay result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubi-copy3-postgres-replay-${{ github.run_id }}
+          path: ${{ runner.temp }}/rubi-copy3-postgres-replay.json
+          if-no-files-found: warn
+          retention-days: 14
