@@ -70,8 +70,8 @@ async function main() {
   const quoteIdentifier = value => '"' + value.replace(/"/g, '""') + '"';
   const quoteLiteral = value => "'" + value.replace(/'/g, "''") + "'";
   const roleBootstrap = productionRoleNames.map(name =>
-    "DO $ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = " + quoteLiteral(name) +
-    ") THEN CREATE ROLE " + quoteIdentifier(name) + " NOLOGIN; END IF; END $;"
+    "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = " + quoteLiteral(name) +
+    ") THEN CREATE ROLE " + quoteIdentifier(name) + " NOLOGIN; END IF; END $$;"
   ).join("\n");
   const dumpPath = path.join(root, "rubi-copy3-production-public-schema.sql");
   run("pg_dump", [
