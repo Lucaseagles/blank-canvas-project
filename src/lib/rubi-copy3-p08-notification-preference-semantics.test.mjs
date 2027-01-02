@@ -21,11 +21,16 @@ test("P08 notification defaults do not imply an explicit Retention Pulse choice"
 test("P08 preference writes are authenticated, partial, and timestamp explicit Retention choices", () => {
   const server = read("./push.functions.ts");
   assert.match(server, /middleware\(\[requireSupabaseAuth\]\)/);
+  assert.match(server, /const \{ supabaseAdmin \} = await import\("@\/integrations\/supabase\/client\.server"\)/);
   assert.match(server, /retention_choice_at: updatedAt/);
   assert.match(server, /data\.push_enabled !== undefined/);
   assert.match(server, /data\.retention_enabled !== undefined/);
   assert.match(server, /data\.frequency_cap_days !== undefined/);
   assert.match(server, /data\.retention_enabled \?\? false/);
+  const writeBlock = server.slice(server.indexOf("export const updateNotificationPreferences"), server.indexOf("export const getNotificationPreferences"));
+  assert.match(writeBlock, /const \{ userId \} = context/);
+  assert.match(writeBlock, /updateProvidedFields = \(\) => supabaseAdmin/);
+  assert.doesNotMatch(writeBlock, /const \{ supabase, userId \} = context/);
   assert.match(server, /code !== "23505"/);
   assert.match(server, /concurrentUpdate/);
   assert.match(server, /z\.coerce\.number\(\)\.int\(\)\.min\(0\)\.max\(30\)/);

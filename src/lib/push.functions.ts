@@ -72,12 +72,15 @@ export const updateNotificationPreferences = createServerFn({ method: "POST" })
   }).refine((value) => Object.keys(value).length > 0, "At least one preference must be provided").parse(data))
   .middleware([requireSupabaseAuth])
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const updatedAt = new Date().toISOString();
+    // retention_choice_at is server-owned evidence of an explicit choice.
+    // Keep its write behind this authenticated server function instead of granting the column to browser clients.
     // Update only the fields supplied by this request. Reading and then
     // upserting the full row can overwrite a different field saved by a
     // concurrent tab or device.
-    const updateProvidedFields = () => supabase
+    const updateProvidedFields = () => supabaseAdmin
       .from("notification_preferences")
       .update({
         ...(data.push_enabled !== undefined ? { push_enabled: data.push_enabled } : {}),
@@ -96,7 +99,7 @@ export const updateNotificationPreferences = createServerFn({ method: "POST" })
     // First-write race: another request may insert the row after this UPDATE
     // found no row. Insert defaults only for the initial row; on a unique-key
     // collision, retry the partial UPDATE so unrelated fields remain intact.
-    const { error: insertError } = await supabase
+    const { error: insertError } = await supabaseAdmin
       .from("notification_preferences")
       .insert({
         user_id: userId,
