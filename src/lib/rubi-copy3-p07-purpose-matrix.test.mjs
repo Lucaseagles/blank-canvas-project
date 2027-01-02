@@ -49,7 +49,7 @@ test("Copy 3 P07 matrix forbids premature UI, schema and implicit consent", () =
   assert.match(matrix, /Não presumir que ausência de registro signifique aceitação/i);
   assert.match(matrix, /Não criar booleano global de consentimento/i);
   assert.match(matrix, /replay em PostgreSQL descartável/i);
-  assert.match(matrix, /Nenhuma alteração de produção\/staging/i);
+  assert.match(matrix, /Nenhuma alteração de produção\\/staging/i);
 });
 
 test("Copy 3 P07 matrix requires consent denial to preserve essential journeys", () => {
@@ -58,4 +58,29 @@ test("Copy 3 P07 matrix requires consent denial to preserve essential journeys",
   }
   assert.match(matrix, /Falhar fechado para tratamento opcional/i);
   assert.match(matrix, /troca de conta A → B ou logout/i);
+});
+
+test("Copy 3 P07 discovery rows retain purpose and non-blocking functional boundaries", () => {
+  const requiredRows = [
+    ["ProductCard.tsx", "recommendation_view", "recommendation_click", "não tratar clique como intenção de compra confirmada"],
+    ["CategoryStrip.tsx", "clique em categoria", "categorias declaradas separadas"],
+    ["BannerCarousel.tsx", "banner_view", "promotion_click", "destino devem continuar acessíveis sem analytics opcional"],
+    ["videos.tsx", "video_start", "video_complete", "recompensa válida"],
+    ["useEngagement.tsx", "favorito confirmado", "não condicionar persistência do favorito à telemetria"],
+    ["profile.tsx", "PREFERENCE_UPDATED", "não presumir que a ação de salvar autorize analytics geral"],
+  ];
+
+  for (const row of requiredRows) {
+    for (const token of row) {
+      assert.ok(matrix.includes(token), `missing P07 discovery purpose/boundary: ${token}`);
+    }
+  }
+});
+
+test("Copy 3 P07 discovery events are not silently equated with consent or purchase intent", () => {
+  assert.match(matrix, /não bloquear navegação nem tratar clique como intenção de compra confirmada/i);
+  assert.match(matrix, /não confundir navegação solicitada com autorização para perfil comportamental/i);
+  assert.match(matrix, /não condicionar persistência do favorito à telemetria/i);
+  assert.match(matrix, /não presumir que a ação de salvar autorize analytics geral/i);
+  assert.match(matrix, /não deve bloquear vídeo ou recompensa válida/i);
 });
