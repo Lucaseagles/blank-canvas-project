@@ -53,6 +53,8 @@ test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisite
     "get_notification_intelligence",
   ]) assert.ok(workflow.includes(`"${fn}"`), `missing Copy 3 function prerequisite: ${fn}`);
   for (const signature of [
+    "rubi_get_aggregated_social_proof_counts(uuid,timestamp with time zone)",
+    "rubi_get_consumer_signal_aggregates(uuid)",
     "rubi_process_due_campaigns(timestamp with time zone)",
     "rubi_create_support_conversation_reply(uuid,text,uuid)",
     "rubi_assign_support_conversation(uuid,uuid,uuid)",
@@ -62,7 +64,7 @@ test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisite
     "admin_set_profile_banned(uuid,boolean,text,uuid)",
   ]) assert.ok(workflow.includes(`"${signature}"`), `missing exact Copy 3 function signature: ${signature}`);
   assert.ok(workflow.includes('"20261229123000"'), "missing browser maintenance privilege hardening migration");
-  for (const version of ["20261229140000","20261229140100"]) {
+  for (const version of ["20261126020000","20261127235900","20261226120000","20261226123000","20261229123000","20261229140000","20261229140100","20261229170000"]) {
     assert.ok(workflow.includes(`"${version}"`), `missing admin role migration version: ${version}`);
   }
   assert.ok(workflow.includes('"rubi_manage_admin_profile(uuid,uuid,app_role,boolean)"'));
@@ -73,6 +75,8 @@ test("Copy 03/09 production snapshot checks the real P07-P09 schema prerequisite
 
 test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer policies", () => {
   for (const name of [
+    "Users can view their own events",
+    "Users can delete own search history",
     "Authenticated users read own notifications",
     "Authenticated users mark own unread notifications as read",
     "Owners can manage notification templates",
@@ -98,6 +102,11 @@ test("Copy 03/09 audit checks RLS policies and removes legacy broad consumer pol
 test("Copy 03/09 audit verifies authenticated table and column grants without modifying production", () => {
   assert.ok(workflow.includes("'authenticated_table_privileges'"));
   assert.ok(workflow.includes("'authenticated_column_privileges'"));
+  assert.ok(workflow.includes("anonPrivacyTableWrites"));
+  assert.ok(workflow.includes("authenticatedP07PrivilegeViolations"));
+  for (const table of ["analytics_events","favorites","user_interests","search_history"]) {
+    assert.ok(workflow.includes(`"${table}"`), `missing P07 privacy table audit: ${table}`);
+  }
   assert.ok(workflow.includes("'anon_table_privileges'"));
   assert.ok(workflow.includes("'public_maintenance_privileges'"));
   assert.ok(workflow.includes("has_table_privilege(r.role_name,c.oid,'TRUNCATE')"));
