@@ -53,10 +53,10 @@ test("P09 support admin branch remains mapped in the shared Browser QA workflow"
 
 test("P09 public browser workflow reports authenticated support checks as not run, never as passed",()=>{
  const matrix=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p09_support_admin");
- assert.equal(matrix.length,4);
+ assert.equal(matrix.length,5);
  assert.ok(matrix.every(item=>item.kind==="authenticated_required"));
  const report=rubiBrowserEvidenceMarkdown(matrix,"https://blank-canvas-creator-8535.lovable.app");
- assert.match(report,/Pilar 09/);
+ assert.match(report,/P09 ·/);
  assert.match(report,/não autentica consumidores, Owner ou Administrador de Suporte/);
 });
 
@@ -70,10 +70,33 @@ test("Copy 3 P07 and P08 branch prefixes receive dedicated authenticated evidenc
  assert.match(workflow,/fix\/copy3-p08-\* /);
  const p07=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p07_privacy_transparency");
  const p08=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"p08_notification_preferences");
- assert.equal(p07.length,4);
- assert.equal(p08.length,4);
+ assert.equal(p07.length,5);
+ assert.equal(p08.length,5);
  assert.ok(p07.every(item=>item.kind==="authenticated_required"));
  assert.ok(p08.every(item=>item.kind==="authenticated_required"));
- assert.match(rubiBrowserEvidenceMarkdown(p07,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 07/);
- assert.match(rubiBrowserEvidenceMarkdown(p08,"https://blank-canvas-creator-8535.lovable.app"),/Pilar 08/);
+ assert.match(rubiBrowserEvidenceMarkdown(p07,"https://blank-canvas-creator-8535.lovable.app"),/P07 ·/);
+ assert.match(rubiBrowserEvidenceMarkdown(p08,"https://blank-canvas-creator-8535.lovable.app"),/P08 ·/);
+});
+
+
+test("Copy 03/09 Sprint Mãe reports all P07-P09 authenticated scenarios as a combined evidence scope",()=>{
+ const workflow=readFileSync(new URL("../../.github/workflows/rubi-browser-qa.yml",import.meta.url),"utf8");
+ const evidenceSource=readFileSync(new URL("../../scripts/rubi-browser-evidence.mjs",import.meta.url),"utf8");
+ assert.match(workflow,/github\.head_ref == 'audit\/copy3-pilares-07-09-20261229' && 'copy3_all'/);
+ assert.match(evidenceSource,/copy3_all:\["p07_","p08_","p09_support_"\]/);
+ const matrix=filterRubiBrowserEvidenceForScope(RUBI_TEST_MATRIX,"copy3_all");
+ assert.equal(matrix.length,15);
+ assert.ok(matrix.every(item=>item.kind==="authenticated_required"));
+ assert.ok(matrix.some(item=>item.id==="p07_owner_privacy_audit"));
+ assert.ok(matrix.some(item=>item.id==="p08_owner_campaign_approval"));
+ assert.ok(matrix.some(item=>item.id==="p09_support_commercial_admin_denied"));
+ const report=rubiBrowserEvidenceMarkdown(matrix,"https://blank-canvas-creator-8535.lovable.app");
+ assert.match(report,/Pilares 07, 08 e 09/);
+ assert.match(report,/P07 ·/);
+ assert.match(report,/P08 ·/);
+ assert.match(report,/P09 ·/);
+ assert.match(report,/15 cenários autenticados/);
+ assert.match(report,/todos permanecem pendentes de E2E autenticado/);
+ assert.doesNotMatch(report,/\| undefined \|/);
+ assert.equal((report.match(/\| not_run \|/g)||[]).length,15);
 });

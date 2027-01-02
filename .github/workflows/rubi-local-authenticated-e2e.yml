@@ -1,7 +1,8 @@
 name: Legacy — Four Profiles E2E (Supabase Local, manual only)
 
-# Archived for reference. Copy 2 QA no longer starts a local/isolated Supabase.
-# Use rubi-four-profile-contract-qa.yml plus the existing public Preview Browser QA.
+# Archived for reference. Do not run for Copy 03/09: this workflow starts an isolated disposable local Supabase.
+# The referenced rubi-four-profile-contract-qa.yml is not present in this repository; public Browser QA and Hub V1 contracts do not replace authenticated four-profile E2E.
+# A dedicated approved hosted QA environment and four isolated role identities are still required.
 on:
   workflow_dispatch:
 
