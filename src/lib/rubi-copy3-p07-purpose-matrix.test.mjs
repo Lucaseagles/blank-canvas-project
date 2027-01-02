@@ -16,7 +16,13 @@ test("Copy 3 P07 matrix inventories the independent telemetry writers", () => {
     "src/lib/social-cross-promo.functions.ts",
     "src/lib/rubi-onboarding-quiz.functions.ts",
     "src/routes/product/$slug.tsx",
+    "src/routes/profile.tsx",
     "src/components/search/InstantSearch.tsx",
+    "src/components/product/ProductCard.tsx",
+    "src/components/product/CategoryStrip.tsx",
+    "src/components/product/BannerCarousel.tsx",
+    "src/routes/videos.tsx",
+    "src/hooks/useEngagement.tsx",
   ]) {
     assert.ok(matrix.includes(source), `missing audited source: ${source}`);
   }
